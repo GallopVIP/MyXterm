@@ -526,6 +526,8 @@ pub struct TerminalView {
     font_size: f32,
     /// This pane's zoom, in points over or under the base size; ⌘0 / Ctrl+0 sets it back to 0.
     zoom: f32,
+    /// A local shell's own history file ([`Self::history`]).
+    history: Option<std::rc::Rc<str>>,
     /// Line times are shown in this pane (TERM-123); kept over a reconnect.
     line_times: bool,
     /// Whether output in this pane is announced to the workspace (issue #322: the tab's "new output" mark).
@@ -1179,10 +1181,13 @@ fn local_notice(identity: &Identity) -> Vec<u8> {
 impl TerminalView {
     /// Starts `cmd` on a PTY and creates the view. Fails if the process can't be started.
     pub fn open(
-        cmd: Command,
+        mut cmd: Command,
         identity: Identity,
         cx: &mut App,
     ) -> std::io::Result<Entity<TerminalView>> {
+        let history = matches!(identity, Identity::Local { .. })
+            .then(|| crate::workspace::give_history(&mut cmd, None, cx))
+            .flatten();
         let (inbox, notify) = notice_inbox();
         let initial = Size {
             cols: 100,
@@ -1192,7 +1197,11 @@ impl TerminalView {
         };
         let prelude = local_notice(&identity);
         let session = Session::spawn_seeded(&cmd, initial, &prelude, notify)?;
-        Ok(cx.new(|cx| TerminalView::from_parts(session, inbox, identity, cx)))
+        Ok(cx.new(|cx| {
+            let mut view = TerminalView::from_parts(session, inbox, identity, cx);
+            view.history = history;
+            view
+        }))
     }
 
     /// Starts a serial or telnet session and creates the view. Connecting runs on the session's I/O thread: the tab
@@ -1268,6 +1277,7 @@ impl TerminalView {
             exited: false,
             font_size: size::TERMINAL_FONT,
             zoom: 0.0,
+            history: None,
             line_times: false,
             font: theme::mono_font(),
             look_generation: None,
@@ -2071,7 +2081,13 @@ impl TerminalView {
         #[cfg(unix)]
         let mut system = None;
         let (session, auth) = match launch {
-            Launch::Pty(cmd) => (Session::spawn_seeded(&cmd, size, &prelude, notify)?, None),
+            Launch::Pty(mut cmd) => {
+                if matches!(identity, Identity::Local { .. }) {
+                    let keep = self.history.take();
+                    self.history = crate::workspace::give_history(&mut cmd, keep, cx);
+                }
+                (Session::spawn_seeded(&cmd, size, &prelude, notify)?, None)
+            }
             #[cfg(unix)]
             Launch::SystemSsh { cmd, plan } => {
                 system = Some(plan);
@@ -2412,6 +2428,11 @@ impl TerminalView {
             b.origin.x + self.pad.0 + cw * f32::from(col),
             b.origin.y + self.pad.1 + lh * (f32::from(row) + 1.0),
         ))
+    }
+
+    /// The name of this local shell's own history file, if it has one (discussion #473).
+    pub(crate) fn history(&self) -> Option<&str> {
+        self.history.as_deref()
     }
 
     pub fn identity(&self) -> &Identity {
@@ -9912,7 +9933,7 @@ mod type_ahead_tests {
             attempt: 1,
             host_key: key,
             host_key_status: None,
-            host_key_first_use: true,
+            host_key_first_use: false,
             after_partial_success: false,
         }))
     }
@@ -10215,6 +10236,40 @@ mod type_ahead_tests {
         t.hold("é".as_bytes());
         assert_eq!(t.discard(), 1);
         assert!(t.is_empty());
+    }
+
+    /// FEWER_STEPS_R1 P4 in a whole pane, with the question as the engine asks it: a second after the card came up in
+    /// an untouched pane, Enter trusts and saves. With a key pressed while connecting it never does.
+    #[gpui::test]
+    fn enter_trusts_a_first_key_in_an_untouched_pane(cx: &mut TestAppContext) {
+        for touched in [false, true] {
+            cx.update(|cx| cx.set_global(crate::host_key_rule::HostKeyRule::new(Some(&[]), false)));
+            let (term, wire, tx, cx) = pane(cx);
+            cx.update(|window, _| window.activate_window());
+            cx.run_until_parked();
+            if touched {
+                cx.simulate_keystrokes("enter");
+            }
+            let (card, mut reply) = Card::for_test(
+                ask(PromptKind::HostKey {
+                    algorithm: "ssh-ed25519".into(),
+                    fingerprint: "SHA256:test".into(),
+                }),
+                None,
+                RememberOffer::None,
+            );
+            tx.try_send(Request::Card(card)).expect("queue");
+            settle(cx);
+            cx.executor().advance_clock(Duration::from_millis(1_100));
+            cx.run_until_parked();
+            cx.simulate_keystrokes("enter");
+            cx.run_until_parked();
+            let trusted = matches!(reply.try_recv(), Ok(myxterm_sshterm::Reply::TrustAndSave));
+            assert_eq!(trusted, !touched, "touched: {touched}");
+            settle(cx);
+            assert_eq!(wire.text(), "");
+            drop(term);
+        }
     }
 
     /// REG-138 (BUG-083), the safety half (UI_SPEC §5, BUG-066): if any card comes up while connecting, what was
