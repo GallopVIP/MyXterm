@@ -17,7 +17,7 @@ use std::io::{self, Read, Write};
 use zeroize::Zeroizing;
 
 /// Bumped on any layout change; the helper refuses a different version.
-pub const VERSION: u16 = 10;
+pub const VERSION: u16 = 11;
 // Framing and the desktop limits are shared with every remote-desktop protocol (crates/remote-display).
 pub use myxterm_remote_display::framebuffer::{MAX_HEIGHT, MAX_PIXELS, MAX_WIDTH};
 pub use myxterm_remote_display::pipe::{
@@ -30,6 +30,18 @@ pub const MAX_PASSWORD: usize = MAX_STRING;
 /// Smallest desktop (MS-RDPEDISP allows 200 px; the connection sequence takes less, but a pane smaller than this is
 /// shown scaled).
 pub const MIN_SIZE: u16 = 200;
+
+/// The largest height asked for at connect ([`MAX_PIXELS`] at the largest width).
+const MAX_ASKED_HEIGHT: u16 = 4320;
+
+/// A desktop size as it may be asked for: even width (display control, MS-RDPEDISP 2.2.2.2.1), within the limits. The
+/// app asks for exactly this size, so what it gets back is what its pane was measured for (#354).
+pub fn valid_size(w: u16, h: u16) -> (u16, u16) {
+    (
+        w.clamp(MIN_SIZE, MAX_WIDTH) & !1,
+        h.clamp(MIN_SIZE, MAX_HEIGHT.min(MAX_ASKED_HEIGHT)),
+    )
+}
 
 pub use crate::negotiation::NlaPolicy;
 /// The remote pointer's shape, reduced by the helper to a cursor the app can show ([`Event::Pointer`]).
@@ -184,6 +196,18 @@ impl FailKind {
             11 => FailKind::RedirectRefused,
             _ => return None,
         })
+    }
+}
+
+/// What the helper does with the app's answer: `Some(autologon)` for the Client Info PDU, `None`: refuse it.
+///
+/// TLS only: with an empty password the server shows its own sign-in screen. NLA: the password signs in, so an empty
+/// one is refused unless the user said the account has none (`blank`, issue #471).
+pub fn autologon(nla: bool, empty: bool, blank: bool) -> Option<bool> {
+    match (nla, empty) {
+        (true, true) if !blank => None,
+        (true, _) => Some(true),
+        (false, empty) => Some(!empty),
     }
 }
 
@@ -344,6 +368,8 @@ pub enum Command {
     Password {
         nonce: u64,
         secret: SecretText,
+        /// The user said the account has no password: only then is an empty `secret` a sign-in ([`autologon`]).
+        blank: bool,
     },
     Disconnect,
     /// The local clipboard holds text the user may paste remotely (no content: RDP_CLIPBOARD_R1 B6). The helper
@@ -744,9 +770,13 @@ impl Command {
                 w.bool(*v);
                 w.finish()
             }
-            Command::Password { nonce, secret: p } => {
+            Command::Password {
+                nonce,
+                secret: p,
+                blank,
+            } => {
                 let mut w = Writer::new(PASSWORD);
-                w.u64(*nonce);
+                w.u64(*nonce).bool(*blank);
                 w.str(&p.0);
                 w.finish()
             }
@@ -868,8 +898,10 @@ impl Command {
             tag::VISIBLE => Command::Visible(r.bool()?),
             tag::PASSWORD => {
                 let nonce = r.u64()?;
+                let blank = r.bool()?;
                 Command::Password {
                     nonce,
+                    blank,
                     secret: SecretText(Zeroizing::new(r.str()?)),
                 }
             }
@@ -1294,11 +1326,33 @@ mod tests {
         }
     }
 
+    /// Issue #471: an empty answer is a sign-in only inside NLA and only when the user said the account has none.
+    #[test]
+    fn an_empty_password_signs_in_only_when_it_was_meant() {
+        assert_eq!(autologon(true, false, false), Some(true));
+        assert_eq!(autologon(true, true, true), Some(true));
+        assert_eq!(autologon(true, true, false), None, "NLA: refused");
+        assert_eq!(autologon(false, false, false), Some(true));
+        assert_eq!(autologon(false, true, false), Some(false), "own screen");
+        assert_eq!(autologon(false, true, true), Some(false), "own screen");
+        let pw = Command::Password {
+            nonce: 7,
+            secret: SecretText(Zeroizing::new(String::new())),
+            blank: true,
+        };
+        let (tag, payload) = frame(&pw.encode());
+        assert!(matches!(
+            Command::decode(tag, &payload).unwrap(),
+            Command::Password { blank: true, nonce: 7, secret } if secret.0.is_empty()
+        ));
+    }
+
     #[test]
     fn the_read_buffer_keeps_no_password_bytes() {
         let pw = Command::Password {
             nonce: 1,
             secret: SecretText(Zeroizing::new("tail-of-a-long-password".into())),
+            blank: false,
         };
         let bytes = pw.encode();
         let mut scratch = Zeroizing::new(Vec::new());
@@ -1333,6 +1387,7 @@ mod tests {
         let pw = Command::Password {
             nonce: 42,
             secret: SecretText(Zeroizing::new("hunter2".into())),
+            blank: false,
         };
         let text = format!("{pw:?}");
         assert!(!text.contains("hunter2"), "{text}");
@@ -1341,8 +1396,12 @@ mod tests {
         let bytes = pw.encode();
         let (tag, payload) = frame(&bytes);
         match Command::decode(tag, &payload).unwrap() {
-            Command::Password { nonce, secret } => {
-                assert_eq!((nonce, secret.0.as_str()), (42, "hunter2"))
+            Command::Password {
+                nonce,
+                secret,
+                blank,
+            } => {
+                assert_eq!((nonce, secret.0.as_str(), blank), (42, "hunter2", false))
             }
             other => panic!("{other:?}"),
         }

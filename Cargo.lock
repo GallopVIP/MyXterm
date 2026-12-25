@@ -1018,6 +1018,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cfb8"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f2b823af3723db9d6326eed3102949445a3323378bab7d6ecb9107ff3cb9a08"
+dependencies = [
+ "cipher 0.5.2",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4036,10 +4045,12 @@ dependencies = [
  "myxterm-agent-pipe",
  "myxterm-agent-policy",
  "myxterm-alloc-count",
+ "myxterm-local-endpoint",
  "myxterm-mcp",
  "myxterm-ssh",
  "nix 0.31.4",
  "russh",
+ "russh-sftp",
  "serde_json",
  "sha2 0.11.2",
  "tempfile",
@@ -4082,6 +4093,7 @@ dependencies = [
  "gpui_platform",
  "image",
  "jiff",
+ "myxterm-agent-pipe",
  "myxterm-agent-policy",
  "myxterm-agent-service",
  "myxterm-alloc-count",
@@ -4092,16 +4104,22 @@ dependencies = [
  "myxterm-highlight",
  "myxterm-kbd-probe",
  "myxterm-l10n",
+ "myxterm-local-endpoint",
  "myxterm-mcp",
+ "myxterm-moba-secrets",
+ "myxterm-monitor",
  "myxterm-nettools",
+ "myxterm-open-running",
  "myxterm-package-identity",
  "myxterm-paths",
+ "myxterm-preview",
  "myxterm-rdp",
  "myxterm-remote-display",
  "myxterm-runon",
  "myxterm-serial",
  "myxterm-sessionlog",
  "myxterm-sessions",
+ "myxterm-snippets",
  "myxterm-ssh",
  "myxterm-sshterm",
  "myxterm-telnet",
@@ -4114,6 +4132,7 @@ dependencies = [
  "myxterm-vault",
  "myxterm-vnc",
  "myxterm-webview",
+ "myxterm-win-key",
  "myxterm-zmodem",
  "proptest",
  "raw-window-handle",
@@ -4122,6 +4141,7 @@ dependencies = [
  "sha2 0.10.9",
  "smallvec",
  "sys-locale",
+ "tempfile",
  "tokio",
  "toml 0.9.12+spec-1.1.0",
  "unicode-segmentation",
@@ -4204,6 +4224,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-local-endpoint"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "nix 0.31.4",
+ "sha2 0.11.2",
+ "tempfile",
+]
+
+[[package]]
 name = "myxterm-local-volume"
 version = "0.1.0"
 dependencies = [
@@ -4219,7 +4249,7 @@ dependencies = [
  "hmac 0.13.0",
  "myxterm-agent-pipe",
  "myxterm-agent-policy",
- "nix 0.31.4",
+ "myxterm-local-endpoint",
  "serde",
  "serde_json",
  "sha2 0.11.2",
@@ -4228,10 +4258,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-moba-secrets"
+version = "0.1.0"
+dependencies = [
+ "aes 0.9.4",
+ "cfb8",
+ "sha2 0.11.2",
+ "zeroize",
+]
+
+[[package]]
+name = "myxterm-monitor"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "tokio",
+]
+
+[[package]]
 name = "myxterm-nettools"
 version = "0.1.0"
 dependencies = [
  "tokio",
+]
+
+[[package]]
+name = "myxterm-open-running"
+version = "0.1.0"
+dependencies = [
+ "myxterm-agent-pipe",
+ "myxterm-local-endpoint",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -4247,10 +4306,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "myxterm-preview"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "myxterm-pty-tap"
 version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
+ "libc",
  "polling",
 ]
 
@@ -4324,13 +4393,26 @@ dependencies = [
 name = "myxterm-sessions"
 version = "0.1.0"
 dependencies = [
+ "encoding_rs",
  "idna",
  "myxterm-alloc-count",
  "myxterm-paths",
  "quick-xml",
  "serde",
+ "serde_json",
  "toml 0.9.12+spec-1.1.0",
  "url",
+]
+
+[[package]]
+name = "myxterm-snippets"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "myxterm-paths",
+ "serde",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -4540,6 +4622,10 @@ dependencies = [
  "rustls",
  "sha2 0.10.9",
 ]
+
+[[package]]
+name = "myxterm-win-key"
+version = "0.1.0"
 
 [[package]]
 name = "myxterm-zmodem"
@@ -7429,7 +7515,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -7794,6 +7880,7 @@ name = "tree-index"
 version = "0.1.0"
 dependencies = [
  "myxterm-sessions",
+ "unicode-width",
 ]
 
 [[package]]

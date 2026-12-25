@@ -570,6 +570,8 @@ impl TunnelsView {
         cx: &mut Context<Self>,
     ) {
         match ev {
+            // Only a tab's failure card has that button.
+            AuthEvent::EditSession => {}
             AuthEvent::Changed => {
                 // C4: the order in which panes began to ask decides which card is shown.
                 // A tunnel leaves the order when its sign-in ends (`pane_after`), not between two cards.
@@ -787,7 +789,7 @@ impl TunnelsView {
         on: bool,
         label: impl Into<gpui::SharedString>,
     ) -> gpui::Stateful<gpui::Div> {
-        crate::workspace::focusable(div().id(id))
+        crate::workspace::focusable_flat(div().id(id))
             .h(px(26.0))
             .px_2()
             .flex()
@@ -868,7 +870,7 @@ impl TunnelsView {
         for (row, (_, e)) in ranked.iter().take(6).enumerate() {
             let id = e.id.clone();
             list = list.child(
-                crate::workspace::focusable(div().id(("via", row)))
+                crate::workspace::focusable_flat(div().id(("via", row)))
                     .h(px(28.0))
                     .px_2()
                     .flex()
@@ -1267,8 +1269,7 @@ impl Render for TunnelsView {
                             (p, shown)
                         });
                     list = list.child(
-                        div()
-                            .id(("tun", i))
+                        crate::reveal::row(div().id(("tun", i)))
                             .px_3()
                             .py_2()
                             .flex()

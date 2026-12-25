@@ -12,7 +12,7 @@ use crate::assets::icon;
 use crate::run_on::{self, AuthEnv};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, c, color, size};
-use crate::workspace::{ButtonKind, Workspace, env_plate, focusable, keycap, plate};
+use crate::workspace::{ButtonKind, Workspace, env_plate, focusable_flat, keycap, plate};
 use futures::StreamExt;
 use gpui::{
     AnyElement, App, ClickEvent, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent,
@@ -177,6 +177,15 @@ impl RunOnView {
         }
         self.selected = ids;
         cx.notify();
+    }
+
+    /// Fills in the command (a snippet's). Only while composing; runs nothing. `false`: not now.
+    pub fn set_command(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
+        let ok = matches!(self.flow.step(), Step::Compose | Step::Done(_));
+        if ok {
+            self.command.update(cx, |f, cx| f.set_text(text, cx));
+        }
+        ok
     }
 
     pub fn is_running(&self) -> bool {
@@ -658,7 +667,11 @@ impl RunOnView {
         on: bool,
         label: impl Into<String>,
     ) -> gpui::Stateful<gpui::Div> {
-        focusable(div().id(id))
+        focusable_flat(div().id(id))
+            .px_1()
+            .mx(px(-4.0))
+            .min_h(px(24.0))
+            .rounded(px(size::R_SM))
             .flex()
             .items_center()
             .gap_2()
@@ -771,7 +784,7 @@ impl RunOnView {
             shown += 1;
             let id = e.id.clone();
             picker = picker.child(
-                focusable(div().id(gpui::ElementId::Name(format!("ro-pick-{id}").into())))
+                focusable_flat(div().id(gpui::ElementId::Name(format!("ro-pick-{id}").into())))
                     .flex()
                     .items_center()
                     .gap_2()
@@ -1175,7 +1188,7 @@ impl RunOnView {
             Knowledge::NeverStarted => ("minus", color::TEXT_TERTIARY),
         };
         let open = self.open_row == Some(id);
-        focusable(div().id(("ro-row", id)))
+        focusable_flat(div().id(("ro-row", id)))
             .h(px(RESULT_ROW_H))
             .flex()
             .items_center()
@@ -1572,7 +1585,7 @@ impl RunOnView {
 
 /// A small text-only ghost button with its own id (rows repeat it).
 fn ghost(id: impl Into<gpui::ElementId>, label: &'static str) -> gpui::Stateful<gpui::Div> {
-    focusable(div().id(id))
+    focusable_flat(div().id(id))
         .h(px(24.0))
         .px_2()
         .flex_none()
@@ -1700,6 +1713,13 @@ impl Drop for RunOnView {
             };
             let _ = w.end(&reason, &results::summary(p, self.flow.results()));
         }
+    }
+}
+
+#[cfg(test)]
+impl RunOnView {
+    pub fn command_for_test(&self, cx: &App) -> String {
+        self.command.read(cx).text()
     }
 }
 

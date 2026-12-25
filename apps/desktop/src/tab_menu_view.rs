@@ -159,8 +159,8 @@ impl Workspace {
             Some(b) => gpui::point(b.origin.x, b.origin.y + b.size.height + px(2.0)),
             // A tab in the overflow list isn't drawn: under the strip, at its start.
             None => gpui::point(
-                px(if self.sidebar_open {
-                    sidebar_w(window)
+                px(if self.sidebar_open && !self.sidebar_right {
+                    self.sidebar_w(window)
                 } else {
                     0.0
                 } + 8.0),
@@ -637,7 +637,10 @@ impl Workspace {
                 self.menu_return = None;
                 self.connect_cold(i, workspaces_view::Why::Asked, window, cx);
             }
-            (Action::Reconnect, Some(i)) => self.reconnect_dropped(self.strip_of(i), cx),
+            (Action::Reconnect, Some(i)) => match self.tabs.get(i) {
+                Some(Tab::Rdp(v)) => v.clone().update(cx, |v, cx| v.reconnect(cx)),
+                _ => self.reconnect_dropped(self.strip_of(i), cx),
+            },
             (Action::Duplicate, Some(i)) => {
                 self.menu_return = None;
                 self.duplicate_tab(i, window, cx);
@@ -844,6 +847,9 @@ impl Workspace {
         if matches!(target, MenuTarget::Pane(_)) {
             // Tab / Shift+Tab in a pane's menu (issue #391): its own rows, greyed ones skipped.
             return self.step_pane_menu(delta, cx);
+        }
+        if matches!(target, MenuTarget::Files(..)) {
+            return self.step_files_menu(delta, cx);
         }
         let n = self.menu_rows(&target, cx).len();
         if n == 0 {

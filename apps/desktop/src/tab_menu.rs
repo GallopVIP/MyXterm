@@ -356,6 +356,16 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             )
         });
     }
+    // An RDP tab reconnects while it is connected: back to the sign-in card in one step (issue #475). Its own card has
+    // the button once it ended.
+    if f.kind == TabKind::Rdp && f.live_remote {
+        out.push(row(
+            Action::Reconnect,
+            tr!(ctx = "tab menu", "Reconnect"),
+            "r",
+            1,
+        ));
+    }
     if f.kind == TabKind::Cold {
         out.push(row(
             Action::ConnectTab,
@@ -402,7 +412,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     {
         out.push(row(
             Action::MoveMore,
-            tr!(ctx = "tab menu", "Move tab \u{203a}"),
+            tr!(ctx = "tab menu", "Move or split tab \u{203a}"),
             "m",
             2,
         ));
@@ -1277,7 +1287,7 @@ mod tests {
         // Stopped, and not allowed to start now: Start greyed with the reason (M12).
         f.forwards[0].stop = false;
         f.forwards[0].copy = None;
-        f.forwards[0].start = Some(Err("Allow it in Edit session > Forwards first"));
+        f.forwards[0].start = Some(Err("Allow it in Edit session > Advanced SSH first"));
         let d = forward_detail_rows(&f, k);
         let start = d
             .iter()
@@ -1681,6 +1691,7 @@ mod tests {
         assert_eq!(
             actions(&facts(TabKind::Rdp)),
             [
+                Reconnect,
                 Rename,
                 MoveMore,
                 EditSession,
@@ -1690,8 +1701,12 @@ mod tests {
                 CloseMore
             ]
         );
+        // Ended, or on its sign-in card: the card itself connects (issue #475).
+        let mut rdp = facts(TabKind::Rdp);
+        rdp.live_remote = false;
+        assert_eq!(actions(&rdp)[0], Rename);
         for k in [TabKind::Commander, TabKind::Tool] {
-            // Move tab ›: the window moves, greyed with the reason (issue #342: only terminal tabs move).
+            // Move or split tab ›: the window moves, greyed with the reason (issue #342: only terminal tabs move).
             assert_eq!(actions(&facts(k)), [MoveMore, Close, CloseMore], "{k:?}");
         }
     }

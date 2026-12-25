@@ -443,6 +443,11 @@ pub(crate) enum ConnEvent {
         items: u64,
         truncated: bool,
     },
+    /// Answer to [`FileConn::preview`]. Shared: every view on the connection is told.
+    Preview {
+        generation: u64,
+        result: Result<std::sync::Arc<myxterm_files::Preview>, String>,
+    },
     /// A file operation requested with `generation` failed (its fresh listing follows).
     OperationFailed {
         generation: u64,
@@ -499,6 +504,8 @@ pub(crate) struct FileConn {
     /// Downloads requested, as (items, folder), with or without an engine (UI tests).
     #[cfg(test)]
     pub test_downloads: Vec<TestDownload>,
+    #[cfg(test)]
+    pub test_previews: std::cell::RefCell<Vec<(String, u64)>>,
     _task: Task<()>,
 }
 
@@ -540,6 +547,8 @@ impl FileConn {
             epoch: 0,
             #[cfg(test)]
             test_downloads: Vec::new(),
+            #[cfg(test)]
+            test_previews: Default::default(),
             _task: Task::ready(()),
         };
         c.connect(cx);
@@ -575,6 +584,8 @@ impl FileConn {
             download_dir: None,
             epoch: 0,
             test_downloads: Vec::new(),
+            #[cfg(test)]
+            test_previews: Default::default(),
             _task: Task::ready(()),
         }
     }
@@ -773,6 +784,10 @@ impl FileConn {
                 items,
                 truncated,
             }),
+            Event::Preview { generation, result } => cx.emit(ConnEvent::Preview {
+                generation,
+                result: result.map(std::sync::Arc::new),
+            }),
             Event::OperationFailed { message } => {
                 // Operations are served in order and each is followed by its listing: the oldest one in flight.
                 let generation = self.ops.front().copied().unwrap_or(0);
@@ -848,6 +863,25 @@ impl FileConn {
         }
     }
 
+    /// Reads the start of `path` into memory to show it. `false`: there is no connection to read it over.
+    pub(crate) fn preview(&self, path: String, generation: u64) -> bool {
+        #[cfg(test)]
+        self.test_previews
+            .borrow_mut()
+            .push((path.clone(), generation));
+        match (self.files(), &self.conn) {
+            (Some(f), Conn::Ready) => f.preview(path, generation, myxterm_preview::wanted),
+            _ => return cfg!(test) && matches!(self.conn, Conn::Ready),
+        }
+        true
+    }
+
+    pub(crate) fn forget_preview(&self, generation: u64) {
+        if let Some(f) = self.files() {
+            f.forget_preview(generation);
+        }
+    }
+
     pub(crate) fn count(&mut self, dir: String, names: Vec<String>, generation: u64) {
         if let Some(f) = self.files() {
             f.count(dir, names, generation);
@@ -867,6 +901,7 @@ impl FileConn {
         #[cfg(test)]
         self.test_downloads.push((items.clone(), local_dir.clone()));
         let Some(f) = self.files() else { return };
+        f.set_keep_dates(crate::downloads::keep_dates());
         let remotes: Vec<String> = items.iter().map(|(r, _, _)| r.clone()).collect();
         let ids = f.download_batch_with(remotes, local_dir.clone(), mode, existing);
         let started = ids
@@ -886,7 +921,9 @@ impl FileConn {
         if self.client.is_none() && self.conn == Conn::Ready {
             return Some((0, self.transfers.new_batch()));
         }
-        let engine = self.files()?.begin_batch();
+        let f = self.files()?;
+        f.set_keep_dates(crate::downloads::keep_dates());
+        let engine = f.begin_batch();
         Some((engine, self.transfers.new_batch()))
     }
 
@@ -1083,7 +1120,8 @@ impl FileConn {
 
     /// Opens a tracked copy in the editor (off the UI thread); a failure becomes a notice in the views.
     fn launch_editor(&mut self, key: u64, file: PathBuf, cx: &mut Context<Self>) {
-        let setting = crate::edit_copy::edit_with();
+        let name = file.file_name().unwrap_or_default().to_string_lossy();
+        let setting = crate::edit_copy::editor_for(&name);
         let task = cx
             .background_executor()
             .spawn(async move { crate::platform::open_in_editor(&setting, &file) });

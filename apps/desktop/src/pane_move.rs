@@ -124,6 +124,13 @@ pub(crate) fn check(f: MoveFacts) -> Result<(), Refusal> {
     }
 }
 
+/// Where joined panes go (a tab dropped on a pane, issue #213): their first index, and the arrangement of two panes.
+#[derive(Clone, Copy)]
+pub(crate) struct JoinPlace {
+    pub at: usize,
+    pub layout: Layout,
+}
+
 impl Workspace {
     /// A move is refused while a close sheet, a Disconnect sheet, a tab rename or a split drag is in progress: each
     /// of them names tabs or panes by place or key, and a move under them would change what they act on.
@@ -319,8 +326,34 @@ impl Workspace {
             cx.notify();
             return;
         }
-        let Some(pi) = (match self.tabs.get(ti) {
-            Some(Tab::Terminal(t)) if t.panes.len() > 1 => Some(t.focused.min(t.panes.len() - 1)),
+        let Some(view) = (match self.tabs.get(ti) {
+            Some(Tab::Terminal(t)) => t
+                .panes
+                .get(t.focused.min(t.panes.len().saturating_sub(1)))
+                .map(|p| p.view.clone()),
+            _ => None,
+        }) else {
+            return;
+        };
+        self.move_pane_out(&view, window, cx);
+    }
+
+    /// Moves the pane that shows `view` out of its split into a tab of its own; the only pane of a tab stays.
+    pub(super) fn move_pane_out(
+        &mut self,
+        view: &Entity<TerminalView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(why) = self.move_blocked() {
+            self.banner = Some(why.to_owned());
+            cx.notify();
+            return;
+        }
+        let Some((ti, pi)) = self.tabs.iter().enumerate().find_map(|(ti, t)| match t {
+            Tab::Terminal(t) if t.panes.len() > 1 => {
+                Some((ti, t.panes.iter().position(|p| &p.view == view)?))
+            }
             _ => None,
         }) else {
             return;
@@ -344,6 +377,18 @@ impl Workspace {
         &mut self,
         src: u64,
         dst: u64,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.join_tab_at(src, dst, None, window, cx)
+    }
+
+    /// [`Self::join_tab_into`] at `place`; `None`: after the focused pane, side by side.
+    pub(super) fn join_tab_at(
+        &mut self,
+        src: u64,
+        dst: u64,
+        place: Option<JoinPlace>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -381,10 +426,14 @@ impl Workspace {
             self.set_active_pos(ss, pos - 1);
         }
         let first = match self.tabs.get(di) {
-            Some(Tab::Terminal(d)) => d.focused.min(d.panes.len() - 1) + 1,
+            Some(Tab::Terminal(d)) => match place {
+                Some(p) => p.at.min(d.panes.len()),
+                None => d.focused.min(d.panes.len() - 1) + 1,
+            },
             _ => return,
         };
-        let layout = (moved.panes.len() == 1).then_some(Layout::Columns);
+        let layout =
+            (moved.panes.len() == 1).then_some(place.map_or(Layout::Columns, |p| p.layout));
         for (at, pane) in (first..).zip(moved.panes) {
             // `insert_pane` makes it a non-member; it is marked as joined so the strip says why.
             self.insert_pane(di, at, pane, layout, cx);
@@ -494,18 +543,18 @@ mod tests {
     fn moves_never_leave_multi_input_on() {
         let me = include_str!("pane_move.rs");
         let join = me
-            .split("fn join_tab_into(")
+            .split("fn join_tab_at(")
             .nth(1)
             .and_then(|s| s.split("\n    pub(super) fn ").next())
-            .expect("fn join_tab_into");
+            .expect("fn join_tab_at");
         assert!(join.contains("self.insert_pane(di, at, pane, layout, cx)"));
         assert!(join.contains("p.member = Member::out(Why::Joined);"));
         assert!(!join.contains("is_in") && !join.contains("included"));
         let out = me
-            .split("fn pane_to_new_tab(")
+            .split("fn move_pane_out(")
             .nth(1)
             .and_then(|s| s.split("\n    pub(super) fn ").next())
-            .expect("fn pane_to_new_tab");
+            .expect("fn move_pane_out");
         assert!(out.contains("pane.member = Member::IDLE;"));
     }
 }

@@ -96,7 +96,9 @@ pub enum VncClient {
 }
 
 /// "Option as Meta" (S14.02): which Option (Alt) key sends ESC + key in a terminal instead of its composed character
-/// (Option+B: ESC b, not ∫). Off by default: Option then types the layout's characters (@, €, [ on many layouts).
+/// (Option+B: ESC b, not ∫). Off by default on macOS: Option then types the layout's characters (@, €, [ on many
+/// layouts). On by default on Windows and Linux (issue #463), where those characters are AltGr's: see
+/// [`default_option_as_meta`].
 /// Left and Right are macOS only (the app can tell the sides apart there); elsewhere the setting is Off or Both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
@@ -106,6 +108,16 @@ pub enum OptionAsMeta {
     Left,
     Right,
     Both,
+}
+
+/// Off on macOS; both Alt keys on Windows and Linux, as in every terminal there (nano, readline, emacs, mc; issue #463).
+/// AltGr is not Alt: Linux reports it without Alt, and Windows' Ctrl+Alt text is recognised first (BUG-067).
+fn default_option_as_meta() -> OptionAsMeta {
+    if crate::platform::IS_MAC {
+        OptionAsMeta::Off
+    } else {
+        OptionAsMeta::Both
+    }
 }
 
 /// "Paste with the mouse" (TERM-124): which mouse button pastes the clipboard into a terminal, as PuTTY's right
@@ -147,6 +159,21 @@ impl MousePaste {
     pub fn right_copies(self) -> bool {
         self == MousePaste::RightCopyPaste
     }
+}
+
+/// Settings → Remote desktop → "Sharp RDP picture on scaled displays" (issue #354): whether an RDP desktop gets the
+/// display's own pixels and its scale. `Auto`: where stretching blurs (125 %, 150 %, 175 %), not at 200 %.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum RdpSharp {
+    #[default]
+    Auto,
+    Always,
+    Never,
+}
+
+impl RdpSharp {
+    pub const ALL: [RdpSharp; 3] = [RdpSharp::Auto, RdpSharp::Always, RdpSharp::Never];
 }
 
 /// Settings → Terminal → Colour scheme (TERM-126): Automatic follows the theme (MyXterm Night / Day / Night HC);
@@ -208,6 +235,9 @@ pub struct Settings {
     /// Ids of the sessions opened most recently, newest first (at most [`RECENT_MAX`]). Ids only, no secrets.
     #[serde(default)]
     pub recent: Vec<String>,
+    /// How many of them the Hosts page shows (discussion #464): one of [`HOME_RECENT`], 0 for none.
+    #[serde(default = "home_recent", skip_serializing_if = "is_home_recent")]
+    pub home_recent: usize,
     /// SSH tabs open the Files dock by themselves once SFTP is up on their connection (MobaXterm behaviour). Devices
     /// without SFTP (switches, routers) keep it closed and quiet.
     #[serde(default = "yes")]
@@ -230,6 +260,30 @@ pub struct Settings {
     /// with it hidden. Showing it again clears this.
     #[serde(default)]
     pub sidebar_hidden: bool,
+    /// The Sessions sidebar's width in px, dragged by the user (issue #448). Not set: the default, which follows the
+    /// window.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidebar_width: Option<u16>,
+    /// The saved workspace that opens at start, instead of the last session's tabs (discussion #464). Its id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_workspace: Option<String>,
+    /// The Commands panel under the session tree is shown (issue #202), and its height in px if it was dragged.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub history_panel: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_panel_height: Option<u16>,
+    /// What the panel shows: "monitor" (MON-001), "snippets" (AUTO-001), anything else the commands.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub side_panel: String,
+    /// Saved sessions whose host may be monitored without asking: "session-id host:port". Never a PROD one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub monitor_hosts: Vec<String>,
+    /// Hosts of PROD sessions may be monitored, asked for in each tab (UI_SPEC §5); off = not at all.
+    #[serde(default = "yes")]
+    pub monitor_prod: bool,
+    /// The Sessions sidebar is on the right of the window (issue #448).
+    #[serde(default)]
+    pub sidebar_right: bool,
     /// Keyword highlighting of terminal output (TERM-015): errors, warnings, state changes, quiet timestamps.
     #[serde(default = "yes")]
     pub highlight_output: bool,
@@ -269,10 +323,18 @@ pub struct Settings {
     /// "Paste with the mouse" (TERM-124). Off by default.
     #[serde(default)]
     pub mouse_paste: MousePaste,
+    /// "Allow right-click paste in PROD tabs" (issue #467, UI_SPEC §5). Off by default; turning it on asks first.
+    /// Only here, never in a session file, an import or a settings sync: each computer asks its own user.
+    #[serde(default)]
+    pub prod_right_paste: bool,
     /// "Ctrl+PgUp / Ctrl+PgDn switch tabs" (Windows and Linux, issue #201). On by default. Off: in a terminal the keys
     /// go to the program (ESC [5;5~ / ESC [6;5~, vim -p tabs), and tabs switch with Ctrl+Tab / Ctrl+Shift+Tab.
     #[serde(default = "yes")]
     pub ctrl_page_switches_tabs: bool,
+    /// "Alt+1 to Alt+9 switch tabs" (Windows and Linux, issue #463). On by default. Off: in a terminal the keys go to
+    /// the program (ESC 1 … ESC 9).
+    #[serde(default = "yes")]
+    pub alt_digits_switch_tabs: bool,
     /// "Confirm closing live sessions" (TERM-105, issue #227). On by default. Off: a tab or split pane whose live
     /// sessions are all non-PROD closes without the close sheet. PROD sessions, a running Run on hosts and quitting
     /// still ask (UI_SPEC §5).
@@ -293,12 +355,18 @@ pub struct Settings {
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
+    /// "Windows key in RDP tabs" (issue #462, Windows only): the key goes to the remote desktop. On by default.
+    #[serde(default = "yes")]
+    pub rdp_win_key: bool,
+    /// "Sharp RDP picture on scaled displays" (issue #354).
+    #[serde(default)]
+    pub rdp_sharp: RdpSharp,
     /// Workspaces (WS-001): reopen the tabs of the last run as cold tabs (nothing connects). Off by default; turning it
     /// off deletes `last-session.toml`.
     #[serde(default)]
     pub restore_last_session: bool,
-    /// "Option as Meta" (macOS) / "Alt as Meta" (Windows, Linux) in terminals. Off by default.
-    #[serde(default)]
+    /// "Option as Meta" (macOS, off by default) / "Alt as Meta" (Windows, Linux, on by default) in terminals.
+    #[serde(default = "default_option_as_meta")]
     pub option_as_meta: OptionAsMeta,
     /// Restored and bulk-opened cold tabs that are eligible (no PROD, no startup command, saved sessions only) connect
     /// by themselves, a few at a time. Off by default; PROD never connects by itself.
@@ -315,6 +383,9 @@ pub struct Settings {
     /// built-in-engine SSH session that signs in with a key or the agent; never PROD.
     #[serde(default)]
     pub auto_reconnect: bool,
+    /// Quick Connect asks for a user name when the address has none (issue #465); off = the local name, as before.
+    #[serde(default = "yes")]
+    pub ask_quick_user: bool,
     /// "Always type the fingerprint" (UI_SPEC §5): replacing or removing a recorded host key asks for the end of the
     /// fingerprint on every host, not only on PROD ones. Off by default.
     #[serde(default)]
@@ -336,6 +407,10 @@ pub struct Settings {
     /// Settings → Files → Edit with (SFTP-006): the text editor command for remote files; empty = the system's.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub files_edit_with: String,
+    /// Editors for some file types (issue #437), each as "yaml, yml = code". Only here, never in a session file or an
+    /// import.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files_edit_rules: Vec<String>,
     /// Settings → Files → Download folder (issue #337): where Files downloads go when a tab has no folder of its own;
     /// empty = the system's Downloads. Only here, never in a session file or an import.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -343,6 +418,9 @@ pub struct Settings {
     /// Settings → Files → Ask where to save each download (issue #337). Off by default.
     #[serde(default, skip_serializing_if = "is_default")]
     pub download_ask: bool,
+    /// Settings → Files → Keep the server's file date (issue #434). On by default.
+    #[serde(default = "yes")]
+    pub download_keep_dates: bool,
     /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
     /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
     /// scheme's own colours.
@@ -572,8 +650,19 @@ pub fn logging_allowed() -> Result<(), &'static str> {
     }
 }
 
-/// How many recent sessions the Hosts page shows.
-pub const RECENT_MAX: usize = 8;
+/// How many recent sessions are kept.
+pub const RECENT_MAX: usize = 16;
+
+/// The choices of "Recent hosts shown".
+pub const HOME_RECENT: [usize; 4] = [0, 4, 8, RECENT_MAX];
+
+fn home_recent() -> usize {
+    8
+}
+
+fn is_home_recent(n: &usize) -> bool {
+    *n == home_recent()
+}
 
 /// `id` becomes the newest recent session (deduplicated, capped).
 pub fn push_recent(list: &mut Vec<String>, id: &str) {
@@ -597,9 +686,18 @@ impl Default for Settings {
             files_dock_hidden: false,
             home_list: None,
             sidebar_hidden: false,
+            sidebar_width: None,
+            start_workspace: None,
+            history_panel: false,
+            history_panel_height: None,
+            side_panel: String::new(),
+            monitor_hosts: Vec::new(),
+            monitor_prod: true,
+            sidebar_right: false,
             highlight_output: true,
             highlight_rich: false,
             recent: Vec::new(),
+            home_recent: home_recent(),
             logging: LogSettings::default(),
             collapsed_folders: None,
             lock_arrangement: false,
@@ -609,25 +707,32 @@ impl Default for Settings {
             copy_on_select: false,
             text_pointer: true,
             mouse_paste: MousePaste::Off,
+            prod_right_paste: false,
             ctrl_page_switches_tabs: true,
+            alt_digits_switch_tabs: true,
             confirm_close_live: true,
             click_goes_to_tab: true,
             ctrl_c_copies: false,
             ctrl_v_pastes: false,
             rdp_clipboard: true,
+            rdp_win_key: true,
+            rdp_sharp: RdpSharp::Auto,
             restore_last_session: false,
-            option_as_meta: OptionAsMeta::Off,
+            option_as_meta: default_option_as_meta(),
             connect_restored: false,
             open_many_cold: false,
             prod_socks_proxy: true,
             auto_reconnect: false,
+            ask_quick_user: true,
             always_type_fingerprint: false,
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
             files_edit_with: String::new(),
+            files_edit_rules: Vec::new(),
             download_folder: String::new(),
             download_ask: false,
+            download_keep_dates: true,
             terminal_colors: Vec::new(),
             terminal_env_tint: crate::env_tint::TintScope::Off,
             plus_opens: PlusOpens::Local,
@@ -1090,6 +1195,27 @@ mod tests {
         assert!(!back.ctrl_page_switches_tabs);
     }
 
+    /// Issue #463: Alt reaches the program on Windows and Linux unless someone turned it off, and an older file without
+    /// the keys gets the new defaults.
+    #[test]
+    fn alt_is_meta_off_macos_and_a_saved_choice_stays() {
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        let want = if crate::platform::IS_MAC {
+            OptionAsMeta::Off
+        } else {
+            OptionAsMeta::Both
+        };
+        assert_eq!(old.option_as_meta, want);
+        assert_eq!(Settings::default().option_as_meta, want);
+        assert!(old.alt_digits_switch_tabs && Settings::default().alt_digits_switch_tabs);
+        let s: Settings =
+            toml::from_str("option_as_meta = \"off\"\nalt_digits_switch_tabs = false")
+                .expect("off");
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("ser")).expect("de");
+        assert_eq!(back.option_as_meta, OptionAsMeta::Off);
+        assert!(!back.alt_digits_switch_tabs);
+    }
+
     /// Issue #227: closing a live session asks unless turned off; an older file keeps asking.
     #[test]
     fn closing_live_sessions_asks_by_default_and_round_trips() {
@@ -1214,6 +1340,10 @@ mod tests {
         let d = Settings::default();
         assert!(!d.copy_on_select);
         assert_eq!(d.mouse_paste, MousePaste::Off);
+        assert!(
+            !d.prod_right_paste,
+            "issue #467: off unless the user turns it on"
+        );
         let s: Settings = toml::from_str("theme = \"dark\"").expect("old file");
         assert!(!s.copy_on_select && s.mouse_paste == MousePaste::Off);
         let s: Settings =
@@ -1298,10 +1428,19 @@ mod tests {
         for id in ["a", "b", "c", "a", "d", "e", "f", "g", "h", "i", "j"] {
             push_recent(&mut r, id);
         }
-        // At most eight (the "+" menu lists eight, issue #356).
-        assert_eq!(r, ["j", "i", "h", "g", "f", "e", "d", "a"]);
-        let s: Settings = toml::from_str("").expect("empty");
+        assert_eq!(r, ["j", "i", "h", "g", "f", "e", "d", "a", "c", "b"]);
+        for i in 0..20 {
+            push_recent(&mut r, &i.to_string());
+        }
+        assert_eq!((r.len(), r[0].as_str()), (RECENT_MAX, "19"));
+        let mut s: Settings = toml::from_str("").expect("empty");
         assert!(s.recent.is_empty());
+        // Discussion #464: eight on the Hosts page by default, written only when changed.
+        assert_eq!(s.home_recent, 8);
+        assert!(!toml::to_string(&s).expect("write").contains("home_recent"));
+        s.home_recent = 0;
+        let back: Settings = toml::from_str(&toml::to_string(&s).expect("write")).expect("read");
+        assert_eq!(back.home_recent, 0);
     }
 
     #[test]

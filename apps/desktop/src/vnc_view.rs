@@ -26,7 +26,6 @@ use gpui::{
     Window, canvas, div, prelude::*, px, size as gsize,
 };
 use myxterm_l10n::tr;
-use myxterm_remote_display::fit::Fit;
 use myxterm_remote_display::framebuffer::Rect;
 use myxterm_remote_display::supervisor::Update;
 use myxterm_sessions::{Entry, Kind, VNC_PORT};
@@ -462,8 +461,10 @@ pub struct VncView {
     remote: (u16, u16),
     tiles: Vec<Tile>,
     retired: Vec<Arc<RenderImage>>,
-    generation: u64,
+    uploaded: tiles::Uploaded,
     bounds: Rc<Cell<Bounds<Pixels>>>,
+    /// The window's device pixels per layout px when the pane was last laid out (0 before that).
+    device: Rc<Cell<f32>>,
     /// An input-method composition in progress.
     marked: Option<String>,
     notice: Option<(String, bool)>,
@@ -661,8 +662,9 @@ impl VncView {
             remote: (0, 0),
             tiles: Vec::new(),
             retired: Vec::new(),
-            generation: 0,
+            uploaded: tiles::Uploaded::default(),
             bounds: Rc::new(Cell::new(Bounds::default())),
+            device: Rc::new(Cell::new(0.0)),
             marked: None,
             notice: None,
             cut_text_noted: false,
@@ -1040,6 +1042,9 @@ impl VncView {
         // ssh would connect around the proxy.
         if v.ssh.proxy.is_some() || !v.ssh.proxy_command.is_empty() {
             return Err(TunnelEnd::ViaProxied);
+        }
+        if v.ssh.ask_sign_in {
+            return Err(TunnelEnd::ViaAsks);
         }
         let jump = v.jump.as_deref().is_some_and(|j| !j.trim().is_empty());
         if let Some(w) = policy::jump_refused(cfg!(windows), self.portable(), jump) {
@@ -1490,7 +1495,7 @@ impl VncView {
             prod: self.prod,
             narrowed: self.narrowed,
             offered: seq.and_then(|s| s.offered()),
-            can_retry_without_tls: seq.is_some_and(|s| s.retry_without_tls().is_some()),
+            can_retry_without_tls: self.retry.is_some(),
             minor: seq.map_or(self.facts.minor, |s| s.minor()),
             has_detail,
             tunnel: self.tunnel_context(),
@@ -1811,12 +1816,11 @@ impl VncView {
         if matches!(self.phase, Phase::Trust(_) | Phase::Changed { .. }) {
             return;
         }
-        if kind == FailKind::VeNCryptNoX509 {
-            self.retry = self
-                .session
-                .as_ref()
-                .and_then(|s| s.sequence().retry_without_tls());
-        }
+        // The one place that decides it: `None` unless this failure may be retried without TLS (review of #445, M1).
+        self.retry = self
+            .session
+            .as_ref()
+            .and_then(|s| s.sequence().retry_without_tls());
         let detail = (!detail.is_empty()).then(|| detail.to_string());
         let card = policy::card_for(kind, numbers, &self.context(detail.is_some()));
         self.end(card, detail, cx);
@@ -2026,10 +2030,12 @@ impl VncView {
                 }
             }
             Button::ConnectWithoutTls if self.prod => self.reconnect(false, window, cx),
-            Button::ConnectWithoutTls => match self.retry.take() {
-                Some(r) => self.start(Attempt::WithoutTls(r), window, cx),
-                None => self.connect(window, cx),
-            },
+            // Without a request there is nothing to start: this button never starts an attempt with TLS.
+            Button::ConnectWithoutTls => {
+                if let Some(r) = self.retry.take() {
+                    self.start(Attempt::WithoutTls(r), window, cx);
+                }
+            }
         }
     }
 
@@ -2207,14 +2213,7 @@ impl VncView {
         if !matches!(self.phase, Phase::Connected) || self.remote.0 == 0 {
             return None;
         }
-        let b = self.bounds.get();
-        let fit = Fit::new(
-            f32::from(b.size.width),
-            f32::from(b.size.height),
-            self.remote.0,
-            self.remote.1,
-        );
-        Some(fit.to_remote(f32::from(pos.x - b.origin.x), f32::from(pos.y - b.origin.y)))
+        Some(tiles::place(self.bounds.get(), self.remote, self.device.get()).to_remote(pos))
     }
 
     fn mouse_down(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -2443,8 +2442,9 @@ impl VncView {
         let Some(s) = &self.session else { return };
         let tiles = &mut self.tiles;
         let retired = &mut self.retired;
-        let generation = &mut self.generation;
-        s.with_framebuffer(|fb| tiles::upload(fb, tiles, retired, generation));
+        let uploaded = &mut self.uploaded;
+        let exact = tiles::place(self.bounds.get(), self.remote, self.device.get()).exact;
+        s.with_framebuffer(|fb| tiles::upload(fb, tiles, retired, uploaded, exact));
     }
 
     #[cfg(test)]
@@ -2570,7 +2570,7 @@ fn checkbox(
     toggle: impl Fn(&mut VncView, &mut Context<VncView>) + 'static,
     cx: &mut Context<VncView>,
 ) -> gpui::AnyElement {
-    crate::workspace::focusable(div().id(id))
+    crate::workspace::focusable_flat(div().id(id))
         .track_focus(focus)
         .role(Role::CheckBox)
         .aria_label(text.clone())
@@ -2656,7 +2656,9 @@ impl VncView {
             let open = self.details_open;
             body = body
                 .child(
-                    crate::workspace::focusable(div().id("vnc-details"))
+                    crate::workspace::focusable_flat(div().id("vnc-details"))
+                        .px(px(4.0))
+                        .mx(px(-4.0))
                         .track_focus(&self.stops[DETAILS])
                         .role(Role::Button)
                         .aria_label(if open {
@@ -3423,7 +3425,7 @@ impl VncView {
 
     fn menu(&self, which: Menu, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
         let item = |i: usize, id: &'static str, label: String| {
-            crate::workspace::focusable(div().id(id))
+            crate::workspace::focusable_flat(div().id(id))
                 .track_focus(&self.menu_stops[i])
                 .role(Role::MenuItem)
                 .aria_label(label.clone())
@@ -3567,6 +3569,8 @@ impl Render for VncView {
         };
         let remote = self.remote;
         let bounds_cell = self.bounds.clone();
+        let device_cell = self.device.clone();
+        let uploaded = self.uploaded;
         // The strip's level from the last frame's width; a new width that changes it draws once more (review
         // VNC-VIEW-R1 M6).
         let extra = self.strip_extra(&mut crate::strip_fit::Shaper { window });
@@ -3575,8 +3579,13 @@ impl Render for VncView {
         let input_entity = cx.entity();
         let input_focus = self.focus.clone();
         let surface = canvas(
-            move |bounds, _, cx| {
+            move |bounds, window, cx| {
                 bounds_cell.set(bounds);
+                let device = window.scale_factor();
+                device_cell.set(device);
+                if connected && uploaded.outdated(bounds, remote, device) {
+                    cx.notify(me);
+                }
                 if strip_level(f32::from(bounds.size.width), extra) != level {
                     cx.notify(me);
                 }
@@ -4677,6 +4686,44 @@ mod tests {
         cx.run_until_parked();
         assert_eq!(ended_title(&vnc, cx), "Not connected: TLS required");
         assert_eq!(lab.dialled(), 3);
+    }
+
+    /// Issue #445 (review M1): the card for a server that refused to start TLS has the same working button.
+    #[gpui::test]
+    fn connect_without_tls_works_after_a_refused_tls_start(cx: &mut TestAppContext) {
+        let lab = Lab::new("tls-refused");
+        let (vnc, cx) = view(cx, &lab, entry(false));
+        show(&vnc, cx, true);
+        let h = lab.helper(0);
+        feed(&h, &vnc, cx, [offer(security::VENCRYPT, &[19, 2])]);
+        let f = failed_frame(
+            FailPhase::Negotiate,
+            FailKind::VeNCryptNotStarted,
+            [0; 10],
+            b"Couldn't load certificate",
+        );
+        feed(&h, &vnc, cx, [Event::decode(f[4], &f[5..]).unwrap()]);
+        match phase(&vnc, cx) {
+            Phase::Ended { card, detail } => {
+                assert!(card.buttons.contains(&Button::ConnectWithoutTls));
+                assert!(card.body.contains("under Details"), "{}", card.body);
+                assert_eq!(detail.as_deref(), Some("Couldn't load certificate"));
+            }
+            p => panic!("{p:?}"),
+        }
+        cx.update(|window, cx| {
+            vnc.update(cx, |v, cx| v.press(Button::ConnectWithoutTls, window, cx))
+        });
+        cx.run_until_parked();
+        assert_eq!(
+            lab.request(1).allowed,
+            allowed::VNC_AUTH,
+            "no TLS this time"
+        );
+        let h = lab.helper(1);
+        feed(&h, &vnc, cx, [offer(security::VNC_AUTH, &[19, 2])]);
+        assert!(matches!(phase(&vnc, cx), Phase::Unencrypted));
+        assert_eq!(lab.recorded(), None, "no record from this path");
     }
 
     /// Review VNC-VIEW-R1 M4: a tab hidden while it connects tells the server at `Connected`; shown again it waits

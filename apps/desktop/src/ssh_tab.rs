@@ -57,6 +57,21 @@ pub fn release_to(
     store.release_to(id, to)
 }
 
+/// A server accepted the credential's secret: an imported one is like any other from now on (VAULT-103). Blocks on two
+/// files; call it off the UI thread and off the runtime's workers. A lost write only means one more question.
+pub(crate) fn credential_accepted(id: &str) {
+    // Without the lock first: nearly always there is nothing to write.
+    let waits =
+        |s: &crate::credentials_view::Store| s.get(id).is_some_and(|c| c.imported.is_some());
+    if !crate::credentials_view::open_store().is_ok_and(|s| waits(&s)) {
+        return;
+    }
+    let _one_at_a_time = crate::vault_io::write_lock();
+    if let Ok(mut store) = crate::credentials_view::open_store() {
+        let _ = store.accepted(id);
+    }
+}
+
 fn opened_store() -> Result<crate::credentials_view::Store, myxterm_vault::Error> {
     let mut store =
         crate::credentials_view::open_store().map_err(myxterm_vault::Error::Unavailable)?;
@@ -90,6 +105,10 @@ impl Vault for AppVault {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .insert(id.to_string());
+    }
+
+    fn accepted(&self, id: &str) {
+        credential_accepted(id);
     }
 
     fn remember(
@@ -156,10 +175,11 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
         scoped: restricts_hosts(&details.hosts),
         password: row.kind == myxterm_vault::Kind::Password,
         plan: CredentialPlan {
+            require_presence: row.asks_first(),
+            unproven: row.imported.is_some(),
             id: row.id,
             label: row.label,
             username: details.username.clone(),
-            require_presence: row.require_presence,
             external: row.provider.or_else(|| details.source.map(|s| s.kind())),
         },
     })
@@ -170,6 +190,9 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
 /// [`crate::vault_io::cached`], read off the UI thread before the connection was opened (BUG-019). Not cached yet
 /// (the read failed): the plan has no user name, and the vault re-reads the record at release anyway.
 fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
+    if entry.ssh.ask_sign_in {
+        return None; // issue #465: asked on every connect, the saved credential stays unused
+    }
     let id = entry.credential.as_deref()?;
     let store = crate::credentials_view::open_store().ok()?;
     // A key's passphrase is no login: the vault refuses to send it, so nothing is offered either.
@@ -179,14 +202,29 @@ fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
         .clone();
     let details = crate::vault_io::cached(id);
     Some(CredentialPlan {
+        require_presence: row.asks_first(),
+        unproven: row.imported.is_some(),
         id: row.id,
         label: row.label,
         username: details.as_ref().and_then(|d| d.username.clone()),
-        require_presence: row.require_presence,
         external: row
             .provider
             .or_else(|| details.and_then(|d| d.source).map(|s| s.kind())),
     })
+}
+
+/// Whether a password typed for `entry` may be remembered in it.
+fn remembers(entry: &Entry) -> bool {
+    !entry.id.is_empty() && !entry.ssh.ask_sign_in
+}
+
+/// `entry` for a sign-in that must not use what is saved in it (its tab goes to another host than the session does
+/// now): no credential, nothing remembered. Its PROD marking still counts.
+pub(crate) fn without_saved_sign_in(entry: &Entry) -> Entry {
+    let mut e = entry.clone();
+    e.credential = None;
+    e.id.clear();
+    e
 }
 
 /// The saved SSH sessions with the address of jump hop `i` of `t`: same host (ASCII case-insensitive), port and login
@@ -285,6 +323,23 @@ fn unused_login<'a>(
     at.iter().find(|(_, plan)| plan.is_some()).map(|(e, _)| *e)
 }
 
+/// The key file each jump host's own saved session names is offered to that host, as when it is opened by itself
+/// (issue #460). Only [`jump_session`]'s single exact match counts; the target's key never goes to a jump host.
+fn add_jump_keys(t: &mut myxterm_sshterm::Target, sessions: &[Entry]) {
+    let local = connect::local_user();
+    let keys: Vec<Option<String>> = (0..t.jumps.len())
+        .map(|i| {
+            jump_session(t, i, sessions, local.as_deref())
+                .and_then(|(e, _)| connect::from_entry(e).ok()?.identity_file)
+        })
+        .collect();
+    for (hop, key) in t.jumps.iter_mut().zip(keys) {
+        if let Some(key) = key {
+            hop.identity_files.push(connect::expand_home(&key));
+        }
+    }
+}
+
 /// What a connection's sign-in may use: the session's credential for the target, each jump host's own credential
 /// (from its own saved session, never the target's), the hops whose password may be remembered, and PROD.
 pub(crate) fn sign_in(
@@ -300,7 +355,7 @@ pub(crate) fn sign_in(
         prod,
         ..SignIn::default()
     };
-    if let Some(e) = entry.filter(|e| !e.id.is_empty()) {
+    if let Some(e) = entry.filter(|e| remembers(e)) {
         s.remember.push(RememberSlot {
             host: t.hop.host.clone(),
             port: t.hop.port,
@@ -317,14 +372,16 @@ pub(crate) fn sign_in(
         if entry.is_some_and(|t| t.id == e.id) {
             continue;
         }
-        s.remember.push(RememberSlot {
-            host: hop.host.clone(),
-            port: hop.port,
-            user: hop.user.clone(),
-            session: e.id.clone(),
-            made_for: crate::place::of(e),
-            target: false,
-        });
+        if remembers(e) {
+            s.remember.push(RememberSlot {
+                host: hop.host.clone(),
+                port: hop.port,
+                user: hop.user.clone(),
+                session: e.id.clone(),
+                made_for: crate::place::of(e),
+                target: false,
+            });
+        }
         if let Some(plan) = plan {
             s.jumps.push(JumpCredential {
                 host: hop.host.clone(),
@@ -428,7 +485,7 @@ pub fn system_sign_in(
         prod,
         ..SignIn::default()
     };
-    if let Some(e) = entry.filter(|e| !e.id.is_empty()) {
+    if let Some(e) = entry.filter(|e| remembers(e)) {
         plan.remember.push(RememberSlot {
             host: target.host.clone(),
             port: target.port.unwrap_or(22),
@@ -454,7 +511,7 @@ pub fn system_sign_in(
 /// (BUG-020): said once, in the pane, instead of a Remember box that would do nothing. `None` for a quick connection
 /// (nothing to remember into) when it has no credential either.
 pub fn unavailable_note(entry: Option<&Entry>, why: &str) -> Option<String> {
-    let e = entry.filter(|e| !e.id.is_empty())?;
+    let e = entry.filter(|e| remembers(e))?;
     Some(if e.credential.is_some() {
         tr!(
             "The stored password isn't sent in this tab: {why}. ssh asks for it in the terminal. The built-in SSH engine (session editor, Advanced) can use stored passwords.",
@@ -558,6 +615,7 @@ fn sign_in_parts(
         target.user = plan.as_ref().and_then(|p| p.username.clone());
     }
     let mut t = target.builtin(connect::local_user().as_deref())?;
+    add_jump_keys(&mut t, sessions);
     // Issue #327 (Fable M4, M5): an automatic reconnect signs in with keys and the agent only, asks nothing and
     // releases no stored secret; the broker reads this from the target.
     t.unattended = unattended;
@@ -675,6 +733,7 @@ fn tunnel_ssh_target(
 ) -> Result<SshTarget, String> {
     match (&t.via, entry) {
         (myxterm_tunnels::Via::Session(_), Some(e)) => {
+            connect::asks_each_time(e)?;
             let mut e = e.clone();
             // Fable M7: a built-in tunnel over a system-engine session is built for the built-in engine.
             e.ssh.engine = myxterm_sessions::Engine::Builtin;
@@ -717,7 +776,7 @@ fn tunnel_ssh_target(
 
 /// Whether a saved PROD SSH session is at this host and port. The login name isn't compared: it may live in the
 /// session's credential, and counting too much as PROD is the safe side (code review C2).
-fn hop_is_prod(host: &str, port: u16, sessions: &[Entry]) -> bool {
+pub(crate) fn hop_is_prod(host: &str, port: u16, sessions: &[Entry]) -> bool {
     sessions.iter().any(|e| {
         e.kind == Kind::Ssh
             && is_prod(Some(e))
@@ -950,6 +1009,90 @@ mod tests {
         assert!(slots(&two("gw-b.lab", "gw-a.lab", 2222), &deep).is_empty());
         assert!(slots(&two("gw-a.lab", "gw-b.lab", 22), &deep).is_empty());
         assert!(slots(&through("gw-a.lab"), &deep).is_empty());
+    }
+
+    /// Issue #460: a jump host signs in with the key its own saved session names, never with the target's, and a tab
+    /// and a tunnel do the same.
+    #[test]
+    fn a_jump_host_uses_the_key_of_its_own_saved_session() {
+        let key = |mut e: Entry, file: &str| {
+            e.identity_file = Some(file.into());
+            e
+        };
+        let mut end = key(ssh("t", "db1.lab", Some("root"), None), "/keys/target");
+        end.jump = Some("ops@bastion.lab, ops@inner.lab:2222, ops@plain.lab".into());
+        let sessions = vec![
+            end.clone(),
+            key(ssh("a", "BASTION.lab", Some("ops"), None), "/keys/a"),
+            key(ssh("b", "inner.lab", Some("ops"), Some(2222)), "/keys/b"),
+            // Another user's session on the same host.
+            key(ssh("p", "plain.lab", Some("bob"), None), "/keys/bob"),
+        ];
+        let files = |t: &myxterm_sshterm::Target| {
+            let of = |h: &myxterm_sshterm::Hop| h.identity_files.clone();
+            (of(&t.hop), t.jumps.iter().map(of).collect::<Vec<_>>())
+        };
+        let want = (
+            vec!["/keys/target".into()],
+            vec![vec!["/keys/a".into()], vec!["/keys/b".into()], vec![]],
+        );
+        let target = connect::from_entry(&end).expect("target");
+        for unattended in [false, true] {
+            let (_, t, _, _) =
+                sign_in_parts(&target, Some(&end), &sessions, unattended).expect("parts");
+            assert_eq!(files(&t), want);
+        }
+        let tunnel = myxterm_tunnels::Tunnel::new(
+            "t",
+            myxterm_tunnels::Kind::Local,
+            8080,
+            myxterm_tunnels::Via::Session(end.id.clone()),
+        );
+        let plan = tunnel_plan(&tunnel, &sessions).expect("plan");
+        let attempt = (plan.make)(true).expect("attempt").attempt;
+        assert_eq!(files(&attempt.target), want);
+        // Two saved sessions match the first hop: neither key is used.
+        let mut twice = sessions.clone();
+        twice.push(key(ssh("a2", "bastion.lab", Some("ops"), None), "/keys/a2"));
+        let (_, t, _, _) = sign_in_parts(&target, Some(&end), &twice, false).expect("parts");
+        assert!(t.jumps[0].identity_files.is_empty());
+    }
+
+    /// Issue #465: a session that asks who signs in uses no saved credential, offers to remember nothing (as the
+    /// target and as a jump host) and never carries a tunnel. A tab whose session moved to another host keeps PROD.
+    #[test]
+    fn a_session_that_asks_uses_and_remembers_nothing() {
+        let mut e = ssh("t", "db1.lab", Some("root"), None);
+        e.credential = Some("c-1".into());
+        e.environment = Some("prod".into());
+        let t = target(&[]);
+        assert_eq!(sign_in(&t, Some(&e), None, &[], true).remember.len(), 1);
+        let moved = without_saved_sign_in(&e);
+        let s = sign_in(&t, Some(&moved), None, &[], true);
+        assert!(s.remember.is_empty() && is_prod(Some(&moved)));
+
+        e.ssh.ask_sign_in = true;
+        assert!(plan_for(&e).is_none());
+        assert!(sign_in(&t, Some(&e), None, &[], true).remember.is_empty());
+        let mut via = ssh("v", "behind.lab", Some("ops"), None);
+        via.jump = Some("root@db1.lab".into());
+        let sessions = [e.clone(), via.clone()];
+        let through = connect::from_entry(&via)
+            .expect("target")
+            .builtin(None)
+            .expect("engine target");
+        let s = sign_in(&through, Some(&via), None, &sessions, false);
+        assert_eq!(s.remember.len(), 1, "only the target's own slot");
+        assert!(s.jumps.is_empty());
+        let tunnel = myxterm_tunnels::Tunnel::new(
+            "t",
+            myxterm_tunnels::Kind::Local,
+            8080,
+            myxterm_tunnels::Via::Session(e.id.clone()),
+        );
+        assert!(tunnel_plan(&tunnel, &sessions).is_err());
+        assert!(connect::asks_each_time(&e).is_err_and(|m| m.contains("by hand")));
+        assert!(connect::asks_each_time(&via).is_ok());
     }
 
     #[test]

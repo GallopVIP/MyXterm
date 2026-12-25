@@ -182,6 +182,8 @@ pub enum AuthEvent {
         credential: String,
         label: String,
     },
+    /// "Edit session…" on the card of a connection that failed.
+    EditSession,
     /// A note for the pane's note bar (terminal_view.rs).
     Note(Note),
     /// "Replace key and connect" replaced the changed host key: connect again now (that press was the user's, on PROD
@@ -301,6 +303,8 @@ impl RememberChoices {
 }
 
 pub struct AuthPane {
+    /// The pane is a saved session: the failure card offers to edit it.
+    pub saved: bool,
     prod: bool,
     /// System OpenSSH (askpass): the terminal stays usable (ssh asks its other questions there); input is held only
     /// while a card is up.
@@ -377,6 +381,7 @@ impl AuthPane {
             }
         });
         AuthPane {
+            saved: false,
             prod,
             pty,
             step: None,
@@ -1457,15 +1462,16 @@ impl AuthPane {
                 } else {
                     tr!("Enter: sign in · Esc: type it in the terminal instead").into()
                 })),
-            Ask::ConfirmRelease { hop, credential } => CardParts::new(header("key", tr!(safety, "Send stored password?").into(), Some(hop), prod))
+            Ask::ConfirmRelease { hop, credential, unproven } => CardParts::new(header("key", tr!(safety, "Send stored password?").into(), Some(hop), prod))
                 .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                     safety,
-                    "\"{credential}\" asks for confirmation before each use. Send it to {user}@{host}:{port}?",
+                    "\"{credential}\" is sent only when you agree. Send it to {user}@{host}:{port}?",
                     credential = credential,
                     user = hop.user,
                     host = hop.host,
                     port = hop.port
                 )))
+                .body_some(unproven.then(|| note_line(crate::credentials_view::unproven_text())))
                 .body_some(note.map(|n| note_line(&n)))
                 .footer(self.buttons(cx))
                 .footer(hint(
@@ -1593,7 +1599,7 @@ impl AuthPane {
         )
     }
 
-    fn other_failure_view(&self) -> Option<gpui::Div> {
+    fn other_failure_view(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
         let Some(Failure::Other { message, kind, .. }) = &self.failure else {
             return None;
         };
@@ -1616,6 +1622,22 @@ impl AuthPane {
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(message.clone()),
                 )
+                // A wrong address, port or user name is a likely cause (usability review 2026-12-25, finding 8).
+                .when(self.saved, |d| {
+                    d.child(
+                        div().flex().justify_end().child(
+                            Workspace::button_kind(
+                                "failure-edit",
+                                "",
+                                tr!(button, ctx = "failure card", "Edit session…"),
+                                crate::workspace::ButtonKind::Secondary,
+                            )
+                            .h(px(26.0))
+                            .debug_selector(|| "failure-edit".into())
+                            .on_click(cx.listener(|_, _, _, cx| cx.emit(AuthEvent::EditSession))),
+                        ),
+                    )
+                })
                 .child(hint(tr!("Enter: close this tab").into())),
         )
     }
@@ -1691,7 +1713,7 @@ impl AuthPane {
                         .flex_col()
                         .gap(px(2.0))
                         .child(
-                            crate::workspace::focusable(div().id("auth-remember"))
+                            crate::workspace::focusable_flat(div().id("auth-remember"))
                                 .track_focus(&self.remember_focus)
                                 .role(Role::CheckBox)
                                 .aria_label(text.clone())
@@ -1741,6 +1763,22 @@ impl AuthPane {
             }
         }
     }
+}
+
+/// `text` with `part` in the terminal font: characters to copy by eye (`I`, `l`, `1`) look alike in the UI font.
+pub(crate) fn mono_part(text: String, part: &str) -> gpui::StyledText {
+    let range = text
+        .find(part)
+        .filter(|_| !part.is_empty())
+        .map(|at| at..at + part.len());
+    // The highlight also gives the range a run of its own; the font override applies to whole runs only.
+    let bold = gpui::HighlightStyle {
+        font_weight: Some(FontWeight::SEMIBOLD),
+        ..Default::default()
+    };
+    gpui::StyledText::new(text)
+        .with_highlights(range.clone().map(|r| (r, bold)))
+        .with_font_family_overrides(range.map(|r| (r, theme::MONO_FONT.into())))
 }
 
 /// The box of a card's checkbox.
@@ -1827,7 +1865,7 @@ impl Render for AuthPane {
         });
         let card = match parts {
             Some(p) => Some(self.pinned_card(p, prod, stopped)),
-            None => self.other_failure_view().map(|card| {
+            None => self.other_failure_view(cx).map(|card| {
                 let page = div()
                     .id("auth-card-scroll")
                     .size_full()
@@ -2331,6 +2369,7 @@ mod ui_tests {
         let ask = Ask::ConfirmRelease {
             hop: hop(),
             credential: "lab ops".into(),
+            unproven: true,
         };
         let (pane, mut reply, cx) = open(cx, false, ask);
         wait(cx, 2_000);

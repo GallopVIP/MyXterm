@@ -31,9 +31,17 @@ myxterm-elevation = { path = "../../crates/elevation" }
 myxterm-zmodem = { path = "../../crates/zmodem" }
 myxterm-sessions = { path = "../../crates/sessions" }
 myxterm-paths = { path = "../../crates/paths" }
+myxterm-moba-secrets = { path = "../../crates/moba-secrets" }
+# Names from the command line for the MyXterm that is running (discussion #464).
+myxterm-local-endpoint = { path = "../../crates/local-endpoint" }
+myxterm-open-running = { path = "../../crates/open-running" }
 # Microsoft Store package identity (ADR-0012): the self-check's package folder. The OS calls live in that crate.
 myxterm-package-identity = { path = "../../crates/package-identity" }
 myxterm-files = { path = "../../crates/files" }
+# MON-001: what a Linux host says about itself (text in, figures out).
+myxterm-monitor = { path = "../../crates/monitor" }
+myxterm-snippets = { path = "../../crates/snippets" }
+myxterm-preview = { path = "../../crates/preview" }
 myxterm-vault = { path = "../../crates/vault" }
 myxterm-tunnels = { path = "../../crates/tunnels" }
 myxterm-serial = { path = "../../crates/serial" }
@@ -58,6 +66,7 @@ myxterm-remote-display = { path = "../../crates/remote-display" }
 myxterm-tlstrust = { path = "../../crates/tlstrust" }
 # The keyboard input source for the password-field hint (the OS calls and their unsafe live in that crate).
 myxterm-kbd-probe = { path = "../../crates/kbd-probe" }
+myxterm-win-key = { path = "../../crates/win-key" }
 # Interface size (issue #347): the GPUI platform decorator that scales the whole interface.
 myxterm-ui-scale = { path = "../../crates/ui-scale" }
 # UI translations (APP-111): tr!/trn! and the static tables. Only this crate may depend on it (review M1; deny.toml).
@@ -104,6 +113,8 @@ embed-resource = "3"
 # Windows: the native title bar follows the app's theme, not only the Windows app mode (BUG-058). The OS call and its
 # unsafe live in myxterm-title-bar; the window's HWND comes from GPUI through raw-window-handle (already in the graph).
 [target.'cfg(windows)'.dependencies]
+# Joining the console of whoever typed `myxterm --session …`, to answer there (discussion #464).
+myxterm-agent-pipe = { path = "../../crates/agent-pipe" }
 myxterm-title-bar = { path = "../../crates/title-bar" }
 raw-window-handle = "0.6"
 
@@ -114,6 +125,9 @@ myxterm-drag-out = { path = "../../crates/drag-out" }
 
 # Linux needs a display backend: without these GPUI's Linux platform is headless-only (Zed itself enables both).
 [dev-dependencies]
+# The made-up host of the monitor's tests: an in-memory byte stream.
+tokio = { version = "1.47", features = ["io-util"] }
+tempfile = "3"
 proptest = { version = "1", default-features = false, features = ["std"] }
 # Behavioural UI tests (BUG-066): GPUI's test platform (fake clock, simulated keys and clicks), and cards built by the
 # test with the receiving end of the pane's answer.

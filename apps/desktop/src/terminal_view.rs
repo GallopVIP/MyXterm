@@ -6,9 +6,9 @@ use crate::keys::{self, Mods};
 use crate::reconnect::{Ask, Link, Phase, Press, Request};
 use crate::theme::{self, c, color, lit, size};
 use crate::{
-    ClearScrollback, Copy, CopyLastOutput, DismissPaneNotes, Find, FocusLinks, NextPrompt, Paste,
-    PrevPrompt, SendBreak, SendSavedPassword, ShowPaneIdentity, StartXQuartz, ZoomIn, ZoomOut,
-    ZoomReset,
+    ClearScrollback, Copy, CopyLastOutput, CopyWithTimes, DismissPaneNotes, Find, FocusLinks,
+    NextPrompt, Paste, PrevPrompt, SendBreak, SendSavedPassword, ShowPaneIdentity, StartXQuartz,
+    ToggleLineTimes, ZoomIn, ZoomOut, ZoomReset,
 };
 use find_bar::{FindBar, FindBarEvent};
 use futures::StreamExt;
@@ -411,7 +411,11 @@ pub enum TerminalEvent {
     /// User input in a pane that is a multi-input member: the workspace forwards it to the other members.
     Input(Vec<u8>),
     /// A confirmed paste in a multi-input member; each receiver applies its own bracketed-paste mode.
-    Pasted(String),
+    Pasted {
+        text: String,
+        /// It came from a mouse button: a PROD or ADMIN receiver shows it first, whatever is in it (issue #467).
+        mouse: bool,
+    },
     /// The shell reported a new working directory (OSC 7); read it with [`TerminalView::cwd`].
     CwdChanged,
     /// The user pressed Enter in this pane (the Files panel asks where the terminal is now, for shells without OSC 7).
@@ -430,6 +434,8 @@ pub enum TerminalEvent {
     AutoChanged,
     /// "Duplicate as new tab" on the reconnect bar.
     DuplicateRequested,
+    /// "Edit session…" on the failure card.
+    EditSession,
     /// Issue #391: the pane's context menu, at this window position: a right click the setting gives no paste and no
     /// program took, Ctrl+right-click (Cmd on macOS) always, or the Menu key (`keyboard`: the first row is ready).
     ContextMenu {
@@ -452,6 +458,9 @@ pub enum TerminalEvent {
     /// A press on the pane's multi-input control (a click, or Enter / Space while it has the keyboard): include or
     /// exclude this pane, two presses for a PROD or ADMIN one (the workspace decides).
     MultiInputPress(crate::multi_input::Press),
+    /// TERM-107: Cmd/Ctrl-click on a host address in the output. The text comes from the remote side: it may be put into
+    /// the connection box, never connected to.
+    ConnectTo(String),
     /// TERM-125: the user ran this command line here (echo-checked; see `cmd_history`). The workspace records it.
     Command(String),
 }
@@ -498,9 +507,9 @@ pub struct TerminalView {
     /// The highlight colour of each role for `palette`, resolved with it (review A-M9: kept with the palette, so
     /// panes tinted differently never re-resolve per frame).
     roles: myxterm_highlight::RoleColours,
-    /// Issue #330: the bound session's "Background tint: None".
-    tint_off: bool,
-    /// Bumped whenever an input of the tint changes (environment, identity, `tint_off`): part of the palette key.
+    /// Issues #330, #442: the bound session's own tint and cursor colour.
+    colours: crate::env_tint::SessionColours,
+    /// Bumped whenever an input of the tint changes (environment, identity, `colours`): part of the palette key.
     tint_inputs: u32,
     /// The wash in effect, in percent (0: none).
     tint_pct: u32,
@@ -513,6 +522,8 @@ pub struct TerminalView {
     font_size: f32,
     /// This pane's zoom, in points over or under the base size; ⌘0 / Ctrl+0 sets it back to 0.
     zoom: f32,
+    /// Line times are shown in this pane (TERM-123); kept over a reconnect.
+    line_times: bool,
     /// Whether output in this pane is announced to the workspace (issue #322: the tab's "new output" mark).
     output_watch: OutputWatch,
     /// Output was taken while arming the watch (it re-arms the notice) and not drawn yet: the next frame treats it
@@ -552,6 +563,8 @@ pub struct TerminalView {
     /// A changed host key was replaced from this pane's card at this time (HH:MM), and whether the connection made
     /// after it is up: the strip says so for that connection (HOST_KEY_REPLACE_R1 S1).
     key_replaced: Option<(String, bool)>,
+    /// The pane is a saved session (its failure card offers "Edit session…").
+    saved: bool,
     /// System OpenSSH ended by refusing a changed host key: the bar says where that is handled (openssh_changed.rs).
     openssh_changed: bool,
     /// The OSC 8 link under the pointer (TERM-008): underlined; its real target is shown in the link status line.
@@ -580,6 +593,11 @@ pub struct TerminalView {
     /// or the pane's membership changes). Typed bytes and pastes are reported for the other members only while it is
     /// set and the pane can take input ([`Self::can_take_input`], asked at each keystroke).
     member: bool,
+    /// When the window last came to the front, until a paste button is pressed: that press may be the one that raised
+    /// it, whichever of the two the system reports first (issue #467, review M3).
+    raised_at: Option<std::time::Instant>,
+    /// When a right click last copied the selection ("Right: copy or paste").
+    right_copied_at: Option<std::time::Instant>,
     /// Multi-input: this pane's own control in its identity strip (pushed by the workspace; `None` while the tab's
     /// multi-input is off), its keyboard focus and where it was last drawn (the workspace asks both, so a press on
     /// it is never taken for "another press" that clears a two-step include).
@@ -659,6 +677,8 @@ pub struct TerminalView {
     /// Enter acknowledges only after a second of quiet, so an Enter typed into the old shell doesn't).
     held_since: Option<std::time::Instant>,
     dropped_at: Option<std::time::Instant>,
+    /// Keeps typed text away from the reconnect bar.
+    bar_guard: crate::reconnect::KeyGuard,
     /// The transcript before the first automatic try of this run (Fable code review S13): every try starts from it,
     /// so tries that fail add no lines or markers. Dropped once the pane is acknowledged or restarted by the user.
     auto_base: Option<String>,
@@ -730,6 +750,13 @@ fn remote_command_type_ahead() -> &'static str {
 }
 
 /// The pane's note for type-ahead that was dropped.
+fn prod_reconnect_type_ahead() -> &'static str {
+    myxterm_l10n::tr!(
+        safety,
+        "Keys typed while a PROD session reconnects are not sent. Type them again once it is open."
+    )
+}
+
 fn type_ahead_note(n: usize) -> String {
     myxterm_l10n::trn!(
         n = n,
@@ -905,6 +932,18 @@ pub(crate) fn prod_paste_note(mac: bool) -> StripNote {
     }
 }
 
+/// [`prod_paste_note`] for a middle click while right clicks may paste there (issue #467).
+pub(crate) fn prod_middle_note(mac: bool) -> StripNote {
+    let tail = use_key(if mac { "⌘V" } else { "Ctrl+Shift+V" });
+    let reason = myxterm_l10n::tr!(safety, "Middle-click paste is off in PROD sessions:");
+    StripNote {
+        text: format!("{reason} {tail}"),
+        err: true,
+        keep: tail.len(),
+        short: Some(myxterm_l10n::tr!(safety, "Middle click off in PROD:").to_owned()),
+    }
+}
+
 /// The end of a PROD note that is never cut: "use ⌘V".
 fn use_key(key: &str) -> String {
     myxterm_l10n::tr!(
@@ -1063,6 +1102,8 @@ struct PendingPaste {
     admin: bool,
     /// Mirrored here by multi-input from another pane.
     mirrored: bool,
+    /// Asked for with a mouse button.
+    mouse: bool,
     /// Issue #302: the lines E lets the user edit (`None`: not editable: hidden characters, other line breaks, too
     /// long, or mirrored from another pane, where that pane's card decides).
     editable: Option<(Vec<String>, bool)>,
@@ -1213,7 +1254,7 @@ impl TerminalView {
                 let p = crate::theme::terminal_palette();
                 myxterm_highlight::RoleColours::resolve(&p.ansi, p.foreground, p.background)
             },
-            tint_off: false,
+            colours: Default::default(),
             tint_inputs: 0,
             tint_pct: 0,
             identity,
@@ -1222,6 +1263,7 @@ impl TerminalView {
             exited: false,
             font_size: size::TERMINAL_FONT,
             zoom: 0.0,
+            line_times: false,
             font: theme::mono_font(),
             look_generation: None,
             output_watch: OutputWatch::Off,
@@ -1242,6 +1284,7 @@ impl TerminalView {
             pending_paste: None,
             break_note: None,
             key_replaced: None,
+            saved: false,
             openssh_changed: false,
             hover_link: None,
             link_card: None,
@@ -1255,6 +1298,8 @@ impl TerminalView {
             #[cfg(test)]
             drawn_frames: Vec::new(),
             member: false,
+            raised_at: None,
+            right_copied_at: None,
             mi: None,
             mi_focus: cx.focus_handle(),
             mi_hitbox: Default::default(),
@@ -1297,6 +1342,7 @@ impl TerminalView {
             auto_aborted: false,
             held_since: None,
             dropped_at: None,
+            bar_guard: Default::default(),
             auto_base: None,
             #[cfg(test)]
             end_for_test: None,
@@ -1346,6 +1392,7 @@ impl TerminalView {
     ) {
         let focus = self.focus.clone();
         let auth = cx.new(|cx| AuthPane::new(requests, prod, pty, focus, cx));
+        auth.update(cx, |a, _| a.saved = self.saved);
         // Type-ahead belongs to one connection attempt.
         self.drop_type_ahead(cx);
         self._auth_events = Some(cx.subscribe(&auth, |this, _, ev: &AuthEvent, cx| match ev {
@@ -1379,9 +1426,17 @@ impl TerminalView {
                 push_note(&mut this.notes, n.clone());
                 cx.notify();
             }
+            AuthEvent::EditSession => cx.emit(TerminalEvent::EditSession),
             AuthEvent::KeyReplaced => this.connect_after_replace(cx),
         }));
         self.auth = Some(auth);
+    }
+
+    pub fn set_saved(&mut self, saved: bool, cx: &mut Context<Self>) {
+        self.saved = saved;
+        if let Some(a) = &self.auth {
+            a.update(cx, |a, _| a.saved = saved);
+        }
     }
 
     /// The user replaced this host's changed key on the card with "Replace key and connect": connects again at once.
@@ -1432,11 +1487,15 @@ impl TerminalView {
         self.relevel_command_note();
     }
 
-    /// Issue #330: the bound session's "Background tint: None". Repaints only on a change; the palette is rebuilt
-    /// on the next frame.
-    pub fn set_tint_off(&mut self, off: bool, cx: &mut Context<Self>) {
-        if self.tint_off != off {
-            self.tint_off = off;
+    /// Issues #330, #442: the bound session's own tint and cursor colour. Repaints only on a change; the palette is
+    /// rebuilt on the next frame.
+    pub fn set_colours(
+        &mut self,
+        colours: crate::env_tint::SessionColours,
+        cx: &mut Context<Self>,
+    ) {
+        if self.colours != colours {
+            self.colours = colours;
             self.tint_inputs = self.tint_inputs.wrapping_add(1);
             cx.notify();
         }
@@ -1599,6 +1658,8 @@ impl TerminalView {
                     encrypted: false,
                     prod,
                     exact_scope: true,
+                    // The user's own command, each time.
+                    confirmed: true,
                 },
             )
             .map(|r| r.secret)
@@ -1709,6 +1770,12 @@ impl TerminalView {
     #[cfg(test)]
     pub(crate) fn auto_up_for_test(&mut self, cx: &mut Context<Self>) {
         self.auto_came_up(cx);
+    }
+
+    /// Tests: the bar has been on screen, and the pane without a key, for more than a second.
+    #[cfg(test)]
+    pub(crate) fn age_bar_for_test(&mut self) {
+        self.bar_guard.age_for_test();
     }
 
     /// Tests: the pane has been held for more than a second and no key was dropped in the last one.
@@ -1891,8 +1958,13 @@ impl TerminalView {
                 window.focus(&self.focus, cx);
             }
             "r" | "n" => {
-                let p = self.link.key_with(&k.key, k.modifiers.shift);
-                self.apply_press(p, cx);
+                self.bar_press_key(&k.key, k.modifiers.shift, ev.is_held, cx);
+                window.focus(&self.focus, cx);
+            }
+            // A typed line whose Tab came here: the keyboard goes back, so its Enter presses no button.
+            t if t.chars().count() == 1 => {
+                self.bar_guard.typed(std::time::Instant::now());
+                self.link.disarm();
                 window.focus(&self.focus, cx);
             }
             _ => return,
@@ -1905,8 +1977,39 @@ impl TerminalView {
     /// never does this for PROD (that needs the pane's own second press).
     pub fn begin_reconnect(&mut self, cx: &mut Context<Self>) -> Option<crate::reconnect::Request> {
         let req = self.link.begin();
+        self.bar_guard.gone();
         cx.notify();
         req
+    }
+
+    /// A key in the ended pane, by its name or as committed text. Only one that isn't part of typing reaches the bar
+    /// ([`crate::reconnect::KeyGuard`]); a held key does nothing.
+    fn bar_press_key(
+        &mut self,
+        key: &str,
+        shift: bool,
+        held: bool,
+        cx: &mut Context<Self>,
+    ) -> Press {
+        let now = std::time::Instant::now();
+        let bar_key = matches!(key, "r" | "n" | "enter");
+        let armed = self.link.armed().is_some();
+        let admitted = !held && bar_key && self.bar_guard.admits(now, armed);
+        self.bar_guard.typed(now);
+        if held {
+            return Press::Ignored;
+        }
+        if bar_key && !admitted {
+            self.link.disarm();
+            cx.notify();
+            return Press::Ignored;
+        }
+        if !bar_key {
+            self.link.disarm();
+        }
+        let p = self.link.key_with(key, shift);
+        self.apply_press(p, cx);
+        p
     }
 
     fn apply_press(&mut self, p: Press, cx: &mut Context<Self>) {
@@ -1918,6 +2021,7 @@ impl TerminalView {
         match p {
             Press::Run(Ask::Reconnect) => {
                 if let Some(req) = self.link.begin() {
+                    self.bar_guard.gone();
                     cx.emit(TerminalEvent::ReconnectRequested(req));
                 }
             }
@@ -1978,6 +2082,7 @@ impl TerminalView {
         // The old inbox goes with its task, so a late notice from the old session can't reach this one.
         self._io = Self::pump(inbox, cx);
         self.session = session;
+        self.session.set_line_times(self.line_times);
         self.attach_zmodem(cx);
         self.type_ahead.discard();
         self.auth = None;
@@ -2218,6 +2323,12 @@ impl TerminalView {
             self.drop_type_ahead(cx);
             return false;
         }
+        // The rest of a line typed at the old shell never runs in a new PROD one (Fable FEWER_STEPS_R1, P3 M2).
+        if self.link.prod() && self.link.attempts() > 0 {
+            self.drop_type_ahead(cx);
+            self.add_note(NoteLevel::Info, prod_reconnect_type_ahead().into(), cx);
+            return false;
+        }
         self.type_ahead.hold(bytes);
         true
     }
@@ -2294,6 +2405,24 @@ impl TerminalView {
         &self.identity
     }
 
+    /// The folder a new or reopened local shell should start in: the one this shell reported, when that is on this
+    /// machine (a remote shell inside it reports its own), else the one the system says it is in (discussion #473).
+    pub fn local_folder(&self) -> Option<String> {
+        self.cwd
+            .as_ref()
+            .filter(|d| {
+                let host = gethostname::gethostname().to_string_lossy().into_owned();
+                !d.path.is_empty() && crate::cold::cwd_is_local(&d.host, &host)
+            })
+            .map(|d| d.path.clone())
+            .or_else(|| {
+                self.session
+                    .child_folder()
+                    .filter(|p| p.is_dir())
+                    .and_then(|p| p.into_os_string().into_string().ok())
+            })
+    }
+
     /// The last directory the shell reported with OSC 7, if any (unverified: the host is the shell's claim).
     pub fn cwd(&self) -> Option<&myxterm_terminal::WorkingDir> {
         self.cwd.as_ref()
@@ -2303,6 +2432,13 @@ impl TerminalView {
     #[cfg(test)]
     pub(crate) fn is_selecting(&self) -> bool {
         self.selecting
+    }
+
+    /// Tests: the remote shell ended (`exit`).
+    #[cfg(test)]
+    pub(crate) fn exit_for_test(&mut self, cx: &mut Context<Self>) {
+        self.end_for_test = Some(myxterm_terminal::end::EndKind::Exited);
+        self.drop_for_test(cx);
     }
 
     /// Tests: the connection drops as it does when the transport fails ("Connection lost"), without a real one.
@@ -2472,7 +2608,9 @@ impl TerminalView {
             .push(cx.on_blur(&self.focus, window, |v, _, cx| v.end_mouse_press(cx)));
         self.mouse_subs
             .push(cx.observe_window_activation(window, |v, window, cx| {
-                if !window.is_window_active() {
+                if window.is_window_active() {
+                    v.raised_at = Some(cx.background_executor().now());
+                } else {
                     v.end_mouse_press(cx);
                 }
             }));
@@ -2545,7 +2683,7 @@ impl TerminalView {
         self.break_note.as_ref().map(|n| n.text.to_string())
     }
 
-    /// Tests: what typing wrote to the session.
+    /// Tests: what typing and pasting wrote to the session.
     #[cfg(test)]
     pub(crate) fn written_for_test(&self) -> &[u8] {
         &self.written
@@ -2578,7 +2716,8 @@ impl TerminalView {
     /// A paste mirrored from another pane (multi-input), confirmed there by that pane's rules. A PROD or ADMIN pane
     /// asks again for anything its own guard would ask for (BUG-021, issue #360): a plain source never asks for one
     /// line ending in Enter.
-    pub fn send_paste(&mut self, text: &str, cx: &mut Context<Self>) {
+    /// With the mouse (`mouse`) nothing gets in unseen: one click must not type into several such hosts (issue #467).
+    pub fn send_paste(&mut self, text: &str, mouse: bool, cx: &mut Context<Self>) {
         // A paste waiting on this pane's card (issue #302 M4), typed or mirrored, isn't overtaken by a mirrored one.
         if !self.can_take_input(cx) || self.pending_paste.is_some() {
             return;
@@ -2587,7 +2726,7 @@ impl TerminalView {
         let admin = self.admin();
         let strict = crate::admin::strict_paste(prod, admin);
         let check = crate::paste_guard::check(text);
-        if strict && check.needs_confirm(strict) {
+        if strict && (mouse || check.needs_confirm(strict)) {
             self.pending_paste = Some(PendingPaste {
                 text: text.to_string(),
                 preview: crate::paste_guard::preview(text),
@@ -2595,6 +2734,7 @@ impl TerminalView {
                 prod,
                 admin,
                 mirrored: true,
+                mouse,
                 // The pane it came from had the card (and its E); here it is pasted as sent or cancelled.
                 editable: None,
                 edit: None,
@@ -2613,6 +2753,7 @@ impl TerminalView {
 
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
+        self.bar_guard.typed(std::time::Instant::now());
         if self.auto.holds_input() || self.unattended {
             // Issue #327 (Fable M1): around an automatic reconnect keys are dropped, never kept for the new shell.
             // Enter acknowledges a pane that came back by itself, after a second of quiet (Fable code review S9);
@@ -2675,7 +2816,7 @@ impl TerminalView {
         }
     }
 
-    fn pasted(&mut self, text: &str, cx: &mut Context<Self>) {
+    fn pasted(&mut self, text: &str, mouse: bool, cx: &mut Context<Self>) {
         if self.input_blocked(cx) {
             // A paste isn't kept (how it is framed depends on the remote shell's mode); keys typed around it would
             // then arrive without it, so they go too (BUG-083).
@@ -2684,8 +2825,13 @@ impl TerminalView {
             return;
         }
         self.settle_type_ahead(cx);
+        #[cfg(test)]
+        self.written.extend_from_slice(text.as_bytes());
         if self.member && self.can_take_input(cx) {
-            cx.emit(TerminalEvent::Pasted(text.to_string()));
+            cx.emit(TerminalEvent::Pasted {
+                text: text.to_string(),
+                mouse,
+            });
         }
         let session = &self.session;
         self.line_buf.paste(text, || session.cursor_point());
@@ -3071,7 +3217,7 @@ impl TerminalView {
             let can_edit = p.editable.is_some() && !k.modifiers.modified() && !ev.is_held;
             match k.key.as_str() {
                 "enter" => {
-                    let (text, mirrored) = (p.text.clone(), p.mirrored);
+                    let (text, mirrored, mouse) = (p.text.clone(), p.mirrored, p.mouse);
                     self.pending_paste = None;
                     if mirrored {
                         // Already sent to the other panes by the one it came from: this pane only.
@@ -3081,7 +3227,7 @@ impl TerminalView {
                             self.session.paste(&text);
                         }
                     } else {
-                        self.pasted(&text, cx);
+                        self.pasted(&text, mouse, cx);
                     }
                 }
                 "e" if can_edit => self.start_paste_edit(window, cx),
@@ -3118,7 +3264,13 @@ impl TerminalView {
             // Shift+Tab reach the bar's buttons (RC1 S7.04).
             if k.key == "tab" && !k.modifiers.control && !k.modifiers.alt {
                 let handles = self.bar_handles();
-                if let Some(j) = crate::reconnect::bar_tab(None, k.modifiers.shift, handles.len()) {
+                let now = std::time::Instant::now();
+                let armed = self.link.armed().is_some();
+                // A completion's Tab isn't a step to the bar: the line's Enter would press its first button.
+                if self.bar_guard.admits(now, armed)
+                    && let Some(j) =
+                        crate::reconnect::bar_tab(None, k.modifiers.shift, handles.len())
+                {
                     window.focus(&handles[j], cx);
                 }
                 cx.stop_propagation();
@@ -3133,13 +3285,17 @@ impl TerminalView {
                 return;
             }
             if !k.modifiers.control && !k.modifiers.alt && !k.modifiers.function {
-                let p = self
-                    .link
-                    .key_with(&k.key.to_ascii_lowercase(), k.modifiers.shift);
+                let p = self.bar_press_key(
+                    &k.key.to_ascii_lowercase(),
+                    k.modifiers.shift,
+                    ev.is_held,
+                    cx,
+                );
                 // The same keystroke may also arrive as committed text (macOS text input): count it once, or a
                 // PROD pane would arm and confirm on a single press. Only a key the bar used counts.
-                self.bar_key_taken = !matches!(p, crate::reconnect::Press::Ignored);
-                self.apply_press(p, cx);
+                self.bar_key_taken = ev.is_held || !matches!(p, crate::reconnect::Press::Ignored);
+            } else {
+                self.bar_guard.typed(std::time::Instant::now());
             }
             cx.stop_propagation();
             return;
@@ -3283,6 +3439,15 @@ impl TerminalView {
                 });
                 self.link_armed_at = Some(std::time::Instant::now());
                 cx.notify();
+                return;
+            }
+            // A host address goes into the connection box (TERM-107); nothing connects until Enter there.
+            if let Some(host) = snap
+                .lines
+                .get(usize::from(row))
+                .and_then(|l| host_at(&l.text, usize::from(col)))
+            {
+                cx.emit(TerminalEvent::ConnectTo(host));
                 return;
             }
         }
@@ -3895,6 +4060,52 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// TERM-123.
+    pub(crate) fn line_times(&self) -> bool {
+        self.line_times
+    }
+
+    fn toggle_line_times(
+        &mut self,
+        _: &ToggleLineTimes,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.session.has_line_times() {
+            let why = myxterm_l10n::tr!(
+                "Line times aren't available for programs that run on this Windows computer"
+            );
+            return self.say(why, cx);
+        }
+        self.line_times = !self.line_times;
+        self.session.set_line_times(self.line_times);
+        cx.notify();
+        if self.line_times {
+            let on = myxterm_l10n::tr!(
+                "Line times are on: lines received from now on show theirs at the right"
+            );
+            self.say(on, cx);
+        }
+    }
+
+    fn copy_with_times(&mut self, _: &CopyWithTimes, _window: &mut Window, cx: &mut Context<Self>) {
+        let clock = crate::line_times::Clock::new();
+        let text = self
+            .session
+            .selection_text_with_times(&|ms| clock.full(ms), "- ");
+        let Some(text) = text else {
+            return self.say(myxterm_l10n::tr!("Select the lines to copy first"), cx);
+        };
+        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        self.say(myxterm_l10n::tr!("Copied with line times"), cx);
+    }
+
+    /// A short note on this pane's strip.
+    fn say(&mut self, text: &str, cx: &mut Context<Self>) {
+        self.break_note = Some((text.to_string(), false).into());
+        cx.notify();
+    }
+
     fn copy_last_output(
         &mut self,
         _: &CopyLastOutput,
@@ -3953,8 +4164,9 @@ impl TerminalView {
         }
     }
 
-    /// Right or middle click: "Paste with the mouse" (TERM-124), when Settings turns that button on. Never in a PROD
-    /// pane (UI_SPEC §5: right-click paste off); the paste itself takes the same path as ⌘V / Ctrl+Shift+V, so a
+    /// Right or middle click: "Paste with the mouse" (TERM-124), when Settings turns that button on. In a PROD pane
+    /// (UI_SPEC §5: right-click paste off) only a right click, and only with "Allow right-click paste in PROD tabs"
+    /// (issue #467); the paste itself takes the same path as ⌘V / Ctrl+Shift+V, so a
     /// multi-line or hidden-character paste still waits for Enter. With "Right: copy or paste" (issue #344) a right
     /// click on a selection copies it and clears it instead, in every pane (nothing reaches the session).
     fn mouse_paste(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -3971,18 +4183,30 @@ impl TerminalView {
             return;
         }
         let was_focused = self.mouse_focused(window, cx);
+        let now = cx.background_executor().now();
+        let lately =
+            |t: Option<std::time::Instant>| t.is_some_and(|t| now.duration_since(t) < SAME_GESTURE);
+        // The keyboard was in the terminal itself (not in its find bar), and this press didn't raise the window.
+        let raised = lately(self.raised_at.take());
+        let in_front = was_focused && self.focus.is_focused(window) && !raised;
         // A program that asked for the mouse gets the button instead (mc's menus, tmux); Shift pastes as before.
         let button = if right {
             mouse::Button::Right
         } else {
             mouse::Button::Middle
         };
-        if self.mouse_press(button, ev, was_focused, window, cx) {
+        if self.mouse_press(button, ev, in_front, window, cx) {
             return;
         }
         // The same PROD state as every other guard of the pane (kept current by `rebind_safety`). Refused for PROD
-        // only: an ADMIN pane follows the setting, and its paste takes the strict rule in `paste_text` (issue #360 M1).
-        let refused = crate::admin::mouse_paste_refused(self.link.prod(), self.admin());
+        // only: an ADMIN pane follows the setting. Both take the strict rule in `paste_text` (issue #360 M1).
+        let prod = self.link.prod();
+        let admin = self.admin();
+        let refused =
+            crate::admin::mouse_paste_refused(prod, admin, right && right_paste_in_prod());
+        // The second click of a double click, or the one after a copy, is not a paste of its own (review S7).
+        let bounce = crate::admin::strict_paste(prod, admin)
+            && (ev.click_count > 1 || lately(self.right_copied_at.take()));
         let setting = mouse_paste_setting();
         // Only a selection with something in it is copied: a press that never moved selected nothing, so that right
         // click pastes (an empty copy would wipe the clipboard and paste nothing; Fable M3.10).
@@ -4005,16 +4229,22 @@ impl TerminalView {
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
                 }
                 self.session.selection_clear();
+                self.right_copied_at = Some(now);
                 cx.notify();
             }
             ClickPaste::RefusedProd => {
                 window.focus(&self.focus, cx);
-                self.break_note = Some(prod_paste_note(cfg!(target_os = "macos")));
+                let mac = cfg!(target_os = "macos");
+                self.break_note = Some(if right_paste_in_prod() {
+                    prod_middle_note(mac)
+                } else {
+                    prod_paste_note(mac)
+                });
                 cx.notify();
             }
-            // Issue #360 S1: the click that brings an ADMIN pane forward only focuses it.
+            // Issue #360 S1: the click that brings an ADMIN or PROD pane forward only focuses it.
             ClickPaste::Paste
-                if !crate::admin::activation_click_pastes(self.admin(), was_focused) =>
+                if bounce || !crate::admin::activation_click_pastes(prod, admin, in_front) =>
             {
                 window.focus(&self.focus, cx);
                 cx.notify();
@@ -4022,8 +4252,18 @@ impl TerminalView {
             // M2: one clipboard read, and the text read is the text checked, shown and sent (`paste_text`).
             ClickPaste::Paste => {
                 window.focus(&self.focus, cx);
+                if prod && !PROD_RIGHT_SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                    // Once per run: a copied or edited settings file turns this on without the question (review S5).
+                    self.break_note = Some(StripNote::new(
+                        myxterm_l10n::tr!(
+                            safety,
+                            "Right-click paste is allowed in PROD (Settings > Terminal)"
+                        ),
+                        false,
+                    ));
+                }
                 let text = cx.read_from_clipboard().and_then(|i| i.text());
-                self.paste_text(text, cx);
+                self.paste_from(text, true, cx);
             }
         }
     }
@@ -4385,7 +4625,7 @@ impl TerminalView {
                     )
                     .when(n.action == Some(NoteAction::StartXQuartz), |d| {
                         d.child(
-                            crate::workspace::focusable(Self::strip_button(
+                            crate::workspace::focusable_flat(Self::strip_button(
                                 "note-start-xquartz",
                                 myxterm_l10n::tr!(button, "Start XQuartz"),
                             ))
@@ -4396,7 +4636,7 @@ impl TerminalView {
                         )
                     })
                     .child(
-                        crate::workspace::focusable(div().id(("pane-note-close", i)))
+                        crate::workspace::focusable_flat(div().id(("pane-note-close", i)))
                             .size(px(22.0))
                             .flex()
                             .flex_none()
@@ -4570,7 +4810,7 @@ impl TerminalView {
             return;
         }
         if !text.is_empty() {
-            self.pasted(&text, cx);
+            self.pasted(&text, p.mouse, cx);
         }
         cx.notify();
     }
@@ -4629,7 +4869,7 @@ impl TerminalView {
                             .child(row.clone()),
                     )
                     .child(
-                        crate::workspace::focusable(div().id(("paste-row-remove", i)))
+                        crate::workspace::focusable_flat(div().id(("paste-row-remove", i)))
                             .role(gpui::Role::Button)
                             .aria_label(myxterm_l10n::tr!("Remove line {n}", n = n))
                             .flex_none()
@@ -4667,6 +4907,12 @@ impl TerminalView {
     }
 
     fn paste_text(&mut self, text: Option<String>, cx: &mut Context<Self>) {
+        self.paste_from(text, false, cx);
+    }
+
+    /// `mouse`: a mouse button asked for it. In a PROD or ADMIN pane of a multi-input group such a paste always waits
+    /// on the card: it goes to the other panes too (issue #467, review M2).
+    fn paste_from(&mut self, text: Option<String>, mouse: bool, cx: &mut Context<Self>) {
         let Some(text) = text else {
             return;
         };
@@ -4686,7 +4932,7 @@ impl TerminalView {
         let prod = self.link.prod();
         let admin = self.admin();
         let strict = crate::admin::strict_paste(prod, admin);
-        if check.needs_confirm(strict) {
+        if check.needs_confirm(strict) || (mouse && strict && self.member) {
             self.pending_paste = Some(PendingPaste {
                 preview: crate::paste_guard::preview(&text),
                 editable: crate::paste_guard::editable_lines(&text),
@@ -4695,11 +4941,12 @@ impl TerminalView {
                 prod,
                 admin,
                 mirrored: false,
+                mouse,
                 edit: None,
             });
         } else {
             self.session.scroll_to_bottom();
-            self.pasted(&text, cx);
+            self.pasted(&text, mouse, cx);
         }
         cx.notify();
     }
@@ -5093,6 +5340,7 @@ impl TerminalView {
             // Before the first layout: no pane buttons yet, everything else as if wide.
             None => crate::strip_fit::Fit {
                 buttons: false,
+                close: false,
                 ..crate::strip_fit::fit(f32::MAX, &widths)
             },
         };
@@ -5488,21 +5736,21 @@ impl TerminalView {
                                 ),
                         )
                     })
-                    .when(fit.buttons, |d| {
+                    .when(fit.close, |d| {
                         d.child(
                             div()
                                 .flex()
                                 .flex_none()
                                 .items_center()
                                 .gap(px(2.0))
-                                .when(can_split, |d| {
+                                .when(can_split && fit.buttons, |d| {
                                     d.child(
                                         Self::pane_button("pane-split-r", "split-right", focused)
                                             .tooltip(crate::files_panel::tip(
                                                 myxterm_l10n::tr!(ctx = "pane", "Split right"),
                                                 crate::platform::keys(
                                                     &["⌘", "D"],
-                                                    &["Alt", "Shift", "="], // l10n: not-ui key names
+                                                    &["Ctrl", "Shift", "D"], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -5515,7 +5763,7 @@ impl TerminalView {
                                                 myxterm_l10n::tr!(ctx = "pane", "Split down"),
                                                 crate::platform::keys(
                                                     &["⇧", "⌘", "D"],
-                                                    &["Alt", "Shift", "-"], // l10n: not-ui key names
+                                                    &["Ctrl", "Shift", "S"], // l10n: not-ui key names
                                                 ),
                                             ))
                                             .on_click(cx.listener(|_, _, _, cx| {
@@ -5657,7 +5905,13 @@ impl TerminalView {
             .when(!m.armed, |d| {
                 d.text_color(c(tint)).hover(|s| s.bg(c(color::HOVER)))
             })
-            .focus(|s| s.shadow(theme::focus_ring()))
+            .focus(|s| {
+                s.shadow(if m.armed {
+                    theme::focus_ring()
+                } else {
+                    theme::focus_ring_inside()
+                })
+            })
             .text_size(px(11.0))
             .font_weight(FontWeight::SEMIBOLD)
             .whitespace_nowrap()
@@ -5838,7 +6092,11 @@ impl TerminalView {
                 p.check.breaks > 0,
                 p.prod,
                 p.admin,
-                p.mirrored,
+                match (p.mirrored, self.member) {
+                    (true, _) => crate::admin::PasteGroup::From,
+                    (false, true) => crate::admin::PasteGroup::To,
+                    (false, false) => crate::admin::PasteGroup::No,
+                },
                 p.check.hidden,
                 p.editable.is_some(),
             );
@@ -6033,6 +6291,11 @@ fn split_host(shown: &str) -> (String, String, String) {
 
 impl Render for TerminalView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !self.link.is_down() {
+            self.bar_guard.gone();
+        } else if window.is_window_active() {
+            self.bar_guard.shown(std::time::Instant::now());
+        }
         // Follow the app theme and Settings → Terminal (cheap: compares two bytes and a counter; rebuilds the palette,
         // or takes the new font, only after a change).
         let look = crate::theme::terminal_look(cx);
@@ -6136,7 +6399,7 @@ impl Render for TerminalView {
                     .overflow_hidden()
                     .bg(lit(palette.background))
                     .track_focus(&self.focus)
-                    .key_context(terminal_key_context(ctrl_page_tabs()))
+                    .key_context(terminal_key_context(ctrl_page_tabs(), alt_digit_tabs()))
                     .on_key_down(cx.listener(Self::key_down))
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
                     .on_mouse_move(cx.listener(Self::mouse_move))
@@ -6164,6 +6427,8 @@ impl Render for TerminalView {
                         cx.listener(|this, _: &NextPrompt, _, cx| this.jump_prompt(false, cx)),
                     )
                     .on_action(cx.listener(Self::copy_last_output))
+                    .on_action(cx.listener(Self::toggle_line_times))
+                    .on_action(cx.listener(Self::copy_with_times))
                     .on_action(cx.listener(Self::focus_links))
                     .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
                         if !*hovered {
@@ -6226,6 +6491,18 @@ impl Render for TerminalView {
                                     cell_w,
                                     line_h,
                                     focused,
+                                    window,
+                                    cx,
+                                );
+                                crate::line_times::paint(
+                                    snapshot,
+                                    &palette,
+                                    crate::line_times::Cells {
+                                        origin: bounds.origin + point(pad.0, pad.1),
+                                        width: cell_w,
+                                        height: line_h,
+                                    },
+                                    (mono.clone(), font_size),
                                     window,
                                     cx,
                                 );
@@ -6363,7 +6640,7 @@ impl TerminalView {
                     .child(crate::auto_reconnect::held_text(&at)),
             )
             .child(
-                crate::workspace::focusable(div().id("auto-held-continue"))
+                crate::workspace::focusable_flat(div().id("auto-held-continue"))
                     .debug_selector(|| "auto-held-continue".into())
                     .role(gpui::Role::Button)
                     .aria_label(label)
@@ -6441,6 +6718,15 @@ impl TerminalView {
             Auto::Ineligible(why) if self.link.armed().is_none() => format!("{detail} {why}"),
             _ => detail,
         };
+        let paused = self.bar_guard.refused() && self.link.armed().is_none();
+        let (detail, detail_col) = if paused {
+            (
+                crate::reconnect::keys_paused_text().to_string(),
+                color::WARN,
+            )
+        } else {
+            (detail, detail_col)
+        };
         let waiting = matches!(self.auto, Auto::Waiting { .. });
         let attempts = link.attempts();
         let prod = link.prod();
@@ -6451,7 +6737,7 @@ impl TerminalView {
                       ask: Ask,
                       focus: &FocusHandle,
                       cx: &mut Context<Self>| {
-            crate::workspace::focusable(div().id(id))
+            crate::workspace::focusable_flat(div().id(id))
                 .debug_selector(move || id.into())
                 .track_focus(focus)
                 .role(gpui::Role::Button)
@@ -6530,9 +6816,10 @@ impl TerminalView {
                     .id("reconnect-detail")
                     .debug_selector(|| "reconnect-detail".into())
                     // One polite announcement per automatic state change; the text never ticks (Fable M13).
-                    .when(waiting || matches!(self.auto, Auto::Stopped(_)), |d| {
-                        d.role(gpui::Role::Status)
-                    })
+                    .when(
+                        waiting || paused || matches!(self.auto, Auto::Stopped(_)),
+                        |d| d.role(gpui::Role::Status),
+                    )
                     // The reason keeps a readable width beside the state; narrower, the buttons wrap below it.
                     .min_w(px(RECONNECT_DETAIL_MIN))
                     .flex_1()
@@ -6557,7 +6844,7 @@ impl TerminalView {
             .when(waiting, |d| {
                 let label = myxterm_l10n::tr!(button, ctx = "reconnect bar", "Stop");
                 d.child(
-                    crate::workspace::focusable(div().id("rc-auto-stop"))
+                    crate::workspace::focusable_flat(div().id("rc-auto-stop"))
                         .debug_selector(|| "rc-auto-stop".into())
                         .track_focus(&self.stop_focus)
                         .role(gpui::Role::Button)
@@ -6727,12 +7014,31 @@ fn ctrl_page_tabs() -> bool {
     CTRL_PAGE_TABS.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// The terminal's key context: `Terminal`, plus [`CTRL_PAGE_TO_PROGRAM`] while the tab keys are turned off.
-fn terminal_key_context(ctrl_page_tabs: bool) -> gpui::KeyContext {
+/// "Alt+1 to Alt+9 switch tabs" (issue #463; Windows and Linux), app-wide, on by default. Off: a focused terminal's
+/// key context carries [`ALT_DIGITS_TO_PROGRAM`] and the program gets ESC 1 … ESC 9 (nano's Alt+3, readline's counts).
+static ALT_DIGIT_TABS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// The key-context flag a terminal sets while Alt+1…Alt+9 belong to its program.
+pub(crate) const ALT_DIGITS_TO_PROGRAM: &str = "alt_digits_to_program";
+
+pub(crate) fn set_alt_digit_tabs(on: bool) {
+    ALT_DIGIT_TABS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn alt_digit_tabs() -> bool {
+    ALT_DIGIT_TABS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// The terminal's key context: `Terminal`, plus [`CTRL_PAGE_TO_PROGRAM`] and [`ALT_DIGITS_TO_PROGRAM`] while those tab
+/// keys are turned off.
+fn terminal_key_context(ctrl_page_tabs: bool, alt_digit_tabs: bool) -> gpui::KeyContext {
     let mut kc = gpui::KeyContext::default();
     kc.add("Terminal"); // l10n: not-ui key context name
     if !ctrl_page_tabs {
         kc.add(CTRL_PAGE_TO_PROGRAM);
+    }
+    if !alt_digit_tabs {
+        kc.add(ALT_DIGITS_TO_PROGRAM);
     }
     kc
 }
@@ -6764,6 +7070,28 @@ thread_local! {
     /// A "Paste with the mouse" choice for one test's thread only, so tests running at once never see each other's.
     static MOUSE_PASTE_IN_TEST: std::cell::Cell<Option<crate::app_settings::MousePaste>> =
         const { std::cell::Cell::new(None) };
+    /// "Allow right-click paste in PROD tabs" for one test's thread only.
+    static RIGHT_PASTE_IN_PROD_IN_TEST: std::cell::Cell<Option<bool>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Sets "Allow right-click paste in PROD tabs" for the current test's thread until dropped.
+#[cfg(test)]
+pub(crate) struct RightPasteInProdInTest;
+
+#[cfg(test)]
+impl RightPasteInProdInTest {
+    pub(crate) fn set(on: bool) -> RightPasteInProdInTest {
+        RIGHT_PASTE_IN_PROD_IN_TEST.with(|c| c.set(Some(on)));
+        RightPasteInProdInTest
+    }
+}
+
+#[cfg(test)]
+impl Drop for RightPasteInProdInTest {
+    fn drop(&mut self) {
+        RIGHT_PASTE_IN_PROD_IN_TEST.with(|c| c.set(None));
+    }
 }
 
 /// Sets "Paste with the mouse" for the current test (its thread) until dropped, also when the test fails.
@@ -6872,6 +7200,29 @@ fn mouse_paste_setting() -> crate::app_settings::MousePaste {
         .unwrap_or_default()
 }
 
+/// Two presses, or a window coming to the front and a press, this close together are one gesture (issue #467).
+const SAME_GESTURE: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// The first right-click paste into a PROD pane of this run has said that the setting is on.
+static PROD_RIGHT_SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// "Allow right-click paste in PROD tabs" (issue #467), off by default; turning it on asks first (Settings). One per
+/// process, as there is one [`crate::workspace::Workspace`]; a policy lock already counts as off here.
+static RIGHT_PASTE_IN_PROD: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn set_right_paste_in_prod(on: bool) {
+    RIGHT_PASTE_IN_PROD.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn right_paste_in_prod() -> bool {
+    #[cfg(test)]
+    if let Some(on) = RIGHT_PASTE_IN_PROD_IN_TEST.with(|c| c.get()) {
+        return on;
+    }
+    RIGHT_PASTE_IN_PROD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Whether releasing the mouse button copies the selection: only at the end of a mouse selection, with the setting on.
 fn copy_on_release(was_selecting: bool, setting: bool) -> bool {
     was_selecting && setting
@@ -6952,17 +7303,22 @@ impl TerminalView {
         self.palette = look.palette_for(key.theme);
         self.palette_plain = self.palette.clone();
         let hc_scheme = look.scheme_for(key.theme).is_high_contrast();
-        let role = crate::env_tint::allowed(key.theme, hc_scheme)
+        let allowed = crate::env_tint::allowed(key.theme, hc_scheme);
+        let role = allowed
             .then(|| {
                 crate::env_tint::pane_role(
                     key.tint,
                     matches!(self.identity, Identity::Local { .. }),
                     self.environment.as_deref(),
-                    self.tint_off,
+                    self.colours.tint_off,
                 )
             })
             .flatten();
-        self.tint_pct = role.map_or(0, |r| crate::env_tint::apply(&mut self.palette, r));
+        let own = self.colours.background.filter(|_| allowed);
+        self.tint_pct = crate::env_tint::apply_for(&mut self.palette, role, own);
+        if let Some(rgb) = self.colours.cursor.filter(|_| allowed) {
+            crate::env_tint::apply_cursor(&mut self.palette, rgb);
+        }
         self.roles = myxterm_highlight::RoleColours::resolve(
             &self.palette.ansi,
             self.palette.foreground,
@@ -7305,8 +7661,7 @@ impl EntityInputHandler for TerminalView {
                 let t = text.trim();
                 if t.chars().count() == 1 {
                     let lower = t.to_ascii_lowercase();
-                    let p = self.link.key_with(&lower, lower != t);
-                    self.apply_press(p, cx);
+                    self.bar_press_key(&lower, lower != t, false, cx);
                 }
             }
             cx.notify();
@@ -7611,10 +7966,8 @@ impl StripBand {
     }
 }
 
-/// The web address under display column `col` of a terminal line, if any: `http://` or `https://` only (never
-/// `file:`, `javascript:` or custom schemes), surrounding brackets, quotes and trailing punctuation trimmed, no
-/// control characters, at most 2048 characters (TERM-107).
-fn url_at(text: &str, col: usize) -> Option<String> {
+/// The text without spaces, quotes or angle brackets under display column `col` of a terminal line.
+fn word_at(text: &str, col: usize) -> Option<&str> {
     // Display column → byte offset (wide characters take two columns).
     let mut c = 0usize;
     let mut at = None;
@@ -7628,11 +7981,21 @@ fn url_at(text: &str, col: usize) -> Option<String> {
     }
     let at = at?;
     let is_sep = |ch: char| ch.is_whitespace() || matches!(ch, '"' | '\'' | '<' | '>' | '`' | '|');
+    if text[at..].starts_with(is_sep) {
+        return None;
+    }
     let start = text[..at].rfind(is_sep).map_or(0, |i| {
         i + text[i..].chars().next().map_or(1, char::len_utf8)
     });
     let end = text[at..].find(is_sep).map_or(text.len(), |i| at + i);
-    let mut word = &text[start..end];
+    text.get(start..end)
+}
+
+/// The web address under display column `col` of a terminal line, if any: `http://` or `https://` only (never
+/// `file:`, `javascript:` or custom schemes), surrounding brackets, quotes and trailing punctuation trimmed, no
+/// control characters, at most 2048 characters (TERM-107).
+fn url_at(text: &str, col: usize) -> Option<String> {
+    let mut word = word_at(text, col)?;
     word = word.trim_start_matches(['(', '[', '{']);
     // Trailing punctuation, and a closing bracket that has no opening one inside the address.
     loop {
@@ -7658,6 +8021,67 @@ fn url_at(text: &str, col: usize) -> Option<String> {
         return None;
     }
     Some(word.to_string())
+}
+
+/// The host address under display column `col`, as Quick connect takes it (TERM-107): an IPv4 or IPv6 address, with a
+/// port if there is one, or `name.domain:port`. Never a user name, and never an address that means another machine
+/// here than there (loopback, any, broadcast, link-local IPv6). It only fills in a field: the caller connects nothing.
+fn host_at(text: &str, col: usize) -> Option<String> {
+    use std::net::{Ipv4Addr, Ipv6Addr};
+    let word = word_at(text, col)?;
+    // `src=10.0.0.1,dst=10.0.0.2`: the part that was clicked is not known by column here, so only one address may be
+    // in the word.
+    let is_part = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']');
+    let mut found = word.split(|c| !is_part(c)).filter_map(|part| {
+        let part = part.trim_matches(['.', '-']).trim_end_matches(':');
+        let ok4 = |a: &Ipv4Addr| {
+            !(a.is_loopback() || a.is_broadcast() || a.is_multicast() || a.octets()[0] == 0)
+                && a.octets()[0] != 255
+        };
+        let ok6 = |a: &Ipv6Addr| {
+            !(a.is_loopback()
+                || a.is_unspecified()
+                || a.is_multicast()
+                || a.is_unicast_link_local())
+        };
+        let port = |p: &str| p.parse::<u16>().ok().filter(|p| *p > 0);
+        if let Some(rest) = part.strip_prefix('[') {
+            let (a, after) = rest.split_once(']')?;
+            let a = a.parse().ok().filter(ok6)?;
+            return match after.strip_prefix(':') {
+                Some(p) => Some(format!("[{a}]:{}", port(p)?)),
+                None => after.is_empty().then(|| a.to_string()),
+            };
+        }
+        let part = part.trim_end_matches(']');
+        if let Ok(a) = part.parse::<Ipv6Addr>() {
+            return ok6(&a).then(|| a.to_string());
+        }
+        let (host, p) = match part.split_once(':') {
+            Some((h, p)) => (h, Some(port(p)?)),
+            None => (part, None),
+        };
+        if let Ok(a) = host.parse::<Ipv4Addr>() {
+            return ok4(&a).then(|| p.map_or(a.to_string(), |p| format!("{a}:{p}")));
+        }
+        // A name needs its port: `backup.log` looks like one too. Its last label is never a number (`1.2.3:4`).
+        let label = |l: &str| {
+            !l.is_empty()
+                && l.len() <= 63
+                && !l.starts_with('-')
+                && !l.ends_with('-')
+                && !l.contains(['[', ']'])
+        };
+        let last = host.rsplit_once('.')?.1;
+        (host.len() <= 253
+            && host.split('.').all(label)
+            && last.len() >= 2
+            && last.chars().all(|c| c.is_ascii_alphabetic()))
+        .then(|| p.map(|p| format!("{host}:{p}")))
+        .flatten()
+    });
+    let one = found.next()?;
+    found.next().is_none().then_some(one)
 }
 
 /// Whether a remote program's clipboard write (OSC 52) may reach the OS clipboard: only when it arrived within 3 s
@@ -7953,6 +8377,47 @@ mod tests {
         );
     }
 
+    /// TERM-107: what a Cmd/Ctrl-click may put into the connection box.
+    #[test]
+    fn host_addresses_under_the_pointer() {
+        use super::host_at;
+        for (text, want) in [
+            ("inet 192.0.2.7/24 brd", Some("192.0.2.7")),
+            ("from 192.0.2.7:2222,", Some("192.0.2.7:2222")),
+            ("to   (192.0.2.7).", Some("192.0.2.7")),
+            ("at   dst=192.0.2.7;", Some("192.0.2.7")),
+            ("at   root@192.0.2.7:", Some("192.0.2.7")),
+            ("via  sw1.lab.example:2022", Some("sw1.lab.example:2022")),
+            ("inet6 2001:db8::7/64", Some("2001:db8::7")),
+            ("at   [2001:db8::7]:22", Some("[2001:db8::7]:22")),
+            // The other machine's own, or no machine's.
+            ("inet 127.0.0.1/8", None),
+            ("mask 255.255.255.0", None),
+            ("at   0.0.0.0:22", None),
+            ("inet6 ::1/128", None),
+            ("inet6 fe80::1/64", None),
+            // Not addresses.
+            ("at   06:43:58", None),
+            ("mac  52:54:00:12:34:56", None),
+            ("see  backup.log", None),
+            ("see  main.rs:1023", Some("main.rs:1023")),
+            ("ver  1.2.3:4", None),
+            ("at   192.0.2.7:99999", None),
+            ("at   192.0.2.7:0", None),
+            ("at   -oProxy.example:22", Some("oProxy.example:22")),
+            ("a=192.0.2.7,b=192.0.2.8", None),
+        ] {
+            assert_eq!(host_at(text, 7).as_deref(), want, "{text}");
+            // Whatever is found is what Quick connect takes, and nothing more than a host and a port.
+            if let Some(w) = want {
+                let t = crate::connect::parse(w).expect(w);
+                assert!(t.user.is_none() && t.jump.is_none(), "{w}");
+            }
+        }
+        assert_eq!(host_at("inet 192.0.2.7", 4), None, "on the space");
+        assert_eq!(host_at("", 0), None);
+    }
+
     #[test]
     fn remote_clipboard_writes_need_recent_typing_and_a_size_cap() {
         use super::osc52_allowed;
@@ -8086,14 +8551,22 @@ mod tests {
             for right in [false, true] {
                 for selected in [false, true] {
                     let plain = click_paste(setting, right, false, selected);
-                    let admin =
-                        click_paste(setting, right, mouse_paste_refused(false, true), selected);
+                    let admin = click_paste(
+                        setting,
+                        right,
+                        mouse_paste_refused(false, true, false),
+                        selected,
+                    );
                     assert_eq!(
                         admin, plain,
                         "{setting:?} right={right} selected={selected}"
                     );
-                    let prod =
-                        click_paste(setting, right, mouse_paste_refused(true, true), selected);
+                    let prod = click_paste(
+                        setting,
+                        right,
+                        mouse_paste_refused(true, true, false),
+                        selected,
+                    );
                     if plain == ClickPaste::Paste {
                         assert_eq!(prod, ClickPaste::RefusedProd, "{setting:?}");
                     }
@@ -8114,8 +8587,13 @@ mod tests {
             .and_then(|b| b.split("\n    fn ").next())
             .expect("fn mouse_paste");
         assert_eq!(body.matches("read_from_clipboard").count(), 1);
-        assert_eq!(body.matches("self.paste_text(").count(), 1);
-        assert!(body.contains("crate::admin::mouse_paste_refused(self.link.prod(), self.admin())"));
+        assert_eq!(body.matches("self.paste_from(").count(), 1);
+        assert!(body.contains("let prod = self.link.prod();"));
+        assert_eq!(
+            body.matches("crate::admin::mouse_paste_refused(").count(),
+            1
+        );
+        assert!(body.contains("right && right_paste_in_prod()"));
         assert!(
             !body.contains("self.session.paste("),
             "a paste around the guard"
@@ -8286,7 +8764,7 @@ mod tests {
         };
         for guard in [
             "mouse_paste",
-            "paste_text",
+            "paste_from",
             "send_paste",
             "send_saved_password",
         ] {
@@ -8306,7 +8784,7 @@ mod tests {
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         let start = code.find("fn mouse_paste(").expect("mouse_paste");
         let body = &code[start..start + code[start..].find("\n    }\n").expect("end")];
-        assert!(body.contains("self.paste_text("));
+        assert!(body.contains("self.paste_from("));
         assert!(!body.contains("self.session.paste(") && !body.contains("self.pasted("));
         assert!(!body.contains("self.session.write("));
         // PROD is refused before the clipboard is read.
@@ -9501,6 +9979,92 @@ mod type_ahead_tests {
         assert!(notes(&term, cx).is_empty());
     }
 
+    /// BUG-226 (Fable FEWER_STEPS_R1, P3 M1): the link drops while `sudo systemctl restart app` is being typed. No
+    /// letter of it, and not its Enter or a Tab, may reach the reconnect bar, on PROD or not; after a second of quiet
+    /// R works, and on PROD the second R needs no pause.
+    #[gpui::test]
+    fn the_rest_of_a_typed_line_never_reconnects(cx: &mut TestAppContext) {
+        use crate::reconnect::Ask::Reconnect;
+        let (term, _wire, tx, cx) = pane(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        let link = |cx: &mut VisualTestContext| {
+            term.read_with(cx, |t, _| (t.link.attempts(), t.link.armed()))
+        };
+        for prod in [false, true] {
+            term.update(cx, |t, _| t.link.bind(None, prod));
+            cx.simulate_keystrokes("s u d o space");
+            term.update(cx, |t, cx| t.drop_for_test(cx));
+            cx.run_until_parked();
+            cx.simulate_keystrokes("r e s t a r t tab space r r n enter");
+            assert_eq!(link(cx), (0, None), "prod {prod}");
+            assert!(term.read_with(cx, |t, _| t.bar_guard.refused()));
+            let on_bar = term.update_in(cx, |t, window, _| {
+                t.bar_handles().iter().any(|h| h.is_focused(window))
+            });
+            assert!(!on_bar, "the line's Tab isn't a step to the buttons");
+            // The bar hasn't been on screen for a second: even a single R is taken for typing.
+            term.update(cx, |t, cx| {
+                t.bar_guard = Default::default();
+                cx.notify();
+            });
+            cx.run_until_parked();
+            cx.simulate_keystrokes("r");
+            assert_eq!(link(cx), (0, None), "prod {prod}");
+        }
+        // PROD: R, another letter, R is a word; R twice is the answer.
+        term.update(cx, |t, _| t.age_bar_for_test());
+        cx.simulate_keystrokes("r");
+        assert_eq!(link(cx), (0, Some(Reconnect)));
+        cx.simulate_keystrokes("m r");
+        assert_eq!(link(cx), (0, None));
+        term.update(cx, |t, _| t.age_bar_for_test());
+        cx.simulate_keystrokes("r r");
+        assert_eq!(link(cx), (1, None));
+    }
+
+    /// A letter typed while a button of the bar has the keyboard takes it back to the terminal, so the Enter that ends
+    /// the line presses nothing.
+    #[gpui::test]
+    fn typing_leaves_the_bars_buttons(cx: &mut TestAppContext) {
+        let (term, _wire, tx, cx) = pane(cx);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        term.update(cx, |t, cx| t.drop_for_test(cx));
+        cx.run_until_parked();
+        term.update(cx, |t, _| t.age_bar_for_test());
+        cx.simulate_keystrokes("tab");
+        let on_bar = |cx: &mut VisualTestContext| {
+            term.update_in(cx, |t, window, _| {
+                t.bar_handles().iter().any(|h| h.is_focused(window))
+            })
+        };
+        assert!(on_bar(cx), "a Tab after a pause reaches the buttons");
+        cx.simulate_keystrokes("l s");
+        assert!(!on_bar(cx));
+        cx.simulate_keystrokes("enter");
+        assert_eq!(term.read_with(cx, |t, _| t.link.attempts()), 0);
+    }
+
+    /// P3 M2: what is typed while a PROD pane reconnects is dropped and said, never kept for the new shell.
+    #[gpui::test]
+    fn a_reconnecting_prod_pane_keeps_no_keys(cx: &mut TestAppContext) {
+        let (term, wire, tx, cx) = pane(cx);
+        term.update(cx, |t, cx| {
+            t.link.bind(None, true);
+            t.link.dropped(None);
+            t.link.begin();
+            t.link.started();
+            cx.notify();
+        });
+        type_line(&term, cx, "tart app", true);
+        assert!(term.read_with(cx, |t, _| t.type_ahead.is_empty()));
+        assert_eq!(notes(&term, cx), [prod_reconnect_type_ahead()]);
+        tx.try_send(connected()).expect("queue");
+        settle(cx);
+        assert_eq!(wire.text(), "");
+    }
+
     /// The same through the pane's own typing path, with the whole line (QA's `echo qa157`).
     #[gpui::test]
     fn a_whole_line_typed_while_connecting_is_sent_whole(cx: &mut TestAppContext) {
@@ -9668,6 +10232,39 @@ mod type_ahead_tests {
             settle(cx);
             assert_eq!(wire.text(), "ls");
         }
+    }
+
+    /// The card of a failed connection offers "Edit session…" for a saved session only.
+    #[gpui::test]
+    fn a_failure_card_offers_to_edit_a_saved_session(cx: &mut TestAppContext) {
+        let (term, _wire, tx, cx) = pane(cx);
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = asked.clone();
+        let _sub = cx.update(|_, cx| {
+            cx.subscribe(&term, move |_, ev: &TerminalEvent, _| {
+                if matches!(ev, TerminalEvent::EditSession) {
+                    seen.set(seen.get() + 1);
+                }
+            })
+        });
+        tx.try_send(Request::Failed(Failure::Other {
+            message: "connection refused".into(),
+            kind: myxterm_ssh::ErrorKind::Network,
+            unreachable: true,
+            agent_waiting: false,
+        }))
+        .expect("queue");
+        settle(cx);
+        assert!(cx.debug_bounds("auth-card").is_some());
+        assert!(cx.debug_bounds("failure-edit").is_none(), "a typed host");
+        term.update(cx, |t, cx| {
+            t.set_saved(true, cx);
+            cx.notify();
+        });
+        settle(cx);
+        let b = cx.debug_bounds("failure-edit").expect("the button");
+        cx.simulate_click(b.center(), Modifiers::none());
+        assert_eq!(asked.get(), 1);
     }
 
     /// A failed attempt (connection refused, host key refused) drops what was typed; nothing is sent later.
@@ -11453,6 +12050,7 @@ mod ctrl_page_tests {
         term: Entity<TerminalView>,
         prev: usize,
         next: usize,
+        third: usize,
     }
     impl Render for TabHost {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -11461,6 +12059,7 @@ mod ctrl_page_tests {
                 .key_context("Workspace")
                 .on_action(cx.listener(|h, _: &crate::PrevTab, _, _| h.prev += 1))
                 .on_action(cx.listener(|h, _: &crate::NextTab, _, _| h.next += 1))
+                .on_action(cx.listener(|h, _: &crate::SelectTab3, _, _| h.third += 1))
                 .child(self.term.clone())
         }
     }
@@ -11484,6 +12083,7 @@ mod ctrl_page_tests {
                 term,
                 prev: 0,
                 next: 0,
+                third: 0,
             }
         });
         cx.simulate_resize(gpui::size(px(800.0), px(600.0)));
@@ -11526,12 +12126,39 @@ mod ctrl_page_tests {
         );
     }
 
+    /// Issue #463: on (the default) Alt+3 goes to the third tab and sends nothing; off, the program gets ESC 3 and no
+    /// tab moves.
+    #[gpui::test]
+    fn alt_digits_switch_tabs_or_reach_the_program(cx: &mut TestAppContext) {
+        let (host, wire, cx) = host(cx);
+        let (meta, tabs) = (option_as_meta(), alt_digit_tabs());
+        set_option_as_meta(OptionAsMeta::Both);
+        set_alt_digit_tabs(true);
+        cx.update(|window, _| window.refresh());
+        cx.simulate_keystrokes("alt-3");
+        settle(cx);
+        let on = (host.read_with(cx, |h, _| h.third), take(&wire));
+
+        set_alt_digit_tabs(false);
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("alt-3");
+        settle(cx);
+        let off = (host.read_with(cx, |h, _| h.third), take(&wire));
+        set_option_as_meta(meta);
+        set_alt_digit_tabs(tabs);
+        assert_eq!(on, (1, String::new()));
+        assert_eq!(off, (1, "\x1b3".to_string()));
+    }
+
     #[test]
     fn the_flag_joins_the_terminal_context_only_when_turned_off() {
-        let on = terminal_key_context(true);
-        let off = terminal_key_context(false);
+        let on = terminal_key_context(true, true);
+        let off = terminal_key_context(false, true);
         assert!(on.contains("Terminal") && !on.contains(CTRL_PAGE_TO_PROGRAM));
         assert!(off.contains("Terminal") && off.contains(CTRL_PAGE_TO_PROGRAM));
+        assert!(!off.contains(ALT_DIGITS_TO_PROGRAM));
+        assert!(terminal_key_context(true, false).contains(ALT_DIGITS_TO_PROGRAM));
     }
 }
 
@@ -12208,6 +12835,123 @@ mod ctrl_clip_tests {
         );
         assert_eq!(clipboard(cx).as_deref(), Some("echo hi"));
     }
+
+    /// Issue #467, review M2: while multi-input is on, a mouse paste is shown first in the PROD pane it was clicked in
+    /// and in every PROD pane it is sent to, whatever the text; a keyboard paste of one line isn't.
+    #[gpui::test]
+    fn a_mouse_paste_in_a_group_waits_in_every_prod_pane(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightClick);
+        let _allowed = RightPasteInProdInTest::set(true);
+        cx.update(|window, _| window.activate_window());
+        term.update(cx, |t, cx| {
+            t.link.set_prod(true);
+            t.set_member(true, cx);
+        });
+        settle(cx);
+        cx.executor().advance_clock(SAME_GESTURE);
+        take(&wire);
+        set_clipboard(cx, "echo hi");
+        let card = |cx: &mut VisualTestContext| {
+            term.update(cx, |t, _| t.pending_paste.take())
+                .map(|p| (p.mirrored, p.mouse))
+        };
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "", "the pane that was clicked");
+        assert_eq!(card(cx), Some((false, true)));
+        term.update(cx, |t, cx| t.send_paste("echo hi", true, cx));
+        settle(cx);
+        assert_eq!(take(&wire), "", "a pane it is sent to");
+        assert_eq!(card(cx), Some((true, true)));
+        term.update(cx, |t, cx| t.send_paste("echo hi", false, cx));
+        settle(cx);
+        assert_eq!(take(&wire), "echo hi", "pasted with the keyboard elsewhere");
+        assert_eq!(card(cx), None);
+        // Alone, the right click pastes one line at once.
+        term.update(cx, |t, cx| t.set_member(false, cx));
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "echo hi");
+    }
+
+    /// Issue #467: with "Allow right-click paste in PROD tabs" on, a right click pastes one line in a PROD pane; a line
+    /// break waits on the card; the click that brings the pane forward pastes nothing; the middle button stays off.
+    #[gpui::test]
+    fn right_click_pastes_in_prod_only_when_allowed(cx: &mut TestAppContext) {
+        let (term, wire, cx) = pane(cx);
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightClick);
+        let _allowed = RightPasteInProdInTest::set(true);
+        term.update(cx, |t, _| t.link.set_prod(true));
+        settle(cx);
+        take(&wire);
+        set_clipboard(cx, "echo hi");
+        // Forward first: the terminal has no keyboard.
+        cx.update(|window, cx| {
+            window.activate_window();
+            window.blur(cx);
+        });
+        settle(cx);
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "", "this click only brings the pane forward");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "echo hi");
+        let said = note(&term, cx).expect("the first one of a run says that this is on");
+        assert!(said.text.contains("allowed in PROD"), "{said:?}");
+        term.update(cx, |t, _| t.break_note = None);
+        // The second press of a double click.
+        let p = at(&term, cx, 8.0, 0.0);
+        cx.simulate_event(MouseDownEvent {
+            position: p,
+            modifiers: Modifiers::none(),
+            button: MouseButton::Right,
+            click_count: 2,
+            first_mouse: false,
+        });
+        cx.simulate_mouse_up(p, MouseButton::Right, Modifiers::none());
+        settle(cx);
+        assert_eq!(take(&wire), "", "a double click pastes once");
+        // Coming back from another program: the terminal kept its keyboard focus, and the window is reported active
+        // before the press that raised it.
+        cx.deactivate_window();
+        settle(cx);
+        cx.update(|window, _| window.activate_window());
+        settle(cx);
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "", "this click only raises the window");
+        right_click(&term, cx, 8.0, 0.0);
+        assert_eq!(take(&wire), "echo hi");
+        assert_eq!(note(&term, cx), None, "said once");
+        // "Right: copy or paste": the click right after the copy is part of it.
+        {
+            let _copy = MousePasteInTest::set(crate::app_settings::MousePaste::RightCopyPaste);
+            let text = select(&term, cx);
+            right_click(&term, cx, 8.0, 0.0);
+            assert_eq!(clipboard(cx).as_deref(), Some(text.as_str()));
+            right_click(&term, cx, 8.0, 0.0);
+            assert_eq!(take(&wire), "", "copied a moment ago");
+            right_click(&term, cx, 8.0, 0.0);
+            assert_eq!(take(&wire), text);
+        }
+        let _setting = MousePasteInTest::set(crate::app_settings::MousePaste::RightClick);
+        for text in ["one\ntwo", "one\n", "a\u{200b}b"] {
+            set_clipboard(cx, text);
+            right_click(&term, cx, 8.0, 0.0);
+            assert_eq!(take(&wire), "", "{text:?} is shown first");
+            assert!(term.read_with(cx, |t, _| t.pending_paste.is_some()));
+            term.update(cx, |t, _| t.pending_paste = None);
+            settle(cx);
+        }
+        set_clipboard(cx, "echo hi");
+        let _both = MousePasteInTest::set(crate::app_settings::MousePaste::Both);
+        let p = at(&term, cx, 2.0, 0.0);
+        cx.simulate_mouse_down(p, MouseButton::Middle, Modifiers::none());
+        cx.simulate_mouse_up(p, MouseButton::Middle, Modifiers::none());
+        settle(cx);
+        assert_eq!(take(&wire), "", "the wheel's button never pastes in PROD");
+        assert_eq!(
+            note(&term, cx),
+            Some(prod_middle_note(cfg!(target_os = "macos")))
+        );
+    }
 }
 
 /// Issue #330: the pane's background takes its environment's wash only while Settings asks for it, follows the
@@ -12264,16 +13008,44 @@ mod tint_tests {
             assert_ne!(bg, plain.background);
         }
         assert_eq!(kept, plain, "Save output keeps the untinted palette");
+        let none = crate::env_tint::SessionColours {
+            tint_off: true,
+            ..Default::default()
+        };
         // The highlight colours were resolved for the palette in use.
         let roles = term.read_with(cx, |t, _| t.roles);
         assert_eq!(
             roles,
             myxterm_highlight::RoleColours::resolve(&plain.ansi, plain.foreground, bg)
         );
-        term.update(cx, |t, cx| t.set_tint_off(true, cx));
+        term.update(cx, |t, cx| t.set_colours(none, cx));
         settle(cx);
         assert_eq!(state(cx).0, 0, "the session's None");
-        term.update(cx, |t, cx| t.set_tint_off(false, cx));
+        // Issue #442: the session's own colours, with the scope off as well; never in the saved output's palette.
+        let own = crate::env_tint::SessionColours {
+            background: Some(0x3366FF),
+            cursor: Some(0x00FF00),
+            ..Default::default()
+        };
+        term.update(cx, |t, cx| {
+            t.rebind_safety(false, None, cx);
+            t.set_colours(own, cx);
+        });
+        set_scope(cx, TintScope::Off);
+        settle(cx);
+        let (pct, bg, kept) = state(cx);
+        if can {
+            assert!(pct > 0 && bg != plain.background);
+            assert_eq!(term.read_with(cx, |t, _| t.palette.cursor), 0x00FF00);
+        }
+        assert_eq!(kept, plain);
+        set_scope(cx, TintScope::All);
+        term.update(cx, |t, cx| t.rebind_safety(true, Some("prod".into()), cx));
+        settle(cx);
+        if can {
+            assert_eq!(state(cx).0, 10, "PROD's own wash wins");
+        }
+        term.update(cx, |t, cx| t.set_colours(Default::default(), cx));
         // Production only: a LAB pane stays plain, then takes teal under All.
         term.update(cx, |t, cx| t.rebind_safety(false, Some("lab".into()), cx));
         set_scope(cx, TintScope::Production);
@@ -12323,5 +13095,70 @@ mod tint_tests {
         settle(cx);
         assert_eq!(term.read_with(cx, |t, _| t.tint_percent()), 0);
         set_scope(cx, TintScope::Off);
+    }
+}
+
+/// Line times (TERM-123) in a real pane.
+#[cfg(test)]
+mod line_time_tests {
+    use super::scrollbar_tests::{pane_fed, settle};
+    use super::*;
+    use gpui::TestAppContext;
+    use std::io::Write as _;
+
+    #[gpui::test]
+    fn times_show_only_after_they_are_turned_on_and_never_resize_the_grid(cx: &mut TestAppContext) {
+        let (term, _wire, mut feed, cx) = pane_fed(cx, b"before\r\n");
+        settle(cx);
+        // The reader thread delivers the output: not deterministic for the scheduler, so allowed here.
+        cx.executor().allow_parking();
+        let grid = term.read_with(cx, |t, _| t.session.size());
+        term.update_in(cx, |t, window, cx| {
+            t.toggle_line_times(&ToggleLineTimes, window, cx)
+        });
+        feed.write_all(b"after\r\n").expect("feed");
+        settle(cx);
+        let shown = |term: &Entity<TerminalView>, cx: &mut gpui::VisualTestContext| {
+            term.read_with(cx, |t, _| {
+                let snap = t.session.snapshot(&t.palette);
+                crate::line_times::places(&snap, 12)
+                    .into_iter()
+                    .map(|(row, _)| snap.lines[row].text.trim_end().to_string())
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(shown(&term, cx), ["after"]);
+        assert_eq!(term.read_with(cx, |t, _| t.session.size()), grid);
+
+        // Copied: the line with its time, the older one marked as not known.
+        term.update_in(cx, |t, window, cx| {
+            t.session
+                .selection_start(0, 0, CellSide::Left, SelectKind::Simple);
+            t.session.selection_update(4, 1, CellSide::Right);
+            t.copy_with_times(&CopyWithTimes, window, cx);
+        });
+        let copied = cx
+            .read_from_clipboard()
+            .and_then(|c| c.text())
+            .expect("copied");
+        let lines: Vec<_> = copied.lines().collect();
+        assert_eq!(lines[0], "- before");
+        assert!(
+            lines[1].starts_with("20") && lines[1].ends_with(" after"),
+            "{copied}"
+        );
+        assert!(!copied.chars().any(myxterm_terminal::marks::is_sentinel));
+        assert_eq!(
+            term.read_with(cx, |t, _| t.session.selection_text())
+                .as_deref(),
+            Some("before\nafter"),
+            "a plain copy has no times"
+        );
+
+        term.update_in(cx, |t, window, cx| {
+            t.toggle_line_times(&ToggleLineTimes, window, cx)
+        });
+        settle(cx);
+        assert!(shown(&term, cx).is_empty());
     }
 }

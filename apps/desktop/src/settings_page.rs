@@ -27,6 +27,16 @@ fn mouse_paste_labels() -> [&'static str; crate::app_settings::MousePaste::ALL.l
     ]
 }
 
+/// The "Sharp RDP picture on scaled displays" choices, in [`crate::app_settings::RdpSharp::ALL`] order (checked when
+/// compiling).
+fn rdp_sharp_labels() -> [&'static str; crate::app_settings::RdpSharp::ALL.len()] {
+    [
+        tr!(ctx = "sharp rdp picture", "Automatic"),
+        tr!(ctx = "sharp rdp picture", "Always"),
+        tr!(ctx = "sharp rdp picture", "Never"),
+    ]
+}
+
 /// The "Tab width" choices, in [`crate::app_settings::TabWidth::ALL`] order (checked when compiling).
 /// "SOCKS proxy on PROD" (issue #335): ask twice, or off.
 fn prod_socks_labels() -> [&'static str; 2] {
@@ -144,7 +154,7 @@ pub(crate) struct SettingDef {
     pub needs: Needs,
 }
 
-pub(crate) const SETTINGS: [SettingDef; 56] = [
+pub(crate) const SETTINGS: [SettingDef; 65] = [
     SettingDef {
         id: "theme",
         section: "Appearance", // l10n: not-ui section key; shown through section_title()
@@ -524,12 +534,28 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         section: "Terminal", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("Paste with the mouse").into()),
         help: Msg(|| {
-            tr!("A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. \"Right: copy or paste\" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. Never pastes in PROD sessions (copying works there): paste with ⌘V (Ctrl+Shift+V on Windows and Linux).").into()
+            tr!("A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. \"Right: copy or paste\" works as in Windows Terminal: a right click copies the selection and clears it, or pastes when nothing is selected; selecting alone copies nothing. Several lines or hidden characters still wait for Enter. In PROD sessions only a right click pastes, and only with \"Allow right-click paste in PROD tabs\" on; otherwise paste with ⌘V (Ctrl+Shift+V on Windows and Linux). Copying works there.").into()
         }),
         synonyms: Syns(|| {
             tr!(
                 ctx = "setting search words",
                 "putty, paste, copy, right click, middle click, mouse, clipboard, button, windows terminal"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #467 (UI_SPEC §5): off by default, and turning it on asks first.
+    SettingDef {
+        id: "prod_right_paste",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Allow right-click paste in PROD tabs").into()),
+        help: Msg(|| {
+            tr!(safety, "Off: a right click never pastes in a PROD session. On: it does what \"Paste with the mouse\" says there too. The click that brings the terminal forward pastes nothing. Text with a line break or a hidden character is shown first, and so is every mouse paste while multi-input is on: Enter pastes, Esc cancels. A middle click never pastes in PROD.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "prod, production, paste, right click, mouse, clipboard, safety"
             )
         }),
         needs: Needs::Now,
@@ -546,6 +572,22 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
             tr!(
                 ctx = "setting search words",
                 "page up, page down, pgup, pgdn, tabs, next tab, previous tab, vim, shortcut, keyboard"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #463. Not on macOS (⌘1…⌘9 there).
+    SettingDef {
+        id: "alt_digit_tabs",
+        section: "Terminal", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Alt+1 to Alt+9 switch tabs").into()),
+        help: Msg(|| {
+            tr!("On: Alt+1 to Alt+8 go to that tab, Alt+9 to the last one. Off: in a terminal they go to the program (nano, readline), and tabs switch with Ctrl+Tab and Ctrl+Shift+Tab. On Windows, Alt with the numeric keypad types a character by its code either way.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "alt, number, digit, tabs, go to tab, nano, emacs, shortcut, keyboard"
             )
         }),
         needs: Needs::Now,
@@ -612,7 +654,7 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
             if crate::platform::IS_MAC {
                 tr!("Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default.").into()
             } else {
-                tr!("Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell) instead of the character the input system gives. Off by default.").into()
+                tr!("Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell), as nano, emacs and shells expect. AltGr still types the layout's characters. On by default.").into()
             }
         }),
         synonyms: Syns(|| {
@@ -648,7 +690,7 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         synonyms: Syns(|| {
             tr!(
                 ctx = "setting search words",
-                "editor, text editor, vim, code, notepad, f4"
+                "editor, text editor, vim, code, notepad, f4, file type, extension"
             )
         }),
         needs: Needs::Now,
@@ -684,6 +726,22 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         }),
         needs: Needs::Now,
     },
+    // Issue #434.
+    SettingDef {
+        id: "download_dates",
+        section: "Files", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Keep the server's file date").into()),
+        help: Msg(|| {
+            tr!("A downloaded file shows when it was last changed on the server. Off: it shows when you downloaded it.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "download, date, time, modified, mtime, timestamp, server"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "environment_labels",
         section: "Hosts", // l10n: not-ui section key; shown through section_title()
@@ -707,6 +765,22 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
             tr!("The last sessions you opened, shown at the top of Hosts. Ids only, kept on this computer.").into()
         }),
         synonyms: Syns(|| tr!(ctx = "setting search words", "history, recent, last used")),
+        needs: Needs::Now,
+    },
+    // Discussion #464.
+    SettingDef {
+        id: "home_recent",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Recent hosts shown").into()),
+        help: Msg(|| {
+            tr!("How many recent hosts the Hosts page lists. None takes the group away. With few saved hosts the page never shows it: they are all in view.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "recent, number, count, home page, hide, last used"
+            )
+        }),
         needs: Needs::Now,
     },
     // Issue #466.
@@ -756,6 +830,22 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         needs: Needs::Now,
     },
     // Issue #335 (Fable M9, MUST 5): the PROD two-step can be turned off; an administrator can lock it.
+    // Issue #448.
+    SettingDef {
+        id: "sidebar_right",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Sidebar position").into()),
+        help: Msg(|| {
+            tr!("Which side of the window the Sessions sidebar is on. Drag its edge to change its width; double-click the edge for the default width.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "sidebar, side, left, right, sessions, panel, width"
+            )
+        }),
+        needs: Needs::Now,
+    },
     SettingDef {
         id: "prod_socks_proxy",
         section: "Hosts", // l10n: not-ui section key; shown through section_title()
@@ -767,6 +857,21 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
             tr!(
                 ctx = "setting search words",
                 "socks, proxy, prod, production, forward, tunnel, one-click, dynamic"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    SettingDef {
+        id: "ask_quick_user",
+        section: "Hosts", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Ask for the user name of a typed host").into()),
+        help: Msg(|| {
+            tr!("When you type a host without a user name, the tab asks who signs in before anything connects. Off: your local user name is used (with the system's OpenSSH, the one from your ssh config). A saved session has its own switch: \u{201c}Ask for credentials on connect\u{201d}.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "user, username, login, sign in, ask, quick connect, credentials"
             )
         }),
         needs: Needs::Now,
@@ -807,7 +912,7 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
         label: Msg(|| tr!("VNC viewer program").into()),
         help: Msg(|| {
-            tr!("The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on \u{201c}VNC viewers may control screen with password\u{201d} on the Mac, or use a viewer that supports Apple\u{2019}s sign-in.").into()
+            tr!("The full path of the VNC viewer that opens VNC sessions in the system app, for example TigerVNC unpacked from its .zip (on Windows an .exe; scripts and shortcuts are refused). For TurboVNC on Windows give its vncviewer.bat: MyXterm starts the Java viewer beside it, not the script. It comes before the viewers MyXterm looks for, gets only the address (no other options, never a password), and is checked again at every launch; the launch note names it. Empty: MyXterm looks for one. Connecting to macOS Screen Sharing: turn on \u{201c}VNC viewers may control screen with password\u{201d} on the Mac, or use a viewer that supports Apple\u{2019}s sign-in.").into()
         }),
         synonyms: Syns(|| {
             tr!(
@@ -828,6 +933,38 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
             tr!(
                 ctx = "setting search words",
                 "clipboard, copy, paste, rdp, remote desktop"
+            )
+        }),
+        needs: Needs::Reconnect,
+    },
+    // Issue #462.
+    SettingDef {
+        id: "rdp_win_key",
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Windows key in RDP tabs").into()),
+        help: Msg(|| {
+            tr!("On: while a remote desktop has the keyboard, the Windows key and shortcuts such as Win+R and Win+E work on the remote computer. Off: they work on this one. Win+L always locks this computer. Win+Space switches this computer's input language when it has several, and goes to the remote computer when it has one. Applies the next time you click into a desktop.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "rdp, remote desktop, windows key, win, start menu, win+r, shortcut, keyboard"
+            )
+        }),
+        needs: Needs::Now,
+    },
+    // Issue #354.
+    SettingDef {
+        id: "rdp_sharp",
+        section: "Remote desktop", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Sharp RDP picture on scaled displays").into()),
+        help: Msg(|| {
+            tr!("When your display is scaled, the remote desktop can get all of its pixels and the same scale, so text is as sharp as local text; otherwise a smaller desktop is stretched. Automatic does it at scales such as 125 % and 150 %, Always also at 200 % (Retina), which takes more memory and network. Choose Never if text on an old server is too small. After moving the window to a display with another scale, some remote programs stay blurred until you sign in again.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "rdp, remote desktop, dpi, scaling, scale, blurry, sharp, retina, hidpi, resolution"
             )
         }),
         needs: Needs::Reconnect,
@@ -941,6 +1078,22 @@ pub(crate) const SETTINGS: [SettingDef; 56] = [
         }),
         needs: Needs::Now,
     },
+    // MON-001: each PROD tab asks; off = never. A policy lock means off.
+    SettingDef {
+        id: sidebar_monitor::SETTING,
+        section: "Security", // l10n: not-ui section key; shown through section_title()
+        label: Msg(|| tr!("Offer the host monitor on PROD hosts").into()),
+        help: Msg(|| {
+            tr!("The Monitor panel reads a host's load with a shell command of its own. On a PROD host it always waits for Start, in each tab and after each new connection. Off: never on PROD hosts.").into()
+        }),
+        synonyms: Syns(|| {
+            tr!(
+                ctx = "setting search words",
+                "monitoring, load, cpu, memory, disk, production, watch host"
+            )
+        }),
+        needs: Needs::Now,
+    },
     // APP-101: where everything is kept, and what portable mode means for passwords. Information rows, no control.
     SettingDef {
         id: "data_location",
@@ -1021,6 +1174,14 @@ const SECTIONS: [&str; 10] = [
     "AI agents",      // l10n: not-ui section key
 ];
 
+/// The sections with at least one row on this computer.
+fn sections_here() -> Vec<&'static str> {
+    SECTIONS
+        .into_iter()
+        .filter(|s| SETTINGS.iter().any(|d| d.section == *s && shown_here(d)))
+        .collect()
+}
+
 /// The title of a section in the language shown. `section` is one of [`SECTIONS`] (anything else shows as it is).
 fn section_title(section: &'static str) -> &'static str {
     match section {
@@ -1086,9 +1247,19 @@ impl Policy {
     }
 }
 
+/// Issue #467: what the panes follow, with a policy lock counted as off.
+pub(super) fn apply_prod_right_paste(setting: bool) {
+    let locked = Policy::current().lock_of("prod_right_paste").is_some();
+    crate::terminal_view::set_right_paste_in_prod(crate::admin::prod_right_paste_allowed(
+        setting, locked,
+    ));
+}
+
 impl Workspace {
     pub(super) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.menu = None;
+        self.prod_right_paste_ask = None;
+        self.settings_section = None;
         self.env_labels_init(cx);
         self.term_settings_init(window, cx);
         if self.settings_search.is_none() {
@@ -1165,21 +1336,28 @@ impl Workspace {
             "command_bar_pinned" => self.bar_pinned != d.command_bar_pinned,
             "command_bar_labels" => self.bar_labels != d.command_bar_labels,
             "files_auto_open" => self.files_auto != d.files_auto_open,
-            "files_edit_with" => crate::edit_copy::edit_with() != d.files_edit_with,
+            "files_edit_with" => {
+                crate::edit_copy::edit_with() != d.files_edit_with
+                    || crate::edit_copy::edit_rule_lines() != d.files_edit_rules
+            }
             "download_folder" => crate::downloads::folder() != d.download_folder,
             "download_ask" => crate::downloads::ask() != d.download_ask,
+            "download_dates" => crate::downloads::keep_dates() != d.download_keep_dates,
             "highlight_output" => self.highlight != d.highlight_output,
             "highlight_rich" => self.highlight_rich != d.highlight_rich,
             "copy_on_select" => self.copy_on_select != d.copy_on_select,
             "text_pointer" => self.text_pointer != d.text_pointer,
             "agents_enabled" => self.agents_enabled != d.agents_enabled,
             "mouse_paste" => self.mouse_paste != d.mouse_paste,
+            "prod_right_paste" => self.prod_right_paste != d.prod_right_paste,
             "ctrl_page_tabs" => self.ctrl_page_tabs != d.ctrl_page_switches_tabs,
+            "alt_digit_tabs" => self.alt_digit_tabs != d.alt_digits_switch_tabs,
             "confirm_close" => self.confirm_close != d.confirm_close_live,
             "click_goes_to_tab" => self.click_goes_to_tab != d.click_goes_to_tab,
             "ctrl_c_copies" => self.ctrl_c_copies != d.ctrl_c_copies,
             "ctrl_v_pastes" => self.ctrl_v_pastes != d.ctrl_v_pastes,
             "recent" => !self.recent.is_empty(),
+            "home_recent" => self.home_recent != d.home_recent,
             "log_sessions" => self.log_settings.enabled != d.logging.enabled,
             "log_folder" => self.log_settings.folder != d.logging.folder,
             "log_template" => self.log_settings.template != d.logging.template,
@@ -1191,21 +1369,26 @@ impl Workspace {
             "log_lock_input" => self.log_settings.lock_input != d.logging.lock_input,
             "lock_arrangement" => self.tree.locked != d.lock_arrangement,
             "show_ssh_config" => self.tree.show_ssh_config != d.show_ssh_config,
+            "sidebar_right" => self.sidebar_right != d.sidebar_right,
             "prod_socks_proxy" => self.prod_socks_proxy != d.prod_socks_proxy,
             "rdp_client" => self.rdp_client != d.rdp_client,
             "vnc_client" => self.vnc_client != d.vnc_client,
             "vnc_viewer" => crate::remote_desktop::vnc_viewer() != d.vnc_viewer,
             "rdp_clipboard" => self.rdp_clipboard != d.rdp_clipboard,
+            "rdp_win_key" => self.rdp_win_key != d.rdp_win_key,
+            "rdp_sharp" => self.rdp_sharp != d.rdp_sharp,
             "restore_last_session" => self.restore_last != d.restore_last_session,
             "plus_opens" => self.plus_opens != d.plus_opens || self.plus_session != d.plus_session,
             "tab_width" => self.tab_width != d.tab_width,
             "option_as_meta" => self.option_as_meta != d.option_as_meta,
             "connect_restored" => self.connect_restored != d.connect_restored,
             "open_many_cold" => self.open_many_cold != d.open_many_cold,
+            "ask_quick_user" => self.ask_quick_user != d.ask_quick_user,
             "auto_reconnect" => self.auto_reconnect != d.auto_reconnect,
             crate::host_key_rule::SETTING => {
                 self.always_type_fingerprint != d.always_type_fingerprint
             }
+            sidebar_monitor::SETTING => self.monitor_prod != d.monitor_prod,
             "terminal_font" => self.term_look.font != d.terminal_font,
             "terminal_font_size" => self.term_look.size != d.terminal_font_size,
             "terminal_scheme" => self.term_look.scheme != d.terminal_scheme,
@@ -1227,10 +1410,12 @@ impl Workspace {
             "files_edit_with" => self.reset_edit_with(&d.files_edit_with, cx),
             "download_folder" => self.reset_download_folder(&d.download_folder, cx),
             "download_ask" => crate::downloads::set_ask(d.download_ask),
+            "download_dates" => crate::downloads::set_keep_dates(d.download_keep_dates),
             "rdp_client" => self.rdp_client = d.rdp_client,
             "vnc_client" => self.vnc_client = d.vnc_client,
             "vnc_viewer" => {
                 crate::remote_desktop::set_vnc_viewer(&d.vnc_viewer);
+                self.vnc_viewer_changed();
                 if let Some(i) = self.vnc_viewer_input.clone() {
                     i.update(cx, |i, cx| i.set_text(&d.vnc_viewer, cx));
                 }
@@ -1248,6 +1433,7 @@ impl Workspace {
                 self.text_pointer = d.text_pointer;
                 crate::terminal_view::set_text_pointer(self.text_pointer);
             }
+            "prod_right_paste" => self.set_prod_right_paste(d.prod_right_paste),
             "mouse_paste" => {
                 self.mouse_paste = d.mouse_paste;
                 crate::terminal_view::set_mouse_paste(self.mouse_paste);
@@ -1255,6 +1441,11 @@ impl Workspace {
             "ctrl_page_tabs" => {
                 self.ctrl_page_tabs = d.ctrl_page_switches_tabs;
                 crate::terminal_view::set_ctrl_page_tabs(self.ctrl_page_tabs);
+                window.refresh();
+            }
+            "alt_digit_tabs" => {
+                self.alt_digit_tabs = d.alt_digits_switch_tabs;
+                crate::terminal_view::set_alt_digit_tabs(self.alt_digit_tabs);
                 window.refresh();
             }
             "confirm_close" => self.confirm_close = d.confirm_close_live,
@@ -1271,6 +1462,14 @@ impl Workspace {
                 self.rdp_clipboard = d.rdp_clipboard;
                 crate::rdp_view::set_clipboard_allowed(self.rdp_clipboard);
             }
+            "rdp_win_key" => {
+                self.rdp_win_key = d.rdp_win_key;
+                crate::rdp_view::set_win_key(self.rdp_win_key);
+            }
+            "rdp_sharp" => {
+                self.rdp_sharp = d.rdp_sharp;
+                crate::rdp_view::set_sharp(self.rdp_sharp);
+            }
             "restore_last_session" => self.set_restore_last(d.restore_last_session),
             "option_as_meta" => {
                 self.option_as_meta = d.option_as_meta;
@@ -1278,7 +1477,9 @@ impl Workspace {
             }
             "connect_restored" => self.connect_restored = d.connect_restored,
             "open_many_cold" => self.open_many_cold = d.open_many_cold,
+            "ask_quick_user" => self.ask_quick_user = d.ask_quick_user,
             "auto_reconnect" => self.auto_reconnect = d.auto_reconnect,
+            sidebar_monitor::SETTING => self.monitor_prod = d.monitor_prod,
             crate::host_key_rule::SETTING => {
                 self.always_type_fingerprint = d.always_type_fingerprint;
                 self.sync_host_key_rule(cx);
@@ -1300,6 +1501,7 @@ impl Workspace {
                 window.refresh();
             }
             "recent" => self.recent.clear(),
+            "home_recent" => self.home_recent = d.home_recent,
             "plus_opens" => {
                 self.plus_opens = d.plus_opens;
                 self.plus_session = d.plus_session;
@@ -1330,6 +1532,7 @@ impl Workspace {
             "log_header" => self.log_settings.header = d.logging.header,
             "log_lock_input" => self.log_settings.lock_input = d.logging.lock_input,
             "show_ssh_config" => self.tree.show_ssh_config = d.show_ssh_config,
+            "sidebar_right" => self.sidebar_right = d.sidebar_right,
             "prod_socks_proxy" => self.prod_socks_proxy = d.prod_socks_proxy,
             "lock_arrangement" => {
                 if self.tree.locked != d.lock_arrangement {
@@ -1380,8 +1583,38 @@ impl Workspace {
                     .clone()
                     .map(|s| div().max_w(px(420.0)).child(s)),
             );
+        let searching = !query.trim().is_empty();
+        let sections = sections_here();
+        // A search looks in every section.
+        let only = self.settings_section.filter(|_| !searching);
+        let mut labels = vec![tr!(ctx = "settings section", "All")];
+        labels.extend(sections.iter().map(|s| section_title(s)));
+        let at = only
+            .and_then(|o| sections.iter().position(|s| *s == o))
+            .map_or(0, |i| i + 1);
+        page = page.child(div().flex().child(self.segments_live(
+            "settings-section",
+            &labels,
+            at,
+            true,
+            cx,
+            |ws, i, _, cx| {
+                ws.settings_section = i
+                    .checked_sub(1)
+                    .and_then(|i| sections_here().get(i).copied());
+                if let Some(s) = &ws.settings_search {
+                    s.update(cx, |s, cx| s.set_text("", cx));
+                }
+                ws.settings_scroll
+                    .handle
+                    .set_offset(gpui::point(px(0.0), px(0.0)));
+            },
+        )));
         let mut any = false;
         for section in SECTIONS {
+            if only.is_some_and(|o| o != section) {
+                continue;
+            }
             let rows: Vec<&SettingDef> = SETTINGS
                 .iter()
                 .filter(|d| d.section == section && shown_here(d) && matches(d, &query))
@@ -1401,7 +1634,7 @@ impl Workspace {
                 .flex_col();
             let labels_row = rows.iter().any(|d| d.id == "environment_labels");
             for (i, def) in rows.into_iter().enumerate() {
-                card = card.child(self.setting_row(def, i + 1 == n, &policy, cx));
+                card = card.child(self.setting_row(def, i + 1 == n, searching, &policy, cx));
             }
             page = page.child(
                 div()
@@ -1455,10 +1688,37 @@ impl Workspace {
         )
     }
 
+    /// Issue #467. Turning it on is the "Allow" button's alone.
+    fn set_prod_right_paste(&mut self, on: bool) {
+        self.prod_right_paste = on;
+        self.prod_right_paste_ask = None;
+        apply_prod_right_paste(on);
+    }
+
+    /// The switch only asks (issue #467); the question goes away by itself, so no stray click answers it later.
+    fn ask_prod_right_paste(&mut self, cx: &mut Context<Self>) {
+        let asked = cx.background_executor().now();
+        self.prod_right_paste_ask = Some(asked);
+        cx.spawn(async move |ws, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_secs(30))
+                .await;
+            let _ = ws.update(cx, |ws, cx| {
+                if ws.prod_right_paste_ask == Some(asked) {
+                    ws.prod_right_paste_ask = None;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     fn setting_row(
         &self,
         def: &SettingDef,
         last: bool,
+        searching: bool,
         policy: &Policy,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -1671,6 +1931,21 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "alt_digit_tabs" => self
+                .switch(
+                    "set-alt-digit-tabs",
+                    self.alt_digit_tabs,
+                    locked.is_none(),
+                    cx,
+                    |ws, w, cx| {
+                        ws.alt_digit_tabs = !ws.alt_digit_tabs;
+                        crate::terminal_view::set_alt_digit_tabs(ws.alt_digit_tabs);
+                        ws.save_settings();
+                        w.refresh();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "confirm_close" => self
                 .switch(
                     "set-confirm-close",
@@ -1715,6 +1990,76 @@ impl Workspace {
                         crate::terminal_view::set_mouse_paste(ws.mouse_paste);
                     },
                 )
+                .into_any_element(),
+            "prod_right_paste" if self.prod_right_paste_ask.is_some() && locked.is_none() => div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(
+                    div()
+                        .text_color(c(color::WARN))
+                        .child(tr!(safety, "Let a right click type into production?")),
+                )
+                .child(
+                    Self::button_kind(
+                        "prod-right-paste-allow",
+                        "check",
+                        tr!(button, ctx = "settings", "Allow"),
+                        ButtonKind::Ghost,
+                    )
+                    .debug_selector(|| "prod-right-paste-allow".into())
+                    .on_click(cx.listener(
+                        |ws, ev: &gpui::ClickEvent, window, cx| {
+                            let now = cx.background_executor().now();
+                            let settled = ws.prod_right_paste_ask.is_some_and(|t| {
+                                now.duration_since(t) >= std::time::Duration::from_millis(500)
+                            });
+                            if ev.click_count() > 1 || !settled {
+                                return; // still the gesture that opened the question
+                            }
+                            ws.set_prod_right_paste(true);
+                            ws.save_settings();
+                            window.focus(&ws.prod_right_paste_focus, cx);
+                            cx.notify();
+                        },
+                    )),
+                )
+                // Last, where the switch was: a double click on the switch cancels.
+                .child(
+                    Self::button_kind(
+                        "prod-right-paste-cancel",
+                        "close",
+                        tr!(button, ctx = "settings", "Cancel"),
+                        ButtonKind::Ghost,
+                    )
+                    .track_focus(&self.prod_right_paste_focus)
+                    .debug_selector(|| "prod-right-paste-cancel".into())
+                    .on_click(cx.listener(|ws, _, _, cx| {
+                        ws.prod_right_paste_ask = None;
+                        cx.notify();
+                    })),
+                )
+                .into_any_element(),
+            "prod_right_paste" => self
+                .switch(
+                    "set-prod-right-paste",
+                    crate::admin::prod_right_paste_allowed(self.prod_right_paste, locked.is_some()),
+                    locked.is_none(),
+                    cx,
+                    |ws, window, cx| {
+                        window.focus(&ws.prod_right_paste_focus, cx);
+                        if ws.prod_right_paste {
+                            ws.set_prod_right_paste(false);
+                            ws.save_settings();
+                        } else {
+                            // Only "Allow" turns it on (issue #467).
+                            ws.ask_prod_right_paste(cx);
+                        }
+                        cx.notify();
+                    },
+                )
+                .track_focus(&self.prod_right_paste_focus)
                 .into_any_element(),
             "files_auto_open" => self
                 .switch(
@@ -1812,6 +2157,39 @@ impl Workspace {
                 )
                 .into_any_element()
             }
+            "rdp_win_key" => self
+                .switch(
+                    "set-rdp-win-key",
+                    self.rdp_win_key,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.rdp_win_key = !ws.rdp_win_key;
+                        crate::rdp_view::set_win_key(ws.rdp_win_key);
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
+            "rdp_sharp" => self
+                .segments(
+                    "set-rdp-sharp",
+                    &rdp_sharp_labels(),
+                    crate::app_settings::RdpSharp::ALL
+                        .iter()
+                        .position(|c| *c == self.rdp_sharp)
+                        .unwrap_or(0),
+                    locked.is_none(),
+                    cx,
+                    |ws, i| {
+                        ws.rdp_sharp = crate::app_settings::RdpSharp::ALL
+                            .get(i)
+                            .copied()
+                            .unwrap_or_default();
+                        crate::rdp_view::set_sharp(ws.rdp_sharp);
+                    },
+                )
+                .into_any_element(),
             "rdp_clipboard" => self
                 .switch(
                     "set-rdp-clipboard",
@@ -1853,6 +2231,19 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            "ask_quick_user" => self
+                .switch(
+                    "set-ask-quick-user",
+                    self.ask_quick_user,
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.ask_quick_user = !ws.ask_quick_user;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "auto_reconnect" => self
                 .switch(
                     "set-auto-reconnect",
@@ -1883,6 +2274,19 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
+            sidebar_monitor::SETTING => self
+                .switch(
+                    "set-monitor-prod",
+                    sidebar_monitor::prod_allowed(self.monitor_prod, locked.is_some()),
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        ws.monitor_prod = !ws.monitor_prod;
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "open_many_cold" => self
                 .switch(
                     "set-open-cold",
@@ -1907,6 +2311,19 @@ impl Workspace {
                         ws.save_settings();
                         cx.notify();
                     },
+                )
+                .into_any_element(),
+            "sidebar_right" => self
+                .segments(
+                    "set-sidebar-side",
+                    &[
+                        tr!(ctx = "sidebar position", "Left"),
+                        tr!(ctx = "sidebar position", "Right"),
+                    ],
+                    usize::from(self.sidebar_right),
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.sidebar_right = i == 1,
                 )
                 .into_any_element(),
             "prod_socks_proxy" => self
@@ -1948,6 +2365,23 @@ impl Workspace {
                 )
                 .into_any_element()
             }
+            "home_recent" => {
+                use crate::app_settings::HOME_RECENT;
+                // Another number (a hand-edited file) works too; then no choice is marked.
+                let choice = HOME_RECENT
+                    .iter()
+                    .position(|n| *n == self.home_recent)
+                    .unwrap_or(HOME_RECENT.len());
+                self.segments(
+                    "set-home-recent",
+                    &[tr!(ctx = "number of recent hosts", "None"), "4", "8", "16"],
+                    choice,
+                    locked.is_none(),
+                    cx,
+                    |ws, i| ws.home_recent = HOME_RECENT.get(i).copied().unwrap_or(8),
+                )
+                .into_any_element()
+            }
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(tr!("{n} saved", n = self.recent.len()))
@@ -1978,8 +2412,21 @@ impl Workspace {
                     },
                 )
                 .into_any_element(),
-            "files_edit_with" => self.edit_with_control(),
+            "files_edit_with" => self.edit_with_control(cx),
             "download_folder" => self.download_folder_control(locked.is_none(), cx),
+            "download_dates" => self
+                .switch(
+                    "set-download-dates",
+                    crate::downloads::keep_dates(),
+                    locked.is_none(),
+                    cx,
+                    |ws, _, cx| {
+                        crate::downloads::set_keep_dates(!crate::downloads::keep_dates());
+                        ws.save_settings();
+                        cx.notify();
+                    },
+                )
+                .into_any_element(),
             "download_ask" => self
                 .switch(
                     "set-download-ask",
@@ -2231,6 +2678,19 @@ impl Workspace {
             Needs::Reconnect => Some(tr!("applies to new sessions")),
             Needs::Restart => Some(tr!("needs a restart")),
         };
+        let help = match id {
+            "terminal_font_size" => gpui::SharedString::from(super::term_settings::size_help()),
+            _ => gpui::SharedString::from(def.help.t()),
+        };
+        // A search may have found a word in the part that is folded away.
+        let cut = crate::setting_help::first_sentence(&help)
+            .filter(|_| !searching && crate::setting_help::may_fold(def.section));
+        let whole = self.settings_help.contains(id);
+        let more = SETTINGS.iter().position(|s| s.id == id).unwrap_or(0);
+        let help = match cut {
+            Some(end) if !whole => gpui::SharedString::from(help[..end].to_string()),
+            _ => help,
+        };
         // B45: the text and the control share a line while the text keeps [`SETTING_TEXT_MIN`]; narrower (a long
         // control such as Interface size or Language, at 125 % and up, or a small window) the control goes under the
         // text instead of squeezing it to one character a line, and its segments wrap within the row.
@@ -2275,13 +2735,31 @@ impl Workspace {
                     )
                     .child(
                         div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_x_2()
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(match id {
-                                "terminal_font_size" => {
-                                    gpui::SharedString::from(super::term_settings::size_help())
-                                }
-                                _ => gpui::SharedString::from(def.help.t()),
+                            .child(div().min_w_0().child(help))
+                            .when(cut.is_some(), |d| {
+                                d.child(
+                                    focusable_flat(div().id(("setting-more", more)))
+                                        .debug_selector(move || format!("setting-more-{id}"))
+                                        .rounded(px(size::R_SM))
+                                        .cursor_pointer()
+                                        .text_color(c(color::ACCENT))
+                                        .on_click(cx.listener(move |ws, _, _, cx| {
+                                            if !ws.settings_help.remove(id) {
+                                                ws.settings_help.insert(id);
+                                            }
+                                            cx.notify();
+                                        }))
+                                        .child(if whole {
+                                            tr!(button, ctx = "setting help", "Less")
+                                        } else {
+                                            tr!(button, ctx = "setting help", "More")
+                                        }),
+                                )
                             }),
                     )
                     .when_some(locked, |d, why| {
@@ -2355,7 +2833,7 @@ impl Workspace {
         ] {
             let on = self.theme_choice == choice;
             track = track.child(
-                focusable(div().id(sid))
+                focusable_flat(div().id(sid))
                     .debug_selector(move || format!("segment-{sid}"))
                     .h(px(26.0))
                     .px(px(10.0))
@@ -2399,6 +2877,16 @@ impl Workspace {
 
     /// The VNC viewer program field (issue #362). Only a path that passes [`crate::remote_desktop::check_viewer`]
     /// (or empty) is used and saved; while the text doesn't, the last good one stays and the row says why.
+    /// The banner that no VNC viewer could be started is about the setting as it was: it goes (issue #422). Any other
+    /// banner stays.
+    pub(crate) fn vnc_viewer_changed(&mut self) {
+        if let Some(old) = self.viewer_banner.take()
+            && self.banner.as_ref() == Some(&old)
+        {
+            self.banner = None;
+        }
+    }
+
     fn ensure_vnc_viewer_input(&mut self, cx: &mut Context<Self>) {
         if self.vnc_viewer_input.is_some() {
             return;
@@ -2406,7 +2894,7 @@ impl Workspace {
         let placeholder = crate::platform::key(
             tr!("Empty: Screen Sharing"),
             if crate::platform::IS_WINDOWS {
-                tr!("Empty: TigerVNC, RealVNC, TightVNC or UltraVNC if installed")
+                tr!("Empty: TigerVNC, RealVNC, TightVNC, UltraVNC or TurboVNC if installed")
             } else {
                 tr!("Empty: vncviewer or Remmina from PATH")
             },
@@ -2428,6 +2916,9 @@ impl Workspace {
                 )
                 .is_ok()
                 {
+                    if crate::remote_desktop::vnc_viewer() != text.trim() {
+                        ws.vnc_viewer_changed();
+                    }
                     crate::remote_desktop::set_vnc_viewer(&text);
                     ws.save_settings();
                 }
@@ -2635,7 +3126,7 @@ impl Workspace {
         for (i, label) in labels.into_iter().enumerate() {
             let on = i == selected;
             track = track.child(
-                focusable(div().id((group, i)))
+                focusable_flat(div().id((group, i)))
                     .debug_selector(move || format!("segment-{group}-{i}"))
                     .h(px(26.0))
                     // A label longer than the row (a language name with its draft note at 200 %) is cut with an
@@ -2690,7 +3181,7 @@ impl Workspace {
         enabled: bool,
         cx: &mut Context<Self>,
         toggle: fn(&mut Workspace, &mut Window, &mut Context<Workspace>),
-    ) -> impl IntoElement {
+    ) -> gpui::Stateful<gpui::Div> {
         focusable(div().id(id))
             .w(px(36.0))
             .h(px(20.0))
@@ -2698,12 +3189,9 @@ impl Workspace {
             .rounded_full()
             .p(px(2.0))
             .flex()
-            .when(on, |d| d.justify_end().bg(c(color::ACCENT_FILL)))
-            .when(!on, |d| {
-                d.bg(c(color::HOVER))
-                    .border_1()
-                    .border_color(c(color::CONTROL_BORDER))
-            })
+            .bg(c(if on { color::ACCENT_FILL } else { color::HOVER }))
+            .when(on, |d| d.justify_end())
+            .when(!on, |d| d.border_1().border_color(c(color::CONTROL_BORDER)))
             .when(!enabled, |d| d.opacity(0.45))
             .when(enabled, |d| {
                 d.cursor_pointer()
@@ -2728,11 +3216,17 @@ fn shown_here(d: &SettingDef) -> bool {
     if d.id == "agents_enabled" {
         return cfg!(feature = "agents");
     }
+    if d.id == "rdp_win_key" {
+        return myxterm_win_key::SUPPORTED;
+    }
     if d.id == "ui_language" {
         return crate::lang::row_shown(myxterm_l10n::catalog);
     }
     !(crate::platform::IS_MAC
-        && matches!(d.id, "ctrl_page_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"))
+        && matches!(
+            d.id,
+            "ctrl_page_tabs" | "alt_digit_tabs" | "ctrl_c_copies" | "ctrl_v_pastes"
+        ))
 }
 
 /// Whether the agents switch can be turned on in this run (it can always be turned off). Without the `agents` feature
@@ -2750,7 +3244,7 @@ fn agents_switch_works(demo: bool) -> bool {
 }
 
 /// Element ids of the per-row Reset buttons, in [`SETTINGS`] order.
-const SETTING_RESET_IDS: [&str; 56] = [
+const SETTING_RESET_IDS: [&str; 65] = [
     "reset-theme",
     "reset-ui-scale",
     "reset-ui-language",
@@ -2777,7 +3271,9 @@ const SETTING_RESET_IDS: [&str; 56] = [
     "reset-copy-on-select",
     "reset-text-pointer",
     "reset-mouse-paste",
+    "reset-prod-right-paste",
     "reset-ctrl-page-tabs",
+    "reset-alt-digit-tabs",
     "reset-confirm-close",
     "reset-ctrl-c-copies",
     "reset-ctrl-v-pastes",
@@ -2786,16 +3282,22 @@ const SETTING_RESET_IDS: [&str; 56] = [
     "reset-edit-with",
     "reset-download-folder",
     "reset-download-ask",
+    "reset-download-dates",
     "reset-env-labels",
     "reset-recent",
+    "reset-home-recent",
     "reset-click-goes-to-tab",
     "reset-tree-lock",
     "reset-ssh-config",
+    "reset-sidebar-side",
     "reset-prod-socks",
+    "reset-ask-quick-user",
     "reset-rdp-tab",
     "reset-vnc-client",
     "reset-vnc-viewer",
     "reset-rdp-clipboard",
+    "reset-rdp-win-key",
+    "reset-rdp-sharp",
     "reset-plus",
     "reset-tab-width",
     "reset-restore-last",
@@ -2803,6 +3305,7 @@ const SETTING_RESET_IDS: [&str; 56] = [
     "reset-auto-reconnect",
     "reset-open-cold",
     "reset-always-type-fingerprint",
+    "reset-monitor-prod",
     "reset-data-location",
     "reset-saved-passwords",
     "reset-updates",

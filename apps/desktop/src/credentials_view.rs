@@ -389,6 +389,8 @@ pub struct CredentialsView {
     usage: HashMap<String, usize>,
     form: Option<Form>,
     confirm_delete: Option<String>,
+    /// "Remove unconfirmed" was pressed once (VAULT-103). The task takes that back after a few seconds.
+    confirm_unused: Option<Task<()>>,
     /// A row whose "may be sent unencrypted" is about to be turned on (second click confirms).
     confirm_unencrypted: Option<String>,
     notice: Option<String>,
@@ -485,6 +487,7 @@ impl CredentialsView {
             usage,
             form: None,
             confirm_delete: None,
+            confirm_unused: None,
             confirm_unencrypted: None,
             notice: None,
             busy: None,
@@ -1203,6 +1206,68 @@ impl CredentialsView {
         }
     }
 
+    /// Removes the imported passwords that no server has accepted yet; the second press does it.
+    fn remove_unused(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        if self.confirm_unused.take().is_none() {
+            // The question doesn't wait for a press next week.
+            self.confirm_unused = Some(cx.spawn(async move |this, cx| {
+                (cx.background_executor())
+                    .timer(crate::rdp_view::PROD_ARM)
+                    .await;
+                let _ = this.update(cx, |v, cx| {
+                    v.confirm_unused = None;
+                    cx.notify();
+                });
+            }));
+            cx.notify();
+            return;
+        }
+        self.store_job(
+            tr!(
+                "Removing the unconfirmed imported passwords from the {store}\u{2026}",
+                store = store_name()
+            ),
+            |s| {
+                let batches: std::collections::BTreeSet<String> =
+                    (s.list().iter()).filter_map(|c| c.imported.clone()).collect();
+                let mut n = 0;
+                for b in batches {
+                    let (gone, failed) = s.remove_import(&b);
+                    n += gone.len();
+                    gone.iter()
+                        .for_each(|id| crate::vault_io::forget_details(id));
+                    if let Some(e) = failed {
+                        return Err(e.to_string());
+                    }
+                }
+                Ok(n)
+            },
+            |v, r, _, cx| {
+                match r {
+                    Ok(n) => {
+                        v.notice = Some(tr!(
+                            "Unconfirmed imported passwords removed: {n}. Sessions that used them ask for the password again.",
+                            n = n
+                        ))
+                    }
+                    Err(e) => {
+                        v.failure = Some(tr!(
+                            "Couldn't remove all of the imported passwords: {e}",
+                            e = e
+                        ))
+                    }
+                }
+                cx.emit(CredentialsEvent::Changed);
+                cx.notify();
+            },
+            window,
+            cx,
+        );
+    }
+
     fn delete(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_busy() {
             return;
@@ -1483,7 +1548,9 @@ impl CredentialsView {
                 if let Some(t) = &e.cli_text {
                     let open = form.show_cli;
                     col = col.child(
-                        crate::workspace::focusable(div().id("cred-cli-text"))
+                        crate::workspace::focusable_flat(div().id("cred-cli-text"))
+.px(px(4.0))
+.mx(px(-4.0))
                             .track_focus(&form.stop_handle(CredStop::CliText, cx))
                             .cursor_pointer()
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -1552,7 +1619,7 @@ impl CredentialsView {
         // Every chip, checkbox and button has the form's own stop handle, so Tab follows `cred_tab_order` (BUG-077).
         let kind_chip = |k: Kind, id: &'static str, text: &'static str, cx: &mut Context<Self>| {
             let on = form.kind == k;
-            crate::workspace::focusable(div().id(id))
+            crate::workspace::focusable_flat(div().id(id))
                 .track_focus(&form.stop_handle(CredStop::Kind(k), cx))
                 .h(px(26.0))
                 .px_2()
@@ -1581,7 +1648,7 @@ impl CredentialsView {
                            text: &'static str,
                            cx: &mut Context<Self>| {
             let on = form.source == src;
-            crate::workspace::focusable(div().id(id))
+            crate::workspace::focusable_flat(div().id(id))
                 .track_focus(&form.stop_handle(CredStop::Source(src), cx))
                 .h(px(26.0))
                 .px_2()
@@ -1772,7 +1839,11 @@ impl CredentialsView {
             let on = form.presence;
             d = d.child(row(
                 "",
-                crate::workspace::focusable(div().id("presence"))
+                crate::workspace::focusable_flat(div().id("presence"))
+.px_1()
+.mx(px(-4.0))
+.min_h(px(24.0))
+.rounded(px(size::R_SM))
                     .track_focus(&form.stop_handle(CredStop::Presence, cx))
                     .flex()
                     .items_center()
@@ -1888,7 +1959,11 @@ impl CredentialsView {
         stop: &FocusHandle,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        crate::workspace::focusable(div().id("unencrypted"))
+        crate::workspace::focusable_flat(div().id("unencrypted"))
+.px_1()
+.mx(px(-4.0))
+.min_h(px(24.0))
+.rounded(px(size::R_SM))
             .track_focus(stop)
             .role(gpui::Role::CheckBox)
             .aria_label(tr!("May be sent unencrypted (plain FTP, Telnet, serial consoles)"))
@@ -1976,6 +2051,27 @@ fn credential_line(kind: Kind, provider: Option<&str>, used: usize, rejected: bo
         ));
     }
     line
+}
+
+/// On a sign-in card, under an imported password that no server has accepted yet (VAULT-103): the person who presses is
+/// the only check on it.
+pub(crate) fn unproven_text() -> &'static str {
+    tr!(
+        "This password was imported, and no server has accepted it yet. If it is wrong, it counts as a failed sign-in."
+    )
+}
+
+/// Whether credential `id` is such a password.
+pub(crate) fn is_unproven(id: &str) -> bool {
+    open_store().is_ok_and(|s| s.get(id).is_some_and(|c| c.imported.is_some()))
+}
+
+fn imported_note(waits: bool) -> &'static str {
+    if waits {
+        tr!(" \u{b7} imported, not confirmed by a server")
+    } else {
+        ""
+    }
 }
 
 /// What the credential form says when Save is refused ([`crate::secure_input::check_again`]).
@@ -2162,6 +2258,60 @@ impl Render for CredentialsView {
                 ))
             }
             Ok(store) => {
+                let waiting: Vec<&str> = (store.list().iter())
+                    .filter(|c| c.imported.is_some())
+                    .map(|c| c.id.as_str())
+                    .collect();
+                let unused = waiting.len();
+                if unused > 0 {
+                    let armed = self.confirm_unused.is_some();
+                    body = body.child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(220.0))
+                                    .text_size(px(size::UI_SECONDARY))
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(if armed {
+                                        let used = waiting
+                                            .iter()
+                                            .map(|id| crate::vault_io::sessions_using(id))
+                                            .sum::<usize>();
+                                        tr!(
+                                            "Passwords to remove: {n}. Sessions that use them now: {used}. A password sent over RDP without NLA or over Telnet is never confirmed, even if it works.",
+                                            n = unused,
+                                            used = used
+                                        )
+                                    } else {
+                                        tr!(
+                                            "Imported passwords that no server has accepted yet: {n}. MyXterm asks before it sends one.",
+                                            n = unused
+                                        )
+                                    }),
+                            )
+                            .child(
+                                Workspace::button(
+                                    "cred-unused",
+                                    "trash",
+                                    if armed {
+                                        tr!(button, "Remove them?")
+                                    } else {
+                                        tr!(button, "Remove unconfirmed")
+                                    },
+                                    false,
+                                )
+                                .when(armed, |d| d.text_color(c(color::WARN)))
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| this.remove_unused(window, cx),
+                                )),
+                            ),
+                    );
+                }
                 let mut list = div()
                     .flex()
                     .flex_col()
@@ -2174,8 +2324,7 @@ impl Render for CredentialsView {
                     let (id1, id2, label) = (e.id.clone(), e.id.clone(), e.label.clone());
                     let confirming = self.confirm_delete.as_deref() == Some(e.id.as_str());
                     list = list.child(
-                        div()
-                            .id(("cred", i))
+                        crate::reveal::row(div().id(("cred", i)))
                             // At least one row high, taller when the name or its line wraps: a fixed 44 px cut the
                             // top of the name and the bottom of "used by N sessions" off on a narrow window.
                             .min_h(px(44.0))
@@ -2210,7 +2359,7 @@ impl Render for CredentialsView {
                                                 e.provider.map(ProviderKind::name),
                                                 used,
                                                 crate::ssh_tab::is_rejected(&e.id),
-                                            )),
+                                            ) + imported_note(e.imported.is_some())),
                                     ),
                             )
                             .when_some(e.provider, |d, p| {

@@ -53,6 +53,94 @@ pub fn english_label(id: &str) -> &'static str {
     t.iter().find(|(i, _)| *i == id).map_or("", |(_, l)| *l)
 }
 
+/// Other words people type for a command (its label has none of them). Read by the palette only.
+fn search_words(id: &str) -> Option<&'static str> {
+    Some(match id {
+        "a-files" => tr!(
+            ctx = "palette search words",
+            "sftp scp ftp upload download transfer browser"
+        ),
+        "a-creds" => tr!(ctx = "palette search words", "password login secret vault"),
+        "a-keys" => tr!(
+            ctx = "palette search words",
+            "fingerprint host key private key ssh-agent"
+        ),
+        "a-multi" => tr!(
+            ctx = "palette search words",
+            "broadcast type in all terminals multi-exec"
+        ),
+        "a-run-on" => tr!(
+            ctx = "palette search words",
+            "broadcast batch script many servers"
+        ),
+        "a-settings" => tr!(
+            ctx = "palette search words",
+            "preferences options font colour right-click"
+        ),
+        "a-snippets-panel" => tr!(ctx = "palette search words", "macro saved command"),
+        "a-history-panel" => tr!(
+            ctx = "palette search words",
+            "macro snippets history cpu memory"
+        ),
+        "a-monitor-panel" => tr!(ctx = "palette search words", "cpu memory disk load top"),
+        "a-nettools" => tr!(
+            ctx = "palette search words",
+            "ping port scan traceroute dns"
+        ),
+        "a-connect" => tr!(ctx = "palette search words", "quick connect ssh telnet"),
+        "a-new" => tr!(
+            ctx = "palette search words",
+            "add host server ssh rdp vnc serial"
+        ),
+        "a-reconnect" | "a-reconnect-all" => {
+            tr!(ctx = "palette search words", "restart connection lost")
+        }
+        "a-log" => tr!(
+            ctx = "palette search words",
+            "record session output to a file"
+        ),
+        "a-tab-dup" => tr!(
+            ctx = "palette search words",
+            "clone second session same host"
+        ),
+        "a-tab-new-window" => tr!(ctx = "palette search words", "detach undock"),
+        "a-split-r" => tr!(
+            ctx = "palette search words",
+            "side by side vertical columns"
+        ),
+        "a-split-d" => tr!(ctx = "palette search words", "horizontal rows"),
+        "a-zoom-in" => tr!(ctx = "palette search words", "bigger font text size"),
+        "a-find" => tr!(ctx = "palette search words", "search text"),
+        "a-palette" => tr!(ctx = "palette search words", "command palette find command"),
+        _ => return None,
+    })
+}
+
+/// Whether `query` (lower case) starts at the beginning of a word of `words`.
+fn has_word_start(words: &str, query: &str) -> bool {
+    let words = words.to_lowercase();
+    words.match_indices(query).any(|(i, _)| {
+        i == 0
+            || words[..i]
+                .chars()
+                .next_back()
+                .is_some_and(|c| !c.is_alphanumeric())
+    })
+}
+
+/// [`search_words`] in English, whatever the UI language is.
+fn english_search_words(id: &str) -> Option<&'static str> {
+    static EN: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
+    let t = EN.get_or_init(|| {
+        myxterm_l10n::english(|| {
+            (commands().iter())
+                .filter_map(|c| search_words(c.id).map(|w| (c.id, w)))
+                .collect()
+        })
+    });
+    t.iter().find(|(i, _)| *i == id).map(|(_, w)| *w)
+}
+
 /// Every app command, grouped by `section` (one of [`MENUS`]) in menu order. The command bar, the menus, the macOS
 /// menu bar and the palette are all built from this one list.
 pub fn commands() -> Vec<Cmd> {
@@ -78,7 +166,6 @@ pub fn commands() -> Vec<Cmd> {
             }
         };
     }
-    #[cfg_attr(not(feature = "agents"), allow(unused_mut))]
     let mut v = vec![
         c!(
             "a-new",
@@ -177,6 +264,22 @@ pub fn commands() -> Vec<Cmd> {
             "",
             ImportSecureCrt
         ),
+        p!(
+            "a-imp-xsh",
+            SESSION,
+            "import",
+            tr!("Import from Xshell…"),
+            "",
+            ImportXshell
+        ),
+        p!(
+            "a-imp-windterm",
+            SESSION,
+            "import",
+            tr!("Import from WindTerm…"),
+            "",
+            ImportWindTerm
+        ),
         c!(
             "a-reconnect",
             SESSION,
@@ -184,6 +287,14 @@ pub fn commands() -> Vec<Cmd> {
             tr!("Reconnect this tab"),
             "",
             ReconnectDropped
+        ),
+        p!(
+            "a-reconnect-all",
+            SESSION,
+            "refresh",
+            tr!("Reconnect all dropped tabs"),
+            "",
+            ReconnectAllDropped
         ),
         c!(
             "a-close",
@@ -266,6 +377,23 @@ pub fn commands() -> Vec<Cmd> {
             "",
             CopyLastOutput
         ),
+        // TERM-123: palette only (the menus are at their 12-row cap).
+        p!(
+            "a-line-times",
+            EDIT,
+            "history",
+            tr!("Line times in this pane"),
+            "",
+            ToggleLineTimes
+        ),
+        p!(
+            "a-copy-times",
+            EDIT,
+            "copy",
+            tr!("Copy with line times"),
+            "",
+            CopyWithTimes
+        ),
         c!(
             "a-links",
             EDIT,
@@ -342,6 +470,31 @@ pub fn commands() -> Vec<Cmd> {
             key("⌘B", "Ctrl+Shift+B"),
             ToggleSidebar
         ),
+        // Issue #448: the keyboard's way to what dragging the sidebar's edge does.
+        p!(
+            "a-sidebar-wider",
+            VIEW,
+            "sidebar",
+            tr!("Widen the sidebar"),
+            key("", ""),
+            WidenSidebar
+        ),
+        p!(
+            "a-sidebar-narrower",
+            VIEW,
+            "sidebar",
+            tr!("Narrow the sidebar"),
+            key("", ""),
+            NarrowSidebar
+        ),
+        p!(
+            "a-sort-top",
+            VIEW,
+            "arrow-down",
+            tr!("Sort top level by name"),
+            key("", ""),
+            SortTopLevel
+        ),
         c!(
             "a-files",
             VIEW,
@@ -350,7 +503,17 @@ pub fn commands() -> Vec<Cmd> {
             key("⌘⇧L", "Ctrl+Shift+L"),
             ToggleFiles
         ),
+        // Issue #202.
         c!(
+            "a-history-panel",
+            VIEW,
+            "list",
+            tr!("Commands, monitor, snippets"),
+            "",
+            ToggleHistoryPanel
+        ),
+        // Palette only since the Commands panel went in (View is at its 12-row cap): also in Settings.
+        p!(
             "a-files-auto",
             VIEW,
             "panel-right",
@@ -366,6 +529,14 @@ pub fn commands() -> Vec<Cmd> {
             tr!("Edit in local editor"),
             "",
             EditInLocalEditor
+        ),
+        p!(
+            "a-files-preview",
+            VIEW,
+            "eye",
+            tr!("Preview the selected file"),
+            "",
+            PreviewFile
         ),
         c!(
             "a-bar-pin",
@@ -456,7 +627,7 @@ pub fn commands() -> Vec<Cmd> {
             crate::tab_menu::SPLIT_DOWN_SHORTCUT,
             SplitDown
         ),
-        // Palette only (the Pane menu is at its 12-row cap); the tab menu has it under Move tab.
+        // Also in the pane's right-click menu, and under Move tab in the tab menu (the menu bar's Pane menu is full).
         p!(
             "a-pane-to-tab",
             PANE,
@@ -465,7 +636,16 @@ pub fn commands() -> Vec<Cmd> {
             "",
             MovePaneToTab
         ),
-        // Issue #342: the tab menu has them too (Move tab ›).
+        // Issue #213: opens the tab menu's list of the tabs this one can join.
+        p!(
+            "a-split-with-tab",
+            PANE,
+            "split-right",
+            tr!("Split with an open tab\u{2026}"),
+            "",
+            SplitWithTab
+        ),
+        // Issue #342: the tab menu has them too (Move or split tab ›).
         p!(
             "a-tab-new-window",
             PANE,
@@ -575,7 +755,7 @@ pub fn commands() -> Vec<Cmd> {
             PANE,
             "chevron-right",
             tr!("Next tab"),
-            key("⌘⇧]", "Ctrl+PageDown"),
+            key("⌘⇧]", "Ctrl+PgDn"),
             NextTab
         ),
         c!(
@@ -652,6 +832,23 @@ pub fn commands() -> Vec<Cmd> {
             tr!("Network tools"),
             "",
             OpenNetTools
+        ),
+        // MON-001: palette only (Tools is at its 12-row cap); View > Commands and host monitor shows the same panel.
+        p!(
+            "a-monitor-panel",
+            TOOLS,
+            "list",
+            tr!("Host monitor"),
+            "",
+            ToggleMonitorPanel
+        ),
+        p!(
+            "a-snippets-panel",
+            TOOLS,
+            "list",
+            tr!("Snippets"),
+            "",
+            ToggleSnippetsPanel
         ),
         // AUTO-002: opens the tab with the sidebar selection; nothing runs from here.
         c!(
@@ -804,6 +1001,10 @@ pub fn commands() -> Vec<Cmd> {
             OpenAgentsPage
         ),
     );
+    // XQuartz exists on macOS only: a greyed row elsewhere tells nobody anything.
+    if !crate::platform::IS_MAC {
+        v.retain(|c| c.id != "a-xquartz");
+    }
     v
 }
 
@@ -834,6 +1035,8 @@ pub enum Item {
     Workspace(String),
     /// A template, by id: a new set of cold tabs from it.
     Template(String),
+    /// A snippet, by id: its text goes into the terminal in front, without Enter (AUTO-001).
+    Snippet(String),
 }
 
 impl Item {
@@ -847,6 +1050,7 @@ impl Item {
             Item::Workspace(_) | Item::Template(_) => {
                 Some(tr!(ctx = "palette group", "Workspaces"))
             }
+            Item::Snippet(_) => Some(tr!(ctx = "palette group", "Snippets")),
             Item::Connect(_) => None,
         }
     }
@@ -876,6 +1080,8 @@ pub struct Sources<'a> {
     pub hidden: &'a dyn Fn(&str) -> bool,
     /// Saved workspaces and templates (typed queries only; ranked after everything else, WORKSPACES_R1 Q8).
     pub workspaces: &'a [WorkspaceRow],
+    /// Typed queries only, after the hosts and commands and before the workspaces; never preselected.
+    pub snippets: &'a [myxterm_snippets::Snippet],
 }
 
 /// A saved workspace or template as the palette sees it.
@@ -963,6 +1169,26 @@ pub fn looks_like_connect(query: &str) -> bool {
     q.contains('@') || q.starts_with("ssh ") || q.starts_with("ssh://")
 }
 
+/// A typed address with no user that is clearly one (issue #465): an IP address, `host:port` or a name with a dot. A
+/// single word is a search; `ssh word` connects to it.
+fn bare_address(query: &str) -> bool {
+    let q = query.trim();
+    if looks_like_connect(q) || q.contains(char::is_whitespace) || q.contains("://") {
+        return false;
+    }
+    if q.parse::<std::net::IpAddr>().is_ok() {
+        return true;
+    }
+    let Ok((_, host, port)) = crate::connect::parse_destination(q) else {
+        return false;
+    };
+    let dotted = host.contains('.')
+        && host.split('.').all(|l| !l.is_empty())
+        && !host.chars().all(|c| c.is_ascii_digit() || c == '.');
+    crate::connect::parse(q).is_ok()
+        && (dotted || port.is_some() || host.parse::<std::net::IpAddr>().is_ok())
+}
+
 /// Rows for `query`, best first, and how many matched in all (the footer's "N of M").
 ///
 /// Empty query: open tabs (most recent first, at most 5) → recent hosts (at most 5; favourites when there is no
@@ -1037,6 +1263,11 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
         // The translated words, then the English ones (design §9): "settings" finds "Einstellungen…" too. In English
         // the second and fourth are skipped, so nothing is scored twice.
         let (en, title) = (english_label(c.id), menu_title(c.section));
+        // Other words count only as the start of a word (`sftp`, `pass`), and below any label that matches.
+        let words = [search_words(c.id), english_search_words(c.id)];
+        let other = (words.iter().flatten())
+            .any(|w| lowered.chars().count() > 2 && has_word_start(w, lowered.trim()))
+            .then_some(0);
         if let Some(sc) = best([
             fz(query, c.label),
             if en == c.label {
@@ -1050,7 +1281,9 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
             } else {
                 fz(query, c.section).map(|s| s - 7)
             },
-        ]) {
+        ])
+        .max(other)
+        {
             scored.push((sc, Item::Command(i)));
         }
     }
@@ -1062,6 +1295,20 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
     }
     // Stable: on equal scores tabs stay before commands, commands before hosts.
     scored.sort_by_key(|a| std::cmp::Reverse(a.0));
+    let mut snippets: Vec<(i32, Item)> = (src.snippets.iter())
+        .filter_map(|s| {
+            let text = s.text.lines().next().unwrap_or_default();
+            best([
+                fz(query, &s.name).map(|n| n + 2),
+                fz(query, text),
+                None,
+                None,
+            ])
+            .map(|sc| (sc, Item::Snippet(s.id.clone())))
+        })
+        .collect();
+    snippets.sort_by_key(|a| std::cmp::Reverse(a.0));
+    scored.extend(snippets);
     // Workspaces after every tab, command and host, so typing a host name never puts "open a workspace" first.
     let mut ws: Vec<(i32, Item)> = src
         .workspaces
@@ -1108,6 +1355,11 @@ pub fn items_with(query: &str, src: &Sources, hosts: &HostHits) -> (Vec<Item>, u
     {
         out.insert(0, Item::Connect(query.trim().to_string()));
         total += 1;
+    } else if bare_address(query) {
+        // Below what matches: a saved session with this address comes first.
+        out.truncate(MAX_ROWS - 1);
+        out.push(Item::Connect(query.trim().to_string()));
+        total += 1;
     }
     (out, total)
 }
@@ -1148,7 +1400,14 @@ pub fn tab_inventory(query: &str, tabs: &[TabRow]) -> (Vec<Item>, usize) {
 /// (UI_SPEC §5: Enter right after opening must never connect anywhere, and Enter never opens a PROD host by itself).
 /// An empty box selects nothing at all (RC1 S5.07: Enter right after ⌘K switched to the first listed tab): Enter does
 /// nothing until the user types or presses an arrow.
-pub fn preselect(items: &[Item], query: &str, prod: &dyn Fn(&str) -> bool) -> Option<usize> {
+/// `named`: the id of the only session whose whole name was typed. Similar names don't make that ambiguous, so it is
+/// preselected too (never on PROD).
+pub fn preselect(
+    items: &[Item],
+    query: &str,
+    named: Option<&str>,
+    prod: &dyn Fn(&str) -> bool,
+) -> Option<usize> {
     if query.trim().is_empty() {
         return None;
     }
@@ -1157,10 +1416,10 @@ pub fn preselect(items: &[Item], query: &str, prod: &dyn Fn(&str) -> bool) -> Op
             let only_host = items
                 .iter()
                 .skip(1)
-                .all(|i| matches!(i, Item::Command(_) | Item::Connect(_)));
-            (!query.trim().is_empty() && only_host && !prod(id)).then_some(0)
+                .all(|i| matches!(i, Item::Command(_) | Item::Connect(_) | Item::Snippet(_)));
+            ((only_host || named == Some(id.as_str())) && !prod(id)).then_some(0)
         }
-        Item::Workspace(_) | Item::Template(_) => None,
+        Item::Workspace(_) | Item::Template(_) | Item::Snippet(_) => None,
         Item::Tab(_) | Item::Command(_) | Item::Connect(_) => Some(0),
     }
 }
@@ -1218,8 +1477,45 @@ mod tests {
                 Item::Connect(t) => format!("connect:{t}"),
                 Item::Workspace(w) => format!("ws:{w}"),
                 Item::Template(w) => format!("tpl:{w}"),
+                Item::Snippet(s) => format!("snip:{s}"),
             })
             .collect()
+    }
+
+    /// Words people type that no label has. Fails while only labels are searched.
+    #[test]
+    fn commands_are_found_by_other_words() {
+        let find = |q: &str| {
+            let cmds = commands();
+            let none = |_: &str| false;
+            let src = Sources {
+                tabs: &[],
+                hosts: &[],
+                recent: &[],
+                cmds: &cmds,
+                hidden: &none,
+                workspaces: &[],
+                snippets: &[],
+            };
+            ids(&items(q, &src).0, &cmds)
+        };
+        for (q, id) in [
+            ("password", "a-creds"),
+            ("sftp", "a-files"),
+            ("upload", "a-files"),
+            ("broadcast", "a-multi"),
+            ("fingerprint", "a-keys"),
+            ("preferences", "a-settings"),
+            ("detach", "a-tab-new-window"),
+        ] {
+            assert!(find(q).contains(&id.to_string()), "{q}: {:?}", find(q));
+        }
+        assert_eq!(find("credentials")[0], "a-creds", "a label comes first");
+        let ids: Vec<_> = commands().iter().map(|c| c.id).collect();
+        for id in ids.iter().filter(|id| search_words(id).is_some()) {
+            assert!(english_search_words(id).is_some(), "{id}");
+        }
+        assert!(has_word_start("sftp scp", "scp") && !has_word_start("sftp scp", "ftp"));
     }
 
     /// Design §9: a command is found by its translated words and by its English ones, in any language.
@@ -1236,6 +1532,7 @@ mod tests {
                 cmds: &cmds,
                 hidden: &none,
                 workspaces: &[],
+                snippets: &[],
             };
             ids(&items(q, &src).0, &cmds)
         };
@@ -1280,11 +1577,12 @@ mod tests {
             cmds: &[],
             hidden: &none,
             workspaces: &ws,
+            snippets: &[],
         };
         let (found, _) = items("core", &src);
         assert_eq!(ids(&found, &[]), ["host:h1", "ws:w1", "tpl:t1"]);
         let (only_ws, _) = items_for_workspace_only("rack", &src);
-        assert_eq!(preselect(&only_ws, "rack", &|_| false), None);
+        assert_eq!(preselect(&only_ws, "rack", None, &|_| false), None);
         let (empty, _) = items("", &src);
         assert!(
             !empty
@@ -1376,7 +1674,7 @@ mod tests {
         let (none, n) = tab_inventory("zzzz", &tabs);
         assert!(none.is_empty() && n == 0);
         // Enter on the first row switches tabs; it never connects.
-        assert_eq!(preselect(&hit, "x", &|_| false), Some(0));
+        assert_eq!(preselect(&hit, "x", None, &|_| false), Some(0));
     }
 
     #[test]
@@ -1400,6 +1698,7 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         let (got, total) = items("", &src);
         assert_eq!(total, got.len());
@@ -1428,14 +1727,18 @@ mod tests {
         // RC1 S5.07: an empty box selects nothing, not even the tab listed first, so Enter right after ⌘K does
         // nothing (fails while the first tab is preselected); typing a filter that puts a tab first selects it.
         assert_eq!(
-            preselect(&got, "", &|_| false),
+            preselect(&got, "", None, &|_| false),
             None,
             "an empty box selects nothing"
         );
-        assert_eq!(preselect(&got, "   ", &|_| false), None, "blanks only");
+        assert_eq!(
+            preselect(&got, "   ", None, &|_| false),
+            None,
+            "blanks only"
+        );
         let (typed, _) = items("t7", &src);
         assert_eq!(typed.first(), Some(&Item::Tab(7)));
-        assert_eq!(preselect(&typed, "t7", &|_| false), Some(0));
+        assert_eq!(preselect(&typed, "t7", None, &|_| false), Some(0));
     }
 
     #[test]
@@ -1455,6 +1758,7 @@ mod tests {
             cmds: &cmds,
             hidden: &hidden,
             workspaces: &[],
+            snippets: &[],
         };
         let (got, _) = items("", &src);
         assert_eq!(
@@ -1462,7 +1766,7 @@ mod tests {
             ["host:b", "a-new", "a-local", "a-files", "a-settings"]
         );
         // A host first: nothing is preselected, Enter does nothing until the user chooses.
-        assert_eq!(preselect(&got, "", &|_| false), None);
+        assert_eq!(preselect(&got, "", None, &|_| false), None);
     }
 
     #[test]
@@ -1481,10 +1785,11 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         let (got, _) = items("web07", &src);
         assert_eq!(got.first(), Some(&Item::Tab(1)));
-        assert_eq!(preselect(&got, "web07", &|_| false), Some(0));
+        assert_eq!(preselect(&got, "web07", None, &|_| false), Some(0));
         let (got, _) = items("ops@web", &src);
         assert!(got.contains(&Item::Tab(1)), "matched on the host");
         let (got, _) = items("prod", &src);
@@ -1506,6 +1811,7 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         for q in [
             "admin@192.0.2.10",
@@ -1515,7 +1821,7 @@ mod tests {
         ] {
             let (got, total) = items(q, &src);
             assert_eq!(got.first(), Some(&Item::Connect(q.to_string())), "{q}");
-            assert_eq!(preselect(&got, q, &|_| false), Some(0), "{q}");
+            assert_eq!(preselect(&got, q, None, &|_| false), Some(0), "{q}");
             assert!(total >= 1);
             let target = crate::connect::parse(q).expect(q);
             assert!(!target.host.is_empty(), "{q}");
@@ -1528,6 +1834,22 @@ mod tests {
         // Not a destination: no connect row.
         let (got, _) = items("split", &src);
         assert!(!got.iter().any(|i| matches!(i, Item::Connect(_))));
+        // Issue #465: an address alone connects (the user name is asked); a word alone is a search.
+        for q in [
+            "192.0.2.77",
+            "2001:db8::7",
+            "[2001:db8::7]:2222",
+            "db1:2222",
+            "db1.example.test",
+        ] {
+            let (got, _) = items(q, &src);
+            assert_eq!(got.last(), Some(&Item::Connect(q.to_string())), "{q}");
+        }
+        for q in [
+            "db1", "10.0", "192.0.2.", "1.2.3", "a b.c", "-x.y", "v1.2 ", "db1:",
+        ] {
+            assert!(!bare_address(q) || q == "v1.2 ", "{q}");
+        }
         // RDP and VNC addresses get a connect row too.
         for q in [
             "rdp://192.0.2.5",
@@ -1550,6 +1872,7 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         let (got, _) = items("conn", &src);
         let got = ids(&got, &cmds);
@@ -1574,12 +1897,13 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         let (got, _) = items("zzprod", &src);
         assert_eq!(got.first(), Some(&Item::Host("p".into())));
         let prod = |id: &str| id == "p";
         assert_eq!(
-            preselect(&got, "zzprod", &prod),
+            preselect(&got, "zzprod", None, &prod),
             None,
             "PROD: never by Enter alone"
         );
@@ -1604,21 +1928,33 @@ mod tests {
             cmds: &cmds,
             hidden: &none,
             workspaces: &[],
+            snippets: &[],
         };
         let prod = |id: &str| id == "p";
         let (got, _) = items("web07", &src);
         assert_eq!(got.first(), Some(&Item::Host("a".into())));
-        assert_eq!(preselect(&got, "web07", &prod), Some(0));
+        assert_eq!(preselect(&got, "web07", None, &prod), Some(0));
         let (got, _) = items("web", &src);
         assert!(got.iter().filter(|i| matches!(i, Item::Host(_))).count() > 1);
         assert_eq!(
-            preselect(&got, "web", &prod),
+            preselect(&got, "web", None, &prod),
             None,
             "two hosts: the user chooses"
         );
+        // The whole name of one host, while others only resemble it.
+        let (got, _) = items("web0", &src);
+        assert_eq!(preselect(&got, "web0", None, &prod), None);
+        let first = match got.first() {
+            Some(Item::Host(id)) => id.clone(),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(preselect(&got, "web0", Some(&first), &prod), Some(0));
+        let all = |_: &str| true;
+        assert_eq!(preselect(&got, "web0", Some(&first), &all), None, "PROD");
+        assert_eq!(preselect(&got, "web0", Some("other"), &prod), None);
         let (got, _) = items("db01", &src);
         assert_eq!(got.first(), Some(&Item::Host("p".into())));
-        assert_eq!(preselect(&got, "db01", &prod), None, "PROD");
+        assert_eq!(preselect(&got, "db01", None, &prod), None, "PROD");
     }
 
     #[test]
@@ -1663,6 +1999,8 @@ mod tests {
             "a-keys",
             "a-tunnels",
             "a-nettools",
+            "a-monitor-panel",
+            "a-snippets-panel",
             "a-commander",
             "a-new",
             "a-connect",

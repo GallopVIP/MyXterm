@@ -23,6 +23,8 @@ mod agents_config;
 #[cfg(feature = "agents")]
 mod agents_desk;
 #[cfg(feature = "agents")]
+mod agents_file;
+#[cfg(feature = "agents")]
 mod agents_profiles;
 #[cfg(feature = "agents")]
 mod agents_review;
@@ -33,6 +35,7 @@ mod assets;
 mod auth_card;
 mod auto_reconnect;
 mod backends;
+mod cli;
 mod close_sheet;
 mod cmd_history;
 mod cold;
@@ -46,7 +49,9 @@ mod env_tint;
 mod file_conn;
 mod file_list;
 mod files_auto;
+mod files_menu;
 mod files_panel;
+mod handover;
 mod host_index;
 #[cfg(test)]
 mod host_index_reference;
@@ -55,7 +60,10 @@ mod interface_size;
 mod keys;
 mod keys_view;
 mod lang;
+mod line_times;
 mod list_picker;
+mod moba_passwords;
+mod monitor;
 mod multi_input;
 #[cfg(test)]
 mod multi_input_tests;
@@ -68,11 +76,13 @@ mod password_change;
 mod paste_guard;
 mod place;
 mod platform;
+mod preview_view;
 mod rdp_files;
 mod rdp_view;
 mod reconnect;
 mod remote_desktop;
 mod remote_view;
+mod reveal;
 mod run_on;
 mod run_on_view;
 mod secret_hint;
@@ -83,8 +93,10 @@ mod session_forwards;
 mod session_icons;
 mod session_log;
 mod session_tree;
+mod setting_help;
 mod shell_idle;
 mod shells;
+mod snippet_sheet;
 mod splits;
 mod ssh_tab;
 mod strip_fit;
@@ -101,6 +113,7 @@ mod vault_io;
 mod vnc_view;
 mod web_session;
 mod web_tab;
+mod who;
 mod window_geometry;
 mod workspace;
 
@@ -130,12 +143,21 @@ actions!(
         Minimize,
         ToggleFullScreen,
         ToggleSidebar,
+        WidenSidebar,
+        NarrowSidebar,
+        SortTopLevel,
         ToggleFiles,
         ToggleFilesAuto,
+        ToggleHistoryPanel,
+        ToggleMonitorPanel,
+        ToggleSnippetsPanel,
         EditInLocalEditor,
+        PreviewFile,
         ImportMobaXterm,
         ImportPutty,
         ImportSecureCrt,
+        ImportXshell,
+        ImportWindTerm,
         ShowHosts,
         NewSession,
         EditSession,
@@ -144,6 +166,7 @@ actions!(
         SplitRight,
         SplitDown,
         MovePaneToTab,
+        SplitWithTab,
         MoveTabToNewWindow,
         MoveTabToMainWindow,
         NextPane,
@@ -190,6 +213,7 @@ actions!(
         ToggleCommandBarLabels,
         ShowCommandBar,
         ReconnectDropped,
+        ReconnectAllDropped,
         ToggleLogging,
         SaveOutput,
         SaveOutputHtml,
@@ -206,6 +230,8 @@ actions!(
         PrevPrompt,
         NextPrompt,
         CopyLastOutput,
+        ToggleLineTimes,
+        CopyWithTimes,
         CommandHistory,
         FocusLinks,
         ShowPaneIdentity,
@@ -241,6 +267,11 @@ fn key_bindings() -> Vec<KeyBinding> {
 /// The shortcuts of macOS (`mac`) or of Windows/Linux, so the tests check both on any host.
 /// Where Ctrl+PgUp / Ctrl+PgDn belong to the program (issue #201, see `terminal_view::CTRL_PAGE_TO_PROGRAM`).
 const CTRL_PAGE_PROGRAM: &str = "Terminal && ctrl_page_to_program"; // l10n: not-ui key context or log text
+/// The window's key-context flag while the tab it shows is split.
+pub(crate) const SPLIT_TAB: &str = "split_tab"; // l10n: not-ui key context or log text
+
+/// Where Alt+1…Alt+9 belong to the program (issue #463, see `terminal_view::ALT_DIGITS_TO_PROGRAM`).
+const ALT_DIGITS_PROGRAM: &str = "Terminal && alt_digits_to_program"; // l10n: not-ui key context or log text
 
 fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
     let k = |mac_keys: &'static str, other: &'static str| if mac { mac_keys } else { other };
@@ -277,8 +308,9 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         // there, because Alt+Shift switches the keyboard layout (BUG-048, see `off_mac_no_alt_shift_chords`).
         KeyBinding::new(k("cmd-d", "ctrl-shift-d"), SplitRight, None),
         KeyBinding::new(k("cmd-shift-d", "ctrl-shift-s"), SplitDown, None),
-        KeyBinding::new(k("cmd-]", "alt-]"), NextPane, None),
-        KeyBinding::new(k("cmd-[", "alt-["), PrevPane, None),
+        // Alt+[ and Alt+] only while the tab is split: else they are the program's (nano's matching bracket, #463).
+        KeyBinding::new(k("cmd-]", "alt-]"), NextPane, (!mac).then_some(SPLIT_TAB)),
+        KeyBinding::new(k("cmd-[", "alt-["), PrevPane, (!mac).then_some(SPLIT_TAB)),
         KeyBinding::new(k("cmd-alt-i", "ctrl-shift-i"), ToggleMultiInput, None),
         // Not in a terminal: there Shift+F10 is the program's key (ESC [21;2~, S14.02); the tab's menu stays on the tab
         // itself, the tree and "Tab actions…" in the palette.
@@ -413,6 +445,19 @@ fn key_bindings_for(mac: bool) -> Vec<KeyBinding> {
         KeyBinding::new(k("cmd-8", "alt-8"), SelectTab8, None),
         KeyBinding::new(k("cmd-9", "alt-9"), SelectTab9, None),
     ]);
+    if !mac {
+        b.extend([
+            KeyBinding::new("alt-1", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-2", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-3", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-4", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-5", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-6", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-7", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-8", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+            KeyBinding::new("alt-9", gpui::NoAction, Some(ALT_DIGITS_PROGRAM)),
+        ]);
+    }
     b
 }
 
@@ -600,11 +645,18 @@ fn main() {
     myxterm_vault::external::capture_launch_session();
     // Prints and exits before any window or GPU work: CI's launch smoke check (the binary loads and links) on every OS.
     if std::env::args().nth(1).as_deref() == Some("--version") {
+        platform::attach_console();
         println!("{} {} ({})", about::NAME, about::version(), about::commit());
+        return;
+    }
+    if std::env::args().nth(1).as_deref() == Some("--help") {
+        platform::attach_console();
+        print!("{}", cli::HELP);
         return;
     }
     // Where this copy keeps its files (APP-101): CI checks the portable zip and tarball with it on every OS.
     if std::env::args().nth(1).as_deref() == Some("--paths") {
+        platform::attach_console();
         let l = myxterm_paths::layout();
         let show =
             |p: Option<&std::path::Path>| p.map_or_else(|| "-".into(), |p| p.display().to_string());
@@ -658,6 +710,19 @@ fn main() {
             std::process::exit(updates::msi_helper_main(&args[2..]));
         }
     }
+    // Discussion #464: names for a MyXterm that is running go there, before anything that counts as a start of the app.
+    // Arguments that aren't Unicode name no saved session.
+    let asked = cli::parse(
+        std::env::args_os()
+            .skip(1)
+            .filter_map(|a| a.into_string().ok()),
+    );
+    let data = myxterm_sessions::data_dir().filter(|_| std::env::var_os("MYXTERM_DEMO").is_none());
+    let role = match handover::start(&asked, data.as_deref()) {
+        handover::Start::Exit(code) => std::process::exit(code),
+        handover::Start::Window(role) => role,
+    };
+    cli::keep(asked);
     // From here on this is the app itself (not one of its helpers): panics leave a local report.
     crash_reports();
     // Before the session store is read: finish or undo an interrupted update swap, count the new version's starts,
@@ -670,6 +735,7 @@ fn main() {
             }
         }
     }
+    handover::begin(role, data.as_deref());
     // Interface size (issue #347): the platform GPUI runs on is wrapped so the whole interface is drawn at the user's
     // factor; read before the first window. At 100 % the wrapper changes nothing.
     // The UI language (APP-111): once, before the first frame, in the GUI path only. Tests and every helper and CLI path
@@ -709,6 +775,7 @@ fn main() {
             }
             bindings(cx);
             text_input::bind_keys(cx);
+            reveal::watch_keys(cx);
             menus(cx);
             // Quit that no workspace element handled (its window's focus isn't drawn) still asks first (#342 M-2).
             cx.on_action(|_: &Quit, cx| workspace::quit_guarded(cx));
@@ -1124,6 +1191,14 @@ mod tests {
     /// split, Move tab, BREAK, Send password or split resize need Alt+Shift.
     #[test]
     fn off_mac_no_alt_shift_chords() {
+        // Nor does a tooltip name one (they send ESC and the key to the program, issue #463 review).
+        for (file, src) in [
+            ("terminal_view.rs", include_str!("terminal_view.rs")),
+            ("pane_split.rs", include_str!("pane_split.rs")),
+            ("files_panel.rs", include_str!("files_panel.rs")),
+        ] {
+            assert!(!src.contains(concat!("&[\"Alt\", ", "\"Shift\"")), "{file}");
+        }
         let shifted: Vec<String> = "`1234567890-=[]\\;',./"
             .chars()
             .filter_map(super::platform::us_shifted)
