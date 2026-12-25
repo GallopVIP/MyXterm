@@ -3976,7 +3976,7 @@ impl SessionEditor {
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
                         if self.is_key_passphrase(self.credential.as_deref()) {
-                            tr!("This session names the passphrase of a key, which is no login. Pick another or use keys.")
+                            tr!("This session names the passphrase of a key, which is not a login. Pick another or use keys.")
                         } else {
                             tr!("This session's credential no longer exists. Pick another or use keys.")
                         }
@@ -4145,7 +4145,7 @@ impl SessionEditor {
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
                         if self.is_key_passphrase(self.proxy_credential.as_deref()) {
-                            tr!("The proxy names the passphrase of a key, which is no login. Pick another.")
+                            tr!("The proxy names the passphrase of a key, which is not a login. Pick another.")
                         } else {
                             tr!("This proxy credential no longer exists. Pick another.")
                         }

@@ -1376,6 +1376,11 @@ ctx = "session tree menu"
 src = "Move to…"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.1485ca12bfa0dcf1]
+kind = "plain"
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.148d346cccfeefcf]
 kind = "plain"
 src = "That folder name can't be passed to a shell."
@@ -5146,11 +5151,6 @@ kind = "plain"
 src = "Log format"
 files = ["apps/desktop/src/settings_page.rs"]
 
-[msg.48eec3f273ec5622]
-kind = "plain"
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-files = ["apps/desktop/src/session_editor.rs"]
-
 [msg.4905dd0f650cf08b]
 kind = "plain"
 ctx = "setting value"
@@ -7411,11 +7411,6 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 files = ["apps/desktop/src/secure_input.rs"]
-
-[msg.6a44d84faaf67555]
-kind = "plain"
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.6a57a56be0b88596]
 kind = "plain"
@@ -14379,6 +14374,11 @@ files = ["apps/desktop/src/cold.rs"]
 kind = "plain"
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 files = ["apps/desktop/src/about.rs"]
+
+[msg.d0bab0616b1fcb94]
+kind = "plain"
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.d0d49a770a17858a]
 kind = "plain"

@@ -1380,6 +1380,11 @@ src = "Move to…"
 tgt = "移动到…"
 draft = "machine"
 
+[msg.1485ca12bfa0dcf1]
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+tgt = "此会话指定的是密钥的密码短语，它不是登录凭据。请另选一个或使用密钥。"
+draft = "machine"
+
 [msg.148d346cccfeefcf]
 src = "That folder name can't be passed to a shell."
 tgt = "此文件夹名称无法传给 Shell。"
@@ -5143,11 +5148,6 @@ src = "Log format"
 tgt = "日志格式"
 draft = "machine"
 
-[msg.48eec3f273ec5622]
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-tgt = "此会话指定的是密钥的密码短语，它不是登录凭据。请另选一个或使用密钥。"
-draft = "machine"
-
 [msg.4905dd0f650cf08b]
 ctx = "setting value"
 src = "Off"
@@ -7406,11 +7406,6 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "键盘：输入法 — 密码需要拉丁字母布局。未保存任何内容：请切换到拉丁字母布局后重新输入。"
-draft = "machine"
-
-[msg.6a44d84faaf67555]
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-tgt = "代理指定的是密钥的密码短语，它不是登录凭据。请另选一个。"
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14369,6 +14364,11 @@ draft = "machine"
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "适用于 macOS、Windows 和 Linux 的远程基础设施工作站"
+draft = "machine"
+
+[msg.d0bab0616b1fcb94]
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+tgt = "代理指定的是密钥的密码短语，它不是登录凭据。请另选一个。"
 draft = "machine"
 
 [msg.d0d49a770a17858a]

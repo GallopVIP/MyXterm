@@ -41,7 +41,8 @@ impl<'a> Via<'a> {
     }
 }
 
-/// The place in one comparable text. No secret and no credential is in it.
+/// The place in one comparable text. No secret and no credential is in it. A desktop that goes through another saved
+/// session names that session, not where that one leads.
 pub(crate) fn of(e: &Entry) -> String {
     let port = e.port.or(match e.kind {
         Kind::Ssh | Kind::Mosh => Some(22),

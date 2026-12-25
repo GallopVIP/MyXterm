@@ -1411,6 +1411,11 @@ src = "Move to…"
 tgt = "Переместить…"
 draft = "machine"
 
+[msg.1485ca12bfa0dcf1]
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+tgt = "В этой сессии указана парольная фраза ключа, а это не данные для входа. Выберите другие учётные данные или используйте ключи."
+draft = "machine"
+
 [msg.148d346cccfeefcf]
 src = "That folder name can't be passed to a shell."
 tgt = "Это имя папки нельзя передать в оболочку."
@@ -5254,11 +5259,6 @@ src = "Log format"
 tgt = "Формат журнала"
 draft = "machine"
 
-[msg.48eec3f273ec5622]
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-tgt = "В этой сессии указана парольная фраза ключа, а это не данные для входа. Выберите другие учётные данные или используйте ключи."
-draft = "machine"
-
 [msg.4905dd0f650cf08b]
 ctx = "setting value"
 src = "Off"
@@ -7563,11 +7563,6 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Клавиатура: метод ввода — для паролей нужна латинская раскладка. Ничего не сохранено: переключитесь на латинскую раскладку и введите снова."
-draft = "machine"
-
-[msg.6a44d84faaf67555]
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-tgt = "Для прокси указана парольная фраза ключа, а это не данные для входа. Выберите другие учётные данные."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14672,6 +14667,11 @@ draft = "machine"
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "Рабочее место для удалённой инфраструктуры на macOS, Windows и Linux"
+draft = "machine"
+
+[msg.d0bab0616b1fcb94]
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+tgt = "Для прокси указана парольная фраза ключа, а это не данные для входа. Выберите другие учётные данные."
 draft = "machine"
 
 [msg.d0d49a770a17858a]

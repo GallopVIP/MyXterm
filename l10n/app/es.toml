@@ -1426,6 +1426,11 @@ src = "Move to…"
 tgt = "Mover a…"
 draft = "machine"
 
+[msg.1485ca12bfa0dcf1]
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+tgt = "Esta sesión apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial o use claves."
+draft = "machine"
+
 [msg.148d346cccfeefcf]
 src = "That folder name can't be passed to a shell."
 tgt = "Ese nombre de carpeta no se puede pasar a un shell."
@@ -5273,11 +5278,6 @@ src = "Log format"
 tgt = "Formato del registro"
 draft = "machine"
 
-[msg.48eec3f273ec5622]
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-tgt = "Esta sesión apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial o use claves."
-draft = "machine"
-
 [msg.4905dd0f650cf08b]
 ctx = "setting value"
 src = "Off"
@@ -7582,11 +7582,6 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Teclado: método de entrada — las contraseñas requieren una distribución latina. No se guardó nada: cambie a una distribución latina y vuelva a escribirlo."
-draft = "machine"
-
-[msg.6a44d84faaf67555]
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-tgt = "El proxy apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14691,6 +14686,11 @@ draft = "machine"
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "Estación de trabajo de infraestructura remota para macOS, Windows y Linux"
+draft = "machine"
+
+[msg.d0bab0616b1fcb94]
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+tgt = "El proxy apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial."
 draft = "machine"
 
 [msg.d0d49a770a17858a]

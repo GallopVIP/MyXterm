@@ -1426,6 +1426,11 @@ src = "Move to…"
 tgt = "Mover para…"
 draft = "machine"
 
+[msg.1485ca12bfa0dcf1]
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+tgt = "Esta sessão aponta para a frase secreta de uma chave, que não é um login. Escolha outra credencial ou use chaves."
+draft = "machine"
+
 [msg.148d346cccfeefcf]
 src = "That folder name can't be passed to a shell."
 tgt = "Esse nome de pasta não pode ser passado a um shell."
@@ -5273,11 +5278,6 @@ src = "Log format"
 tgt = "Formato do log"
 draft = "machine"
 
-[msg.48eec3f273ec5622]
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-tgt = "Esta sessão aponta para a frase secreta de uma chave, que não é um login. Escolha outra credencial ou use chaves."
-draft = "machine"
-
 [msg.4905dd0f650cf08b]
 ctx = "setting value"
 src = "Off"
@@ -7582,11 +7582,6 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Teclado: método de entrada — senhas exigem um layout latino. Nada foi salvo: mude para um layout latino e digite novamente."
-draft = "machine"
-
-[msg.6a44d84faaf67555]
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-tgt = "O proxy aponta para a frase secreta de uma chave, que não é um login. Escolha outra credencial."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14691,6 +14686,11 @@ draft = "machine"
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "Estação de trabalho de infraestrutura remota para macOS, Windows e Linux"
+draft = "machine"
+
+[msg.d0bab0616b1fcb94]
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+tgt = "O proxy aponta para a frase secreta de uma chave, que não é um login. Escolha outra credencial."
 draft = "machine"
 
 [msg.d0d49a770a17858a]

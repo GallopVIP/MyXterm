@@ -1426,6 +1426,11 @@ src = "Move to…"
 tgt = "Déplacer vers…"
 draft = "machine"
 
+[msg.1485ca12bfa0dcf1]
+src = "This session names the passphrase of a key, which is not a login. Pick another or use keys."
+tgt = "Cette session désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre ou utilisez des clés."
+draft = "machine"
+
 [msg.148d346cccfeefcf]
 src = "That folder name can't be passed to a shell."
 tgt = "Ce nom de dossier ne peut pas être transmis à un shell."
@@ -5273,11 +5278,6 @@ src = "Log format"
 tgt = "Format du journal"
 draft = "machine"
 
-[msg.48eec3f273ec5622]
-src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
-tgt = "Cette session désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre ou utilisez des clés."
-draft = "machine"
-
 [msg.4905dd0f650cf08b]
 ctx = "setting value"
 src = "Off"
@@ -7582,11 +7582,6 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Clavier : méthode de saisie — les mots de passe nécessitent une disposition latine. Rien n’a été enregistré : passez à une disposition latine et saisissez-le à nouveau."
-draft = "machine"
-
-[msg.6a44d84faaf67555]
-src = "The proxy names the passphrase of a key, which is no login. Pick another."
-tgt = "Le proxy désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14691,6 +14686,11 @@ draft = "machine"
 [msg.d0ad0ff11a7cba93]
 src = "Remote infrastructure workstation for macOS, Windows and Linux"
 tgt = "Poste de travail pour l’infrastructure distante, sous macOS, Windows et Linux"
+draft = "machine"
+
+[msg.d0bab0616b1fcb94]
+src = "The proxy names the passphrase of a key, which is not a login. Pick another."
+tgt = "Le proxy désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre."
 draft = "machine"
 
 [msg.d0d49a770a17858a]

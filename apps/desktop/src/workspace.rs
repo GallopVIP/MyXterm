@@ -2065,20 +2065,33 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
-        // Issue #335: only the tab that owns the session's forwards runs them (decided from the saved session, never
-        // from the target this pane was copied from). A session that leads elsewhere by now has its forwards for there.
-        let forwards = {
-            let entry = session
-                .as_deref()
-                .and_then(|id| self.entry_by_id(id))
-                .filter(|e| !moved_from(e, &target))
-                .cloned();
-            self.forward_plan(session.as_deref(), entry.as_ref(), None, cx)
-        };
+        let forwards = self.new_pane_forwards(session.as_deref(), &target, cx);
         target.options.forwards = forwards.run.clone();
         let pane = self.ssh_pane_inner(target, session, share, window, cx)?;
         self.forwards_started(&pane.view, pane.session.as_deref(), forwards, cx);
         Ok(pane)
+    }
+
+    /// Issue #335: only the tab that owns the session's forwards runs them (decided from the saved session, never from
+    /// the target a pane was copied from). A session that leads elsewhere by now has its forwards for there: none.
+    fn new_pane_forwards(
+        &self,
+        id: Option<&str>,
+        target: &SshTarget,
+        cx: &App,
+    ) -> crate::session_forwards::Plan {
+        let entry = id
+            .and_then(|id| self.entry_by_id(id))
+            .filter(|e| !moved_from(e, target));
+        self.forward_plan(id, entry, None, cx)
+    }
+
+    /// The tab that runs saved session `e`'s forwards. A tab opened before the session was pointed elsewhere runs the
+    /// old ones, on the old machine: it isn't the owner of these.
+    fn forwards_owner(&self, e: &Entry, cx: &App) -> Option<Entity<TerminalView>> {
+        let owner = self.forward_owner.get(&e.id)?.upgrade()?;
+        let same = matches!(owner.read(cx).identity(), Identity::Ssh(t) if !moved_from(e, t));
+        same.then_some(owner)
     }
 
     /// Issue #335: what a tab of session `id` does about its forwards. `view`: the tab itself when it reconnects
@@ -2096,11 +2109,7 @@ impl Workspace {
         if e.kind != Kind::Ssh || e.ssh.forwards.is_empty() {
             return Default::default();
         }
-        let owner = self
-            .forward_owner
-            .get(id)
-            .and_then(|w| w.upgrade())
-            .filter(|o| Some(o) != view);
+        let owner = self.forwards_owner(e, cx).filter(|o| Some(o) != view);
         let owner_label = owner.map(|o| self.view_tab_label(&o, cx));
         crate::session_forwards::plan(
             &e.ssh.forwards,
@@ -2253,7 +2262,7 @@ impl Workspace {
             proxy: false,
         };
         // Saved rules run in one tab (M6.5); another tab's are named, not controlled here (M5).
-        let owner = entry.and_then(|e| self.forward_owner.get(&e.id).and_then(|w| w.upgrade()));
+        let owner = entry.and_then(|e| self.forwards_owner(e, cx));
         let other_owner = owner.as_ref().filter(|o| *o != view);
         if let (Some(o), Some(e)) = (other_owner, entry)
             && !e.ssh.forwards.is_empty()
@@ -18189,6 +18198,47 @@ mod forward_controls_ui_tests {
                 ..network_rule()
             };
             assert!(ws.forward_may_start(Some(&prod), &other).is_err());
+        });
+    }
+
+    #[test]
+    fn a_session_pointed_elsewhere_takes_its_forwards_along() {
+        in_profile("workspace::forward_controls_ui_tests::moved_forwards_child");
+    }
+
+    /// GHSA-46cm-f6wh-mw2h R1 S4, R2 S1: a copy of a tab whose session was edited since runs none of the session's
+    /// forwards, and that old tab doesn't keep a tab opened from the session as it is now from running them.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_session_pointed_elsewhere_takes_its_forwards_along"]
+    fn moved_forwards_child(cx: &mut TestAppContext) {
+        let (ws, cx, _, lab) = open_two(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            let set_host = |ws: &mut Workspace, host: &str| {
+                let store = ws.store.as_mut().expect("store");
+                let mut e = store.get(&lab).cloned().expect("entry");
+                e.host = host.into();
+                e.user = Some("ops".into());
+                store.update(e.clone()).expect("update");
+                target_of(&e).expect("target")
+            };
+            let old = set_host(ws, "db.example");
+            assert!(ws.new_pane_forwards(Some(&lab), &old, cx).owns);
+            let (key, _) = ssh_tab(ws, Some(lab.clone()), Vec::new(), false, window, cx);
+            let i = ws.tab_index(key).expect("tab");
+            let Some(Tab::Terminal(t)) = ws.tabs.get(i) else {
+                panic!("terminal tab");
+            };
+            let view = t.pane().view.clone();
+            ws.forward_owner.insert(lab.clone(), view.downgrade());
+            let second = ws.new_pane_forwards(Some(&lab), &old, cx);
+            assert!(
+                !second.owns && !second.notes.is_empty(),
+                "the first tab runs them"
+            );
+            let new = set_host(ws, "elsewhere.example");
+            let copy = ws.new_pane_forwards(Some(&lab), &old, cx);
+            assert!(!copy.owns && copy.run.is_empty() && copy.notes.is_empty());
+            assert!(ws.new_pane_forwards(Some(&lab), &new, cx).owns);
         });
     }
 
