@@ -872,6 +872,8 @@ pub struct SessionEditor {
     folders: Vec<String>,
     /// Named credentials (id, label) for the picker; `credential` is the chosen id.
     credentials: Vec<(String, String)>,
+    /// Ids that name the passphrase of a key: no login, never sent to a host.
+    key_passphrases: Vec<String>,
     credential: Option<String>,
     /// "Change password" fields for the chosen credential, while open.
     pw_change: Option<PasswordChange>,
@@ -1544,6 +1546,7 @@ impl SessionEditor {
             pw_notice: None,
             _pw_task: None,
             credentials,
+            key_passphrases: Vec::new(),
             base,
             host,
             user,
@@ -1592,6 +1595,15 @@ impl SessionEditor {
             editor.scan_shells(cx);
         }
         editor
+    }
+
+    /// The saved key passphrases ([`crate::credentials_view::key_passphrases`]).
+    pub fn set_key_passphrases(&mut self, ids: Vec<String>) {
+        self.key_passphrases = ids;
+    }
+
+    fn is_key_passphrase(&self, id: Option<&str>) -> bool {
+        id.is_some_and(|id| self.key_passphrases.iter().any(|k| k == id))
     }
 
     /// Saved SSH sessions that can carry an RDP/VNC tunnel. A VNC session through one of them reads what is
@@ -3963,7 +3975,11 @@ impl SessionEditor {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        tr!("This session's credential no longer exists. Pick another or use keys.")
+                        if self.is_key_passphrase(self.credential.as_deref()) {
+                            tr!("This session names the passphrase of a key, which is no login. Pick another or use keys.")
+                        } else {
+                            tr!("This session's credential no longer exists. Pick another or use keys.")
+                        }
                     } else if rdp {
                         tr!("RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself.")
                     } else if !ssh {
@@ -4128,7 +4144,11 @@ impl SessionEditor {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        tr!("This proxy credential no longer exists. Pick another.")
+                        if self.is_key_passphrase(self.proxy_credential.as_deref()) {
+                            tr!("The proxy names the passphrase of a key, which is no login. Pick another.")
+                        } else {
+                            tr!("This proxy credential no longer exists. Pick another.")
+                        }
                     } else {
                         tr!("Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty.")
                     }),

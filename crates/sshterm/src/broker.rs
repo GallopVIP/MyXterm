@@ -238,11 +238,19 @@ pub struct RememberSlot {
     pub user: String,
     /// Saved session id.
     pub session: String,
+    /// Where that session led when the slot was made. Opaque here: it comes back in [`Request::Remembered`], so the app
+    /// never puts the password under a session that was changed to another machine meanwhile.
+    pub made_for: String,
+    /// The connection's target, not one of its jump hosts: the same address may be both on two networks.
+    pub target: bool,
 }
 
 impl RememberSlot {
     fn matches(&self, hop: &HopLabel) -> bool {
-        self.host == hop.host && self.port == hop.port && self.user == hop.user
+        self.target == hop.is_target()
+            && self.host == hop.host
+            && self.port == hop.port
+            && self.user == hop.user
     }
 }
 
@@ -571,10 +579,12 @@ pub enum Request {
     /// built-in engine says this with [`Request::Connected`]. Sent once.
     SignedIn,
     /// "Remember this password" stored the hop's password as credential `credential` (already in the OS store):
-    /// assign it to saved session `session` (one write of the sessions file, which never holds a secret).
+    /// assign it to saved session `session` (one write of the sessions file, which never holds a secret), if that session
+    /// still leads where [`RememberSlot::made_for`] says.
     Remembered {
         hop: HopLabel,
         session: String,
+        made_for: String,
         credential: String,
         label: String,
     },
@@ -625,7 +635,11 @@ enum Decline {
 /// What a held typed secret becomes once its hop signed in.
 enum Keep {
     /// "Remember this password": a new credential, assigned to saved session `session`.
-    New { session: String, held: Held },
+    New {
+        session: String,
+        made_for: String,
+        held: Held,
+    },
     /// "Update the saved password": the new secret of the hop's own credential.
     Update(HeldUpdate),
 }
@@ -1246,6 +1260,7 @@ impl UiBroker {
                 };
                 Keep::New {
                     session: slot.session.clone(),
+                    made_for: slot.made_for.clone(),
                     held: Held::new(typed(), Some(&p.hop.user), &p.hop.host, label, false),
                 }
             }
@@ -1296,8 +1311,12 @@ impl UiBroker {
                     action: None,
                 }));
             };
-            let (session, held) = match r.keep {
-                Keep::New { session, held } => (session, held),
+            let (session, made_for, held) = match r.keep {
+                Keep::New {
+                    session,
+                    made_for,
+                    held,
+                } => (session, made_for, held),
                 Keep::Update(held) => {
                     // Same credential, new secret: nothing to assign, every session using it already points at it.
                     let saved = update_blocking(&vault, held, STORE_SLOW, on_slow);
@@ -1336,6 +1355,7 @@ impl UiBroker {
                 let _ = tx.blocking_send(Request::Remembered {
                     hop,
                     session,
+                    made_for,
                     credential,
                     label,
                 });

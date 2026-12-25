@@ -1060,29 +1060,49 @@ fn saved_password_of(e: &Entry) -> Option<crate::terminal_view::SavedPassword> {
     )
 }
 
+/// Why a remembered password wasn't put under its session.
+#[derive(Debug)]
+pub(crate) enum NotAssigned {
+    /// The session was changed after the password was asked for, and leads to another machine now.
+    Moved,
+    Failed(String),
+}
+
 /// Points saved session `session` at credential `credential`: one update of the sessions file (an id, no secret).
+/// Only while the session leads where it led when the password was asked for (`made_for`, [`crate::place::of`]):
+/// otherwise the password of one machine would be sent to another at the next sign-in (GHSA-46cm-f6wh-mw2h).
 pub(crate) fn assign_credential(
     store: &mut Store,
     session: &str,
+    made_for: &str,
     credential: &str,
-) -> Result<(), String> {
+) -> Result<(), NotAssigned> {
     let mut e = store
         .get(session)
         .cloned()
-        .ok_or_else(|| tr!("the session no longer exists").to_owned())?;
+        .ok_or_else(|| NotAssigned::Failed(tr!("the session no longer exists").to_owned()))?;
+    if crate::place::of(&e) != made_for {
+        return Err(NotAssigned::Moved);
+    }
     e.credential = Some(credential.to_string());
-    store.update(e).map(|_| ()).map_err(|e| e.to_string())
+    store
+        .update(e)
+        .map(|_| ())
+        .map_err(|e| NotAssigned::Failed(e.to_string()))
 }
 
 /// Whether saved session `e` was edited to point elsewhere since `target` was made from it: another host, user, port or
 /// jump host, or another proxy (the same address on another route is another machine). A session that no longer makes a
-/// target counts as moved.
+/// target counts as moved, and so does one of another kind: its login is an RDP or a Telnet login now.
 fn moved_from(e: &Entry, target: &SshTarget) -> bool {
+    use crate::place::Via;
+    if e.kind != Kind::Ssh {
+        return true;
+    }
     let Ok(now) = target_of(e) else {
         return true;
     };
-    now.options.proxy != target.options.proxy
-        || now.options.proxy_command != target.options.proxy_command
+    Via::of(&now.options) != Via::of(&target.options)
         || !crate::reconnect::same_destination(&Identity::Ssh(now), &Identity::Ssh(target.clone()))
 }
 
@@ -1090,7 +1110,7 @@ fn add_moved_note(view: &Entity<TerminalView>, cx: &mut App) {
     view.update(cx, |v, cx| {
         v.add_note(
             myxterm_sshterm::NoteLevel::Info,
-            tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
+            tr!("This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them.")
                 .to_owned(),
             cx,
         )
@@ -2046,11 +2066,12 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> std::io::Result<Pane> {
         // Issue #335: only the tab that owns the session's forwards runs them (decided from the saved session, never
-        // from the target this pane was copied from).
+        // from the target this pane was copied from). A session that leads elsewhere by now has its forwards for there.
         let forwards = {
             let entry = session
                 .as_deref()
                 .and_then(|id| self.entry_by_id(id))
+                .filter(|e| !moved_from(e, &target))
                 .cloned();
             self.forward_plan(session.as_deref(), entry.as_ref(), None, cx)
         };
@@ -2577,45 +2598,23 @@ impl Workspace {
             self.credential_usage();
         }
         let view = cx.new(|cx| crate::rdp_view::RdpView::new(entry, saved, window, cx));
-        let sub = self.hub_subscribe(
-            &view,
-            cx,
-            |ws, _, ev: &crate::rdp_view::RdpEvent, _, cx| match ev {
-                // Asked for from the tab itself: a missing client is reported, never answered with another tab.
-                crate::rdp_view::RdpEvent::OpenInSystemClient(e) => {
-                    ws.open_in_system_client(e, false, cx)
-                }
-                crate::rdp_view::RdpEvent::AssignCredential {
-                    session,
-                    credential,
-                    label,
-                } => {
-                    let result = match ws.store.as_mut() {
-                        Some(store) => {
-                            crate::rdp_view::assign_credential(store, session, credential)
-                        }
-                        None => Err(tr!("saved sessions are unavailable").to_owned()),
-                    };
-                    match result {
-                        Ok(()) => {
-                            ws.info = Some(tr!(
-                                "Password remembered as \u{201c}{label}\u{201d} in the {store}.",
-                                label = label,
-                                store = crate::credentials_view::store_name()
-                            ))
-                        }
-                        Err(e) => {
-                            ws.banner = Some(tr!(
-                                "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor.",
-                                label = label,
-                                e = e
-                            ))
-                        }
+        let sub =
+            self.hub_subscribe(
+                &view,
+                cx,
+                |ws, _, ev: &crate::rdp_view::RdpEvent, _, cx| match ev {
+                    // Asked for from the tab itself: a missing client is reported, never answered with another tab.
+                    crate::rdp_view::RdpEvent::OpenInSystemClient(e) => {
+                        ws.open_in_system_client(e, false, cx)
                     }
-                    cx.notify();
-                }
-            },
-        );
+                    crate::rdp_view::RdpEvent::AssignCredential {
+                        session,
+                        made_for,
+                        credential,
+                        label,
+                    } => ws.assign_remembered(session, made_for, credential, label, cx),
+                },
+            );
         self._subs.push(sub);
         self.rdp_ids.insert(view.entity_id(), entry.id.clone());
         Ok(view)
@@ -2855,9 +2854,10 @@ impl Workspace {
                 }
                 TerminalEvent::AssignCredential {
                     session,
+                    made_for,
                     credential,
                     label,
-                } => ws.assign_remembered(session, credential, label, cx),
+                } => ws.assign_remembered(session, made_for, credential, label, cx),
                 TerminalEvent::Pane(a) => ws.pane_action(view, *a, window, cx),
                 TerminalEvent::MultiInputPress(press) => {
                     ws.pane_multi_input_press(view, *press, cx)
@@ -5133,10 +5133,11 @@ impl Workspace {
                         |ws, _, ev: &crate::tunnels_view::TunnelsEvent, cx| match ev {
                             crate::tunnels_view::TunnelsEvent::AssignCredential {
                                 session,
+                                made_for,
                                 credential,
                                 label,
                             } => {
-                                ws.assign_remembered(session, credential, label, cx);
+                                ws.assign_remembered(session, made_for, credential, label, cx);
                                 // The page signs in from its own copy of the sessions: give it the updated one.
                                 let sessions = ws.session_snapshot();
                                 if let Some(t) = ws.tunnels.clone() {
@@ -5530,13 +5531,16 @@ impl Workspace {
     fn assign_remembered(
         &mut self,
         session: &str,
+        made_for: &str,
         credential: &str,
         label: &str,
         cx: &mut Context<Self>,
     ) {
         let result = match self.store.as_mut() {
-            Some(store) => assign_credential(store, session, credential),
-            None => Err(tr!("saved sessions are unavailable").to_owned()),
+            Some(store) => assign_credential(store, session, made_for, credential),
+            None => Err(NotAssigned::Failed(
+                tr!("saved sessions are unavailable").to_owned(),
+            )),
         };
         match result {
             Ok(()) => {
@@ -5553,7 +5557,13 @@ impl Workspace {
                     }
                 }
             }
-            Err(e) => {
+            Err(NotAssigned::Moved) => {
+                self.banner = Some(tr!(
+                    "The password was saved as \u{201c}{label}\u{201d}, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor.",
+                    label = label,
+                ));
+            }
+            Err(NotAssigned::Failed(e)) => {
                 self.banner = Some(tr!(
                     "The password was saved as \u{201c}{label}\u{201d}, but the session couldn't be updated: {e}. Pick the credential in the session editor.",
                     label = label,
@@ -9052,6 +9062,7 @@ impl Workspace {
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
+            ed.set_key_passphrases(crate::credentials_view::key_passphrases());
             ed.set_tunnel_hosts(ssh_hosts, cx);
             ed.set_app_log(log_settings);
             ed.set_vnc_tab_possible(vnc_tab_possible);
@@ -12581,7 +12592,8 @@ mod tests {
             false,
         );
         let (cred, _) = held.store(&mut creds).expect("store");
-        assign_credential(&mut sessions, &id, &cred).expect("assign");
+        let made_for = crate::place::of(sessions.get(&id).expect("entry"));
+        assign_credential(&mut sessions, &id, &made_for, &cred).expect("assign");
         let reloaded = Store::load(dir.join("sessions.toml")).expect("reload");
         assert_eq!(
             reloaded.get(&id).and_then(|e| e.credential.clone()),
@@ -12605,9 +12617,19 @@ mod tests {
             );
         }
         assert!(matches!(
-            assign_credential(&mut sessions, "missing", &cred),
-            Err(e) if e.contains("no longer exists")
+            assign_credential(&mut sessions, "missing", &made_for, &cred),
+            Err(NotAssigned::Failed(e)) if e.contains("no longer exists")
         ));
+        // GHSA-46cm-f6wh-mw2h: changed while the sign-in ran, to the same address behind a gateway: another machine.
+        let mut e = reloaded.get(&id).cloned().expect("entry");
+        e.jump = Some("ops@gw.example".into());
+        e.credential = None;
+        sessions.update(e).expect("update");
+        assert!(matches!(
+            assign_credential(&mut sessions, &id, &made_for, &cred),
+            Err(NotAssigned::Moved)
+        ));
+        assert_eq!(sessions.get(&id).and_then(|e| e.credential.clone()), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -12660,7 +12682,29 @@ mod tests {
         e.environment = Some("LAB".into());
         e.credential = Some("another".into());
         assert!(!moved_from(&e, &target), "the same machine");
-        let edits: [fn(&mut Entry); 6] = [
+        let proxy = |kind| myxterm_sessions::Proxy {
+            kind,
+            host: "proxy.example".into(),
+            port: 1080,
+            username: None,
+            credential: None,
+        };
+        for kind in [
+            myxterm_sessions::ProxyKind::Socks5,
+            myxterm_sessions::ProxyKind::Http,
+        ] {
+            let mut e = e.clone();
+            // Only the built-in engine signs in at a proxy.
+            e.ssh.engine = myxterm_sessions::Engine::Builtin;
+            e.ssh.proxy = Some(proxy(kind));
+            assert!(moved_from(&e, &target), "{kind:?}");
+            let through = target_of(&e).expect("target");
+            assert!(!moved_from(&e, &through));
+            e.ssh.proxy.as_mut().expect("proxy").credential = Some("c-2".into());
+            assert!(!moved_from(&e, &through), "another login at the same proxy");
+        }
+        let edits: [fn(&mut Entry); 7] = [
+            |e| e.kind = Kind::Rdp,
             |e| e.host = "other.example".into(),
             |e| e.user = Some("root".into()),
             |e| e.port = Some(2222),
@@ -12689,7 +12733,7 @@ mod tests {
     /// is connected to.
     #[test]
     fn a_console_is_offered_the_login_of_its_own_device_only() {
-        use crate::terminal_view::is_device_of;
+        use crate::terminal_view::{is_device_of, is_scope_of};
         let pane = Identity::Telnet {
             host: "192.0.2.10".into(),
             port: 23,
@@ -12700,6 +12744,7 @@ mod tests {
             ..Entry::default()
         };
         assert!(is_device_of(&pane, &e));
+        assert!(is_scope_of(&pane, "192.0.2.10") && !is_scope_of(&pane, "192.0.2.11"));
         e.port = Some(2323);
         assert!(!is_device_of(&pane, &e), "another port");
         e.port = None;
@@ -12719,6 +12764,21 @@ mod tests {
             break_len: std::time::Duration::ZERO,
         };
         assert!(is_device_of(&pane, &e));
+        assert!(is_scope_of(&pane, "serial:COM3"));
+        assert!(!is_scope_of(&pane, "serial:COM4") && !is_scope_of(&pane, "COM3"));
+        assert!(!is_scope_of(&pane, "serial:"));
+        // macOS opens the call-out twin of the saved device: the login is still this device's.
+        e.serial.port = "/dev/tty.usb-1".into();
+        let pane_of = |port: String| Identity::Serial {
+            port,
+            settings: String::new(),
+            break_len: std::time::Duration::ZERO,
+        };
+        let twin = pane_of(myxterm_serial::preferred_path(&e.serial.port));
+        assert!(is_device_of(&twin, &e));
+        let scope = crate::terminal_view::saved_password_host(&e).expect("scope");
+        assert!(is_scope_of(&twin, &scope));
+        assert!(!is_scope_of(&pane_of("/dev/cu.usb-2".into()), &scope));
         e.serial.port = "COM4".into();
         assert!(!is_device_of(&pane, &e));
     }

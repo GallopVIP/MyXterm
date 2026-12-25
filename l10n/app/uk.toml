@@ -2508,11 +2508,6 @@ tgt_few = "Віддалений комп’ютер скопіював {n} фа�
 tgt_many = "Віддалений комп’ютер скопіював {n} файлів ({size}): натисніть «Копіювати в буфер» або «Зберегти віддалені файли…»."
 draft = "machine"
 
-[msg.21f4f512521f8994]
-src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
-tgt = "Збережений сеанс тепер вказує на інший хост, тому його збережений вхід для цієї вкладки не використовується."
-draft = "machine"
-
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Ключі, які зберігає ваш агент SSH (SSH_AUTH_SOCK; у Windows — агент OpenSSH або Pageant). Запит виконується лише після вашого клацання: деякі агенти показують вікно розблокування."
@@ -3808,6 +3803,11 @@ src = "{target} via {jump}"
 tgt = "{target} через {jump}"
 draft = "machine"
 
+[msg.34b0162f55935308]
+src = "This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them."
+tgt = "Цей сеанс змінили після відкриття вкладки: тепер він підключається до іншого вузла або іншим шляхом. Тому його збережений вхід і переспрямування портів у цій вкладці не використовуються. Щоб скористатися ними, відкрийте сеанс із розділу «Хости»."
+draft = "machine"
+
 [msg.34c287c6889ca826]
 src = "I know why this host's key changed"
 tgt = "Я знаю, чому змінився ключ цього хоста"
@@ -4789,6 +4789,11 @@ src = "Duplicate selected session"
 tgt = "Дублювати вибраний сеанс"
 draft = "machine"
 
+[msg.4232976fcda460c1]
+src = "The password was saved as “{label}”, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor."
+tgt = "Пароль збережено як «{label}», але сеансу не призначено: тим часом його змінили, і тепер він підключається до іншого вузла або іншим шляхом. Якщо пароль підходить і там, виберіть його в редакторі сеансів."
+draft = "machine"
+
 [msg.423a84b9e97e9640]
 ctx = "certificate"
 src = "Names"
@@ -5266,6 +5271,11 @@ draft = "machine"
 [msg.48d9fdd0da611994]
 src = "Log format"
 tgt = "Формат журналу"
+draft = "machine"
+
+[msg.48eec3f273ec5622]
+src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
+tgt = "У цьому сеансі вказано парольну фразу ключа, а це не дані для входу. Виберіть інші облікові дані або використайте ключі."
 draft = "machine"
 
 [msg.4905dd0f650cf08b]
@@ -7574,6 +7584,11 @@ src = "Keyboard: input method — passwords need a Latin layout. Nothing was sav
 tgt = "Клавіатура: метод введення — для паролів потрібна латинська розкладка. Нічого не збережено: перемкніться на латинську розкладку й введіть ще раз."
 draft = "machine"
 
+[msg.6a44d84faaf67555]
+src = "The proxy names the passphrase of a key, which is no login. Pick another."
+tgt = "Для проксі вказано парольну фразу ключа, а це не дані для входу. Виберіть інші облікові дані."
+draft = "machine"
+
 [msg.6a57a56be0b88596]
 src = "Change password…"
 tgt = "Змінити пароль…"
@@ -9069,7 +9084,7 @@ draft = "machine"
 
 [msg.7ff2b0c6709fa2fc]
 src = "it connects through a proxy, which a run can't use yet"
-tgt = "вона підключається через проксі, а запуск цього поки не вміє"
+tgt = "він підключається через проксі, а запуск цього поки не вміє"
 draft = "machine"
 
 [msg.7ff621db765eebc2]
@@ -14391,6 +14406,11 @@ src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it a
 tgt_one = "Шаблон «{name}» збережено. Пропущено: {n} незбережений хост (збережіть його як сеанс, щоб залишити)."
 tgt_few = "Шаблон «{name}» збережено. Пропущено: {n} незбережені хости (збережіть їх як сеанси, щоб залишити)."
 tgt_many = "Шаблон «{name}» збережено. Пропущено: {n} незбережених хостів (збережіть їх як сеанси, щоб залишити)."
+draft = "machine"
+
+[msg.cbf90d6037be7d50]
+src = "The saved sign-in of “{name}” isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine."
+tgt = "Збережений вхід сеансу «{name}» не використовується для jump-хоста {host}: цей сеанс підключається до цієї адреси іншим шляхом, тож це може бути інша машина."
 draft = "machine"
 
 [msg.cc0afc9684c473d8]

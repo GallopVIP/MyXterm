@@ -449,6 +449,19 @@ pub fn labels() -> Vec<(String, String)> {
         .unwrap_or_default()
 }
 
+/// Ids of the saved key passphrases: a session that names one has no login (the editor says which it is).
+pub fn key_passphrases() -> Vec<String> {
+    open_store()
+        .map(|s| {
+            s.list()
+                .iter()
+                .filter(|e| e.kind == Kind::KeyPassphrase)
+                .map(|e| e.id.clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 impl CredentialsView {
     pub fn new(usage: HashMap<String, usize>, cx: &mut Context<Self>) -> CredentialsView {
         // Linux: ask the session bus for a Secret Service provider off the UI thread, so a desktop without one gets

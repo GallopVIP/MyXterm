@@ -2508,11 +2508,6 @@ tgt_many = "L’ordinateur distant a copié {n} fichiers ({size}) : cliquez sur
 tgt_other = "L’ordinateur distant a copié {n} fichiers ({size}) : cliquez sur « Copier dans le presse-papiers » ou « Enregistrer les fichiers distants… »."
 draft = "machine"
 
-[msg.21f4f512521f8994]
-src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
-tgt = "La session enregistrée pointe maintenant vers un autre hôte : son identification enregistrée n’est pas utilisée pour cet onglet."
-draft = "machine"
-
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Clés détenues par votre agent SSH (SSH_AUTH_SOCK ; sous Windows, l’agent OpenSSH ou Pageant). Interrogé uniquement lorsque vous cliquez : certains agents affichent une fenêtre de déverrouillage."
@@ -3808,6 +3803,11 @@ src = "{target} via {jump}"
 tgt = "{target} via {jump}"
 draft = "machine"
 
+[msg.34b0162f55935308]
+src = "This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them."
+tgt = "Cette session a été modifiée après l’ouverture de cet onglet : elle se connecte maintenant ailleurs, ou par un autre chemin. Sa connexion enregistrée et ses redirections de ports ne sont donc pas utilisées dans cet onglet. Ouvrez-la depuis Hôtes pour les utiliser."
+draft = "machine"
+
 [msg.34c287c6889ca826]
 src = "I know why this host's key changed"
 tgt = "Je sais pourquoi la clé de cet hôte a changé"
@@ -4789,6 +4789,11 @@ src = "Duplicate selected session"
 tgt = "Dupliquer la session sélectionnée"
 draft = "machine"
 
+[msg.4232976fcda460c1]
+src = "The password was saved as “{label}”, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor."
+tgt = "Le mot de passe a été enregistré sous « {label} », mais n’a pas été associé à la session : la session a été modifiée entre-temps et se connecte maintenant ailleurs, ou par un autre chemin. Si le mot de passe y est aussi valable, choisissez-le dans l’éditeur de session."
+draft = "machine"
+
 [msg.423a84b9e97e9640]
 ctx = "certificate"
 src = "Names"
@@ -5266,6 +5271,11 @@ draft = "machine"
 [msg.48d9fdd0da611994]
 src = "Log format"
 tgt = "Format du journal"
+draft = "machine"
+
+[msg.48eec3f273ec5622]
+src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
+tgt = "Cette session désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre ou utilisez des clés."
 draft = "machine"
 
 [msg.4905dd0f650cf08b]
@@ -7572,6 +7582,11 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Clavier : méthode de saisie — les mots de passe nécessitent une disposition latine. Rien n’a été enregistré : passez à une disposition latine et saisissez-le à nouveau."
+draft = "machine"
+
+[msg.6a44d84faaf67555]
+src = "The proxy names the passphrase of a key, which is no login. Pick another."
+tgt = "Le proxy désigne la phrase secrète d’une clé, qui n’est pas un identifiant de connexion. Choisissez-en un autre."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14391,6 +14406,11 @@ src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it a
 tgt_one = "Modèle « {name} » enregistré. Écarté : {n} hôte non enregistré (enregistrez-le comme session pour le conserver)."
 tgt_many = "Modèle « {name} » enregistré. Écartés : {n} hôtes non enregistrés (enregistrez-les comme sessions pour les conserver)."
 tgt_other = "Modèle « {name} » enregistré. Écartés : {n} hôtes non enregistrés (enregistrez-les comme sessions pour les conserver)."
+draft = "machine"
+
+[msg.cbf90d6037be7d50]
+src = "The saved sign-in of “{name}” isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine."
+tgt = "La connexion enregistrée de « {name} » n’est pas utilisée pour l’hôte de rebond {host} : cette session atteint cette adresse par un autre chemin, il peut donc s’agir d’une autre machine."
 draft = "machine"
 
 [msg.cc0afc9684c473d8]

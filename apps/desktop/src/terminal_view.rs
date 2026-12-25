@@ -380,6 +380,22 @@ pub fn is_device_of(identity: &Identity, e: &myxterm_sessions::Entry) -> bool {
     }
 }
 
+/// Whether `scope` (a [`SavedPassword::host`]) names the device this pane is connected to: the last check before the
+/// vault is asked, from the pane's own identity.
+pub(crate) fn is_scope_of(identity: &Identity, scope: &str) -> bool {
+    match identity {
+        Identity::Telnet { host, .. } => host.trim().eq_ignore_ascii_case(scope),
+        Identity::Serial { port, .. } => scope.strip_prefix("serial:").is_some_and(|name| {
+            // The scope has the name as saved, the pane the path it opened (macOS: `tty.X` is opened as `cu.X`).
+            let (dir, open) = port.split_at(port.rfind(['/', '\\']).map_or(0, |i| i + 1));
+            !name.is_empty()
+                && (name == open
+                    || myxterm_serial::preferred_path(&format!("{dir}{name}")) == *port)
+        }),
+        Identity::Local { .. } | Identity::Ssh(_) | Identity::Mosh { .. } => false,
+    }
+}
+
 /// What one press of "Send saved password" writes: the secret and a carriage return, nothing else.
 pub fn saved_password_bytes(secret: &[u8]) -> Vec<u8> {
     let mut v = Vec::with_capacity(secret.len() + 1);
@@ -426,6 +442,8 @@ pub enum TerminalEvent {
     /// `session` at it (one write of the sessions file, which never holds a secret).
     AssignCredential {
         session: String,
+        /// Where that session led when the password was asked for ([`crate::place::of`]).
+        made_for: String,
         credential: String,
         label: String,
     },
@@ -1348,10 +1366,12 @@ impl TerminalView {
             AuthEvent::CloseRequested => cx.emit(TerminalEvent::CloseRequested),
             AuthEvent::Remembered {
                 session,
+                made_for,
                 credential,
                 label,
             } => cx.emit(TerminalEvent::AssignCredential {
                 session: session.clone(),
+                made_for: made_for.clone(),
                 credential: credential.clone(),
                 label: label.clone(),
             }),
@@ -1558,6 +1578,17 @@ impl TerminalView {
         let Some(p) = self.saved_password.clone() else {
             return;
         };
+        if !is_scope_of(&self.identity, &p.host) {
+            self.break_note = Some(
+                (
+                    myxterm_l10n::tr!("Not sent: the session changed meanwhile").into(),
+                    true,
+                )
+                    .into(),
+            );
+            cx.notify();
+            return;
+        }
         let prod = self.link.prod();
         let asked = p.clone();
         let read = cx.background_executor().spawn(async move {

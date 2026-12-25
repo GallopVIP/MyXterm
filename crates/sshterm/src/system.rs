@@ -784,6 +784,7 @@ impl Core {
             let _ = self.tx.blocking_send(Request::Remembered {
                 hop,
                 session: slot.session.clone(),
+                made_for: slot.made_for.clone(),
                 credential,
                 label,
             });
@@ -994,6 +995,8 @@ mod tests {
             port: 22,
             user: "ops".into(),
             session: "sess-1".into(),
+            made_for: "there".into(),
+            target: true,
         }
     }
 

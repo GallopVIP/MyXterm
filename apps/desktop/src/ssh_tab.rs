@@ -189,17 +189,16 @@ fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
     })
 }
 
-/// The saved SSH session that *is* jump hop `i` of `t`: same host (ASCII case-insensitive), port, login name and way
-/// there. Its user is the session's own, else its credential's, else the local login name (as the engine would use).
-/// Two or more matching sessions are ambiguous: none is used (nothing is released, nothing remembered for that hop).
-fn jump_session<'a>(
+/// The saved SSH sessions with the address of jump hop `i` of `t`: same host (ASCII case-insensitive), port and login
+/// name. A session's user is its own, else its credential's, else the local login name (as the engine would use).
+fn sessions_at_hop<'a>(
     t: &myxterm_sshterm::Target,
     i: usize,
     sessions: &'a [Entry],
     local: Option<&str>,
-) -> Option<(&'a Entry, Option<CredentialPlan>)> {
+) -> Vec<(&'a Entry, Option<CredentialPlan>)> {
     let hop = &t.jumps[i];
-    let mut found = sessions
+    sessions
         .iter()
         .filter(|e| e.kind == Kind::Ssh && !e.id.is_empty())
         .filter(|e| e.host.trim().eq_ignore_ascii_case(&hop.host))
@@ -213,28 +212,77 @@ fn jump_session<'a>(
                 .or_else(|| local.map(str::to_string));
             (user.as_deref() == Some(hop.user.as_str())).then_some((e, plan))
         })
+        .collect()
+}
+
+/// The saved SSH session that *is* jump hop `i` of `t`: its address, reached the same way. Two or more matching
+/// sessions are ambiguous: none is used (nothing is released, nothing remembered for that hop).
+fn jump_session<'a>(
+    t: &myxterm_sshterm::Target,
+    i: usize,
+    sessions: &'a [Entry],
+    local: Option<&str>,
+) -> Option<(&'a Entry, Option<CredentialPlan>)> {
+    let mut found = sessions_at_hop(t, i, sessions, local)
+        .into_iter()
         .filter(|(e, _)| same_route(e, t, i, local));
     let first = found.next()?;
     found.next().is_none().then_some(first)
 }
 
 /// Whether saved session `e` is reached the way `t` reaches its jump hop `i`: through the same hops and the same proxy.
-/// The same private address behind another gateway is another machine (GHSA-46cm-f6wh-mw2h).
+/// The same private address behind another gateway is another machine (GHSA-46cm-f6wh-mw2h). Only the way is read, so a
+/// session that couldn't connect for another reason (agent forwarding, a bad timeout) keeps its login here.
 fn same_route(e: &Entry, t: &myxterm_sshterm::Target, i: usize, local: Option<&str>) -> bool {
-    let Ok(mut own) = connect::from_entry(e) else {
-        return false;
-    };
-    // Not a matter of the route, and the engine's target can't be made with it.
-    own.options.agent_forwarding = false;
-    let Ok(own) = own.builtin(local.or(Some(""))) else {
-        return false;
-    };
+    use crate::place::Via;
     let before = &t.jumps[..i];
-    own.proxy == t.proxy
-        && own.jumps.len() == before.len()
-        && own.jumps.iter().zip(before).all(|(a, b)| {
-            a.host.eq_ignore_ascii_case(&b.host) && a.port == b.port && a.user == b.user
+    let own: Vec<&str> = e
+        .jump
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+        .collect();
+    Via::of(&e.ssh) == Via::of_engine(t.proxy.as_ref())
+        && own.len() == before.len()
+        && own.iter().zip(before).all(|(own, hop)| {
+            connect::parse_destination(own).is_ok_and(|(user, host, port)| {
+                host.eq_ignore_ascii_case(&hop.host)
+                    && port.unwrap_or(22) == hop.port
+                    && user.as_deref().or(local) == Some(hop.user.as_str())
+            })
         })
+}
+
+/// What to say in the pane about jump hosts whose saved login isn't used because their saved session is reached another
+/// way: else the question for its password has no visible reason.
+fn other_route_notes(t: &myxterm_sshterm::Target, sessions: &[Entry]) -> Vec<String> {
+    let local = connect::local_user();
+    (0..t.jumps.len())
+        .filter_map(|i| {
+            let at = sessions_at_hop(t, i, sessions, local.as_deref());
+            let e = unused_login(t, i, &at, local.as_deref())?;
+            Some(tr!(
+                "The saved sign-in of \u{201c}{name}\u{201d} isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine.",
+                name = e.name,
+                host = t.jumps[i].host
+            ))
+        })
+        .collect()
+}
+
+/// The session among `at` (the ones with the address of hop `i`) whose login is left out, when none is that hop.
+fn unused_login<'a>(
+    t: &myxterm_sshterm::Target,
+    i: usize,
+    at: &[(&'a Entry, Option<CredentialPlan>)],
+    local: Option<&str>,
+) -> Option<&'a Entry> {
+    if at.iter().any(|(e, _)| same_route(e, t, i, local)) {
+        return None;
+    }
+    at.iter().find(|(_, plan)| plan.is_some()).map(|(e, _)| *e)
 }
 
 /// What a connection's sign-in may use: the session's credential for the target, each jump host's own credential
@@ -258,6 +306,8 @@ pub(crate) fn sign_in(
             port: t.hop.port,
             user: t.hop.user.clone(),
             session: e.id.clone(),
+            made_for: crate::place::of(e),
+            target: true,
         });
     }
     for (i, hop) in t.jumps.iter().enumerate() {
@@ -272,6 +322,8 @@ pub(crate) fn sign_in(
             port: hop.port,
             user: hop.user.clone(),
             session: e.id.clone(),
+            made_for: crate::place::of(e),
+            target: false,
         });
         if let Some(plan) = plan {
             s.jumps.push(JumpCredential {
@@ -382,6 +434,8 @@ pub fn system_sign_in(
             port: target.port.unwrap_or(22),
             user: target.user.clone().unwrap_or_default(),
             session: e.id.clone(),
+            made_for: crate::place::of(e),
+            target: true,
         });
     }
     Ok(SystemPlan {
@@ -540,6 +594,9 @@ fn sign_in_parts(
         let cred = proxy_credential(id).ok_or(tr!("the proxy's credential no longer exists"))?;
         let auth = broker.proxy_auth(cred, p.username.as_deref(), server)?;
         server.auth = Some(auth);
+    }
+    for text in other_route_notes(&t, sessions) {
+        broker.note(NoteLevel::Info, text);
     }
     if target.options.compression {
         broker.note(
@@ -827,6 +884,7 @@ mod tests {
         assert_eq!(slots(&first, std::slice::from_ref(&direct)), ["direct"]);
         assert!(slots(&first, &[a.clone()]).is_empty());
         // Two saved sessions with that address: the route says which.
+        let site_a = a.clone();
         assert_eq!(
             slots(&through("gw-a.lab"), &[a, direct.clone()]),
             ["site-a"]
@@ -837,7 +895,61 @@ mod tests {
         assert!(slots(&proxied, std::slice::from_ref(&direct)).is_empty());
         let mut same = direct;
         same.ssh.proxy_command = vec!["nc".into(), "%h".into()];
-        assert_eq!(slots(&proxied, &[same]), ["direct"]);
+        assert_eq!(slots(&proxied, &[same.clone()]), ["direct"]);
+        // Another proxy server on the way, or the same one.
+        let server = |host: &str| {
+            myxterm_ssh::Proxy::Server(myxterm_ssh::ProxyServer {
+                kind: myxterm_ssh::ProxyKind::Socks5,
+                host: host.into(),
+                port: 1080,
+                auth: None,
+            })
+        };
+        same.ssh.proxy_command.clear();
+        same.ssh.proxy = Some(myxterm_sessions::Proxy {
+            kind: myxterm_sessions::ProxyKind::Socks5,
+            host: "proxy-a.lab".into(),
+            port: 1080,
+            username: None,
+            credential: Some("proxy-login".into()),
+        });
+        proxied.proxy = Some(server("proxy-a.lab"));
+        assert_eq!(slots(&proxied, &[same.clone()]), ["direct"]);
+        proxied.proxy = Some(server("proxy-b.lab"));
+        assert!(slots(&proxied, &[same]).is_empty());
+        // The pane says whose login was left out, only when there is one and no session is the hop.
+        let login = CredentialPlan {
+            id: "c-1".into(),
+            label: "site a".into(),
+            username: None,
+            require_presence: false,
+            external: None,
+        };
+        let through_b = through("gw-b.lab");
+        let of_a = |plan| vec![(&site_a, plan)];
+        let left_out = |t, at: &[(&Entry, Option<CredentialPlan>)]| {
+            unused_login(t, 1, at, None).map(|e| e.id.clone())
+        };
+        assert_eq!(
+            left_out(&through_b, &of_a(Some(login.clone()))).as_deref(),
+            Some("site-a")
+        );
+        assert_eq!(left_out(&through_b, &of_a(None)), None);
+        assert_eq!(left_out(&through("gw-a.lab"), &of_a(Some(login))), None);
+        // Two gateways: both, in order.
+        let mut deep = ssh("deep", "10.0.0.1", Some("ops"), None);
+        deep.jump = Some("ops@gw-a.lab, ops@gw-b.lab:2222".into());
+        // What has nothing to do with the way doesn't count.
+        deep.ssh.agent_forwarding = true;
+        deep.ssh.connect_timeout_secs = Some(0);
+        let two = |a: &str, b: &str, port| {
+            target(&[(a, 22, "ops"), (b, port, "ops"), ("10.0.0.1", 22, "ops")])
+        };
+        let deep = [deep];
+        assert_eq!(slots(&two("gw-a.lab", "gw-b.lab", 2222), &deep), ["deep"]);
+        assert!(slots(&two("gw-b.lab", "gw-a.lab", 2222), &deep).is_empty());
+        assert!(slots(&two("gw-a.lab", "gw-b.lab", 22), &deep).is_empty());
+        assert!(slots(&through("gw-a.lab"), &deep).is_empty());
     }
 
     #[test]

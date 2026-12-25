@@ -2446,11 +2446,6 @@ src_other = "The remote copied {n} files ({size}): click “Copy to clipboard”
 tgt_other = "远程复制了 {n} 个文件（{size}）：请点击“复制到剪贴板”或“保存远程文件…”。"
 draft = "machine"
 
-[msg.21f4f512521f8994]
-src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
-tgt = "已保存的会话现在指向另一台主机，因此此标签页不使用其已保存的登录信息。"
-draft = "machine"
-
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "SSH 代理（SSH_AUTH_SOCK；在 Windows 上为 OpenSSH 代理或 Pageant）所持有的密钥。仅在你点击时才会询问：某些代理会弹出解锁窗口。"
@@ -3712,6 +3707,11 @@ src = "{target} via {jump}"
 tgt = "{target}，经 {jump}"
 draft = "machine"
 
+[msg.34b0162f55935308]
+src = "This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them."
+tgt = "此标签页打开后，该会话已被更改：它现在连接到别处，或经由另一条路径连接。因此，此标签页不使用其已保存的登录信息和端口转发。要使用它们，请从“主机”中打开该会话。"
+draft = "machine"
+
 [msg.34c287c6889ca826]
 src = "I know why this host's key changed"
 tgt = "我清楚此主机的密钥为何更改"
@@ -4665,6 +4665,11 @@ src = "Duplicate selected session"
 tgt = "复制所选会话"
 draft = "machine"
 
+[msg.4232976fcda460c1]
+src = "The password was saved as “{label}”, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor."
+tgt = "密码已保存为“{label}”，但未设置到会话：该会话在此期间已更改，现在连接到别处，或经由另一条路径连接。如果该密码在那里也适用，请在会话编辑器中选择它。"
+draft = "machine"
+
 [msg.423a84b9e97e9640]
 ctx = "certificate"
 src = "Names"
@@ -5136,6 +5141,11 @@ draft = "machine"
 [msg.48d9fdd0da611994]
 src = "Log format"
 tgt = "日志格式"
+draft = "machine"
+
+[msg.48eec3f273ec5622]
+src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
+tgt = "此会话指定的是密钥的密码短语，它不是登录凭据。请另选一个或使用密钥。"
 draft = "machine"
 
 [msg.4905dd0f650cf08b]
@@ -7396,6 +7406,11 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "键盘：输入法 — 密码需要拉丁字母布局。未保存任何内容：请切换到拉丁字母布局后重新输入。"
+draft = "machine"
+
+[msg.6a44d84faaf67555]
+src = "The proxy names the passphrase of a key, which is no login. Pick another."
+tgt = "代理指定的是密钥的密码短语，它不是登录凭据。请另选一个。"
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14077,6 +14092,11 @@ draft = "machine"
 src_one = "Saved template “{name}”. Left out: {n} unsaved host (save it as a session to keep it)."
 src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it as a session to keep it)."
 tgt_other = "已保存模板“{name}”。已排除 {n} 个未保存的主机（将其保存为会话即可保留）。"
+draft = "machine"
+
+[msg.cbf90d6037be7d50]
+src = "The saved sign-in of “{name}” isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine."
+tgt = "“{name}”的已保存登录信息未用于跳板机 {host}：该会话经由另一条路径到达此地址，因此可能是另一台机器。"
 draft = "machine"
 
 [msg.cc0afc9684c473d8]

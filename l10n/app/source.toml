@@ -2442,11 +2442,6 @@ src_one = "The remote copied {n} file ({size}): click “Copy to clipboard” or
 src_other = "The remote copied {n} files ({size}): click “Copy to clipboard” or “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
 
-[msg.21f4f512521f8994]
-kind = "plain"
-src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
-files = ["apps/desktop/src/workspace.rs"]
-
 [msg.22124b3ca61f4d51]
 kind = "plain"
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
@@ -3710,6 +3705,11 @@ kind = "plain"
 src = "{target} via {jump}"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.34b0162f55935308]
+kind = "plain"
+src = "This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.34c287c6889ca826]
 kind = "safety"
 src = "I know why this host's key changed"
@@ -4668,6 +4668,11 @@ kind = "plain"
 src = "Duplicate selected session"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.4232976fcda460c1]
+kind = "plain"
+src = "The password was saved as “{label}”, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor."
+files = ["apps/desktop/src/workspace.rs"]
+
 [msg.423a84b9e97e9640]
 kind = "plain"
 ctx = "certificate"
@@ -5140,6 +5145,11 @@ files = ["apps/desktop/src/connect.rs"]
 kind = "plain"
 src = "Log format"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.48eec3f273ec5622]
+kind = "plain"
+src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.4905dd0f650cf08b]
 kind = "plain"
@@ -7401,6 +7411,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 files = ["apps/desktop/src/secure_input.rs"]
+
+[msg.6a44d84faaf67555]
+kind = "plain"
+src = "The proxy names the passphrase of a key, which is no login. Pick another."
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.6a57a56be0b88596]
 kind = "plain"
@@ -12753,7 +12768,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.ba51e0e203749e40]
 kind = "plain"
 src = "the session no longer exists"
-files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/workspace.rs"]
 
 [msg.ba7fafb9a2aaab03]
 kind = "plain"
@@ -14087,6 +14102,11 @@ kind = "plain"
 src_one = "Saved template “{name}”. Left out: {n} unsaved host (save it as a session to keep it)."
 src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it as a session to keep it)."
 files = ["apps/desktop/src/workspaces_view.rs"]
+
+[msg.cbf90d6037be7d50]
+kind = "plain"
+src = "The saved sign-in of “{name}” isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine."
+files = ["apps/desktop/src/ssh_tab.rs"]
 
 [msg.cc0afc9684c473d8]
 kind = "plain"

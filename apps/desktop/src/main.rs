@@ -66,6 +66,7 @@ mod page_scroll;
 mod palette;
 mod password_change;
 mod paste_guard;
+mod place;
 mod platform;
 mod rdp_files;
 mod rdp_view;

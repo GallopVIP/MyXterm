@@ -163,6 +163,7 @@ fn pane(
                     session,
                     credential,
                     label,
+                    ..
                 } => l
                     .remembered
                     .lock()
@@ -1523,6 +1524,8 @@ fn slot(server: &TestServer, user: &str, session: &str) -> RememberSlot {
         port: server.port(),
         user: user.into(),
         session: session.into(),
+        made_for: "there".into(),
+        target: true,
     }
 }
 
@@ -1806,7 +1809,14 @@ fn a_jump_hosts_password_is_remembered_for_its_own_session() {
     t.jumps.push(Hop::new("127.0.0.1", server.port(), "jumper"));
     let store = empty_vault(dir.path());
     let sign_in = SignIn {
-        remember: vec![slot(&server, "jumper", "jump-session")],
+        remember: vec![
+            // The target's own slot with this very address (another network): never the jump hop's.
+            slot(&server, "jumper", "target-session"),
+            RememberSlot {
+                target: false,
+                ..slot(&server, "jumper", "jump-session")
+            },
+        ],
         ..SignIn::default()
     };
     let (broker, rx) = UiBroker::with_sign_in(&t, sign_in, Some(store.clone()));

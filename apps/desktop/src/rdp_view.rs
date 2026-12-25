@@ -445,6 +445,8 @@ pub enum RdpEvent {
     /// the workspace assigns it to the saved session (one write of the sessions file, which never holds a secret).
     AssignCredential {
         session: String,
+        /// Where that session led when this tab was made ([`crate::place::of`]).
+        made_for: String,
         credential: String,
         label: String,
     },
@@ -607,20 +609,6 @@ fn checkbox(
                 .child(text),
         )
         .into_any_element()
-}
-
-/// Points saved session `session` at credential `credential`: one update of the sessions file (an id, no secret).
-pub(crate) fn assign_credential(
-    store: &mut myxterm_sessions::Store,
-    session: &str,
-    credential: &str,
-) -> Result<(), String> {
-    let mut e = store
-        .get(session)
-        .cloned()
-        .ok_or_else(|| tr!("the session no longer exists").to_string())?;
-    e.credential = Some(credential.to_string());
-    store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Where a connection's password comes from.
@@ -2644,6 +2632,7 @@ impl RdpView {
                     v.remember = false;
                     cx.emit(RdpEvent::AssignCredential {
                         session: v.entry.id.clone(),
+                        made_for: crate::place::of(&v.entry),
                         credential: id,
                         label,
                     });
@@ -5017,7 +5006,9 @@ mod tests {
         )
         .unwrap();
         assert_eq!(label, "RDP win-lab");
-        assign_credential(&mut sessions, &session, &id).unwrap();
+        use crate::workspace::assign_credential;
+        let made_for = crate::place::of(sessions.get(&session).unwrap());
+        assign_credential(&mut sessions, &session, &made_for, &id).unwrap();
 
         let text = std::fs::read_to_string(dir.join("sessions.toml")).unwrap();
         assert!(!text.contains(password), "{text}");
@@ -5039,7 +5030,14 @@ mod tests {
             Some(id)
         );
         // Assigning to a session that's gone is an error, not a new entry.
-        assert!(assign_credential(&mut sessions, "s-missing", "c").is_err());
+        assert!(assign_credential(&mut sessions, "s-missing", &made_for, "c").is_err());
+        // Nor to a session that was changed to another machine behind the same address meanwhile.
+        let mut e = sessions.get(&session).unwrap().clone();
+        e.port = Some(3390);
+        e.credential = None;
+        sessions.update(e).unwrap();
+        assert!(assign_credential(&mut sessions, &session, &made_for, "c").is_err());
+        assert_eq!(sessions.get(&session).unwrap().credential, None);
     }
 
     #[test]

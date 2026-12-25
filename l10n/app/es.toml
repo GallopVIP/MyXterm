@@ -2508,11 +2508,6 @@ tgt_many = "El equipo remoto copió {n} archivos ({size}): pulse «Copiar al por
 tgt_other = "El equipo remoto copió {n} archivos ({size}): pulse «Copiar al portapapeles» o «Guardar archivos remotos…»."
 draft = "machine"
 
-[msg.21f4f512521f8994]
-src = "The saved session now points to another host, so its saved sign-in isn't used for this tab."
-tgt = "La sesión guardada ahora apunta a otro host, así que su inicio de sesión guardado no se usa en esta pestaña."
-draft = "machine"
-
 [msg.22124b3ca61f4d51]
 src = "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window."
 tgt = "Claves que tiene su agente SSH (SSH_AUTH_SOCK; en Windows, el agente OpenSSH o Pageant). Solo se consulta al hacer clic: algunos agentes muestran una ventana de desbloqueo."
@@ -3808,6 +3803,11 @@ src = "{target} via {jump}"
 tgt = "{target} mediante {jump}"
 draft = "machine"
 
+[msg.34b0162f55935308]
+src = "This session was changed after this tab was opened: it now connects somewhere else, or another way. So its saved sign-in and port forwards aren't used in this tab. Open it from Hosts to use them."
+tgt = "Esta sesión se modificó después de abrir esta pestaña: ahora se conecta a otro sitio o por otro camino. Por eso, en esta pestaña no se usan su inicio de sesión guardado ni sus redirecciones de puertos. Ábrala desde Hosts para usarlos."
+draft = "machine"
+
 [msg.34c287c6889ca826]
 src = "I know why this host's key changed"
 tgt = "Sé por qué cambió la clave de este host"
@@ -4789,6 +4789,11 @@ src = "Duplicate selected session"
 tgt = "Duplicar sesión seleccionada"
 draft = "machine"
 
+[msg.4232976fcda460c1]
+src = "The password was saved as “{label}”, but not set for the session: the session was changed meanwhile and now connects somewhere else, or another way. If the password belongs there too, pick it in the session editor."
+tgt = "La contraseña se guardó como «{label}», pero no se asignó a la sesión: la sesión se modificó mientras tanto y ahora se conecta a otro sitio o por otro camino. Si la contraseña también sirve allí, elíjala en el editor de sesiones."
+draft = "machine"
+
 [msg.423a84b9e97e9640]
 ctx = "certificate"
 src = "Names"
@@ -5266,6 +5271,11 @@ draft = "machine"
 [msg.48d9fdd0da611994]
 src = "Log format"
 tgt = "Formato del registro"
+draft = "machine"
+
+[msg.48eec3f273ec5622]
+src = "This session names the passphrase of a key, which is no login. Pick another or use keys."
+tgt = "Esta sesión apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial o use claves."
 draft = "machine"
 
 [msg.4905dd0f650cf08b]
@@ -7572,6 +7582,11 @@ draft = "machine"
 [msg.6a2854443c0e18f3]
 src = "Keyboard: input method — passwords need a Latin layout. Nothing was saved: switch to a Latin layout and type it again."
 tgt = "Teclado: método de entrada — las contraseñas requieren una distribución latina. No se guardó nada: cambie a una distribución latina y vuelva a escribirlo."
+draft = "machine"
+
+[msg.6a44d84faaf67555]
+src = "The proxy names the passphrase of a key, which is no login. Pick another."
+tgt = "El proxy apunta a la frase de contraseña de una clave, que no es un inicio de sesión. Elija otra credencial."
 draft = "machine"
 
 [msg.6a57a56be0b88596]
@@ -14391,6 +14406,11 @@ src_other = "Saved template “{name}”. Left out: {n} unsaved hosts (save it a
 tgt_one = "Plantilla «{name}» guardada. Omitido: {n} host sin guardar (guárdelo como sesión para conservarlo)."
 tgt_many = "Plantilla «{name}» guardada. Omitidos: {n} hosts sin guardar (guárdelos como sesión para conservarlos)."
 tgt_other = "Plantilla «{name}» guardada. Omitidos: {n} hosts sin guardar (guárdelos como sesión para conservarlos)."
+draft = "machine"
+
+[msg.cbf90d6037be7d50]
+src = "The saved sign-in of “{name}” isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine."
+tgt = "El inicio de sesión guardado de «{name}» no se usa para el host de salto {host}: esa sesión llega a esta dirección por otro camino, así que puede ser otra máquina."
 draft = "machine"
 
 [msg.cc0afc9684c473d8]
