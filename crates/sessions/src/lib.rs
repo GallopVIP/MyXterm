@@ -1343,6 +1343,29 @@ type Looks = Vec<(Vec<String>, look::Look)>;
 /// Sessions, explicit folders and folder looks: what the file holds.
 type Tree = (Vec<Entry>, Vec<Vec<String>>, Looks);
 
+/// The saved sessions as the file has them, for other threads: a change is seen once it is saved. Follows its [`Store`]
+/// and shares its copy.
+#[derive(Debug, Clone)]
+pub struct SessionsNow(std::sync::Arc<std::sync::RwLock<std::sync::Arc<Tree>>>);
+
+impl SessionsNow {
+    fn new(tree: std::sync::Arc<Tree>) -> SessionsNow {
+        SessionsNow(std::sync::Arc::new(std::sync::RwLock::new(tree)))
+    }
+
+    fn tree(&self) -> std::sync::Arc<Tree> {
+        self.0.read().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    fn set(&self, tree: std::sync::Arc<Tree>) {
+        *self.0.write().unwrap_or_else(|p| p.into_inner()) = tree;
+    }
+
+    pub fn get(&self, id: &str) -> Option<Entry> {
+        self.tree().0.iter().find(|e| e.id == id).cloned()
+    }
+}
+
 /// Three-way merge of folder looks, key by key ([`look::Look::merge`]). A folder that has a look afterwards also has a
 /// record in `folders`, added when only its sessions or sub-folders still name it; a look of a folder that no longer
 /// exists is dropped (reviews FABLE_TINT_ICONS B-M4, SIDEBAR_448 M1 and M2).
@@ -1434,7 +1457,8 @@ pub struct Store {
     disk: myxterm_paths::store::Fingerprint,
     /// The sessions and folders as last read or written: the common base when another MyXterm changed the file
     /// meanwhile and the two are merged.
-    base: Tree,
+    base: std::sync::Arc<Tree>,
+    now: SessionsNow,
     /// After a refused save ([`Error::Conflict`]): the file as it is now, taken over once the refused change is
     /// rolled back, so the next attempt starts from the other window's version instead of clashing again.
     on_disk: Option<(Tree, myxterm_paths::store::Fingerprint)>,
@@ -1609,9 +1633,11 @@ impl Store {
         };
         let version = file.version;
         let (entries, folders, looks) = file_state(file);
+        let base = std::sync::Arc::new((entries.clone(), folders.clone(), looks.clone()));
         Ok(Store {
             path,
-            base: (entries.clone(), folders.clone(), looks.clone()),
+            now: SessionsNow::new(base.clone()),
+            base,
             entries,
             folders,
             looks,
@@ -1621,6 +1647,11 @@ impl Store {
             disk: myxterm_paths::store::Fingerprint::of(bytes.as_deref()),
             on_disk: None,
         })
+    }
+
+    /// The saved sessions for other threads, also after later changes.
+    pub fn now(&self) -> SessionsNow {
+        self.now.clone()
     }
 
     /// Refuses every later change with `why` ([`Error::Invalid`]); nothing is written. For a data folder that
@@ -2419,7 +2450,8 @@ impl Store {
             self.looks = looks.clone();
             self.revision = next_revision();
         }
-        self.base = (entries, folders, looks);
+        self.base = std::sync::Arc::new((entries, folders, looks));
+        self.now.set(self.base.clone());
         self.disk = disk;
         Ok(())
     }
@@ -2427,7 +2459,8 @@ impl Store {
     /// After a refused save and its rollback: takes over the file as it is now (see `on_disk`).
     fn adopt_disk(&mut self) {
         if let Some(((entries, folders, looks), disk)) = self.on_disk.take() {
-            self.base = (entries.clone(), folders.clone(), looks.clone());
+            self.base = std::sync::Arc::new((entries.clone(), folders.clone(), looks.clone()));
+            self.now.set(self.base.clone());
             self.entries = entries;
             self.folders = folders;
             self.looks = looks;
@@ -2547,6 +2580,36 @@ pub fn entry(name: &str, host: &str, user: Option<&str>, port: Option<u16>) -> E
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn other_threads_see_a_change_once_it_is_saved() {
+        let mut store = Store::load(tmp("now")).unwrap();
+        let now = store.now();
+        let host = |id: &str| now.get(id).map(|e| e.host);
+        let mut e = Entry {
+            name: "a".into(),
+            host: "a.lab".into(),
+            ..Entry::default()
+        };
+        e.id = store.add(e.clone()).unwrap();
+        assert_eq!(host(&e.id).as_deref(), Some("a.lab"));
+        e.host = "b.lab".into();
+        store.update(e.clone()).unwrap();
+        assert_eq!(host(&e.id).as_deref(), Some("b.lab"));
+        // Refused and taken back: another window changed the same session.
+        let mut other = Store::load(store.path()).unwrap();
+        other
+            .update(Entry {
+                host: "c.lab".into(),
+                ..e.clone()
+            })
+            .unwrap();
+        e.host = "d.lab".into();
+        assert!(store.update(e.clone()).is_err());
+        assert_eq!(host(&e.id).as_deref(), Some("c.lab"), "as the file says");
+        store.remove(&e.id).unwrap();
+        assert_eq!(host(&e.id), None);
+    }
 
     fn path(p: &[&str]) -> Vec<String> {
         p.iter().map(|s| s.to_string()).collect()

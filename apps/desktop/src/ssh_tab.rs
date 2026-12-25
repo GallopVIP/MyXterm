@@ -49,12 +49,18 @@ pub fn clear_rejected(id: &str) {
 
 /// Releases a stored credential for an explicit destination (Telnet / serial: unencrypted), with the rejected marks.
 /// Blocks on the OS store: call it off the UI thread.
+///
+/// `still`: whether the session it is for still leads there ([`crate::place::still`]), asked once the store has answered.
 pub fn release_to(
     id: &str,
+    still: &myxterm_sshterm::broker::Still,
     to: &myxterm_vault::Destination<'_>,
-) -> Result<myxterm_vault::Release, myxterm_vault::Error> {
-    let store = opened_store()?;
-    store.release_to(id, to)
+) -> Result<myxterm_vault::Release, String> {
+    let released = opened_store().and_then(|store| store.release_to(id, to));
+    if !still.holds() {
+        return Err(tr!("the session changed meanwhile").to_owned());
+    }
+    released.map_err(|e| e.to_string())
 }
 
 /// A server accepted the credential's secret: an imported one is like any other from now on (VAULT-103). Blocks on two
@@ -167,7 +173,10 @@ fn restricts_hosts(hosts: &[String]) -> bool {
 
 /// A proxy's stored credential, read before connecting (no secret): its plan and whether its host scope is set. The
 /// keychain record's details come from [`crate::vault_io::cached`] (read off the UI thread before connecting).
-fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
+fn proxy_credential(
+    id: &str,
+    still: myxterm_sshterm::broker::Still,
+) -> Option<myxterm_sshterm::ProxyCredential> {
     let store = crate::credentials_view::open_store().ok()?;
     let row = store.get(id)?.clone();
     let details = crate::vault_io::cached(id)?;
@@ -181,6 +190,7 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
             label: row.label,
             username: details.username.clone(),
             external: row.provider.or_else(|| details.source.map(|s| s.kind())),
+            still,
         },
     })
 }
@@ -190,6 +200,7 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
 /// [`crate::vault_io::cached`], read off the UI thread before the connection was opened (BUG-019). Not cached yet
 /// (the read failed): the plan has no user name, and the vault re-reads the record at release anyway.
 fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
+    // GHSA-46cm-f6wh-mw2h: the session may be edited while the sign-in is under way.
     if entry.ssh.ask_sign_in {
         return None; // issue #465: asked on every connect, the saved credential stays unused
     }
@@ -210,6 +221,7 @@ fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
         external: row
             .provider
             .or_else(|| details.and_then(|d| d.source).map(|s| s.kind())),
+        still: crate::place::still(entry, id),
     })
 }
 
@@ -324,12 +336,18 @@ fn unused_login<'a>(
 }
 
 /// The key file each jump host's own saved session names is offered to that host, as when it is opened by itself
-/// (issue #460). Only [`jump_session`]'s single exact match counts; the target's key never goes to a jump host.
+/// (issue #460), or that of the only session with this address: a key is no secret that a server could keep, so the route
+/// doesn't have to be the same as for a password. The target's key never goes to a jump host.
 fn add_jump_keys(t: &mut myxterm_sshterm::Target, sessions: &[Entry]) {
     let local = connect::local_user();
     let keys: Vec<Option<String>> = (0..t.jumps.len())
         .map(|i| {
+            let only = || {
+                let mut at = sessions_at_hop(t, i, sessions, local.as_deref());
+                at.pop().filter(|_| at.is_empty())
+            };
             jump_session(t, i, sessions, local.as_deref())
+                .or_else(only)
                 .and_then(|(e, _)| connect::from_entry(e).ok()?.identity_file)
         })
         .collect();
@@ -357,6 +375,7 @@ pub(crate) fn sign_in(
     };
     if let Some(e) = entry.filter(|e| remembers(e)) {
         s.remember.push(RememberSlot {
+            hop: t.jumps.len(),
             host: t.hop.host.clone(),
             port: t.hop.port,
             user: t.hop.user.clone(),
@@ -374,6 +393,7 @@ pub(crate) fn sign_in(
         }
         if remembers(e) {
             s.remember.push(RememberSlot {
+                hop: i,
                 host: hop.host.clone(),
                 port: hop.port,
                 user: hop.user.clone(),
@@ -384,6 +404,7 @@ pub(crate) fn sign_in(
         }
         if let Some(plan) = plan {
             s.jumps.push(JumpCredential {
+                hop: i,
                 host: hop.host.clone(),
                 port: hop.port,
                 user: hop.user.clone(),
@@ -487,6 +508,8 @@ pub fn system_sign_in(
     };
     if let Some(e) = entry.filter(|e| remembers(e)) {
         plan.remember.push(RememberSlot {
+            // One prompt, the target's: its jump hosts ask in the terminal.
+            hop: 0,
             host: target.host.clone(),
             port: target.port.unwrap_or(22),
             user: target.user.clone().unwrap_or_default(),
@@ -649,7 +672,9 @@ fn sign_in_parts(
         && let Some(id) = p.credential.as_deref()
         && let Some(myxterm_ssh::Proxy::Server(server)) = t.proxy.as_mut()
     {
-        let cred = proxy_credential(id).ok_or(tr!("the proxy's credential no longer exists"))?;
+        let still = entry.map_or_else(Default::default, |e| crate::place::still_proxy(e, id));
+        let cred =
+            proxy_credential(id, still).ok_or(tr!("the proxy's credential no longer exists"))?;
         let auth = broker.proxy_auth(cred, p.username.as_deref(), server)?;
         server.auth = Some(auth);
     }
@@ -978,10 +1003,12 @@ mod tests {
         assert!(slots(&proxied, &[same]).is_empty());
         // The pane says whose login was left out, only when there is one and no session is the hop.
         let login = CredentialPlan {
+            still: Default::default(),
             id: "c-1".into(),
             label: "site a".into(),
             username: None,
             require_presence: false,
+            unproven: false,
             external: None,
         };
         let through_b = through("gw-b.lab");

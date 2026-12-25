@@ -7777,6 +7777,11 @@ kind = "plain"
 src = "paused: a saved secret appeared in a command or its output"
 files = ["apps/desktop/src/agents_page.rs"]
 
+[msg.6397f4b3d87aeb66]
+kind = "plain"
+src = "the session changed meanwhile"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/ssh_tab.rs"]
+
 [msg.639d023c7712a8de]
 kind = "button"
 src = "Show report"
@@ -12275,6 +12280,11 @@ src_one = "{n} tab"
 src_other = "{n} tabs"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.9f4ef99a25118253]
+kind = "plain"
+src = "it is for user {user}"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.9f4f7e38e71cd390]
 kind = "plain"
 ctx = "agents grant"
@@ -13622,6 +13632,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = " · imported, not confirmed by a server"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.b0af985dc0faeb30]
+kind = "plain"
+src = "The saved credential “{label}” is for user {of}, so it isn't used or replaced for {user}. Type the password."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.b0bd9011b8c22314]
 kind = "plain"

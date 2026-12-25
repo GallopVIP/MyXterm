@@ -340,11 +340,12 @@ impl Link {
 /// Whether two identities name the same destination: same kind, user, host (case-insensitive), port and jump.
 /// Engine and display details may differ.
 pub fn same_destination(a: &Identity, b: &Identity) -> bool {
-    fn ssh_key(t: &SshTarget) -> (Option<&str>, String, u16, Option<&str>) {
+    // Without a port the system's ssh takes it from ~/.ssh/config, so that isn't always 22.
+    fn ssh_key(t: &SshTarget) -> (Option<&str>, String, Option<u16>, Option<&str>) {
         (
             t.user.as_deref(),
             t.host.to_ascii_lowercase(),
-            t.port.unwrap_or(22),
+            t.port.or(t.is_builtin().then_some(22)),
             t.jump.as_deref(),
         )
     }
@@ -916,14 +917,16 @@ mod tests {
         assert!(
             matches!(&r, Relaunch::Pty { identity: Identity::Ssh(t), .. } if t.host == "db1.example")
         );
-        // Host case and an explicit default port are the same destination.
-        assert!(same_destination(
-            &Identity::Ssh(ssh("DB1.example", false)),
-            &Identity::Ssh(SshTarget {
+        // Host case and an explicit default port are the same destination; the system's ssh may read another port from
+        // ~/.ssh/config when none is given.
+        for builtin in [true, false] {
+            let written = Identity::Ssh(ssh("DB1.example", builtin));
+            let left_out = Identity::Ssh(SshTarget {
                 port: None,
-                ..ssh("db1.example", false)
-            })
-        ));
+                ..ssh("db1.example", builtin)
+            });
+            assert_eq!(same_destination(&written, &left_out), builtin);
+        }
     }
 
     #[test]

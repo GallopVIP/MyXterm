@@ -5943,3 +5943,19 @@ status = "fixed"
 # pause, and typing leaves them. A PROD pane that reconnects keeps no type-ahead.
 # Not covered: with the system's OpenSSH on Windows, keys typed while ssh connects go to ssh itself.
 notes = "Tests: terminal_view::type_ahead_tests::the_rest_of_a_typed_line_never_reconnects, typing_leaves_the_bars_buttons, a_reconnecting_prod_pane_keeps_no_keys. Not looked at by hand yet."
+
+[[bug]]
+id = "BUG-229"
+title = "A saved login could be sent to another server than the one it was saved for"
+source = "bolausson, GHSA-46cm-f6wh-mw2h"
+report_date = "2026-12-23"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: a sign-in took the login by the id of the saved session or by host, port and user of a jump host, and never
+# asked again whether that session still led to the same machine by the same way.
+# Fix: apps/desktop/src/place.rs (where a session leads) and myxterm_sshterm::broker::Still, asked right before a login is
+# sent, saved, replaced or marked as refused. The vault compares the user name from the login's own record. Hops count by
+# their place in the chain. Jump hosts' logins need the same route. Key passphrases are never released to a server.
+notes = "Tests: place::tests, a_session_edited_during_its_sign_in_sends_and_saves_nothing, a_login_for_another_user_is_refused_by_its_record, a_second_jump_host_with_the_same_address_gets_no_login_of_the_first, an_old_tab_isnt_taken_for_its_edited_session, one_account_has_several_names_and_another_users_login_isnt_used, a_written_port_stays, other_threads_see_a_change_once_it_is_saved."

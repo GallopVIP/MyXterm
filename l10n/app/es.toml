@@ -7959,6 +7959,11 @@ src = "paused: a saved secret appeared in a command or its output"
 tgt = "en pausa: apareció un secreto guardado en un comando o su salida"
 draft = "machine"
 
+[msg.6397f4b3d87aeb66]
+src = "the session changed meanwhile"
+tgt = "la sesión cambió entretanto"
+draft = "machine"
+
 [msg.639d023c7712a8de]
 src = "Show report"
 tgt = "Mostrar informe"
@@ -12539,6 +12544,11 @@ tgt_many = "{n} pestañas"
 tgt_other = "{n} pestañas"
 draft = "machine"
 
+[msg.9f4ef99a25118253]
+src = "it is for user {user}"
+tgt = "es del usuario {user}"
+draft = "machine"
+
 [msg.9f4f7e38e71cd390]
 ctx = "agents grant"
 src = "target"
@@ -13923,6 +13933,11 @@ draft = "machine"
 [msg.b0a78f4ea5859da5]
 src = " · imported, not confirmed by a server"
 tgt = " · importada, sin confirmar por un servidor"
+draft = "machine"
+
+[msg.b0af985dc0faeb30]
+src = "The saved credential “{label}” is for user {of}, so it isn't used or replaced for {user}. Type the password."
+tgt = "La credencial guardada «{label}» es del usuario {of}, así que no se usa ni se reemplaza para {user}. Escribe la contraseña."
 draft = "machine"
 
 [msg.b0bd9011b8c22314]

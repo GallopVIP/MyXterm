@@ -84,6 +84,7 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 - Edit with accepts a program path with spaces without quotes (issue #436). If a program can't be started and its path has spaces, the message now suggests double quotes.
 
 ### Security
+- **Saved sign-ins are used only for the machine and the way they were saved for (GHSA-46cm-f6wh-mw2h)**. In MyXterm up to 0.1.5 a saved login could be offered to another server than its own: after a session was edited while a tab of it was open, through another jump host or proxy that leads to a machine with the same address, or as the passphrase of a key file. Now the login is checked against the saved session again right before it is sent, saved or replaced; a jump host's own login needs the same route as its saved session; the passphrase of a key file is never sent to a server; and a login that names another user isn't sent. **What you may notice**: a jump host asks for its password if its saved session is reached another way than in this connection, and a tab whose session was edited to lead elsewhere no longer uses, saves or changes that session's login. Thanks to @bolausson for the report and for the tests this fix is checked with.
 - Windows: the update helper never runs as administrator; when MyXterm runs as administrator, updates install at the next normal start.
 
 ## [0.1.5] - 2026-12-20

@@ -341,6 +341,7 @@ pub struct SavedPassword {
     /// The scope host the vault checks: the Telnet host, or `serial:` + the serial port's device name
     /// ("serial:ttyUSB0", "serial:COM3").
     pub host: String,
+    pub still: myxterm_sshterm::broker::Still,
 }
 
 /// The scope host of a Telnet or serial session's saved password (see [`SavedPassword::host`]).
@@ -1611,6 +1612,11 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// What "Send saved password" would send here now.
+    pub(crate) fn saved_password(&self) -> Option<&SavedPassword> {
+        self.saved_password.as_ref()
+    }
+
     /// Telnet / serial: offer "Send saved password" for this credential (None hides it).
     pub fn set_saved_password(&mut self, p: Option<SavedPassword>) {
         self.saved_password = p;
@@ -1653,7 +1659,9 @@ impl TerminalView {
         let read = cx.background_executor().spawn(async move {
             crate::ssh_tab::release_to(
                 &p.id,
+                &p.still,
                 &myxterm_vault::Destination {
+                    user: None,
                     host: &p.host,
                     encrypted: false,
                     prod,
@@ -1663,7 +1671,6 @@ impl TerminalView {
                 },
             )
             .map(|r| r.secret)
-            .map_err(|e| e.to_string())
         });
         let label = self
             .saved_password
@@ -2082,6 +2089,8 @@ impl TerminalView {
         // The old inbox goes with its task, so a late notice from the old session can't reach this one.
         self._io = Self::pump(inbox, cx);
         self.session = session;
+        // A saved password still being read was asked for the earlier connection.
+        self._saved_task = None;
         self.session.set_line_times(self.line_times);
         self.attach_zmodem(cx);
         self.type_ahead.discard();

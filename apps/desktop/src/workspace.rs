@@ -1139,6 +1139,7 @@ fn saved_password_of(e: &Entry) -> Option<crate::terminal_view::SavedPassword> {
             id: row.id.clone(),
             label: row.label.clone(),
             host,
+            still: crate::place::still(e, &row.id),
         },
     )
 }
@@ -1190,6 +1191,27 @@ fn moved_from(e: &Entry, target: &SshTarget) -> bool {
     crate::who::keep_name(e, target, &mut now);
     Via::of(&now.options) != Via::of(&target.options)
         || !crate::reconnect::same_destination(&Identity::Ssh(now), &Identity::Ssh(target.clone()))
+}
+
+/// Whether pane `p` is still what saved session `id` opens. A session edited to lead elsewhere isn't open in its old tab:
+/// that one is another machine (GHSA-46cm-f6wh-mw2h).
+fn shows_session(p: &Pane, id: &str, entry: Option<&Entry>, cx: &App) -> bool {
+    p.session.as_deref() == Some(id)
+        && match (p.view.read(cx).identity(), entry) {
+            // A session without a user name took one from its login or this computer.
+            (Identity::Ssh(t), Some(e)) if e.user.is_none() => {
+                let named = Entry {
+                    user: t.user.clone(),
+                    ..e.clone()
+                };
+                !moved_from(&named, t)
+            }
+            (Identity::Ssh(t), Some(e)) => !moved_from(e, t),
+            (at @ (Identity::Telnet { .. } | Identity::Serial { .. }), Some(e)) => {
+                crate::terminal_view::is_device_of(at, e)
+            }
+            _ => true,
+        }
 }
 
 fn add_moved_note(view: &Entity<TerminalView>, cx: &mut App) {
@@ -1307,6 +1329,9 @@ impl Workspace {
         } else {
             (store, banner)
         };
+        if let Some(s) = &store {
+            crate::place::follow(s.now());
+        }
         // Custom environment labels (discussion #86), before anything is drawn or gated.
         let banner = match (load_env_labels(), banner) {
             (Some(l), Some(b)) => Some(format!("{l} {b}")),
@@ -1888,10 +1913,11 @@ impl Workspace {
     /// The tab and pane where session `id` is open: a live pane first, else the first one (dropped or exited).
     fn open_pane_of(&self, id: &str, cx: &App) -> Option<(usize, usize)> {
         let mut first = None;
+        let entry = self.entry_by_id(id);
         for (ti, t) in self.tabs.iter().enumerate() {
             let Tab::Terminal(tt) = t else { continue };
             for (pi, p) in tt.panes.iter().enumerate() {
-                if p.session.as_deref() != Some(id) {
+                if !shows_session(p, id, entry, cx) {
                     continue;
                 }
                 let v = p.view.read(cx);
@@ -5675,13 +5701,14 @@ impl Workspace {
     fn already_open(&self, id: &str, cx: &App) -> crate::cold::AlreadyOpen {
         use crate::cold::AlreadyOpen;
         let (mut ended, mut cold) = (None, None);
+        let entry = self.entry_by_id(id);
         for t in &self.tabs {
             match t {
                 Tab::Terminal(tt) => {
                     let mut mine = tt
                         .panes
                         .iter()
-                        .filter(|p| p.session.as_deref() == Some(id))
+                        .filter(|p| shows_session(p, id, entry, cx))
                         .peekable();
                     if mine.peek().is_none() {
                         continue;
@@ -12463,6 +12490,7 @@ impl Workspace {
     /// and every RDP tab from their saved sessions as they are now; a VNC tab gets its whole edited session.
     fn rebind_open(&mut self, cx: &mut Context<Self>) {
         let mut panes = Vec::new();
+        let mut logins = Vec::new();
         let mut desktops = Vec::new();
         let mut vnc_desktops = Vec::new();
         let mut webs: Vec<(Entity<crate::web_tab::WebTab>, Entry)> = Vec::new();
@@ -12493,6 +12521,14 @@ impl Workspace {
                                 next,
                                 saved,
                             ));
+                        } else {
+                            // The session's device or login may be another one now, with the same PROD state.
+                            let v = p.view.read(cx);
+                            let saved =
+                                self.saved_password_for(Some(id), v.identity(), v.link().prod());
+                            if v.saved_password() != saved.as_ref() {
+                                logins.push((p.view.clone(), saved));
+                            }
                         }
                     }
                 }
@@ -12544,6 +12580,9 @@ impl Workspace {
             {
                 self.start_pane_log(&view, Some(&id), true, cx);
             }
+        }
+        for (view, saved) in logins {
+            view.update(cx, |v, _| v.set_saved_password(saved));
         }
         for (view, env) in desktops {
             view.update(cx, |v, cx| v.set_environment(env, cx));
@@ -14085,6 +14124,80 @@ mod hosts_ui_tests {
         cx.simulate_resize(gpui::size(px(1024.0), px(700.0)));
         cx.run_until_parked();
         (ws, cx)
+    }
+
+    #[test]
+    fn an_old_tab_isnt_taken_for_its_edited_session() {
+        // Demo mode: credentials in memory, never the real keychain.
+        in_profile_with(
+            "workspace::hosts_ui_tests::edited_session_child",
+            &[("MYXTERM_DEMO", "1")],
+        );
+    }
+
+    /// GHSA-46cm-f6wh-mw2h: a tab of a session that leads elsewhere now is another machine: its menu doesn't change the
+    /// session's password, opening the session makes a tab of its own, and a Telnet tab forgets the login.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by an_old_tab_isnt_taken_for_its_edited_session"]
+    fn edited_session_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        cx.executor().allow_parking();
+        let mut dir = crate::credentials_view::open_store().expect("credentials");
+        let mut c = myxterm_vault::Credential::new("sw", myxterm_vault::Kind::Password);
+        c.hosts = vec!["127.0.0.1".into(), "localhost".into()];
+        c.allow_unencrypted = true;
+        let login = dir
+            .add(c, &myxterm_vault::Secret::from_slice(b"generated-test"))
+            .expect("credential");
+        for kind in [Kind::Telnet, Kind::Ssh] {
+            let id = ws.update_in(cx, |ws, window, cx| {
+                let store = ws.store.as_mut().expect("store");
+                let id = store
+                    .add(Entry {
+                        name: "sw".into(),
+                        host: "127.0.0.1".into(),
+                        port: Some(1),
+                        user: (kind == Kind::Ssh).then(|| "u".into()),
+                        // Reading an SSH login before connecting takes the vault's own threads.
+                        credential: (kind == Kind::Telnet).then(|| login.clone()),
+                        kind,
+                        ..Entry::default()
+                    })
+                    .expect("add");
+                let e = ws.entry_by_id(&id).expect("session").clone();
+                ws.open_entry(&e, false, window, cx);
+                id
+            });
+            cx.run_until_parked();
+            let edit = |host: &str, cx: &mut VisualTestContext| {
+                ws.update_in(cx, |ws, _, cx| {
+                    let mut e = ws.entry_by_id(&id).expect("session").clone();
+                    e.host = host.into();
+                    ws.store.as_mut().expect("store").update(e).expect("update");
+                    ws.sync_safety(cx);
+                });
+                cx.run_until_parked();
+            };
+            let seen = |cx: &mut VisualTestContext| {
+                ws.update_in(cx, |ws, _, cx| {
+                    let i = ws.tabs.len() - 1;
+                    let Tab::Terminal(t) = &ws.tabs[i] else {
+                        panic!("a terminal tab")
+                    };
+                    (
+                        ws.open_pane_of(&id, cx).is_some(),
+                        ws.password_tab(i, cx).is_some(),
+                        t.panes[0].view.read(cx).saved_password().is_some(),
+                    )
+                })
+            };
+            let telnet = kind == Kind::Telnet;
+            assert_eq!(seen(cx), (true, true, telnet), "{kind:?}");
+            edit("localhost", cx);
+            assert_eq!(seen(cx), (false, false, false), "{kind:?} edited");
+            edit("127.0.0.1", cx);
+            assert_eq!(seen(cx), (true, true, telnet), "{kind:?} back");
+        }
     }
 
     #[test]

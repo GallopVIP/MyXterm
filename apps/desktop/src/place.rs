@@ -1,7 +1,49 @@
 //! Where a saved session leads: the machine and the way to it. A saved login belongs to both. The same private address
 //! behind another gateway or proxy is another machine (GHSA-46cm-f6wh-mw2h).
 
-use myxterm_sessions::{Entry, Kind, ProxyKind, SshOptions};
+use myxterm_sessions::{Engine, Entry, Kind, Origin, ProxyKind, SessionsNow, SshOptions};
+use myxterm_sshterm::broker::Still;
+use std::sync::RwLock;
+
+/// The saved sessions of this run.
+static NOW: RwLock<Option<SessionsNow>> = RwLock::new(None);
+
+/// The sessions file was read: from now on [`still`] looks there.
+pub(crate) fn follow(sessions: SessionsNow) {
+    *NOW.write().unwrap_or_else(|p| p.into_inner()) = Some(sessions);
+}
+
+/// Whether session `e`, whose login `credential` is about to be used, still leads to the same place and still names that
+/// login when it is asked. For a host that isn't saved here (`~/.ssh/config`) there is nothing that could change.
+pub(crate) fn still(e: &Entry, credential: &str) -> Still {
+    still_named(e, credential, |e| e.credential.as_deref())
+}
+
+/// [`still`] for the login of the session's proxy.
+pub(crate) fn still_proxy(e: &Entry, credential: &str) -> Still {
+    still_named(e, credential, |e| {
+        e.ssh.proxy.as_ref().and_then(|p| p.credential.as_deref())
+    })
+}
+
+fn still_named(
+    e: &Entry,
+    credential: &str,
+    login: impl Fn(&Entry) -> Option<&str> + Send + Sync + 'static,
+) -> Still {
+    if e.id.is_empty() || e.origin != Origin::Saved {
+        return Still::default();
+    }
+    let (id, place, credential) = (e.id.clone(), of(e), credential.to_string());
+    Still::new(move || {
+        let now = NOW.read().unwrap_or_else(|p| p.into_inner()).clone();
+        // No sessions file was read in this run: only in tests that have no window.
+        now.is_none_or(|now| {
+            now.get(&id)
+                .is_some_and(|e| of(&e) == place && login(&e) == Some(&credential))
+        })
+    })
+}
 
 /// How the first hop is reached. The proxy's own user name and credential are no part of the way.
 #[derive(Debug, PartialEq, Eq)]
@@ -45,7 +87,10 @@ impl<'a> Via<'a> {
 /// session names that session, not where that one leads.
 pub(crate) fn of(e: &Entry) -> String {
     let port = e.port.or(match e.kind {
-        Kind::Ssh | Kind::Mosh => Some(22),
+        // The system's ssh takes the port from ~/.ssh/config then.
+        Kind::Ssh if e.ssh.engine == Engine::System => None,
+        Kind::Mosh => None,
+        Kind::Ssh => Some(22),
         Kind::Rdp => Some(myxterm_sessions::RDP_PORT),
         Kind::Telnet => Some(myxterm_sessions::TELNET_PORT),
         Kind::Vnc | Kind::Local | Kind::Serial | Kind::Web => None,
@@ -68,6 +113,51 @@ pub(crate) fn of(e: &Entry) -> String {
 mod tests {
     use super::*;
 
+    /// The last look before a saved login is used (the only test here that follows a store).
+    #[test]
+    fn a_login_is_the_sessions_only_while_it_leads_there() {
+        let dir = tempfile::tempdir().expect("dir");
+        let mut store =
+            myxterm_sessions::Store::load(dir.path().join("sessions.toml")).expect("store");
+        let mut e = Entry {
+            name: "db".into(),
+            host: "10.0.0.5".into(),
+            user: Some("ops".into()),
+            credential: Some("c-1".into()),
+            ..Entry::default()
+        };
+        e.id = store.add(e.clone()).expect("add");
+        e = store.get(&e.id).expect("session").clone();
+        follow(store.now());
+        let (still, other) = (still(&e, "c-1"), super::still(&e, "c-2"));
+        assert!(still.holds() && !other.holds());
+        type Edit = fn(&mut Entry);
+        let edits: [(bool, Edit); 4] = [
+            (true, |e| e.name = "renamed".into()),
+            (false, |e| e.host = "10.0.0.6".into()),
+            (false, |e| e.jump = Some("ops@gw.lab".into())),
+            (false, |e| e.credential = Some("c-2".into())),
+        ];
+        for (n, (holds, edit)) in edits.iter().enumerate() {
+            let mut now = e.clone();
+            edit(&mut now);
+            store.update(now).expect("update");
+            assert_eq!(still.holds(), *holds, "edit {n}");
+            store.update(e.clone()).expect("back");
+            assert!(still.holds(), "back {n}");
+        }
+        store.remove(&e.id).expect("remove");
+        assert!(!still.holds(), "deleted");
+        let host = Entry {
+            origin: Origin::SshConfig,
+            ..e
+        };
+        assert!(
+            super::still(&host, "c-1").holds(),
+            "nothing here can edit it"
+        );
+    }
+
     #[test]
     fn a_place_is_the_machine_and_the_way_and_nothing_else() {
         let e = Entry {
@@ -77,11 +167,18 @@ mod tests {
             ..Entry::default()
         };
         let place = of(&e);
+        // Only the system's ssh reads another port from ~/.ssh/config.
+        for (engine, same) in [(Engine::Builtin, true), (Engine::System, false)] {
+            let mut e = e.clone();
+            e.ssh.engine = engine;
+            let without = of(&e);
+            e.port = Some(22);
+            assert_eq!(of(&e) == without, same, "{engine:?}");
+        }
         type Edit = fn(&mut Entry);
-        let same: [Edit; 5] = [
+        let same: [Edit; 4] = [
             |e| e.name = "renamed".into(),
             |e| e.credential = Some("c-1".into()),
-            |e| e.port = Some(22),
             |e| e.environment = Some("PROD".into()),
             |e| e.jump = Some(" ".into()),
         ];

@@ -218,12 +218,16 @@ pub struct Destination<'a> {
     /// credential, or the "Send saved password" command. Without it an imported password that no server has accepted
     /// stays here (VAULT-103).
     pub confirmed: bool,
+    /// Who signs in, where the login's own user name must be the same: a password is one account's, and the wrong
+    /// one costs that account a failed sign-in. `None`: the caller compares [`Release::username`] itself.
+    pub user: Option<&'a str>,
 }
 
 impl<'a> Destination<'a> {
     /// An encrypted, authenticated channel to a non-PROD session (the legacy `release_for_host` destination).
     pub(crate) fn legacy(host: &'a str) -> Destination<'a> {
         Destination {
+            user: None,
             host,
             encrypted: true,
             prod: false,
@@ -1001,12 +1005,21 @@ impl<S: SecretStore> CredentialStore<S> {
     /// [`CredentialStore::prepare_release`] for an explicit [`Destination`] (channel encryption, PROD).
     pub fn prepare_release_to(&self, id: &str, to: &Destination<'_>) -> Result<PendingRelease> {
         let host = to.host;
-        if self.rejected.contains(id) {
-            return Err(Error::Rejected(id.to_string()));
-        }
         let (entry, rec) = self.record(id)?;
         if rec.kind == Kind::KeyPassphrase {
             return Err(Error::KeyPassphrase(id.to_string()));
+        }
+        // Before "the server refused it": else the card offers to replace another user's password with this one's.
+        if let (Some(user), Some(of)) = (to.user, rec.username.as_deref())
+            && user != of
+        {
+            return Err(Error::OtherUser {
+                id: id.to_string(),
+                of: of.to_string(),
+            });
+        }
+        if self.rejected.contains(id) {
+            return Err(Error::Rejected(id.to_string()));
         }
         if entry.imported.is_some() && !to.confirmed {
             return Err(Error::NotAccepted(id.to_string()));
@@ -1724,6 +1737,7 @@ mod tests {
         version("2");
 
         let to = |confirmed| Destination {
+            user: None,
             confirmed,
             ..Destination::legacy("a.example")
         };

@@ -240,7 +240,30 @@ pub fn resolve_all(
 
 /// Stored passwords for a run: the same release rules as a terminal sign-in (scope, rejected marks), plus the user
 /// name check. Runs on the blocking pool.
-pub struct RunSecrets;
+///
+/// Only while a session of the run still leads to that host and names that login: a run can take minutes.
+#[derive(Default)]
+pub struct RunSecrets(Vec<(String, String, myxterm_sshterm::broker::Still)>);
+
+impl RunSecrets {
+    /// For the sessions the run was planned from.
+    pub fn of(ids: &[String], sessions: &[Entry]) -> RunSecrets {
+        let ids: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+        let named = |e: &Entry| {
+            let login = e.credential.clone()?;
+            let still = crate::place::still(e, &login);
+            Some((login, e.host.trim().to_string(), still))
+        };
+        let mine = sessions.iter().filter(|e| ids.contains(e.id.as_str()));
+        RunSecrets(mine.filter_map(named).collect())
+    }
+
+    fn still_named(&self, login: &str, host: &str) -> bool {
+        self.0
+            .iter()
+            .any(|(l, h, still)| l == login && h.eq_ignore_ascii_case(host) && still.holds())
+    }
+}
 
 impl myxterm_runon::Secrets for RunSecrets {
     fn password(
@@ -251,14 +274,16 @@ impl myxterm_runon::Secrets for RunSecrets {
         prod: bool,
     ) -> Option<myxterm_ssh::Secret> {
         let to = myxterm_vault::Destination {
+            user: Some(user),
             host,
             encrypted: true,
             prod,
             exact_scope: false,
             confirmed: false,
         };
-        let rel = crate::ssh_tab::release_to(credential, &to).ok()?;
-        if rel.username.as_deref().is_some_and(|u| u != user) {
+        let rel = crate::ssh_tab::release_to(credential, &Default::default(), &to).ok()?;
+        // Once the store has answered: that can take as long as its own question to the user.
+        if !self.still_named(credential, host) {
             return None;
         }
         std::str::from_utf8(rel.secret.expose())
@@ -299,12 +324,15 @@ mod tests {
     fn a_run_gets_no_saved_password_for_a_replaced_host_key() {
         use myxterm_runon::Secrets as _;
         const HOST: &str = "replaced-run-on.lab.example";
-        assert!(!RunSecrets.host_key_replaced(HOST, 2222));
+        assert!(!RunSecrets::default().host_key_replaced(HOST, 2222));
         assert!(myxterm_sshterm::replaced::note(HOST, 2222));
-        assert!(RunSecrets.host_key_replaced(HOST, 2222));
-        assert!(!RunSecrets.host_key_replaced(HOST, 22), "another key");
+        assert!(RunSecrets::default().host_key_replaced(HOST, 2222));
+        assert!(
+            !RunSecrets::default().host_key_replaced(HOST, 22),
+            "another key"
+        );
         myxterm_sshterm::replaced::withdraw(HOST, 2222);
-        assert!(!RunSecrets.host_key_replaced(HOST, 2222));
+        assert!(!RunSecrets::default().host_key_replaced(HOST, 2222));
     }
 
     fn entry(id: &str) -> Entry {

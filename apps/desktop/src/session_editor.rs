@@ -2082,8 +2082,7 @@ impl SessionEditor {
                 e.port = parse_num(
                     tr!(ctx = "field named in an error", "port"),
                     &self.text(&self.port, cx),
-                )?
-                .filter(|p| *p != 22);
+                )?;
                 e.identity_file = none_if_empty(self.text(&self.key, cx));
                 e.jump = None;
                 e.credential = None;
@@ -2168,8 +2167,7 @@ impl SessionEditor {
                 e.port = parse_num(
                     tr!(ctx = "field named in an error", "port"),
                     &self.text(&self.port, cx),
-                )?
-                .filter(|p| *p != 22);
+                )?;
                 e.identity_file = none_if_empty(self.text(&self.key, cx));
                 e.jump = none_if_empty(self.text(&self.jump, cx));
                 e.ssh.compression = self.compression;
@@ -7859,6 +7857,24 @@ mod env_custom_ui_tests {
         });
         ed.update(cx, |e, _| e.kind = Kind::Vnc);
         assert_eq!(saved(cx), (false, None));
+    }
+
+    /// GHSA-46cm-f6wh-mw2h: with the system's ssh a session without a port takes it from ~/.ssh/config, so a written 22
+    /// must not get lost.
+    #[gpui::test]
+    fn a_written_port_stays(cx: &mut TestAppContext) {
+        for port in [None, Some(22), Some(2222)] {
+            let e = myxterm_sessions::entry("db", "192.0.2.9", None, port);
+            let (ed, cx) = cx.add_window_view(|window, cx| {
+                SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+            });
+            cx.run_until_parked();
+            for kind in [Kind::Ssh, Kind::Mosh] {
+                ed.update(cx, |ed, _| ed.kind = kind);
+                let saved = cx.update(|_, cx| ed.read(cx).build(cx).expect("valid").port);
+                assert_eq!(saved, port, "{kind:?}");
+            }
+        }
     }
 
     fn vnc_editor<'a>(

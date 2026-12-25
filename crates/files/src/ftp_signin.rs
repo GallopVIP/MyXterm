@@ -152,6 +152,7 @@ pub async fn sign_in<V: FtpVault + ?Sized>(
                 v.release_to(
                     &id,
                     &Destination {
+                        user: None,
                         host: &host,
                         encrypted,
                         prod,
