@@ -517,6 +517,7 @@ impl Core {
             ask: Ask::SystemPassword { hop: hop.clone() },
             note,
             remember: offer.clone(),
+            code: None,
             reply,
         };
         let (secret, remember) = match ask(card) {
@@ -622,6 +623,7 @@ impl Core {
                     "The last sign-in with it didn't finish (ssh ended before signing in), so it may be wrong.".to_string()
                 }),
                 remember: RememberOffer::None,
+                code: None,
                 reply,
             };
             if !matches!(ask(card), Reply::Confirm(true)) {

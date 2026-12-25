@@ -1063,6 +1063,11 @@ src = "port {port} on the server ({bind})"
 tgt = "порт {port} на сервері ({bind})"
 draft = "machine"
 
+[msg.0ca069a4a0505cd1]
+src = "The image file can't be read. The plain background is used."
+tgt = "Не вдається прочитати файл зображення. Використовується звичайний фон."
+draft = "machine"
+
 [msg.0ca6b08ee0dd8001]
 src_one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped)."
 src_other = "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
@@ -1273,6 +1278,11 @@ src = "jump host {user}@{host} ({n}/{total})"
 tgt = "jump-хост {user}@{host} ({n}/{total})"
 draft = "machine"
 
+[msg.0fe3532c386552ac]
+src = "This binds the code to the keys shown now. If a sign-in said that the host key changed, check these fingerprints with the server's administrator first."
+tgt = "Код буде прив’язано до показаних зараз ключів. Якщо під час входу було сказано, що ключ хоста змінився, спершу звірте ці відбитки з адміністратором сервера."
+draft = "machine"
+
 [msg.101ffb7291e254ba]
 src = "Press Enter on the pane's multi-input control, then again after half a second, to include it."
 tgt = "Натисніть Enter на кнопці групового введення панелі, потім ще раз через пів секунди, щоб увімкнути її."
@@ -1287,6 +1297,12 @@ draft = "machine"
 ctx = "palette: the focused pane's identity"
 src = "Show who and where"
 tgt = "Показати, хто і де"
+draft = "machine"
+
+[msg.103c914458efccc7]
+ctx = "transfers"
+src = "Retry"
+tgt = "Повторити"
 draft = "machine"
 
 [msg.104d2036d069f120]
@@ -1831,6 +1847,11 @@ src = "On Windows, stored passwords need the built-in SSH engine: turn it on in 
 tgt = "У Windows збережені паролі потребують вбудованого рушія SSH: увімкніть його в розділі «Розширений SSH»."
 draft = "machine"
 
+[msg.17493c6db6d975a2]
+src = "Retry {n} failed"
+tgt = "Повторити невдалі: {n}"
+draft = "machine"
+
 [msg.1749417502ff30e5]
 src = "not a full path"
 tgt = "не повний шлях"
@@ -1879,6 +1900,11 @@ src = "Asking the host…"
 tgt = "Запитую хост…"
 draft = "machine"
 
+[msg.181fb8fe761f472a]
+src = "Not set up: {e}."
+tgt = "Не налаштовано: {e}."
+draft = "machine"
+
 [msg.1823ed92470f5902]
 src = "Disconnect this pane?"
 tgt = "Відключити цю панель?"
@@ -1904,6 +1930,11 @@ draft = "machine"
 ctx = "palette hint"
 src = "Close"
 tgt = "Закрити"
+draft = "machine"
+
+[msg.18394546aa936ea6]
+src = "The host or the user changed meanwhile. Set the code up again."
+tgt = "Хост або користувач тим часом змінився. Налаштуйте код знову."
 draft = "machine"
 
 [msg.184d2dd474aee849]
@@ -2465,6 +2496,11 @@ src = "System"
 tgt = "Системна"
 draft = "machine"
 
+[msg.1e78ee730f52b68a]
+src = "For servers that ask for a code from an authenticator app: the sign-in card can fill it in when you press a button."
+tgt = "Для серверів, які питають код із застосунку-автентифікатора: картка входу підставить його після натискання кнопки."
+draft = "machine"
+
 [msg.1e91bb43c4ec9a64]
 src = "A serial port can only be open in one tab."
 tgt = "Послідовний порт можна відкрити лише в одній вкладці."
@@ -2940,6 +2976,11 @@ tgt_few = "Виконати команду на {n} хостах…"
 tgt_many = "Виконати команду на {n} хостах…"
 draft = "machine"
 
+[msg.23bb3b91576f897b]
+src = "Your administrator turned stored one-time codes off."
+tgt = "Адміністратор вимкнув збережені одноразові коди."
+draft = "machine"
+
 [msg.23c2701369211ea4]
 src = "Saved template “{name}”."
 tgt = "Шаблон «{name}» збережено."
@@ -3145,6 +3186,11 @@ src = "environments.toml couldn't be read: every custom-labelled session is trea
 tgt = "Не вдалося прочитати environments.toml: кожен сеанс з власною міткою вважається PROD, доки файл не буде виправлено або замінено тут."
 draft = "machine"
 
+[msg.26067813809133d2]
+src = "{n} older ones not shown"
+tgt = "Старіші не показано: {n}"
+draft = "machine"
+
 [msg.265009eccacba41c]
 src = "BREAK length"
 tgt = "Тривалість BREAK"
@@ -3268,6 +3314,11 @@ src_other = "{n} transfers in progress (cancelled, partial files removed)"
 tgt_one = "{n} передавання виконується (скасовано, часткові файли видалено)"
 tgt_few = "{n} передавання виконуються (скасовано, часткові файли видалено)"
 tgt_many = "{n} передавань виконуються (скасовано, часткові файли видалено)"
+draft = "machine"
+
+[msg.280fbd5a93126f5d]
+src = "Pause or resume transfers"
+tgt = "Призупинити або продовжити передачі"
 draft = "machine"
 
 [msg.281ef7c9702c4714]
@@ -3972,6 +4023,11 @@ src = "Left out, MyXterm can't use the user name or the address: {names}"
 tgt = "Пропущено, ім'я користувача або адреса не підходять для MyXterm: {names}"
 draft = "machine"
 
+[msg.308fe34e936617da]
+src = "Left out, sessions reach this address by different jump hosts or proxies: {names}"
+tgt = "Пропущено, сеанси йдуть до цієї адреси через різні jump-хости або проксі: {names}"
+draft = "machine"
+
 [msg.30b2c19c772c06f6]
 ctx = "drag out"
 src = "Files isn't connected; nothing can be saved."
@@ -4632,6 +4688,11 @@ src = "Open this workspace when MyXterm starts, instead of the last session"
 tgt = "Відкривати цю робочу область під час запуску MyXterm замість останнього сеансу"
 draft = "machine"
 
+[msg.39bc49715514bd84]
+src = "Go on with the transfers of this connection"
+tgt = "Продовжити передачі цього підключення"
+draft = "machine"
+
 [msg.39d775912cc0b6ae]
 src = "name is too long"
 tgt = "ім’я надто довге"
@@ -4706,6 +4767,11 @@ draft = "machine"
 [msg.3aed44d829e616de]
 src = "SSH agent from the environment"
 tgt = "SSH-агент із середовища"
+draft = "machine"
+
+[msg.3afd025e9881367e]
+src = "Paused, {n} waiting"
+tgt = "Пауза, чекають: {n}"
 draft = "machine"
 
 [msg.3b2c757a6a4079f9]
@@ -4794,6 +4860,11 @@ draft = "machine"
 [msg.3c27c40ccbadbdc3]
 src = "SHA-256 verified (checked by name)"
 tgt = "SHA-256 перевірено (перевірка за назвою)"
+draft = "machine"
+
+[msg.3c3ab1875a7b38b2]
+src = "MyXterm can fill in codes from an authenticator app only with the built-in SSH engine (Advanced SSH)."
+tgt = "MyXterm підставляє коди із застосунку-автентифікатора лише з вбудованим рушієм SSH (Розширений SSH)."
 draft = "machine"
 
 [msg.3c3d67a216a99132]
@@ -5433,6 +5504,11 @@ src = "Permissions are 3 or 4 octal digits, like 644 or 0755"
 tgt = "Дозволи — 3 або 4 вісімкові цифри, наприклад 644 або 0755"
 draft = "machine"
 
+[msg.4340e32d7e2a52e6]
+src = "Remove? Click again"
+tgt = "Вилучити? Натисніть ще раз"
+draft = "machine"
+
 [msg.435f81b044ae7124]
 src = "Empty: open -t (the default text editor)"
 tgt = "Порожньо: open -t (типовий текстовий редактор)"
@@ -5998,6 +6074,11 @@ src = "Saved passwords stay on this computer: they are kept in its system keycha
 tgt = "Збережені паролі залишаються на цьому комп’ютері: вони зберігаються в його системній в’язці ключів, ніколи в портативній папці. Зашифрований файл сховища (незабаром) зробить їх портативними."
 draft = "machine"
 
+[msg.49a27cf6b462f599]
+src = "Saving the setup key in the {store}…"
+tgt = "Ключ налаштування зберігається ({store})…"
+draft = "machine"
+
 [msg.49afcd94d9e353fe]
 ctx = "host monitor"
 src = "Processes"
@@ -6457,6 +6538,11 @@ draft = "machine"
 [msg.50119d67f9438be4]
 src = '"{name}" has no user name to copy. Edit the session to add one.'
 tgt = "«{name}» не має імені користувача для копіювання. Змініть сеанс, щоб додати його."
+draft = "machine"
+
+[msg.504ba58e17e98b4a]
+src = "Copy it again from the start; an existing file is asked about"
+tgt = "Скопіювати знову з початку; якщо файл уже є, буде запитання"
 draft = "machine"
 
 [msg.5053fe9c398554fc]
@@ -7028,6 +7114,11 @@ src = "Connect to PROD {address}?"
 tgt = "Підключитися до PROD {address}?"
 draft = "machine"
 
+[msg.576f1446c9e72d55]
+src = "Replace…"
+tgt = "Замінити…"
+draft = "machine"
+
 [msg.576f5e2014d42a2e]
 src = "echo requests (1–100), 2 s wait for each reply"
 tgt = "ехо-запити (1–100), очікування відповіді на кожен 2 с"
@@ -7184,6 +7275,11 @@ draft = "machine"
 ctx = "edit state"
 src = "uploading…"
 tgt = "вивантаження…"
+draft = "machine"
+
+[msg.597741e471c65842]
+src = "Send saved password “{label}”"
+tgt = "Надіслати збережений пароль «{label}»"
 draft = "machine"
 
 [msg.5978505b955e9bc9]
@@ -8354,6 +8450,11 @@ src = "Apply to the rest (A); on PROD each overwrite is still asked"
 tgt = "Застосувати до решти (A); у PROD кожне перезаписування все одно запитується"
 draft = "machine"
 
+[msg.67e7926075555bc6]
+src = "Couldn't remove the one-time code: {e}"
+tgt = "Не вдалося вилучити одноразовий код: {e}"
+draft = "machine"
+
 [msg.67ef3bfe4b810214]
 src = "MyXterm's VNC engine ({engine}) isn't installed next to the app."
 tgt = "Рушій VNC MyXterm ({engine}) не встановлено поруч із застосунком."
@@ -8411,6 +8512,11 @@ src = "{total} matches"
 tgt = "{total} збігів"
 draft = "machine"
 
+[msg.6874325f9e2152bb]
+src = "High contrast never shows the background image."
+tgt = "У режимі високої контрастності фонове зображення не показується."
+draft = "machine"
+
 [msg.687f9ca9ffe8eb2b]
 ctx = "commander transfers"
 src = "skipped: {why}"
@@ -8425,6 +8531,12 @@ draft = "machine"
 [msg.6891d824eb7b4251]
 src = "excluded: {reason}"
 tgt = "виключено: {reason}"
+draft = "machine"
+
+[msg.68fd47a4185d062c]
+ctx = "background image"
+src = "Remove"
+tgt = "Прибрати"
 draft = "machine"
 
 [msg.691901ef4d5d08c0]
@@ -8455,6 +8567,11 @@ draft = "machine"
 [msg.69a57d0e9a92a3f3]
 src = "size verified (no checksum: {why})"
 tgt = "розмір перевірено (контрольної суми немає: {why})"
+draft = "machine"
+
+[msg.69bd600675834f64]
+src = "The setup key is kept in your system's keyring. This computer then holds both the password and the second factor. While the keyring is unlocked, any program that runs under your account can read the key there, copy it and make codes for years, with no press and no trace."
+tgt = "Ключ налаштування зберігається у в’язці ключів системи. Тоді на цьому комп’ютері є і пароль, і другий фактор. Поки в’язку розблоковано, будь-яка програма під вашим обліковим записом може прочитати ключ, скопіювати його й роками створювати коди, без натискань і слідів."
 draft = "machine"
 
 [msg.69c2d08b58d34041]
@@ -8589,6 +8706,11 @@ src = "Advanced SSH"
 tgt = "Розширений SSH"
 draft = "machine"
 
+[msg.6bd89f06efcc0c35]
+src = "One-time codes"
+tgt = "Одноразові коди"
+draft = "machine"
+
 [msg.6c0fbe845bebeb5a]
 src = "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in “Open in” below."
 tgt = "Віддалений робочий стіл (Windows, xrdp, GNOME): у вкладці MyXterm або в системному клієнті RDP, як задано в «Відкрити в» нижче."
@@ -8680,11 +8802,6 @@ tgt_few = "{n} елементи ({size})"
 tgt_many = "{n} елементів ({size})"
 draft = "machine"
 
-[msg.6ceae2dd6f441bde]
-src = "Left out, saved for one session and not under a name: {n}"
-tgt = "Пропущено, збережено для одного сеансу, а не під іменем: {n}"
-draft = "machine"
-
 [msg.6cec22e4184a7754]
 src = "No results"
 tgt = "Немає результатів"
@@ -8693,6 +8810,11 @@ draft = "machine"
 [msg.6cfda415df509318]
 src = "Agent's description (unverified)"
 tgt = "Опис від агента (не перевірено)"
+draft = "machine"
+
+[msg.6d0af63f2a7bd2b4]
+src = "Background image"
+tgt = "Фонове зображення"
 draft = "machine"
 
 [msg.6d1ec73d22930345]
@@ -9189,6 +9311,11 @@ tgt_few = "{path} · {n} сеанси"
 tgt_many = "{path} · {n} сеансів"
 draft = "machine"
 
+[msg.73c62c99dc588e6f]
+src = "Left out, not saved for the SSH login of an imported session: {n}"
+tgt = "Пропущено, збережено не для SSH-входу імпортованого сеансу: {n}"
+draft = "machine"
+
 [msg.73d5e081a5dddadb]
 src = "{text} See Tools → Updates for what changed."
 tgt = "{text} Що змінилося, дивіться в розділі «Інструменти» → «Оновлення»."
@@ -9616,6 +9743,11 @@ src = "The RDP engine ({engine}) isn't installed next to MyXterm. Use Open in sy
 tgt = "Рушій RDP ({engine}) не встановлено поруч із MyXterm. Скористайтеся «Відкрити в системному клієнті»."
 draft = "machine"
 
+[msg.7854f6d45c33ade0]
+src = "No file transfers here: open Files in an SSH tab first."
+tgt = "Тут немає передачі файлів: спершу відкрийте «Файли» у вкладці SSH."
+draft = "machine"
+
 [msg.785eae4dd8008158]
 src = "Quit and keep the copies"
 tgt = "Вийти й залишити копії"
@@ -9717,6 +9849,11 @@ draft = "machine"
 [msg.793f2131e2337ef8]
 src = "Right: copy or paste"
 tgt = "Права кнопка: копіювати або вставити"
+draft = "machine"
+
+[msg.7942d0916a18dabe]
+src = "This file isn't a PNG, JPEG, GIF, WebP or BMP image that can be shown."
+tgt = "Цей файл не є зображенням PNG, JPEG, GIF, WebP чи BMP, яке можна показати."
 draft = "machine"
 
 [msg.7947d606c46a8286]
@@ -10167,6 +10304,12 @@ src = "Choose the files to send."
 tgt = "Виберіть файли для надсилання."
 draft = "machine"
 
+[msg.7e956a93eda7aede]
+ctx = "background image"
+src = "None"
+tgt = "Немає"
+draft = "machine"
+
 [msg.7ea56131b6443da2]
 src = "host name or IP, e.g. 192.0.2.10 or switch01.lab.example"
 tgt = "назва хоста або IP, наприклад 192.0.2.10 чи switch01.lab.example"
@@ -10186,6 +10329,11 @@ draft = "machine"
 [msg.7eee86108cd40510]
 src = "Saved session"
 tgt = "Збережений сеанс"
+draft = "machine"
+
+[msg.7f1c952164335bf5]
+src = "Connect to {host} once first. The code is bound to the host's key, and this computer doesn't know that key yet."
+tgt = "Спочатку один раз під’єднайтеся до {host}. Код прив’язується до ключа хоста, а цей комп’ютер його ще не знає."
 draft = "machine"
 
 [msg.7f26468bbad22b16]
@@ -10469,6 +10617,11 @@ src = "AI agents"
 tgt = "ШІ-агенти"
 draft = "machine"
 
+[msg.832020febb6f1d1f]
+src = "This is a PROD session. Make sure your organisation allows the second factor on the computer that holds the password."
+tgt = "Це сеанс PROD. Переконайтеся, що ваша організація дозволяє тримати другий фактор на тому ж комп’ютері, що й пароль."
+draft = "machine"
+
 [msg.83253551cadcfde8]
 ctx = "tab menu"
 src = "This tab already has a window of its own"
@@ -10496,6 +10649,11 @@ draft = "machine"
 [msg.835dcfa781ca1ec5]
 src = "… truncated: the server sent more text than is shown"
 tgt = "… обрізано: сервер надіслав більше тексту, ніж показано"
+draft = "machine"
+
+[msg.83711255f012b604]
+src = "One-time code"
+tgt = "Одноразовий код"
 draft = "machine"
 
 [msg.8378cd9e9eb97350]
@@ -10800,6 +10958,12 @@ draft = "machine"
 [msg.87b445231b5cfae3]
 src = "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
 tgt = "MyXterm не знає, чим це відкривати. Скопіюйте його або відкрийте обробником вашої системи: "
+draft = "machine"
+
+[msg.87bc62cf54388d60]
+ctx = "setting search words"
+src = "wallpaper, picture, photo, background, image, transparency, opacity"
+tgt = "шпалери, картинка, фото, фон, зображення, прозорість"
 draft = "machine"
 
 [msg.87cdb319a4518230]
@@ -12460,6 +12624,11 @@ src = "Folder name"
 tgt = "Назва папки"
 draft = "machine"
 
+[msg.9dd11b31a32d372a]
+src = "The setup key is kept in Windows Credential Manager. This computer then holds both the password and the second factor. Any program that runs under your account can read the key there, copy it and make codes for years, with no press and no trace."
+tgt = "Ключ налаштування зберігається в диспетчері облікових даних Windows. Тоді на цьому комп’ютері є і пароль, і другий фактор. Будь-яка програма під вашим обліковим записом може прочитати ключ, скопіювати його й роками створювати коди, без натискань і слідів."
+draft = "machine"
+
 [msg.9ddb7cb1fd8bd66e]
 src = "Accepts connections from the network (listening): {binds}. Forwards are in the tab menu."
 tgt = "Приймає підключення з мережі (прослуховує): {binds}. Переспрямування — в меню вкладки."
@@ -12692,6 +12861,11 @@ src = "The tunnel signs in with SSH keys or the agent and needs that session's h
 tgt = "Тунель входить за допомогою ключів SSH або агента й потребує, щоб ключ хоста цього сеансу уже було збережено (відкрийте його один раз)."
 draft = "machine"
 
+[msg.a0baaffff5fb59e0]
+src = "Hold every transfer of this connection. The file being copied waits where it is; over FTP and SCP it is finished first."
+tgt = "Призупинити всі передачі цього підключення. Файл, що копіюється, чекає на тому самому місці; через FTP і SCP він спершу докопіюється."
+draft = "machine"
+
 [msg.a0c695a600d29bdf]
 ctx = "update frequency"
 src = "Daily"
@@ -12869,6 +13043,12 @@ src = "Downloading from {host}"
 tgt = "Завантаження з {host}"
 draft = "machine"
 
+[msg.a2d6d3893c813446]
+ctx = "background image"
+src = "Faint"
+tgt = "Слабко"
+draft = "machine"
+
 [msg.a2dedb0e3fd1a835]
 ctx = "KeePassXC"
 src = "Database"
@@ -12979,6 +13159,11 @@ draft = "machine"
 [msg.a469936bd35caf8b]
 src = "Passwords to remove: {n}. Sessions that use them now: {used}. A password sent over RDP without NLA or over Telnet is never confirmed, even if it works."
 tgt = "Паролів до видалення: {n}. Сеансів, які їх зараз використовують: {used}. Пароль, надісланий через RDP без NLA або через Telnet, ніколи не підтверджується, навіть якщо він правильний."
+draft = "machine"
+
+[msg.a477b3c740246ab2]
+src = "Saved credentials and one-time codes in the keychain are not deleted. Undo brings everything back."
+tgt = "Збережені облікові дані й одноразові коди у в’язці ключів не видаляються. «Скасувати» повертає все."
 draft = "machine"
 
 [msg.a47f077a44b67138]
@@ -13366,6 +13551,18 @@ draft = "machine"
 [msg.a875355fd1b89c39]
 src = "The session changed since it was granted."
 tgt = "Сеанс змінився після надання дозволу."
+draft = "machine"
+
+[msg.a896ecefad28b4e3]
+ctx = "background image"
+src = "Strong"
+tgt = "Сильно"
+draft = "machine"
+
+[msg.a8a3c8173ed0c6c5]
+ctx = "file dialog"
+src = "Use this image"
+tgt = "Вибрати це зображення"
 draft = "machine"
 
 [msg.a8d3b20e80ef67d5]
@@ -14574,6 +14771,11 @@ src = "Notes for agents:"
 tgt = "Нотатки для агентів:"
 draft = "machine"
 
+[msg.b85cabfcc16df283]
+src = "The setup key is kept in the macOS Keychain. This computer then holds both the password and the second factor. macOS asks before another program may read the key; a program that was allowed once can copy it and make codes for years, with no press and no trace."
+tgt = "Ключ налаштування зберігається у В’язці ключів macOS. Тоді на цьому комп’ютері є і пароль, і другий фактор. macOS питає, перш ніж інша програма прочитає ключ; програма, якій один раз дозволили, може скопіювати його й роками створювати коди, без натискань і слідів."
+draft = "machine"
+
 [msg.b8600471b1611f2d]
 src = "Needs MyXterm's own SSH engine; this tab uses the system's ssh (Edit session > Advanced SSH)."
 tgt = "Потрібен власний SSH-рушій MyXterm, а ця вкладка використовує системний ssh (Редагувати сеанс > Розширений SSH)."
@@ -14838,6 +15040,11 @@ draft = "machine"
 [msg.bbc3afed5d915704]
 src = "Couldn't save the trusted certificate: {e}"
 tgt = "Не вдалося зберегти довірений сертифікат: {e}"
+draft = "machine"
+
+[msg.bbcce27ce0e8899d]
+src = "Fill code for {target}"
+tgt = "Підставити код для {target}"
 draft = "machine"
 
 [msg.bbd3d2e66e2440fb]
@@ -15802,6 +16009,11 @@ src = "If the log file exists"
 tgt = "Якщо файл журналу існує"
 draft = "machine"
 
+[msg.c7403bb1fe4f7845]
+src = "Codes go only to {who}, only to a host with this key, and only when you press “Fill code”:"
+tgt = "Коди надсилаються лише на {who}, лише хосту з цим ключем і лише коли ви натиснете «Підставити код»:"
+draft = "machine"
+
 [msg.c740964f5e3045c7]
 src = "None (type it)"
 tgt = "Немає (введіть)"
@@ -16377,6 +16589,12 @@ src = "MobaXterm on this computer keeps its sessions here:"
 tgt = "MobaXterm на цьому комп’ютері зберігає сеанси тут:"
 draft = "machine"
 
+[msg.ce0fdc3fc3519e5c]
+ctx = "transfers"
+src = "Resume"
+tgt = "Продовжити"
+draft = "machine"
+
 [msg.ce439802bd5271c8]
 src = "Forgotten: {host}:{port} through {via} will be treated as never seen (other tunnels to it keep theirs)."
 tgt = "Забуто: {host}:{port} через {via} вважатиметься ще не баченим (інші тунелі до нього зберігають свої записи)."
@@ -16531,6 +16749,11 @@ draft = "machine"
 [msg.d0212083dd0d11b4]
 src = "MyXterm's program path isn't valid text; use the built-in SSH engine for proxies"
 tgt = "Шлях до програми MyXterm не є дійсним текстом; для проксі використовуйте вбудований рушій SSH"
+draft = "machine"
+
+[msg.d04a3451fa50a16e]
+src = "The list of one-time codes can't be read: {e}"
+tgt = "Не вдається прочитати список одноразових кодів: {e}"
 draft = "machine"
 
 [msg.d064ff45d9a86e7f]
@@ -17282,6 +17505,11 @@ src = "Couldn't put the files on the clipboard: {e}."
 tgt = "Не вдалося помістити файли в буфер обміну: {e}."
 draft = "machine"
 
+[msg.d946c931e2b5da0a]
+src = "The image file isn't there. The plain background is used."
+tgt = "Файл зображення не знайдено. Використовується звичайний фон."
+draft = "machine"
+
 [msg.d95e5a222ceac04a]
 ctx = "list name"
 src = "Shell"
@@ -17463,6 +17691,12 @@ tgt_few = "Вилучити хост {name} ({n} рядки)…"
 tgt_many = "Вилучити хост {name} ({n} рядків)…"
 draft = "machine"
 
+[msg.db744983ba163823]
+ctx = "background image"
+src = "Fit"
+tgt = "Вписати"
+draft = "machine"
+
 [msg.db9402e223cba509]
 src = "Use the server's sign-in screen"
 tgt = "Використати власний екран входу сервера"
@@ -17620,6 +17854,12 @@ draft = "machine"
 [msg.dd554169a1971f6e]
 src = "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead: check Settings, including session logging."
 tgt = "Налаштування було пошкоджено ({why}), їх збережено як {kept}. Натомість завантажено попередню версію ({backup}): перевірте налаштування, зокрема журналювання сеансів."
+draft = "machine"
+
+[msg.dd554ad17a889c37]
+ctx = "transfers"
+src = "Pause"
+tgt = "Пауза"
 draft = "machine"
 
 [msg.dd60749e7de9642b]
@@ -17875,6 +18115,12 @@ draft = "machine"
 [msg.e06d5709f09dd80c]
 src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 tgt = "Змінює сеанс PROD: {changes}. Нічого ще не збережено: натисніть «Підтвердити збереження» (або «Підтвердити й підключитися»), щоб застосувати."
+draft = "machine"
+
+[msg.e07086daa35f435c]
+ctx = "one-time code"
+src = "Remove"
+tgt = "Вилучити"
 draft = "machine"
 
 [msg.e0946eeccf653de0]
@@ -18372,6 +18618,11 @@ src = "Select an SSH pane to open its files"
 tgt = "Виберіть панель SSH, щоб відкрити її файли"
 draft = "machine"
 
+[msg.e5e0fe077c8f88b7]
+src = "The one-time code was removed. Sign-ins ask for it again."
+tgt = "Одноразовий код вилучено. Під час входу його знову потрібно буде вводити."
+draft = "machine"
+
 [msg.e5e290c2703aabca]
 src = "No passphrase"
 tgt = "Без парольної фрази"
@@ -18442,6 +18693,11 @@ draft = "machine"
 [msg.e658341e426d01f4]
 src = "Press again to control"
 tgt = "Натисніть ще раз, щоб керувати"
+draft = "machine"
+
+[msg.e672ccc3b048e929]
+src = "Set up one-time code…"
+tgt = "Налаштувати одноразовий код…"
 draft = "machine"
 
 [msg.e6ccc07385a3383f]
@@ -18599,6 +18855,12 @@ draft = "machine"
 [msg.e863ea36e7414229]
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 tgt = "{size} — забагато для буфера обміну: скористайтеся «Зберегти віддалені файли…»."
+draft = "machine"
+
+[msg.e86990405eb330e8]
+ctx = "background image"
+src = "Tile"
+tgt = "Плиткою"
 draft = "machine"
 
 [msg.e8746039139f2ece]
@@ -18841,6 +19103,11 @@ src = "New credential"
 tgt = "Нові облікові дані"
 draft = "machine"
 
+[msg.eae14e0ef6acd8ce]
+src = "Save setup key"
+tgt = "Зберегти ключ налаштування"
+draft = "machine"
+
 [msg.eae4f6e50a252932]
 src = "Port {port} is not 22: you allowed sending the password there in this grant."
 tgt = "Порт {port} — не 22: у цьому дозволі ви дозволили надсилати туди пароль."
@@ -18957,11 +19224,6 @@ draft = "machine"
 [msg.ebfaf465ad949031]
 src = "System ({language})"
 tgt = "Системна ({language})"
-draft = "machine"
-
-[msg.ebfcbba8d0113ea9]
-src = "Saved credentials in the keychain are not deleted. Undo brings everything back."
-tgt = "Збережені облікові дані в в’язці ключів не видаляються. «Скасувати» повертає все."
 draft = "machine"
 
 [msg.ec099024227f3d55]
@@ -19267,6 +19529,11 @@ src = "Remove every entry for {name}"
 tgt = "Вилучити всі записи для {name}"
 draft = "machine"
 
+[msg.f0506e1d12205321]
+src = "Set up for {who}. The sign-in card offers “Fill code”; nothing is sent without that press."
+tgt = "Налаштовано для {who}. На картці входу буде «Підставити код»; без натискання нічого не надсилається."
+draft = "machine"
+
 [msg.f08278ac7719b471]
 ctx = "agent card"
 src = "{minutes} min"
@@ -19494,6 +19761,11 @@ src = "via {name} ({mark})"
 tgt = "через {name} ({mark})"
 draft = "machine"
 
+[msg.f313911d1ddfe976]
+src = "Removing the one-time code…"
+tgt = "Одноразовий код вилучається…"
+draft = "machine"
+
 [msg.f31d87af26f439b2]
 ctx = "placeholder, macOS path"
 src = "e.g. ~/Documents/Passwords.kdbx (absolute path or ~/)"
@@ -19536,6 +19808,11 @@ draft = "machine"
 ctx = "setting search words"
 src = "editor, text editor, vim, code, notepad, f4, file type, extension"
 tgt = "редактор, текстовий редактор, vim, code, блокнот, notepad, f4, тип файлу, розширення"
+draft = "machine"
+
+[msg.f3920089ccef54f1]
+src = "setup key or otpauth:// link"
+tgt = "ключ налаштування або посилання otpauth://"
 draft = "machine"
 
 [msg.f3922186380bebd0]
@@ -19682,6 +19959,11 @@ src = "Open SSH session"
 tgt = "Відкрити сеанс SSH"
 draft = "machine"
 
+[msg.f52b3c6ca45cf9af]
+src = "The code of this moment was used. Next stored code at {time}."
+tgt = "Поточний код уже використано. Наступний буде о {time}."
+draft = "machine"
+
 [msg.f53a2d68dbd9f423]
 src = "Link {n} of {total}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done"
 tgt = "Посилання {n} із {total}   ·   Tab: далі   ·   Enter: відкрити   ·   C: копіювати   ·   Esc: готово"
@@ -19788,6 +20070,11 @@ src_other = "{n} subfolders."
 tgt_one = "{n} підпапка."
 tgt_few = "{n} підпапки."
 tgt_many = "{n} підпапок."
+draft = "machine"
+
+[msg.f6ba22baa87153d8]
+src = "A picture behind the text of your terminals, held back so far that the text stays readable. Never behind production sessions, tinted panes or in high contrast. The file stays where it is; only its path is saved."
+tgt = "Картинка за текстом терміналів, приглушена так, щоб текст залишався читабельним. Ніколи не показується за продуктивними сеансами, підфарбованими панелями та за високої контрастності. Файл залишається на місці, зберігається лише шлях."
 draft = "machine"
 
 [msg.f6c1cf700af63fe7]
@@ -19941,6 +20228,12 @@ src = "Baltic"
 tgt = "Балтійське"
 draft = "machine"
 
+[msg.f86d5fea82431b13]
+ctx = "background image"
+src = "Medium"
+tgt = "Середньо"
+draft = "machine"
+
 [msg.f8785b89acd49721]
 src = "Address *"
 tgt = "Адреса *"
@@ -20027,6 +20320,11 @@ draft = "machine"
 [msg.f931563be8ed0a82]
 src = "Protection"
 tgt = "Захист"
+draft = "machine"
+
+[msg.f95163e8bbb4c5db]
+src = "Set up in a session's editor. Deleting a session keeps its code here."
+tgt = "Налаштовуються в редакторі сеансу. Після видалення сеансу його код залишається тут."
 draft = "machine"
 
 [msg.f952e1763af7ddc3]
@@ -20118,6 +20416,11 @@ draft = "machine"
 [msg.fa4dbe3e032d8f29]
 src = "Check this address before opening it"
 tgt = "Перевірте цю адресу, перш ніж відкривати її"
+draft = "machine"
+
+[msg.fa5db76d22f2c222]
+src = "Set up for {user}@{host}. The sign-in card offers “Fill code”."
+tgt = "Налаштовано для {user}@{host}. На картці входу буде «Підставити код»."
 draft = "machine"
 
 [msg.fa6f52a2e985f65e]
@@ -20325,6 +20628,12 @@ src = "Enter the database password to test."
 tgt = "Введіть пароль бази даних для перевірки."
 draft = "machine"
 
+[msg.fcb639d533aae685]
+ctx = "background image"
+src = "Fill"
+tgt = "Заповнити"
+draft = "machine"
+
 [msg.fcb7f605b08c5913]
 src = "Use MyXterm's SSH engine (instead of system ssh)"
 tgt = "Використовувати рушій SSH MyXterm (замість системного ssh)"
@@ -20403,6 +20712,11 @@ draft = "machine"
 [msg.fda97c5fa80712df]
 src = "{v} installs when you quit"
 tgt = "{v} буде встановлено під час виходу"
+draft = "machine"
+
+[msg.fdb9c5668e98e5d1]
+src = "This image is too large: 16 MB and 40 megapixels at most."
+tgt = "Зображення завелике: не більше 16 МБ і 40 мегапікселів."
 draft = "machine"
 
 [msg.fdbe5037821eec6c]

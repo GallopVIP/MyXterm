@@ -147,6 +147,23 @@ impl Vault for AppVault {
         Ok((id, label))
     }
 
+    fn release_code(
+        &self,
+        id: &str,
+        to: &myxterm_vault::otp::OtpDestination<'_>,
+        now: u64,
+        pressed: myxterm_vault::otp::Pressed,
+    ) -> Result<myxterm_vault::Secret, myxterm_vault::otp::NoCode> {
+        use myxterm_vault::otp::NoCode;
+        let refused = |why: String| NoCode::Store(myxterm_vault::Error::Unavailable(why));
+        if !crate::one_time_codes::allowed() {
+            return Err(refused(crate::one_time_codes::off_text().into()));
+        }
+        crate::one_time_codes::open_store()
+            .map_err(refused)?
+            .release_code(id, to, now, pressed)
+    }
+
     fn store_name(&self) -> String {
         crate::credentials_view::store_name().to_string()
     }
@@ -375,6 +392,14 @@ pub(crate) fn sign_in(
         prod,
         ..SignIn::default()
     };
+    // Stored one-time codes of the hops that are saved sessions (OTP-001). A session that asks for its credentials
+    // on every connect uses nothing stored.
+    let codes = crate::one_time_codes::rows();
+    let code_for = |h: &myxterm_sshterm::Hop| {
+        (codes.iter())
+            .find(|r| r.is_for(&h.user, &h.host, h.port))
+            .cloned()
+    };
     if let Some(e) = entry.filter(|e| remembers(e)) {
         s.remember.push(RememberSlot {
             hop: t.jumps.len(),
@@ -385,6 +410,7 @@ pub(crate) fn sign_in(
             made_for: crate::place::of(e),
             target: true,
         });
+        s.codes.extend(code_for(&t.hop));
     }
     for (i, hop) in t.jumps.iter().enumerate() {
         let Some((e, plan)) = jump_session(t, i, sessions, local.as_deref()) else {
@@ -403,6 +429,7 @@ pub(crate) fn sign_in(
                 made_for: crate::place::of(e),
                 target: false,
             });
+            s.codes.extend(code_for(hop));
         }
         if let Some(plan) = plan {
             s.jumps.push(JumpCredential {

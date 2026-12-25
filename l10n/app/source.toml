@@ -1020,6 +1020,11 @@ ctx = "tab menu"
 src = "port {port} on the server ({bind})"
 files = ["apps/desktop/src/session_forwards.rs"]
 
+[msg.0ca069a4a0505cd1]
+kind = "plain"
+src = "The image file can't be read. The plain background is used."
+files = ["apps/desktop/src/term_picture.rs"]
+
 [msg.0ca6b08ee0dd8001]
 kind = "plain"
 src_one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped)."
@@ -1224,6 +1229,11 @@ kind = "plain"
 src = "jump host {user}@{host} ({n}/{total})"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.0fe3532c386552ac]
+kind = "safety"
+src = "This binds the code to the keys shown now. If a sign-in said that the host key changed, check these fingerprints with the server's administrator first."
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.101ffb7291e254ba]
 kind = "safety"
 src = "Press Enter on the pane's multi-input control, then again after half a second, to include it."
@@ -1239,6 +1249,12 @@ kind = "plain"
 ctx = "palette: the focused pane's identity"
 src = "Show who and where"
 files = ["apps/desktop/src/palette.rs"]
+
+[msg.103c914458efccc7]
+kind = "plain"
+ctx = "transfers"
+src = "Retry"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.104d2036d069f120]
 kind = "plain"
@@ -1768,6 +1784,11 @@ kind = "plain"
 src = "On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.17493c6db6d975a2]
+kind = "plain"
+src = "Retry {n} failed"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.1749417502ff30e5]
 kind = "plain"
 src = "not a full path"
@@ -1814,6 +1835,11 @@ kind = "plain"
 src = "Asking the host…"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
 
+[msg.181fb8fe761f472a]
+kind = "plain"
+src = "Not set up: {e}."
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.1823ed92470f5902]
 kind = "safety"
 src = "Disconnect this pane?"
@@ -1840,6 +1866,11 @@ kind = "plain"
 ctx = "palette hint"
 src = "Close"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.18394546aa936ea6]
+kind = "plain"
+src = "The host or the user changed meanwhile. Set the code up again."
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.184d2dd474aee849]
 kind = "plain"
@@ -2396,6 +2427,11 @@ ctx = "theme menu"
 src = "System"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.1e78ee730f52b68a]
+kind = "plain"
+src = "For servers that ask for a code from an authenticator app: the sign-in card can fill it in when you press a button."
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.1e91bb43c4ec9a64]
 kind = "plain"
 src = "A serial port can only be open in one tab."
@@ -2862,6 +2898,11 @@ src_one = "Run command on {n} hosts…"
 src_other = "Run command on {n} hosts…"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.23bb3b91576f897b]
+kind = "plain"
+src = "Your administrator turned stored one-time codes off."
+files = ["apps/desktop/src/one_time_codes.rs"]
+
 [msg.23c2701369211ea4]
 kind = "plain"
 src = "Saved template “{name}”."
@@ -3059,6 +3100,11 @@ kind = "safety"
 src = "environments.toml couldn't be read: every custom-labelled session is treated as PROD until it is fixed or replaced here."
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.26067813809133d2]
+kind = "plain"
+src = "{n} older ones not shown"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.265009eccacba41c]
 kind = "plain"
 src = "BREAK length"
@@ -3179,6 +3225,11 @@ kind = "safety"
 src_one = "{n} transfer in progress (cancelled, partial files removed)"
 src_other = "{n} transfers in progress (cancelled, partial files removed)"
 files = ["apps/desktop/src/close_sheet.rs"]
+
+[msg.280fbd5a93126f5d]
+kind = "plain"
+src = "Pause or resume transfers"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.281ef7c9702c4714]
 kind = "plain"
@@ -3864,6 +3915,11 @@ kind = "plain"
 src = "Left out, MyXterm can't use the user name or the address: {names}"
 files = ["apps/desktop/src/moba_passwords.rs"]
 
+[msg.308fe34e936617da]
+kind = "plain"
+src = "Left out, sessions reach this address by different jump hosts or proxies: {names}"
+files = ["apps/desktop/src/moba_passwords.rs"]
+
 [msg.30b2c19c772c06f6]
 kind = "plain"
 ctx = "drag out"
@@ -4517,6 +4573,11 @@ kind = "plain"
 src = "Open this workspace when MyXterm starts, instead of the last session"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.39bc49715514bd84]
+kind = "plain"
+src = "Go on with the transfers of this connection"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.39d775912cc0b6ae]
 kind = "plain"
 src = "name is too long"
@@ -4592,6 +4653,11 @@ files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/who_view.rs"]
 kind = "plain"
 src = "SSH agent from the environment"
 files = ["apps/desktop/src/agents_grant.rs"]
+
+[msg.3afd025e9881367e]
+kind = "plain"
+src = "Paused, {n} waiting"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.3b2c757a6a4079f9]
 kind = "button"
@@ -4676,6 +4742,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "SHA-256 verified (checked by name)"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.3c3ab1875a7b38b2]
+kind = "plain"
+src = "MyXterm can fill in codes from an authenticator app only with the built-in SSH engine (Advanced SSH)."
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.3c3d67a216a99132]
 kind = "button"
@@ -5294,6 +5365,11 @@ kind = "plain"
 src = "Permissions are 3 or 4 octal digits, like 644 or 0755"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.4340e32d7e2a52e6]
+kind = "button"
+src = "Remove? Click again"
+files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor/code.rs"]
+
 [msg.435f81b044ae7124]
 kind = "plain"
 src = "Empty: open -t (the default text editor)"
@@ -5853,6 +5929,11 @@ kind = "plain"
 src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
 files = ["apps/desktop/src/about.rs"]
 
+[msg.49a27cf6b462f599]
+kind = "plain"
+src = "Saving the setup key in the {store}…"
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.49afcd94d9e353fe]
 kind = "plain"
 ctx = "host monitor"
@@ -6147,7 +6228,7 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "button"
 ctx = "session editor"
 src = "Cancel"
-files = ["apps/desktop/src/session_editor.rs"]
+files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/session_editor/code.rs"]
 
 [msg.4d726df163123b39]
 kind = "plain"
@@ -6309,6 +6390,11 @@ files = ["apps/desktop/src/sidebar_tree.rs"]
 kind = "plain"
 src = '"{name}" has no user name to copy. Edit the session to add one.'
 files = ["apps/desktop/src/web_session.rs"]
+
+[msg.504ba58e17e98b4a]
+kind = "plain"
+src = "Copy it again from the start; an existing file is asked about"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.5053fe9c398554fc]
 kind = "plain"
@@ -6865,6 +6951,11 @@ kind = "safety"
 src = "Connect to PROD {address}?"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.576f1446c9e72d55]
+kind = "button"
+src = "Replace…"
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.576f5e2014d42a2e]
 kind = "plain"
 src = "echo requests (1–100), 2 s wait for each reply"
@@ -7020,6 +7111,11 @@ kind = "plain"
 ctx = "edit state"
 src = "uploading…"
 files = ["apps/desktop/src/edit_copy.rs"]
+
+[msg.597741e471c65842]
+kind = "safety"
+src = "Send saved password “{label}”"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.5978505b955e9bc9]
 kind = "plain"
@@ -8164,6 +8260,11 @@ kind = "safety"
 src = "Apply to the rest (A); on PROD each overwrite is still asked"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.67e7926075555bc6]
+kind = "plain"
+src = "Couldn't remove the one-time code: {e}"
+files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor/code.rs"]
+
 [msg.67ef3bfe4b810214]
 kind = "plain"
 src = "MyXterm's VNC engine ({engine}) isn't installed next to the app."
@@ -8221,6 +8322,11 @@ kind = "plain"
 src = "{total} matches"
 files = ["apps/desktop/src/find_bar.rs"]
 
+[msg.6874325f9e2152bb]
+kind = "plain"
+src = "High contrast never shows the background image."
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.687f9ca9ffe8eb2b]
 kind = "plain"
 ctx = "commander transfers"
@@ -8236,6 +8342,12 @@ files = ["apps/desktop/src/app_settings.rs"]
 kind = "plain"
 src = "excluded: {reason}"
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.68fd47a4185d062c]
+kind = "button"
+ctx = "background image"
+src = "Remove"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.691901ef4d5d08c0]
 kind = "plain"
@@ -8264,6 +8376,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "size verified (no checksum: {why})"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.69bd600675834f64]
+kind = "safety"
+src = "The setup key is kept in your system's keyring. This computer then holds both the password and the second factor. While the keyring is unlocked, any program that runs under your account can read the key there, copy it and make codes for years, with no press and no trace."
+files = ["apps/desktop/src/one_time_codes.rs"]
 
 [msg.69c2d08b58d34041]
 kind = "plain"
@@ -8397,6 +8514,11 @@ kind = "plain"
 src = "Advanced SSH"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.6bd89f06efcc0c35]
+kind = "plain"
+src = "One-time codes"
+files = ["apps/desktop/src/credentials_view.rs"]
+
 [msg.6c0fbe845bebeb5a]
 kind = "plain"
 src = "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in “Open in” below."
@@ -8482,11 +8604,6 @@ src_one = "{n} item ({size})"
 src_other = "{n} items ({size})"
 files = ["apps/desktop/src/commander.rs"]
 
-[msg.6ceae2dd6f441bde]
-kind = "plain"
-src = "Left out, saved for one session and not under a name: {n}"
-files = ["apps/desktop/src/moba_passwords.rs"]
-
 [msg.6cec22e4184a7754]
 kind = "plain"
 src = "No results"
@@ -8496,6 +8613,11 @@ files = ["apps/desktop/src/find_bar.rs"]
 kind = "plain"
 src = "Agent's description (unverified)"
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.6d0af63f2a7bd2b4]
+kind = "plain"
+src = "Background image"
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.6d1ec73d22930345]
 kind = "plain"
@@ -8976,6 +9098,11 @@ src_one = "{path} · {n} session"
 src_other = "{path} · {n} sessions"
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.73c62c99dc588e6f]
+kind = "plain"
+src = "Left out, not saved for the SSH login of an imported session: {n}"
+files = ["apps/desktop/src/moba_passwords.rs"]
+
 [msg.73d5e081a5dddadb]
 kind = "plain"
 src = "{text} See Tools → Updates for what changed."
@@ -9400,6 +9527,11 @@ kind = "plain"
 src = "The RDP engine ({engine}) isn't installed next to MyXterm. Use Open in system client."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.7854f6d45c33ade0]
+kind = "plain"
+src = "No file transfers here: open Files in an SSH tab first."
+files = ["apps/desktop/src/edit_guard.rs"]
+
 [msg.785eae4dd8008158]
 kind = "button"
 src = "Quit and keep the copies"
@@ -9498,6 +9630,11 @@ files = ["apps/desktop/src/vnc_view.rs"]
 kind = "plain"
 src = "Right: copy or paste"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7942d0916a18dabe]
+kind = "plain"
+src = "This file isn't a PNG, JPEG, GIF, WebP or BMP image that can be shown."
+files = ["apps/desktop/src/term_picture.rs"]
 
 [msg.7947d606c46a8286]
 kind = "plain"
@@ -9941,6 +10078,12 @@ kind = "plain"
 src = "Choose the files to send."
 files = ["apps/desktop/src/zmodem_card.rs"]
 
+[msg.7e956a93eda7aede]
+kind = "plain"
+ctx = "background image"
+src = "None"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.7ea56131b6443da2]
 kind = "plain"
 src = "host name or IP, e.g. 192.0.2.10 or switch01.lab.example"
@@ -9961,6 +10104,11 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "Saved session"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.7f1c952164335bf5]
+kind = "plain"
+src = "Connect to {host} once first. The code is bound to the host's key, and this computer doesn't know that key yet."
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.7f26468bbad22b16]
 kind = "plain"
@@ -10239,6 +10387,11 @@ ctx = "tab title"
 src = "AI agents"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.832020febb6f1d1f]
+kind = "safety"
+src = "This is a PROD session. Make sure your organisation allows the second factor on the computer that holds the password."
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.83253551cadcfde8]
 kind = "plain"
 ctx = "tab menu"
@@ -10266,6 +10419,11 @@ files = ["apps/desktop/src/text_input.rs"]
 kind = "plain"
 src = "… truncated: the server sent more text than is shown"
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.83711255f012b604]
+kind = "plain"
+src = "One-time code"
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.8378cd9e9eb97350]
 kind = "plain"
@@ -10567,6 +10725,12 @@ kind = "safety"
 src = "MyXterm doesn't know what opens this. Copy it, or open it with your system's handler:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.87bc62cf54388d60]
+kind = "plain"
+ctx = "setting search words"
+src = "wallpaper, picture, photo, background, image, transparency, opacity"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.87cdb319a4518230]
 kind = "plain"
 src = "Security update {v}"
@@ -10694,7 +10858,7 @@ files = ["apps/desktop/src/reconnect.rs"]
 kind = "plain"
 ctx = "folder picker button"
 src = "Choose…"
-files = ["apps/desktop/src/edit_guard.rs"]
+files = ["apps/desktop/src/edit_guard.rs", "apps/desktop/src/term_settings.rs"]
 
 [msg.89c1feaf1c0498f5]
 kind = "button"
@@ -12198,6 +12362,11 @@ kind = "plain"
 src = "Folder name"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.9dd11b31a32d372a]
+kind = "safety"
+src = "The setup key is kept in Windows Credential Manager. This computer then holds both the password and the second factor. Any program that runs under your account can read the key there, copy it and make codes for years, with no press and no trace."
+files = ["apps/desktop/src/one_time_codes.rs"]
+
 [msg.9ddb7cb1fd8bd66e]
 kind = "safety"
 src = "Accepts connections from the network (listening): {binds}. Forwards are in the tab menu."
@@ -12426,6 +12595,11 @@ kind = "plain"
 src = "The tunnel signs in with SSH keys or the agent and needs that session's host key to be saved already (open it once)."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.a0baaffff5fb59e0]
+kind = "plain"
+src = "Hold every transfer of this connection. The file being copied waits where it is; over FTP and SCP it is finished first."
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.a0c695a600d29bdf]
 kind = "plain"
 ctx = "update frequency"
@@ -12603,6 +12777,12 @@ kind = "plain"
 src = "Downloading from {host}"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.a2d6d3893c813446]
+kind = "plain"
+ctx = "background image"
+src = "Faint"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.a2dedb0e3fd1a835]
 kind = "plain"
 ctx = "KeePassXC"
@@ -12712,6 +12892,11 @@ files = ["apps/desktop/src/agents_grant.rs"]
 kind = "plain"
 src = "Passwords to remove: {n}. Sessions that use them now: {used}. A password sent over RDP without NLA or over Telnet is never confirmed, even if it works."
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.a477b3c740246ab2]
+kind = "safety"
+src = "Saved credentials and one-time codes in the keychain are not deleted. Undo brings everything back."
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.a47f077a44b67138]
 kind = "plain"
@@ -13083,6 +13268,18 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 kind = "plain"
 src = "The session changed since it was granted."
 files = ["apps/desktop/src/agents_page.rs"]
+
+[msg.a896ecefad28b4e3]
+kind = "plain"
+ctx = "background image"
+src = "Strong"
+files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.a8a3c8173ed0c6c5]
+kind = "plain"
+ctx = "file dialog"
+src = "Use this image"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.a8d3b20e80ef67d5]
 kind = "plain"
@@ -14264,6 +14461,11 @@ ctx = "agents review"
 src = "Notes for agents:"
 files = ["apps/desktop/src/agents_page.rs", "apps/desktop/src/agents_ws.rs"]
 
+[msg.b85cabfcc16df283]
+kind = "safety"
+src = "The setup key is kept in the macOS Keychain. This computer then holds both the password and the second factor. macOS asks before another program may read the key; a program that was allowed once can copy it and make codes for years, with no press and no trace."
+files = ["apps/desktop/src/one_time_codes.rs"]
+
 [msg.b8600471b1611f2d]
 kind = "plain"
 src = "Needs MyXterm's own SSH engine; this tab uses the system's ssh (Edit session > Advanced SSH)."
@@ -14527,6 +14729,11 @@ files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 kind = "safety"
 src = "Couldn't save the trusted certificate: {e}"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
+[msg.bbcce27ce0e8899d]
+kind = "safety"
+src = "Fill code for {target}"
+files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.bbd3d2e66e2440fb]
 kind = "button"
@@ -15475,6 +15682,11 @@ kind = "plain"
 src = "If the log file exists"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.c7403bb1fe4f7845]
+kind = "safety"
+src = "Codes go only to {who}, only to a host with this key, and only when you press “Fill code”:"
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.c740964f5e3045c7]
 kind = "plain"
 src = "None (type it)"
@@ -16040,6 +16252,12 @@ kind = "plain"
 src = "MobaXterm on this computer keeps its sessions here:"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.ce0fdc3fc3519e5c]
+kind = "plain"
+ctx = "transfers"
+src = "Resume"
+files = ["apps/desktop/src/files_panel.rs"]
+
 [msg.ce439802bd5271c8]
 kind = "plain"
 src = "Forgotten: {host}:{port} through {via} will be treated as never seen (other tunnels to it keep theirs)."
@@ -16191,6 +16409,11 @@ files = ["apps/desktop/src/term_settings.rs"]
 kind = "plain"
 src = "MyXterm's program path isn't valid text; use the built-in SSH engine for proxies"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.d04a3451fa50a16e]
+kind = "plain"
+src = "The list of one-time codes can't be read: {e}"
+files = ["apps/desktop/src/credentials_view.rs"]
 
 [msg.d064ff45d9a86e7f]
 kind = "plain"
@@ -16927,6 +17150,11 @@ kind = "plain"
 src = "Couldn't put the files on the clipboard: {e}."
 files = ["apps/desktop/src/rdp_view.rs"]
 
+[msg.d946c931e2b5da0a]
+kind = "plain"
+src = "The image file isn't there. The plain background is used."
+files = ["apps/desktop/src/term_picture.rs"]
+
 [msg.d95e5a222ceac04a]
 kind = "plain"
 ctx = "list name"
@@ -17102,6 +17330,12 @@ src_one = "Remove host {name} ({n} line)…"
 src_other = "Remove host {name} ({n} lines)…"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.db744983ba163823]
+kind = "plain"
+ctx = "background image"
+src = "Fit"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.db9402e223cba509]
 kind = "safety"
 src = "Use the server's sign-in screen"
@@ -17260,6 +17494,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Preferences were damaged ({why}) and were kept as {kept}. The previous version ({backup}) was loaded instead: check Settings, including session logging."
 files = ["apps/desktop/src/app_settings.rs"]
+
+[msg.dd554ad17a889c37]
+kind = "plain"
+ctx = "transfers"
+src = "Pause"
+files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.dd60749e7de9642b]
 kind = "safety"
@@ -17507,6 +17747,12 @@ files = ["apps/desktop/src/shells.rs"]
 kind = "safety"
 src = "Changes a PROD session: {changes}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.e07086daa35f435c]
+kind = "button"
+ctx = "one-time code"
+src = "Remove"
+files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor/code.rs"]
 
 [msg.e0946eeccf653de0]
 kind = "plain"
@@ -17989,6 +18235,11 @@ kind = "plain"
 src = "Select an SSH pane to open its files"
 files = ["apps/desktop/src/command_bar.rs"]
 
+[msg.e5e0fe077c8f88b7]
+kind = "plain"
+src = "The one-time code was removed. Sign-ins ask for it again."
+files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor/code.rs"]
+
 [msg.e5e290c2703aabca]
 kind = "plain"
 src = "No passphrase"
@@ -18060,6 +18311,11 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "button"
 src = "Press again to control"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.e672ccc3b048e929]
+kind = "button"
+src = "Set up one-time code…"
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.e6ccc07385a3383f]
 kind = "button"
@@ -18217,6 +18473,12 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "{size} is too much for the clipboard: use “Save remote files…”."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.e86990405eb330e8]
+kind = "plain"
+ctx = "background image"
+src = "Tile"
+files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.e8746039139f2ece]
 kind = "plain"
@@ -18450,6 +18712,11 @@ ctx = "credentials page"
 src = "New credential"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.eae14e0ef6acd8ce]
+kind = "button"
+src = "Save setup key"
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.eae4f6e50a252932]
 kind = "safety"
 src = "Port {port} is not 22: you allowed sending the password there in this grant."
@@ -18564,11 +18831,6 @@ files = ["apps/desktop/src/workspaces_view.rs"]
 kind = "plain"
 src = "System ({language})"
 files = ["apps/desktop/src/lang.rs"]
-
-[msg.ebfcbba8d0113ea9]
-kind = "safety"
-src = "Saved credentials in the keychain are not deleted. Undo brings everything back."
-files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.ec099024227f3d55]
 kind = "plain"
@@ -18871,6 +19133,11 @@ kind = "safety"
 src = "Remove every entry for {name}"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.f0506e1d12205321]
+kind = "safety"
+src = "Set up for {who}. The sign-in card offers “Fill code”; nothing is sent without that press."
+files = ["apps/desktop/src/session_editor/code.rs"]
+
 [msg.f08278ac7719b471]
 kind = "button"
 ctx = "agent card"
@@ -19094,6 +19361,11 @@ kind = "plain"
 src = "via {name} ({mark})"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f313911d1ddfe976]
+kind = "plain"
+src = "Removing the one-time code…"
+files = ["apps/desktop/src/credentials_view.rs", "apps/desktop/src/session_editor/code.rs"]
+
 [msg.f31d87af26f439b2]
 kind = "plain"
 ctx = "placeholder, macOS path"
@@ -19137,6 +19409,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "editor, text editor, vim, code, notepad, f4, file type, extension"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.f3920089ccef54f1]
+kind = "plain"
+src = "setup key or otpauth:// link"
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.f3922186380bebd0]
 kind = "plain"
@@ -19280,6 +19557,11 @@ kind = "plain"
 src = "Open SSH session"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.f52b3c6ca45cf9af]
+kind = "plain"
+src = "The code of this moment was used. Next stored code at {time}."
+files = ["apps/desktop/src/auth_card.rs"]
+
 [msg.f53a2d68dbd9f423]
 kind = "plain"
 src = "Link {n} of {total}   ·   Tab: next   ·   Enter: open   ·   C: copy   ·   Esc: done"
@@ -19381,6 +19663,11 @@ kind = "safety"
 src_one = "{n} subfolder."
 src_other = "{n} subfolders."
 files = ["apps/desktop/src/sidebar_tree.rs"]
+
+[msg.f6ba22baa87153d8]
+kind = "plain"
+src = "A picture behind the text of your terminals, held back so far that the text stays readable. Never behind production sessions, tinted panes or in high contrast. The file stays where it is; only its path is saved."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.f6c1cf700af63fe7]
 kind = "plain"
@@ -19527,6 +19814,12 @@ ctx = "text encoding"
 src = "Baltic"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.f86d5fea82431b13]
+kind = "plain"
+ctx = "background image"
+src = "Medium"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.f8785b89acd49721]
 kind = "plain"
 src = "Address *"
@@ -19612,6 +19905,11 @@ files = ["apps/desktop/src/auth_card.rs"]
 kind = "plain"
 src = "Protection"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.f95163e8bbb4c5db]
+kind = "plain"
+src = "Set up in a session's editor. Deleting a session keeps its code here."
+files = ["apps/desktop/src/credentials_view.rs"]
 
 [msg.f952e1763af7ddc3]
 kind = "plain"
@@ -19703,6 +20001,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "safety"
 src = "Check this address before opening it"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.fa5db76d22f2c222]
+kind = "plain"
+src = "Set up for {user}@{host}. The sign-in card offers “Fill code”."
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.fa6f52a2e985f65e]
 kind = "button"
@@ -19905,6 +20208,12 @@ kind = "plain"
 src = "Enter the database password to test."
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.fcb639d533aae685]
+kind = "plain"
+ctx = "background image"
+src = "Fill"
+files = ["apps/desktop/src/term_settings.rs"]
+
 [msg.fcb7f605b08c5913]
 kind = "plain"
 src = "Use MyXterm's SSH engine (instead of system ssh)"
@@ -19984,6 +20293,11 @@ files = ["apps/desktop/src/files_panel.rs"]
 kind = "plain"
 src = "{v} installs when you quit"
 files = ["apps/desktop/src/updates.rs"]
+
+[msg.fdb9c5668e98e5d1]
+kind = "plain"
+src = "This image is too large: 16 MB and 40 megapixels at most."
+files = ["apps/desktop/src/term_picture.rs"]
 
 [msg.fdbe5037821eec6c]
 kind = "plain"

@@ -16,7 +16,9 @@ use crate::drag_out::{
     MAX_SESSIONS, OsDrag, OsEvent, OsItem, Snapshot,
 };
 use crate::edit_copy::{EditState, TrackedView};
-use crate::file_conn::{ConflictCard, Conn, ConnEvent, FileConn, Outcome, TransferModel};
+use crate::file_conn::{
+    ConflictCard, Conn, ConnEvent, FileConn, HISTORY_SHOWN, Outcome, TransferModel,
+};
 use crate::file_list::{
     Columns, FileList, ListHost, MONO_CHAR_PX, Side, UI_CHAR_PX, crumbs, display_name, fit_crumbs,
     human_size, middle_ellipsis, modified_label, now_secs, path_ellipsis, perms_label, tail_cols,
@@ -3066,10 +3068,14 @@ impl FilesPanel {
         let dest = self.dest_label(cx);
         let edit_ok = self.edit_blocked(cx).is_none();
         div()
-            .h(px(BAR_H))
-            .flex_none()
+            // A narrow dock puts what doesn't fit on a second row; it never cuts a button off (BUG-232).
+            .min_h(px(BAR_H))
+            .py(px(1.0))
+            // In a dock too short for two rows this gives way before the list does, down to its first row.
+            .flex_shrink(1000.0)
             .px(px(6.0))
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(2.0))
             .overflow_hidden()
@@ -3273,6 +3279,7 @@ impl FilesPanel {
                     true,
                     self.list.show_hidden,
                 )
+                .debug_selector(|| "files-hidden".into())
                 .tooltip(tip(
                     if self.list.show_hidden {
                         tr!(ctx = "toolbar", "Hide hidden files")
@@ -4980,11 +4987,12 @@ impl FilesPanel {
     }
 
     fn transfers(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
-        // A snapshot of the shared queue (bounded: queue cap, 50 history rows), so listeners can borrow `cx`.
+        // A snapshot of the shared queue (bounded: queue cap, history cap), so listeners can borrow `cx`.
         let tm = self.fc.read(cx).transfers.clone();
-        if tm.active.is_empty() && tm.history.is_empty() {
+        if tm.is_empty() {
             return None;
         }
+        let ready = self.fc.read(cx).takes_transfers();
         let mut list = div().flex().flex_col();
         if let Some(card) = self.conflict_card(&tm, cx) {
             list = list.child(card);
@@ -5072,7 +5080,7 @@ impl FilesPanel {
                     ),
             );
         }
-        for (i, f) in tm.history.iter().enumerate() {
+        for (i, f) in tm.history.iter().take(HISTORY_SHOWN).enumerate() {
             let (icon_name, icon_col, detail) = match &f.outcome {
                 Outcome::Done(at, check) => ("status-ok", color::OK, format!("{check} · {at}")),
                 Outcome::Folder(at, line, complete) => (
@@ -5141,7 +5149,20 @@ impl FilesPanel {
                             .text_ellipsis()
                             .text_color(c(color::TEXT_TERTIARY))
                             .child(detail),
-                    ),
+                    )
+                    .when(ready && f.can_retry(), |d| {
+                        d.child(retry_link(&self.fc, f.id))
+                    }),
+            );
+        }
+        if tm.history.len() > HISTORY_SHOWN {
+            let n = tm.history.len() - HISTORY_SHOWN;
+            list = list.child(
+                div()
+                    .px(px(10.0))
+                    .text_size(px(11.0))
+                    .text_color(c(color::TEXT_TERTIARY))
+                    .child(tr!("{n} older ones not shown", n = n)),
             );
         }
         let active = tm.active.len();
@@ -5164,8 +5185,11 @@ impl FilesPanel {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(tr!(ctx = "transfers header", "TRANSFERS"))
-                        .when(active > 0, |d| d.child(tr!("{n} ACTIVE", n = active)))
+                        .when(active > 0 && !tm.paused, |d| {
+                            d.child(tr!("{n} ACTIVE", n = active))
+                        })
                         .child(div().flex_1())
+                        .children(queue_links(&self.fc, &tm, ready))
                         .when(!tm.history.is_empty(), |d| {
                             d.child(
                                 div()
@@ -5193,6 +5217,95 @@ impl FilesPanel {
                 ),
         )
     }
+}
+
+/// A text link of the transfer strip.
+fn strip_link(id: impl Into<gpui::ElementId>, label: SharedString) -> gpui::Stateful<gpui::Div> {
+    crate::workspace::focusable_flat(div().id(id))
+        .flex_none()
+        .px(px(6.0))
+        .rounded(px(size::R_SM))
+        .cursor_pointer()
+        .font_weight(FontWeight::NORMAL)
+        .text_size(px(11.0))
+        .text_color(c(color::TEXT_SECONDARY))
+        .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
+        .child(label)
+}
+
+/// "Retry" on the row of finished transfer `id`.
+pub(crate) fn retry_link(fc: &Entity<FileConn>, id: u64) -> impl IntoElement + use<> {
+    let fc = fc.clone();
+    strip_link(
+        ("transfer-retry", id as usize),
+        tr!(ctx = "transfers", "Retry").into(),
+    )
+    .debug_selector(move || format!("transfer-retry-{id}"))
+    .tooltip(tip(
+        tr!("Copy it again from the start; an existing file is asked about"),
+        &[],
+    ))
+    .on_click(move |_, _, cx| {
+        cx.stop_propagation();
+        fc.update(cx, |c, cx| c.retry(&[id], cx));
+    })
+}
+
+/// What acts on the whole queue of a connection, in the dock and in the Commander: "Paused", Pause or Resume, and
+/// Retry failed.
+pub(crate) fn queue_links(
+    fc: &Entity<FileConn>,
+    tm: &TransferModel,
+    ready: bool,
+) -> Vec<gpui::AnyElement> {
+    let mut v = Vec::new();
+    if tm.paused {
+        v.push(
+            div()
+                .flex_none()
+                .text_size(px(11.0))
+                .text_color(c(color::WARN))
+                .child(tr!("Paused, {n} waiting", n = tm.active.len()))
+                .into_any_element(),
+        );
+    }
+    let failed = tm.failed();
+    if ready && failed.len() > 1 {
+        let fc = fc.clone();
+        v.push(
+            strip_link(
+                "transfers-retry",
+                tr!("Retry {n} failed", n = failed.len()).into(),
+            )
+            .on_click(move |_, _, cx| fc.update(cx, |c, cx| c.retry(&failed, cx)))
+            .into_any_element(),
+        );
+    }
+    if ready && (tm.paused || !tm.active.is_empty()) {
+        let fc = fc.clone();
+        v.push(
+            strip_link(
+                "transfers-pause",
+                if tm.paused {
+                    tr!(ctx = "transfers", "Resume").into()
+                } else {
+                    tr!(ctx = "transfers", "Pause").into()
+                },
+            )
+            .debug_selector(|| "transfers-pause".into())
+            .tooltip(tip(
+                if tm.paused {
+                    tr!("Go on with the transfers of this connection")
+                } else {
+                    tr!("Hold every transfer of this connection. The file being copied waits where it is; over FTP and SCP it is finished first.")
+                },
+                &[],
+            ))
+            .on_click(move |_, _, cx| fc.update(cx, |c, cx| c.toggle_paused(cx)))
+            .into_any_element(),
+        );
+    }
+    v
 }
 
 // ---------- Edit in a local editor: texts (pure, tested) ----------
@@ -5752,6 +5865,8 @@ impl Render for FilesPanel {
                 div()
                     .id("files-list-area")
                     .flex_1()
+                    // Room for the parent folder's row before the toolbar gets its second one.
+                    .flex_basis(px(crate::file_list::ROW_H + 2.0))
                     .min_h_0()
                     // Nothing in the list area ever paints over the footer below it (BUG-161).
                     .overflow_hidden()
@@ -6602,6 +6717,19 @@ mod edit_ui_tests {
                 footer.bottom() <= px(h) + px(0.5),
                 "{w}x{h}: footer {footer:?} off the dock"
             );
+        }
+    }
+
+    /// BUG-232: 285 px is the dock of a 950 px window at 150 %; its last toolbar buttons were cut off.
+    #[gpui::test]
+    fn a_narrow_dock_shows_every_toolbar_button(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        for w in [380.0, 285.0, 200.0] {
+            o.cx.simulate_resize(gpui::size(px(w), px(600.0)));
+            o.cx.run_until_parked();
+            let last = o.cx.debug_bounds("files-hidden").expect("drawn");
+            assert!(last.right() <= px(w), "{w}: {last:?}");
+            assert_eq!(last.size.height, px(24.0), "{w}");
         }
     }
 
@@ -7600,6 +7728,54 @@ mod edit_ui_tests {
             .read_with(o.cx, |p, _| p.notice.clone())
             .unwrap_or_default();
         assert!(why.contains("changed after the drag started"), "{why}");
+    }
+
+    /// Pause, Resume and Retry in the transfer strip. A pause with nothing left to copy stays visible.
+    #[gpui::test]
+    fn the_strip_pauses_and_retries(cx: &mut TestAppContext) {
+        use crate::file_conn::Again;
+        let o = &mut open(cx, false);
+        o.fc.update(o.cx, |c, cx| {
+            let t = &mut c.transfers;
+            t.started(vec![(1, "a".into(), 10)], false, Mode::Copy, "/tmp".into());
+            let again =
+                Again::Download("/srv/a".into(), 10, "/tmp".into(), ExistingFolder::KeepBoth);
+            t.remember(1, again);
+            cx.notify();
+        });
+        o.cx.run_until_parked();
+        let click = |o: &mut Open, what: &'static str| {
+            let at = o.cx.debug_bounds(what).expect(what).center();
+            o.cx.simulate_click(at, Modifiers::none());
+            o.cx.run_until_parked();
+        };
+        assert!(o.cx.debug_bounds("transfer-retry-1").is_none(), "it runs");
+        click(o, "transfers-pause");
+        assert!(o.fc.read_with(o.cx, |c, _| c.transfers.paused));
+        o.fc.update(o.cx, |c, cx| {
+            c.transfers.on_event(&myxterm_files::Event::TransferFailed {
+                id: 1,
+                name: "a".into(),
+                message: "no data moved for 120 s".into(),
+            });
+            cx.notify();
+        });
+        o.cx.run_until_parked();
+        click(o, "transfers-pause");
+        assert!(!o.fc.read_with(o.cx, |c, _| c.transfers.paused));
+        assert!(
+            o.cx.debug_bounds("transfers-pause").is_none(),
+            "nothing to hold"
+        );
+        click(o, "transfer-retry-1");
+        assert_eq!(
+            downloads(o),
+            [(
+                vec![("/srv/a".to_string(), "a".to_string(), 10)],
+                PathBuf::from("/tmp")
+            )]
+        );
+        assert!(o.fc.read_with(o.cx, |c, _| c.transfers.history.is_empty()));
     }
 
     /// Over the transfer queue's cap the drag is refused at its start: no OS drag, and a release outside says why

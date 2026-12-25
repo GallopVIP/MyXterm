@@ -68,6 +68,7 @@ mod multi_input;
 #[cfg(test)]
 mod multi_input_tests;
 mod nettools_view;
+mod one_time_codes;
 mod open_split;
 mod openssh_changed;
 mod page_scroll;
@@ -104,6 +105,7 @@ mod tab_fit;
 mod tab_menu;
 mod tab_overflow;
 mod term_fonts;
+mod term_picture;
 mod terminal_view;
 mod text_input;
 mod theme;
@@ -153,6 +155,7 @@ actions!(
         ToggleSnippetsPanel,
         EditInLocalEditor,
         PreviewFile,
+        PauseTransfers,
         ImportMobaXterm,
         ImportPutty,
         ImportSecureCrt,

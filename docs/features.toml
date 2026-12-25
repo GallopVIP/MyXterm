@@ -1189,9 +1189,9 @@ id = "XFER-001"
 name = "Transfer queue: concurrency, priority, pause/resume, retry, bandwidth limit, history"
 area = "files"
 tier = "P0"
-status = "planned"
-test_status = "none"
-notes = "2026-11-30: measured only, no queue features yet. The engine runs transfers one at a time from a FIFO queue capped at 1,000 (scale.rs queue_cap: 1,300 submitted, 1,001 done, 299 refused with a message, none dropped; results arrive in submission order). No concurrency limit > 1, priority, pause/resume, offset resume, bandwidth limit or history; serial per-file round trips are the main small-file bottleneck (docs/performance/SFTP_SCALE_2026-11-30.md)"
+status = "partial"
+test_status = "partial"
+notes = "2026-12-25: pause and resume in place for the whole queue of a connection (the open file waits, no timer runs; after a pause the local source is read again before an upload is committed, TRANSFER_QUEUE_R1 M1), retry by hand from zero (files, copies), history of 1,000 in memory (50 drawn). Not done: resume after a lost connection, more than one file at a time, priority, bandwidth limit, automatic retry, history after a restart. | 2026-11-30: measured. The engine runs transfers one at a time from a FIFO queue capped at 1,000 (scale.rs queue_cap: 1,300 submitted, 1,001 done, 299 refused with a message, none dropped; results arrive in submission order). Serial per-file round trips are the main small-file bottleneck (docs/performance/SFTP_SCALE_2026-11-30.md)"
 mobaxterm = "both"
 source = "M08 T8.2"
 acceptance = '''
@@ -3045,6 +3045,23 @@ mobaxterm = "none"
 source = "Warp notebooks (warp.dev/all-features)"
 
 [[feature]]
+id = "OTP-001"
+name = "One-time codes (TOTP) kept in the OS keychain and filled in on the sign-in card by a press"
+area = "vault"
+tier = "P2"
+status = "partial"
+test_status = "partial"
+mobaxterm = "none"
+source = "NyaTerm comparison (N3, owner 2026-12-21)"
+notes = "2026-12-25: crates/vault/src/otp.rs (RFC 6238, own record format, own index one-time-codes.toml, own keychain accounts), crates/sshterm/src/broker.rs (Fill code, Send saved password), apps/desktop/src/session_editor/code.rs (set up, replace, remove), Credentials page (list, remove). Built-in SSH engine only. Not done: counter-based codes, QR codes, export, showing a code. Known limits: a host whose key changes (also with every renewal of a certified host key) needs the code set up again; two MyXterm processes don't know of each other's last used code. A host trusted only through a certificate authority can't have a code; machines cloned with one host key behind different jump hosts count as one. 2026-12-25: a test through the broker signed in twice to OpenSSH 9.9 with pam_google_authenticator. Not tried by hand."
+acceptance = '''
+1. A code is bound to user, host, port and the host's known keys, all shown before it is stored; a host whose key isn't known can't be set up. [all]
+2. A code is sent only after a press on the sign-in card, only as the answer to a single keyboard-interactive question of that host, at most two per hop and connection, and never the same one twice. [all]
+3. AI agents, Run on hosts, multi-input and automatic reconnects can't get a code. [all]
+4. Neither the setup key nor a code is shown, logged, written to a file or repeated in an error. [all]
+'''
+
+[[feature]]
 id = "VAULT-103"
 name = "Opt-in import of MobaXterm saved passwords with the user's master password, straight into the OS keychain"
 area = "vault"
@@ -3053,7 +3070,7 @@ status = "implemented"
 test_status = "partial"
 mobaxterm = "both"
 source = "USER_PAIN_POINTS top request #3 (migration); MobaXterm master-password store (docs §3.1); CVE-2025-0714 (zero-IV store)"
-notes = "2026-12-25: crates/moba-secrets (format of MobaXterm 25+: SHA-512 of the master password, first 32 bytes, AES-256 in CFB-8, known answers from MobaXterm 26.7), crates/sessions/src/moba_saved.rs (.ini and exported .reg), apps/desktop/src/moba_passwords.rs (the sheet). Only [Credentials] named by a session of the same file, bound to the hosts of those sessions. Checked against real portable and installed files of 26.7. Not done: passwords saved for one session ([Passwords], names not known), files without a master password, the pre-25 format. Not tried by hand in the app."
+notes = "2026-12-25: crates/moba-secrets (format of MobaXterm 25+: SHA-512 of the master password, first 32 bytes, AES-256 in CFB-8, known answers from MobaXterm 26.7), crates/sessions/src/moba_saved.rs (.ini and exported .reg), apps/desktop/src/moba_passwords.rs (the sheet). [Credentials] named by a session of the same file, and [Passwords] saved for the exact SSH login of one (ssh<port>:user@host, measured on port 22), bound to the hosts of those sessions. Checked against real portable and installed files of 26.7. Not done: passwords saved for RDP, VNC and FTP logins, files without a master password, the pre-25 format. Not tried by hand in the app."
 acceptance = '''
 1. After the sessions are saved, a sheet asks for the master password; skipping it imports nothing. A wrong password, or a file it can't be checked with, imports nothing. [all]
 2. Each password goes only to the sessions that name it and only for their hosts; a session changed meanwhile, or with a credential of its own, is left alone; PROD sessions only after a tick. [all]
@@ -3913,6 +3930,22 @@ acceptance = '''
 2. Ctrl+Enter (Cmd+Enter) pastes the edited lines; a removed line is not sent; the trailing line break is kept. [all]
 3. Esc in the fields goes back to the card without the edits; Enter then pastes the original. [all]
 4. Pastes with tabs, hidden characters, other line breaks or over 100 lines have no E. [all]
+'''
+
+[[feature]]
+id = "APP-123"
+name = "Background image behind the terminals (fill, fit or tile; three strengths)"
+area = "app"
+tier = "P2"
+status = "implemented"
+test_status = "partial"
+mobaxterm = "none"
+source = "NyaTerm comparison (N11, owner 2026-12-21)"
+notes = "2026-12-25: apps/desktop/src/term_picture.rs, Settings > Terminal > Background image. The picture is mixed into the scheme's background once, off the window's thread; the share is limited so that white (black on a light scheme) at that share keeps the default foreground at 7:1, colours at 3:1 and dim ones at 70 % of what they have: 13 % on Night, 9.5 % on Slate, 17.5 % on Day, 19.5 % on Sand. A pane draws one quad per frame. Not done: window translucency, a picture per session, a path relative to the portable folder. Tests: term_picture::tests::*, terminal_view::tint_tests::a_picture_is_never_behind_production. Not looked at on a screen yet; no frame-time measurement."
+acceptance = '''
+1. Off by default. PNG, JPEG, GIF (first picture), WebP and BMP up to 16 MB and 40 megapixels; larger, damaged or missing files give a plain background and the reason in Settings. [all]
+2. Never behind a production pane, whatever the tint setting; never with the environment tint or a colour of the session's own; never in high contrast. [all]
+3. On every scheme the text stays readable on any picture. [all]
 '''
 
 [[feature]]
