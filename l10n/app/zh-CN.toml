@@ -10500,6 +10500,11 @@ src = "New folder"
 tgt = "新建文件夹"
 draft = "machine"
 
+[msg.87178bd03cff6a70]
+src = "Save the session first: its address or route was changed here, and the password is saved at once."
+tgt = "请先保存会话：此处更改了它的地址或路由，而密码会立即保存。"
+draft = "machine"
+
 [msg.872366c98dfdcbf8]
 src = "Not used: {why}. Still using {saved}."
 tgt = "未使用：{why}。仍在使用 {saved}。"

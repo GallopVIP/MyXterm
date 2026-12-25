@@ -3815,7 +3815,28 @@ impl SessionEditor {
         ))
     }
 
+    /// Why the saved password can't be changed here now: it is written at once, and the saved session still leads to the
+    /// old address until Save. The new machine's password would go to the old one (GHSA-46cm-f6wh-mw2h).
+    fn password_waits_for_save(&self, cx: &App) -> Option<String> {
+        if self.is_new {
+            return None;
+        }
+        match self.build(cx) {
+            Ok(e) if crate::place::of(&e) == crate::place::of(&self.base) => None,
+            Ok(_) => Some(
+                tr!("Save the session first: its address or route was changed here, and the password is saved at once.")
+                    .into(),
+            ),
+            Err(why) => Some(why),
+        }
+    }
+
     fn open_password_change(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(why) = self.password_waits_for_save(cx) {
+            self.pw_notice = Some((why, true));
+            cx.notify();
+            return;
+        }
         let change = PasswordChange::new(cx);
         window.focus(&change.secret.focus_handle(cx), cx);
         self.pw_change = Some(change);
@@ -3846,6 +3867,11 @@ impl SessionEditor {
     /// wiped at once, whatever happens. A secret marked rejected may be sent again afterwards.
     fn save_password(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.pw_busy.is_some() {
+            return;
+        }
+        if let Some(why) = self.password_waits_for_save(cx) {
+            self.pw_notice = Some((why, true));
+            cx.notify();
             return;
         }
         let Some(p) = &self.pw_change else { return };
@@ -7857,6 +7883,36 @@ mod env_custom_ui_tests {
         });
         ed.update(cx, |e, _| e.kind = Kind::Vnc);
         assert_eq!(saved(cx), (false, None));
+    }
+
+    /// GHSA-46cm-f6wh-mw2h: the new password is written at once, so it waits until the session's new address is saved.
+    #[gpui::test]
+    fn the_password_of_a_moved_session_waits_for_save(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("db", "192.0.2.10", Some("lab"), None);
+        e.credential = Some("c1".into());
+        let creds = vec![("c1".to_string(), "Lab".to_string())];
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), creds, window, cx)
+        });
+        cx.run_until_parked();
+        let host = |to: &str, cx: &mut VisualTestContext| {
+            let field = ed.read_with(cx, |e, _| e.host.clone());
+            cx.update(|_, cx| field.update(cx, |f, cx| f.set_text(to, cx)));
+        };
+        let press = |cx: &mut VisualTestContext| {
+            ed.update_in(cx, |e, window, cx| e.open_password_change(window, cx));
+            ed.read_with(cx, |e, _| (e.pw_change.is_some(), e.pw_notice.is_some()))
+        };
+        host("192.0.2.66", cx);
+        assert_eq!(press(cx), (false, true));
+        host("192.0.2.10", cx);
+        assert_eq!(press(cx), (true, false));
+        // Edited while the fields are open: nothing is taken from them.
+        host("192.0.2.66", cx);
+        ed.update_in(cx, |e, window, cx| e.save_password(window, cx));
+        ed.read_with(cx, |e, _| {
+            assert!(e.pw_change.is_some() && e.pw_busy.is_none() && e.pw_notice.is_some())
+        });
     }
 
     /// GHSA-46cm-f6wh-mw2h: with the system's ssh a session without a port takes it from ~/.ssh/config, so a written 22

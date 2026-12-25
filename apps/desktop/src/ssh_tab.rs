@@ -78,7 +78,7 @@ pub(crate) fn credential_accepted(id: &str) {
     }
 }
 
-fn opened_store() -> Result<crate::credentials_view::Store, myxterm_vault::Error> {
+pub(crate) fn opened_store() -> Result<crate::credentials_view::Store, myxterm_vault::Error> {
     let mut store =
         crate::credentials_view::open_store().map_err(myxterm_vault::Error::Unavailable)?;
     let marks: Vec<String> = rejected()
@@ -252,6 +252,8 @@ fn sessions_at_hop<'a>(
         .iter()
         .filter(|e| e.kind == Kind::Ssh && !e.id.is_empty())
         .filter(|e| e.host.trim().eq_ignore_ascii_case(&hop.host))
+        // Without a port 22 is meant, also for a session with the system's ssh, whose ~/.ssh/config may name another: this
+        // engine doesn't read that file, and the hop's host key is checked before anything is sent.
         .filter(|e| e.port.unwrap_or(22) == hop.port)
         .filter_map(|e| {
             let plan = plan_for(e);

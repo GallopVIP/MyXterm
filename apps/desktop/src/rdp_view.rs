@@ -946,6 +946,8 @@ pub struct RdpView {
     credential: Option<(String, String, Option<String>)>,
     /// Whether the session still leads here and names `credential`.
     still: myxterm_sshterm::broker::Still,
+    /// The saved session as it was edited while this tab was open ([`Self::set_login`]).
+    newer: Option<Entry>,
     /// It was imported, and no server has accepted it yet (read when the tab opens).
     credential_unproven: bool,
     use_credential: bool,
@@ -1253,6 +1255,7 @@ impl RdpView {
             still: credential
                 .as_ref()
                 .map_or_else(Default::default, |c| crate::place::still(entry, &c.0)),
+            newer: None,
             credential_unproven,
             // Only for a session of this user's own list: in someone else's file nobody here said it.
             blank: saved && entry.has_no_password(),
@@ -2653,6 +2656,57 @@ impl RdpView {
         self.credential.as_ref().filter(|_| self.still.holds())
     }
 
+    /// The tab's saved session is `now`: another login may have been chosen for it. An attempt under way keeps the one it
+    /// started with, the next one takes this.
+    pub(crate) fn set_login(&mut self, now: Entry, cx: &mut Context<Self>) {
+        self.newer = Some(now);
+        if matches!(self.phase, Phase::Card | Phase::Ended { .. }) {
+            self.take_newer(cx);
+            cx.notify();
+        }
+    }
+
+    fn take_newer(&mut self, cx: &mut Context<Self>) {
+        // A password that is being saved for this tab becomes its login by itself.
+        if self.pending_remember.is_some() {
+            return;
+        }
+        let Some(now) = self.newer.take() else { return };
+        let same = self.credential.as_ref().map(|c| &c.0) == now.credential.as_ref();
+        if same || !self.leads_there(Some(&now)) {
+            return;
+        }
+        self.disarm();
+        let before = self.credential.take().and_then(|c| c.2);
+        self.credential = crate::ssh_tab::credential_label(&now);
+        // The field held the old login's user, not one that was typed or that the session names.
+        if self.entry.user.is_none() && before == Some(self.user.read(cx).text()) {
+            let user = (self.credential.as_ref())
+                .and_then(|c| c.2.clone())
+                .unwrap_or_default();
+            self.user.update(cx, |f, cx| f.set_text(&user, cx));
+        }
+        self.entry.credential = now.credential.clone();
+        let id = self.credential.as_ref().map(|c| c.0.clone());
+        let refused = id.as_deref().is_some_and(crate::ssh_tab::is_rejected);
+        self.still = (id.as_deref())
+            .map_or_else(Default::default, |id| crate::place::still(&self.entry, id));
+        self.credential_unproven = id
+            .as_deref()
+            .is_some_and(crate::credentials_view::is_unproven);
+        self.credential_users = id.as_deref().map_or(0, crate::vault_io::sessions_using);
+        self.use_credential = id.is_some() && !refused;
+        self.update_saved = refused && myxterm_vault::remember::update_ticked(self.prod);
+    }
+
+    /// The login the next Connect uses.
+    #[cfg(test)]
+    pub(crate) fn login_id_for_test(&self) -> Option<String> {
+        self.login()
+            .filter(|_| self.use_credential)
+            .map(|c| c.0.clone())
+    }
+
     /// Whether `now`, the tab's saved session, still leads to this computer.
     pub(crate) fn leads_there(&self, now: Option<&Entry>) -> bool {
         now.is_some_and(|e| crate::place::of(e) == crate::place::of(&self.entry))
@@ -2989,6 +3043,7 @@ impl RdpView {
     fn back_to_card(&mut self, error: Option<String>, cx: &mut Context<Self>) {
         self.end_attempt();
         self.phase = Phase::Card;
+        self.take_newer(cx);
         self.card_error = error;
         self.focus_field = true;
         cx.notify();
@@ -3015,6 +3070,7 @@ impl RdpView {
         let (name, host) = (self.entry.name.clone(), self.host.clone());
         let updating = p.update.is_some();
         let still = self.still.clone();
+        let own = self.entry.user.clone();
         let write = cx.background_executor().spawn(async move {
             // Off the UI thread, serialized with every other credential write (BUG-019).
             let _one_at_a_time = crate::vault_io::write_lock();
@@ -3024,7 +3080,16 @@ impl RdpView {
             } else {
                 crate::credentials_view::open_store()
             };
-            let saved = saved.and_then(|mut store| save_held(&mut store, &name, &host, &p));
+            let saved = saved.and_then(|mut store| {
+                // The record may name a user this tab didn't know of when it opened.
+                if let Some((id, label)) = &p.update {
+                    let of = store.details(id).map_err(|e| e.to_string())?.username;
+                    if let Some(of) = other_user(&of, &own, &p.username) {
+                        return Err(other_user_text(label, &of, &p.username));
+                    }
+                }
+                save_held(&mut store, &name, &host, &p)
+            });
             if updating && let Ok((id, _)) = &saved {
                 // The new secret may be released again (every session using it).
                 crate::ssh_tab::clear_rejected(id);
@@ -3072,6 +3137,7 @@ impl RdpView {
         self.pending_remember = None;
         self.end_attempt();
         self.phase = Phase::Card;
+        self.take_newer(cx);
         cx.notify();
     }
 
@@ -3152,6 +3218,7 @@ impl RdpView {
                     .map_err(|e| e.to_string())
             });
         self.phase = Phase::Card;
+        self.take_newer(cx);
         match saved {
             Ok(false) => {
                 self.card_error = Some(tr!(

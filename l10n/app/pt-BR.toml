@@ -10732,6 +10732,11 @@ src = "New folder"
 tgt = "Nova pasta"
 draft = "machine"
 
+[msg.87178bd03cff6a70]
+src = "Save the session first: its address or route was changed here, and the password is saved at once."
+tgt = "Salve primeiro a sessão: o endereço ou a rota foi alterado aqui, e a senha é salva na hora."
+draft = "machine"
+
 [msg.872366c98dfdcbf8]
 src = "Not used: {why}. Still using {saved}."
 tgt = "Não usado: {why}. Ainda usando {saved}."

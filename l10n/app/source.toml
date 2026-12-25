@@ -10497,6 +10497,11 @@ ctx = "commander bar"
 src = "New folder"
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.87178bd03cff6a70]
+kind = "plain"
+src = "Save the session first: its address or route was changed here, and the password is saved at once."
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.872366c98dfdcbf8]
 kind = "plain"
 src = "Not used: {why}. Still using {saved}."

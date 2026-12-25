@@ -1198,8 +1198,8 @@ fn moved_from(e: &Entry, target: &SshTarget) -> bool {
 fn shows_session(p: &Pane, id: &str, entry: Option<&Entry>, cx: &App) -> bool {
     p.session.as_deref() == Some(id)
         && match (p.view.read(cx).identity(), entry) {
-            // A session without a user name took one from its login or this computer.
-            (Identity::Ssh(t), Some(e)) if e.user.is_none() => {
+            // A session without a user name takes its login's (`target_of`), else this computer's.
+            (Identity::Ssh(t), Some(e)) if e.user.is_none() && !login_names_user(e) => {
                 let named = Entry {
                     user: t.user.clone(),
                     ..e.clone()
@@ -1223,6 +1223,14 @@ fn add_moved_note(view: &Entity<TerminalView>, cx: &mut App) {
             cx,
         )
     });
+}
+
+/// Whether the saved login of `e` is known to name a user.
+fn login_names_user(e: &Entry) -> bool {
+    !e.ssh.ask_sign_in
+        && (e.credential.as_ref())
+            .and_then(|id| crate::vault_io::cached(id))
+            .is_some_and(|c| c.username.is_some())
 }
 
 fn target_of(e: &Entry) -> Result<SshTarget, String> {
@@ -5718,7 +5726,12 @@ impl Workspace {
                     }
                     ended.get_or_insert(tt.uid);
                 }
-                Tab::Rdp(v) if self.rdp_session_is(v, id) => return AlreadyOpen::Live,
+                Tab::Rdp(v)
+                    if self.rdp_session_is(v, id)
+                        && v.read(cx).leads_there(self.entry_by_id(id)) =>
+                {
+                    return AlreadyOpen::Live;
+                }
                 Tab::Vnc(v) if self.vnc_ids.get(&v.entity_id()).is_some_and(|s| s == id) => {
                     return AlreadyOpen::Live;
                 }
@@ -12538,7 +12551,7 @@ impl Workspace {
                         .get(&v.entity_id())
                         .and_then(|id| self.entry_by_id(id));
                     if let Some(e) = entry {
-                        desktops.push((v.clone(), e.environment.clone()));
+                        desktops.push((v.clone(), e.clone()));
                     }
                 }
                 Tab::Vnc(v) => {
@@ -12584,8 +12597,12 @@ impl Workspace {
         for (view, saved) in logins {
             view.update(cx, |v, _| v.set_saved_password(saved));
         }
-        for (view, env) in desktops {
-            view.update(cx, |v, cx| v.set_environment(env, cx));
+        for (view, e) in desktops {
+            view.update(cx, |v, cx| {
+                let env = e.environment.clone();
+                v.set_environment(env, cx);
+                v.set_login(e, cx);
+            });
         }
         // #330, #442: each pane's own tint and cursor colour follow its saved session (repaints only a change). The tint's
         // colour follows the environment and the labels inside the pane itself.
@@ -14198,6 +14215,117 @@ mod hosts_ui_tests {
             edit("127.0.0.1", cx);
             assert_eq!(seen(cx), (true, true, telnet), "{kind:?} back");
         }
+    }
+
+    #[test]
+    fn a_sessions_login_counts_as_it_is_now() {
+        // Demo mode: credentials in memory, never the real keychain.
+        in_profile_with(
+            "workspace::hosts_ui_tests::login_now_child",
+            &[("MYXTERM_DEMO", "1")],
+        );
+    }
+
+    /// GHSA-46cm-f6wh-mw2h (review 3): a restored tab signs in as the user its session's login names, although no record
+    /// was read yet; with another user's login the session isn't open in that tab any more; an RDP tab takes the login
+    /// that was chosen for its session meanwhile.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_sessions_login_counts_as_it_is_now"]
+    fn login_now_child(cx: &mut TestAppContext) {
+        use myxterm_sessions::workspaces::{PaneKind, SavedPane, SavedTab};
+        let (ws, cx) = open(cx, 0);
+        cx.executor().allow_parking();
+        let login = |user: &str| {
+            let mut dir = crate::credentials_view::open_store().expect("credentials");
+            let mut c = myxterm_vault::Credential::new(user, myxterm_vault::Kind::Password);
+            c.username = Some(user.into());
+            c.hosts = vec!["127.0.0.1".into()];
+            dir.add(c, &myxterm_vault::Secret::from_slice(b"generated-test"))
+                .expect("credential")
+        };
+        let (ops, root) = (login("ops"), login("root"));
+        let add = |kind: Kind, cx: &mut VisualTestContext| {
+            ws.update(cx, |ws, _| {
+                let store = ws.store.as_mut().expect("store");
+                store
+                    .add(Entry {
+                        name: "one".into(),
+                        host: "127.0.0.1".into(),
+                        port: Some(1),
+                        credential: Some(ops.clone()),
+                        kind,
+                        ..Entry::default()
+                    })
+                    .expect("add")
+            })
+        };
+        let choose = |id: &str, login: &str, cx: &mut VisualTestContext| {
+            ws.update_in(cx, |ws, _, cx| {
+                let mut e = ws.entry_by_id(id).expect("session").clone();
+                e.credential = Some(login.into());
+                ws.store.as_mut().expect("store").update(e).expect("update");
+                ws.sync_safety(cx);
+            });
+            cx.run_until_parked();
+        };
+
+        let id = add(Kind::Ssh, cx);
+        crate::vault_io::forget_details(&ops);
+        ws.update_in(cx, |ws, window, cx| {
+            let saved = SavedTab {
+                panes: vec![SavedPane {
+                    kind: PaneKind::Session,
+                    session: Some(id.clone()),
+                    ..SavedPane::default()
+                }],
+                ..SavedTab::default()
+            };
+            let t = ws.new_cold(saved, cx);
+            let i = ws.push_tab(MAIN_STRIP, Tab::Cold(t));
+            assert!(ws.connect_cold(i, workspaces_view::Why::Asked, window, cx));
+            assert!(
+                matches!(ws.tabs[i], Tab::Cold(_)),
+                "the record is read first"
+            );
+        });
+        for _ in 0..200 {
+            cx.run_until_parked();
+            if ws.read_with(cx, |ws, _| matches!(ws.tabs.last(), Some(Tab::Terminal(_)))) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        ws.read_with(cx, |ws, cx| {
+            let Some(Tab::Terminal(t)) = ws.tabs.last() else {
+                panic!("connected")
+            };
+            match t.panes[0].view.read(cx).identity() {
+                Identity::Ssh(t) => assert_eq!(t.user.as_deref(), Some("ops")),
+                _ => panic!("an SSH pane"),
+            }
+            assert!(ws.open_pane_of(&id, cx).is_some());
+        });
+        crate::vault_io::read_details_blocking(std::slice::from_ref(&root)).expect("details");
+        choose(&id, &root, cx);
+        ws.read_with(cx, |ws, cx| {
+            assert!(ws.open_pane_of(&id, cx).is_none(), "another account")
+        });
+
+        let id = add(Kind::Rdp, cx);
+        let view = ws.update_in(cx, |ws, window, cx| {
+            let e = ws.entry_by_id(&id).expect("session").clone();
+            let view = ws.new_rdp_view(&e, window, cx).expect("a tab");
+            ws.push_tab(MAIN_STRIP, Tab::Rdp(view.clone()));
+            view
+        });
+        let chosen = |cx: &mut VisualTestContext| view.read_with(cx, |v, _| v.login_id_for_test());
+        assert_eq!(chosen(cx), Some(ops.clone()));
+        choose(&id, &root, cx);
+        assert_eq!(chosen(cx), Some(root.clone()));
+        crate::ssh_tab::mark_rejected(&ops);
+        choose(&id, &ops, cx);
+        assert_eq!(chosen(cx), None, "refused in this run: the card asks");
+        crate::ssh_tab::clear_rejected(&ops);
     }
 
     #[test]

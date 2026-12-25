@@ -105,6 +105,7 @@ pub(crate) fn of(e: &Entry) -> String {
             e.jump.as_deref().map(str::trim).filter(|j| !j.is_empty()),
             Via::of(&e.ssh),
             &e.desktop.tunnel_via,
+            e.serial.port.trim(),
         )
     )
 }

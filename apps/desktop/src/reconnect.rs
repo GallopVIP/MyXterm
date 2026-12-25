@@ -341,9 +341,10 @@ impl Link {
 /// Engine and display details may differ.
 pub fn same_destination(a: &Identity, b: &Identity) -> bool {
     // Without a port the system's ssh takes it from ~/.ssh/config, so that isn't always 22.
-    fn ssh_key(t: &SshTarget) -> (Option<&str>, String, Option<u16>, Option<&str>) {
+    // Without a user the built-in engine signs in as this computer's user.
+    fn ssh_key(t: &SshTarget) -> (Option<String>, String, Option<u16>, Option<&str>) {
         (
-            t.user.as_deref(),
+            (t.user.clone()).or_else(|| t.is_builtin().then(crate::connect::local_user).flatten()),
             t.host.to_ascii_lowercase(),
             t.port.or(t.is_builtin().then_some(22)),
             t.jump.as_deref(),
@@ -926,6 +927,21 @@ mod tests {
                 ..ssh("db1.example", builtin)
             });
             assert_eq!(same_destination(&written, &left_out), builtin);
+            // Without a user the built-in engine signs in as this computer's; the system's ssh reads one from its config.
+            if let Some(me) = crate::connect::local_user() {
+                let as_user = |user| {
+                    Identity::Ssh(SshTarget {
+                        user,
+                        ..ssh("db1.example", builtin)
+                    })
+                };
+                assert_eq!(
+                    same_destination(&as_user(None), &as_user(Some(me))),
+                    builtin
+                );
+                let other = as_user(Some("not-me".into()));
+                assert!(!same_destination(&as_user(None), &other));
+            }
         }
     }
 
