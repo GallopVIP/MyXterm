@@ -7365,6 +7365,11 @@ ctx = "label list"
 src = "Production-like"
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.697b3eb4b640d49b]
+kind = "plain"
+src = "Not sent: the session changed meanwhile"
+files = ["apps/desktop/src/terminal_view.rs"]
+
 [msg.69a57d0e9a92a3f3]
 kind = "plain"
 src = "size verified (no checksum: {why})"
@@ -8857,6 +8862,11 @@ kind = "plain"
 src_one = "{n} skipped ({kinds}): these session types aren't imported yet."
 src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 files = ["apps/desktop/src/import_view.rs"]
+
+[msg.7ff2b0c6709fa2fc]
+kind = "plain"
+src = "it connects through a proxy, which a run can't use yet"
+files = ["apps/desktop/src/run_on.rs"]
 
 [msg.7ff621db765eebc2]
 kind = "plain"

@@ -363,6 +363,23 @@ pub fn saved_password_host(e: &myxterm_sessions::Entry) -> Option<String> {
     (!h.is_empty()).then_some(h)
 }
 
+/// Whether a Telnet or serial pane is connected to the device its saved session names now. The session may have been
+/// edited since the pane was opened: its login is then for another device (GHSA-46cm-f6wh-mw2h).
+pub fn is_device_of(identity: &Identity, e: &myxterm_sessions::Entry) -> bool {
+    match identity {
+        Identity::Telnet { host, port } => {
+            e.kind == myxterm_sessions::Kind::Telnet
+                && host.trim().eq_ignore_ascii_case(e.host.trim())
+                && *port == e.port.unwrap_or(myxterm_sessions::TELNET_PORT)
+        }
+        Identity::Serial { port, .. } => {
+            e.kind == myxterm_sessions::Kind::Serial
+                && *port == myxterm_serial::preferred_path(e.serial.port.trim())
+        }
+        Identity::Local { .. } | Identity::Ssh(_) | Identity::Mosh { .. } => false,
+    }
+}
+
 /// What one press of "Send saved password" writes: the secret and a carriage return, nothing else.
 pub fn saved_password_bytes(secret: &[u8]) -> Vec<u8> {
     let mut v = Vec::with_capacity(secret.len() + 1);
@@ -1542,6 +1559,7 @@ impl TerminalView {
             return;
         };
         let prod = self.link.prod();
+        let asked = p.clone();
         let read = cx.background_executor().spawn(async move {
             crate::ssh_tab::release_to(
                 &p.id,
@@ -1566,6 +1584,16 @@ impl TerminalView {
                 v._saved_task = None;
                 v.break_note = Some(
                     match result {
+                        // The session was edited while the vault answered: this password is no longer this pane's.
+                        Ok(_)
+                            if v.saved_password.as_ref() != Some(&asked)
+                                || v.link.prod() != prod =>
+                        {
+                            (
+                                myxterm_l10n::tr!("Not sent: the session changed meanwhile").into(),
+                                true,
+                            )
+                        }
                         Ok(secret) if !v.exited => {
                             v.session.scroll_to_bottom();
                             v.line_buf.poison();

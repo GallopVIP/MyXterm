@@ -971,6 +971,9 @@ impl<S: SecretStore> CredentialStore<S> {
             return Err(Error::Rejected(id.to_string()));
         }
         let (entry, rec) = self.record(id)?;
+        if rec.kind == Kind::KeyPassphrase {
+            return Err(Error::KeyPassphrase(id.to_string()));
+        }
         if !scope_allows(&rec.hosts, host) {
             return Err(Error::HostNotAllowed {
                 id: id.to_string(),
@@ -2051,6 +2054,28 @@ mod tests {
             &store.get(&id).expect("get").expect("some").expose()[..4],
             b"MXK\x02"
         );
+    }
+
+    /// GHSA-46cm-f6wh-mw2h case 2: the passphrase of a key file is never a login password for any server.
+    #[test]
+    fn a_key_passphrase_is_never_released_to_a_server() {
+        let p = tmp("passphrase-release");
+        let mut s = CredentialStore::load(&p, MemoryStore::new()).expect("load");
+        let id = s
+            .add(
+                Credential::new("Deploy key", Kind::KeyPassphrase),
+                &Secret::from_slice(b"passphrase"),
+            )
+            .expect("add");
+        assert!(
+            s.prepare_release(&id, "db1.lab.example").is_err(),
+            "a server was offered the passphrase"
+        );
+        assert!(matches!(
+            s.release_for_host(&id, "db1.lab.example"),
+            Err(Error::KeyPassphrase(_))
+        ));
+        assert!(s.secret(&id).is_ok(), "it still unlocks the key");
     }
 
     // Password-manager sources are refused on Windows (see `windows_refuses_password_manager_sources`).

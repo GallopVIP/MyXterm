@@ -7518,6 +7518,11 @@ src = "Production-like"
 tgt = "Как PROD"
 draft = "machine"
 
+[msg.697b3eb4b640d49b]
+src = "Not sent: the session changed meanwhile"
+tgt = "Не отправлено: сессия тем временем изменилась"
+draft = "machine"
+
 [msg.69a57d0e9a92a3f3]
 src = "size verified (no checksum: {why})"
 tgt = "размер проверен (контрольной суммы нет: {why})"
@@ -9041,6 +9046,11 @@ src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_one = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
 tgt_few = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
 tgt_many = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
+draft = "machine"
+
+[msg.7ff2b0c6709fa2fc]
+src = "it connects through a proxy, which a run can't use yet"
+tgt = "она подключается через прокси, а запуск этого пока не умеет"
 draft = "machine"
 
 [msg.7ff621db765eebc2]

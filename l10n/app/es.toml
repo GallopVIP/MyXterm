@@ -7537,6 +7537,11 @@ src = "Production-like"
 tgt = "Similar a producción"
 draft = "machine"
 
+[msg.697b3eb4b640d49b]
+src = "Not sent: the session changed meanwhile"
+tgt = "No enviada: la sesión cambió mientras tanto"
+draft = "machine"
+
 [msg.69a57d0e9a92a3f3]
 src = "size verified (no checksum: {why})"
 tgt = "tamaño verificado (sin suma de comprobación: {why})"
@@ -9060,6 +9065,11 @@ src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_one = "{n} omitida ({kinds}): este tipo de sesión aún no se importa."
 tgt_many = "{n} omitidas ({kinds}): estos tipos de sesión aún no se importan."
 tgt_other = "{n} omitidas ({kinds}): estos tipos de sesión aún no se importan."
+draft = "machine"
+
+[msg.7ff2b0c6709fa2fc]
+src = "it connects through a proxy, which a run can't use yet"
+tgt = "se conecta a través de un proxy, y una ejecución aún no puede usarlo"
 draft = "machine"
 
 [msg.7ff621db765eebc2]

@@ -1074,6 +1074,29 @@ pub(crate) fn assign_credential(
     store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
 
+/// Whether saved session `e` was edited to point elsewhere since `target` was made from it: another host, user, port or
+/// jump host, or another proxy (the same address on another route is another machine). A session that no longer makes a
+/// target counts as moved.
+fn moved_from(e: &Entry, target: &SshTarget) -> bool {
+    let Ok(now) = target_of(e) else {
+        return true;
+    };
+    now.options.proxy != target.options.proxy
+        || now.options.proxy_command != target.options.proxy_command
+        || !crate::reconnect::same_destination(&Identity::Ssh(now), &Identity::Ssh(target.clone()))
+}
+
+fn add_moved_note(view: &Entity<TerminalView>, cx: &mut App) {
+    view.update(cx, |v, cx| {
+        v.add_note(
+            myxterm_sshterm::NoteLevel::Info,
+            tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
+                .to_owned(),
+            cx,
+        )
+    });
+}
+
 fn target_of(e: &Entry) -> Result<SshTarget, String> {
     if e.user.is_none()
         && let Some(id) = &e.credential
@@ -2328,13 +2351,18 @@ impl Workspace {
             // For "used by N sessions" when the card offers to update a refused saved password.
             self.credential_usage();
         }
+        // A pane copied from a tab (Duplicate, split) whose saved session was edited since to point elsewhere: its
+        // stored credentials are for the new destination, so this sign-in uses none of them (as Reconnect refuses
+        // the same case). The session's PROD marking still applies.
+        let moved = entry.as_ref().is_some_and(|e| moved_from(e, &target));
+        let sign_in_entry = if moved { None } else { entry.as_ref() };
         if !target.is_builtin() {
             // System OpenSSH: ssh's password prompt comes to the pane's card (saved password, "Remember this
             // password"); everything else is asked in the terminal as before (VAULT-101).
             #[cfg_attr(not(unix), allow(unused_mut))]
             let mut cmd = target.command();
             #[cfg(unix)]
-            let plan = crate::ssh_tab::system_sign_in(&target, entry.as_ref(), prod, &mut cmd);
+            let plan = crate::ssh_tab::system_sign_in(&target, sign_in_entry, prod, &mut cmd);
             #[cfg(not(unix))]
             let plan: Result<(), String> =
                 Err(tr!("Windows OpenSSH can't hand its password prompt to MyXterm").to_owned());
@@ -2346,29 +2374,19 @@ impl Workspace {
                 Ok(()) => {}
                 // Said in the pane instead of a Remember box that would do nothing (BUG-020).
                 Err(why) => {
-                    if let Some(text) = crate::ssh_tab::unavailable_note(entry.as_ref(), &why) {
+                    if let Some(text) = crate::ssh_tab::unavailable_note(sign_in_entry, &why) {
                         view.update(cx, |v, cx| {
                             v.add_note(myxterm_sshterm::NoteLevel::Info, text, cx)
                         });
                     }
                 }
             }
+            if moved {
+                add_moved_note(&view, cx);
+            }
             return Ok(self.wire_pane(view, session, window, cx));
         }
         let sessions = self.jump_sessions(target.jump.as_deref());
-        // A pane copied from a tab (Duplicate, split) whose saved session was edited since to point elsewhere: its
-        // stored credentials are for the new destination, so this sign-in uses none of them (as Reconnect refuses
-        // the same case). The session's PROD marking still applies.
-        let moved = entry.as_ref().is_some_and(|e| {
-            e.kind == Kind::Ssh
-                && target_of(e).is_ok_and(|now| {
-                    !crate::reconnect::same_destination(
-                        &Identity::Ssh(now),
-                        &Identity::Ssh(target.clone()),
-                    )
-                })
-        });
-        let sign_in_entry = if moved { None } else { entry.as_ref() };
         let opened = match share {
             Some(shared) => {
                 crate::ssh_tab::open_duplicate(&target, sign_in_entry, &sessions, prod, shared, cx)
@@ -2377,14 +2395,7 @@ impl Workspace {
         };
         let (view, link) = opened.map_err(std::io::Error::other)?;
         if moved {
-            view.update(cx, |v, cx| {
-                v.add_note(
-                    myxterm_sshterm::NoteLevel::Info,
-                    tr!("The saved session now points to another host, so its saved sign-in isn't used for this tab.")
-                        .to_owned(),
-                    cx,
-                )
-            });
+            add_moved_note(&view, cx);
         }
         let mut pane = self.wire_pane(view, session, window, cx);
         pane.link = Some(link.clone());
@@ -2873,7 +2884,8 @@ impl Workspace {
         });
         // Telnet / serial: "Send saved password" for a credential the user marked "may be sent unencrypted" (index
         // hint; the vault re-checks the keychain record, the host and PROD at every press). Never on PROD.
-        let saved = self.saved_password_for(session.as_deref(), prod);
+        let identity = view.read(cx).identity().clone();
+        let saved = self.saved_password_for(session.as_deref(), &identity, prod);
         view.update(cx, |v, _| v.set_saved_password(saved));
         // TERM-014: "Log sessions", the saved session's own "Log automatically" or a policy for PROD starts the
         // pane's log at once. Demo mode never logs.
@@ -11701,10 +11713,12 @@ impl Workspace {
             .is_some_and(myxterm_sessions::is_prod_env)
     }
 
-    /// Telnet / serial: the credential "Send saved password" offers in a pane of `session`. Never on PROD.
+    /// Telnet / serial: the credential "Send saved password" offers in a pane of `session` that is connected to
+    /// `identity`. Never on PROD, and never the login of a device the session was changed to since.
     fn saved_password_for(
         &self,
         session: Option<&str>,
+        identity: &Identity,
         prod: bool,
     ) -> Option<crate::terminal_view::SavedPassword> {
         if prod {
@@ -11712,6 +11726,7 @@ impl Workspace {
         }
         session
             .and_then(|id| self.entry_by_id(id))
+            .filter(|e| crate::terminal_view::is_device_of(identity, e))
             .and_then(saved_password_of)
     }
 
@@ -11789,7 +11804,11 @@ impl Workspace {
                             }
                         };
                         if let Some(next) = bound.now(self.entry_by_id(id)) {
-                            let saved = self.saved_password_for(Some(id), next.prod);
+                            let saved = self.saved_password_for(
+                                Some(id),
+                                p.view.read(cx).identity(),
+                                next.prod,
+                            );
                             panes.push((
                                 p.view.clone(),
                                 p.conn.clone(),
@@ -12628,6 +12647,80 @@ mod tests {
             crate::terminal_view::saved_password_bytes(b"pw"),
             b"pw\r".to_vec()
         );
+    }
+
+    /// GHSA-46cm-f6wh-mw2h case 3: a copy of a tab whose session was edited since signs in without the session's login,
+    /// with both engines; a change that keeps the machine and the user changes nothing.
+    #[test]
+    fn a_tab_whose_session_moved_is_recognised() {
+        let mut e = myxterm_sessions::entry("db", "db.example", Some("ops"), None);
+        let target = target_of(&e).expect("target");
+        assert!(!moved_from(&e, &target));
+        e.name = "renamed".into();
+        e.environment = Some("LAB".into());
+        e.credential = Some("another".into());
+        assert!(!moved_from(&e, &target), "the same machine");
+        let edits: [fn(&mut Entry); 6] = [
+            |e| e.host = "other.example".into(),
+            |e| e.user = Some("root".into()),
+            |e| e.port = Some(2222),
+            |e| e.jump = Some("ops@bastion.example".into()),
+            |e| e.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()],
+            |e| e.host = "-oProxyCommand=x".into(),
+        ];
+        for (n, edit) in edits.iter().enumerate() {
+            let mut e = e.clone();
+            edit(&mut e);
+            assert!(moved_from(&e, &target), "edit {n}");
+        }
+        // Both ways to open the pane take the entry without its login.
+        let src = include_str!("workspace.rs");
+        let pane = &src[src.find("fn ssh_pane_inner").expect("fn")..];
+        let pane = &pane[..pane.find("\n    }\n").expect("end")];
+        assert!(!pane.contains("system_sign_in(&target, entry"));
+        assert!(
+            !pane.contains("open(&target, entry")
+                && !pane.contains("open_duplicate(&target, entry")
+        );
+        assert_eq!(pane.matches("add_moved_note(").count(), 2);
+    }
+
+    /// GHSA-46cm-f6wh-mw2h case 1: a pane keeps its session's login only while the session names the device the pane
+    /// is connected to.
+    #[test]
+    fn a_console_is_offered_the_login_of_its_own_device_only() {
+        use crate::terminal_view::is_device_of;
+        let pane = Identity::Telnet {
+            host: "192.0.2.10".into(),
+            port: 23,
+        };
+        let mut e = Entry {
+            kind: Kind::Telnet,
+            host: " 192.0.2.10 ".into(),
+            ..Entry::default()
+        };
+        assert!(is_device_of(&pane, &e));
+        e.port = Some(2323);
+        assert!(!is_device_of(&pane, &e), "another port");
+        e.port = None;
+        e.host = "sw2.example".into();
+        assert!(!is_device_of(&pane, &e), "another host");
+        e.kind = Kind::Ssh;
+        e.host = "192.0.2.10".into();
+        assert!(!is_device_of(&pane, &e), "another protocol");
+        let mut e = Entry {
+            kind: Kind::Serial,
+            ..Entry::default()
+        };
+        e.serial.port = "COM3".into();
+        let pane = Identity::Serial {
+            port: "COM3".into(),
+            settings: String::new(),
+            break_len: std::time::Duration::ZERO,
+        };
+        assert!(is_device_of(&pane, &e));
+        e.serial.port = "COM4".into();
+        assert!(!is_device_of(&pane, &e));
     }
 
     /// SSH_PROXIES_R1 B2: a proxy session that fails validation never becomes a direct target; other broken entries

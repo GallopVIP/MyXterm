@@ -139,6 +139,9 @@ pub enum Error {
     NotFound(String),
     /// The credential exists but its secret is missing from the keychain.
     MissingSecret(String),
+    /// The passphrase of a key file: it unlocks a file on this machine and is never sent to a server
+    /// (GHSA-46cm-f6wh-mw2h).
+    KeyPassphrase(String),
     /// The credential's `hosts` list does not allow sending its secret to this host.
     HostNotAllowed {
         id: String,
@@ -209,6 +212,10 @@ impl std::fmt::Display for Error {
             Error::MissingSecret(id) => {
                 write!(f, "the secret for credential `{id}` is missing from the keychain")
             }
+            Error::KeyPassphrase(id) => write!(
+                f,
+                "credential `{id}` is the passphrase of a key file; it is never sent to a server"
+            ),
             Error::HostNotAllowed { id, host } => {
                 write!(f, "credential `{id}` may not be sent to `{host}`")
             }

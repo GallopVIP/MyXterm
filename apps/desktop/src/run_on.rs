@@ -70,7 +70,10 @@ pub struct CredInfo {
 /// Reads a session's credential row and keychain-record details (never the secret). The details come from
 /// [`crate::vault_io::cached`]: the view reads them off the UI thread before it builds a plan (BUG-019).
 fn cred_info_in(store: &crate::credentials_view::Store, id: &str) -> Option<CredInfo> {
-    let row = store.get(id)?.clone();
+    let row = store
+        .get(id)
+        .filter(|r| r.kind == myxterm_vault::Kind::Password)?
+        .clone();
     let details = crate::vault_io::cached(id);
     Some(CredInfo {
         label: row.label,
@@ -111,6 +114,13 @@ fn resolve_inner(
     }
     if e.ssh.engine != Engine::Builtin {
         return Err(Exclusion::SystemEngine);
+    }
+    // A run connects straight to the address: on the direct route it may belong to another machine, which would get the
+    // password and the command (GHSA-46cm-f6wh-mw2h).
+    if e.ssh.proxy.is_some() || !e.ssh.proxy_command.is_empty() {
+        return Err(Exclusion::Invalid(
+            tr!("it connects through a proxy, which a run can't use yet").into(),
+        ));
     }
     let mut target = connect::from_entry(e).map_err(Exclusion::Invalid)?;
     if target.user.is_none() {
@@ -328,6 +338,30 @@ mod tests {
             matches!(run(&e, &agent(), None), Err(Exclusion::Invalid(_))),
             "forwarding is never used"
         );
+    }
+
+    /// GHSA-46cm-f6wh-mw2h case 5: a run connects straight to the address, so a session behind a proxy would reach (and
+    /// run the command on) whatever has that address on the direct route.
+    #[test]
+    fn a_session_behind_a_proxy_never_runs_on_the_direct_route() {
+        let mut e = entry("a");
+        e.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        assert!(
+            matches!(run(&e, &agent(), None), Err(Exclusion::Invalid(_))),
+            "the run would connect without the proxy"
+        );
+        let mut e = entry("a");
+        e.ssh.proxy = Some(myxterm_sessions::Proxy {
+            kind: myxterm_sessions::ProxyKind::Socks5,
+            host: "proxy.example".into(),
+            port: 1080,
+            username: None,
+            credential: None,
+        });
+        assert!(matches!(
+            run(&e, &agent(), None),
+            Err(Exclusion::Invalid(_))
+        ));
     }
 
     #[test]

@@ -436,12 +436,13 @@ pub fn open_store() -> Result<Store, String> {
     .map_err(|e| e.to_string())
 }
 
-/// Ids and labels for pickers (never touches the keychain).
+/// Ids and labels of the logins, for pickers (never touches the keychain). A key's passphrase is no login.
 pub fn labels() -> Vec<(String, String)> {
     open_store()
         .map(|s| {
             s.list()
                 .iter()
+                .filter(|e| e.kind == Kind::Password)
                 .map(|e| (e.id.clone(), e.label.clone()))
                 .collect()
         })
