@@ -6,7 +6,7 @@
   <script src="/assets/consent-default.js"></script>
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TGWDWL9G"></script>
   <title>MyXterm 1.0.0: what&#x27;s new · MyXterm news</title>
-  <meta name="description" content="MyXterm 1.0.0 adds a host monitor, snippets, one-time codes, FTP and S3, a transfer queue, SSH certificates, RDP sound and imports from more programs.">
+  <meta name="description" content="MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#F1EFEA" media="(prefers-color-scheme: light)">
@@ -30,7 +30,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="MyXterm">
   <meta property="og:title" content="MyXterm 1.0.0: what&#x27;s new">
-  <meta property="og:description" content="MyXterm 1.0.0 adds a host monitor, snippets, one-time codes, FTP and S3, a transfer queue, SSH certificates, RDP sound and imports from more programs.">
+  <meta property="og:description" content="MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.">
   <meta property="og:url" content="https://myxterm.org/news/myxterm-1-0-0">
   <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
   <meta property="og:image:width" content="1200">
@@ -40,12 +40,12 @@
   <meta property="article:author" content="https://github.com/adramelech">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MyXterm 1.0.0: what&#x27;s new">
-  <meta name="twitter:description" content="MyXterm 1.0.0 adds a host monitor, snippets, one-time codes, FTP and S3, a transfer queue, SSH certificates, RDP sound and imports from more programs.">
+  <meta name="twitter:description" content="MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.">
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script src="/assets/lightbox.js" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 1.0.0: what's new", "description": "MyXterm 1.0.0 adds a host monitor, snippets, one-time codes, FTP and S3, a transfer queue, SSH certificates, RDP sound and imports from more programs.", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "url": "https://myxterm.org/news/myxterm-1-0-0", "mainEntityOfPage": "https://myxterm.org/news/myxterm-1-0-0", "inLanguage": "en", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 1.0.0: what's new", "description": "MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "url": "https://myxterm.org/news/myxterm-1-0-0", "mainEntityOfPage": "https://myxterm.org/news/myxterm-1-0-0", "inLanguage": "en", "image": "https://myxterm.org/assets/og-card.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News", "item": "https://myxterm.org/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 1.0.0: what's new", "item": "https://myxterm.org/news/myxterm-1-0-0"}]}</script>
 </head>
 <body>
@@ -88,7 +88,9 @@
 <li><strong>FTP, FTPS and S3 storage</strong> in the two-panel Commander (<a href="https://github.com/adramelech/MyXterm/issues/474">#474</a>).</li>
 <li><strong>On an SSH host</strong>: file preview, comparison of two folders, and files as root.</li>
 <li><strong>SSH certificates</strong>, docker and podman containers, and tmux sessions of a host.</li>
-<li><strong>Remote Desktop</strong>: sound and shared folders, both off until you allow them, the Windows key on Windows (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), accounts without a password (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>) and Reconnect while connected (<a href="https://github.com/adramelech/MyXterm/issues/475">#475</a>).</li>
+<li><strong>Remote Desktop Gateway</strong>: reach Windows desktops inside a company network (<a href="/articles/rd-gateway-client-mac-windows-linux">how to</a>).</li>
+<li><strong>One remote desktop on several monitors</strong> of your Mac or Windows PC, each with its own scale (<a href="/articles/rdp-multiple-monitors-mac-windows">how to</a>).</li>
+<li><strong>Remote Desktop</strong>: sound and shared folders (off by default), the Windows key on Windows (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), accounts without a password (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>) and Reconnect while connected (<a href="https://github.com/adramelech/MyXterm/issues/475">#475</a>).</li>
 <li><strong>An X server for Windows</strong>, experimental and off until you switch it on for a session. Not in the Microsoft Store version.</li>
 <li><strong>A look of your own</strong>: a background picture for all terminals or for one session, never behind PROD, your own keyboard shortcuts (<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>), your own highlighted words.</li>
 </ul>
@@ -108,6 +110,7 @@
 <ul>
 <li>Most was tried on Windows 11, and the main functions on Linux. On macOS much has automated tests only (<a href="/docs/changelog#v1.0.0-limitations">release notes</a>).</li>
 <li>The X server for Windows was tried with small programs only, Remote Desktop sound and shared folders with one computer.</li>
+<li>The gateway was tried with one Windows Server 2022, from a Mac. No several monitors on Linux.</li>
 <li>Sync was not tried with real cloud programs, nor between two real computers.</li>
 </ul>
 <h2 id="update">Update</h2>

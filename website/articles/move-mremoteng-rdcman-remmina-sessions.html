@@ -136,9 +136,9 @@ walk(ET.parse(sys.argv[1]).getroot(), {})</code></pre>
         <table>
           <thead><tr><th scope="col">From</th><th scope="col">Comes over</th><th scope="col">Stays behind</th></tr></thead>
           <tbody>
-            <tr><th scope="row">mRemoteNG</th><td data-label="Comes over">Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description</td><td data-label="Stays behind">Rlogin and RAW, SSH tunnels, RD Gateway, external tools</td></tr>
-            <tr><th scope="row">RDCMan</th><td data-label="Comes over">Groups as folders; name, computer, port, user and domain, also when a group sets them; comment</td><td data-label="Stays behind">RD Gateway, start programs, shared drives, Hyper-V consoles, smart groups</td></tr>
-            <tr><th scope="row">Remmina</th><td data-label="Comes over">Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path</td><td data-label="Stays behind">SSH tunnels, gateway, shared folders, commands</td></tr>
+            <tr><th scope="row">mRemoteNG</th><td data-label="Comes over">Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description; the RD Gateway of an RDP entry</td><td data-label="Stays behind">Rlogin and RAW, SSH tunnels, external tools</td></tr>
+            <tr><th scope="row">RDCMan</th><td data-label="Comes over">Groups as folders; name, computer, port, user and domain, also when a group sets them; comment; RD Gateway</td><td data-label="Stays behind">Start programs, shared drives, Hyper-V consoles, smart groups</td></tr>
+            <tr><th scope="row">Remmina</th><td data-label="Comes over">Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path; the RD Gateway of an RDP entry</td><td data-label="Stays behind">SSH tunnels, shared folders, commands</td></tr>
             <tr><th scope="row">Tabby</th><td data-label="Comes over">SSH and Telnet profiles, groups, jump hosts, key file, agent and X11 forwarding</td><td data-label="Stays behind">Serial and local profiles, proxies, forwardings; an encrypted config file</td></tr>
           </tbody>
         </table>
@@ -148,7 +148,7 @@ walk(ET.parse(sys.argv[1]).getroot(), {})</code></pre>
 
       <h2 id="other">When another tool fits better</h2>
       <ul>
-      <li><strong>Mostly RDP through a gateway:</strong> MyXterm's RDP tab has no RD Gateway. Microsoft's Windows App on the Mac does <a class="src" href="#s-winapp">[4]</a>, and Remmina on Linux is a mature RDP and VNC client.</li>
+      <li><strong>A gateway that wants Microsoft Entra ID or a smart card:</strong> MyXterm signs in to a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> with a user name and a password only. Microsoft's Windows App connects through a gateway on the Mac too <a class="src" href="#s-winapp">[4]</a>.</li>
       <li><strong>Staying on Windows:</strong> keep mRemoteNG or RDCMan. Microsoft published RDCMan 3.23 on 5 November 2026 <a class="src" href="#s-rdc">[2]</a>.</li>
       <li><strong>Only SSH, in a terminal you like:</strong> the config file above is all you need.</li>
       </ul>

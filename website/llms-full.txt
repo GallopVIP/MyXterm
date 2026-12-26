@@ -51,8 +51,9 @@ The Files panel uses the connection of the SSH tab, so there is no second sign-i
 
 Remote desktops open beside your terminals, with the same strip that names the host. A Mac needs no program from Microsoft for it.
 
-- Copy and paste of text and files over RDP
-- Sound and shared folders, both off until you allow them
+- Through a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux), without a VPN
+- One desktop on [several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows) of your Mac or Windows PC
+- Copy and paste of text and files; sound and shared folders once you allow them
 - VNC with or without TLS, without a clipboard so far
 
 [Remote desktops](https://myxterm.org/features#desktop), [RDP on a Mac](https://myxterm.org/articles/free-rdp-client-mac)
@@ -77,6 +78,12 @@ The status bar shows how a Linux server is doing while you work in its terminal.
 - tmux sessions, opened in a tab
 
 [Servers and containers](https://myxterm.org/features#watch)
+
+#### A gateway and all your monitors, free
+
+Reach a Windows desktop in your company network through its Remote Desktop Gateway, and spread it over every monitor on your desk. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026.
+
+[Who else has it, with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare)
 
 #### Production hosts marked in words
 
@@ -141,7 +148,7 @@ Dark, light and high-contrast themes, terminal colour schemes, your own keyboard
 
 ### What MyXterm does not do yet
 
-- Remote desktop has no Remote Desktop Gateway and one monitor only.
+- Remote desktop has no Microsoft Entra sign-in and no Azure Virtual Desktop, and one monitor only on Linux.
 - FIDO2 security keys and smart cards don't work at sign-in.
 - There are no plugins, no text editor and no session recording.
 - The X server for Windows is experimental and off by default. Windows and Linux files are not code-signed yet.
@@ -246,7 +253,11 @@ The Files panel sits at the side of an SSH tab and uses that tab's connection, s
 
 RDP and VNC sessions open in a MyXterm tab beside your terminals. If you prefer the program of your system, choose it under Settings, Remote desktop, or per session.
 
+A Remote Desktop Gateway and one desktop on several monitors: MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026, [table and sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
+
 - **RDP in a tab**: Network Level Authentication, a certificate check, and copy and paste of text and files. The picture is sharp on scaled displays and follows the size of the tab.
+- **Remote Desktop Gateway**: Reach a desktop in your company network through its gateway, on port 443 and without a VPN. Tick “Through a Remote Desktop Gateway” in the session; the gateway gets the same sign-in as the computer or its own. The strip shows gateway › computer and what the gateway forbids. [How to set it up](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux)
+- **Several monitors**: “Use monitors” above the desktop fills every monitor of your Mac or Windows PC. The remote Windows sees real monitors, each with its own scale. Closing one of the windows never disconnects. [How to use it](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)
 - **Sound off by default**: Switch it on per session. The tab then shows Sound on and Mute. Your microphone is never offered.
 - **Shared folders off by default**: Choose folders of this computer that the remote desktop shows as drives. Each is read-only until you allow changes.
 - **Windows key Windows only**: The Windows key, Win+R and Win+E go to the remote desktop while it has the keyboard. Win+L still locks your own computer.
@@ -332,6 +343,7 @@ Neither one ever contains a password.
 
 - **Only on macOS:** web pages of devices in a tab, and dragging files out of the Files panel to Finder.
 - **Only on Windows:** the experimental X server, the Windows key in a remote desktop, and administrator shells.
+- **Only on macOS and Windows:** one remote desktop on several monitors. On Linux it stays in its tab.
 - **Only on macOS and Linux:** the MCP server for AI agents, and ZMODEM in local tabs.
 - **SSH:** Windows starts with the built-in engine, macOS and Linux with the OpenSSH of the system. You can change it per session.
 - **Keys:** `⌘` on a Mac is mostly `Ctrl+Shift` on Windows and Linux.
@@ -341,8 +353,6 @@ Neither one ever contains a password.
 
 These are not in the program today. The order says nothing about dates.
 
-- Several monitors for one RDP session
-- Remote Desktop Gateway
 - Microsoft Entra sign-in and Azure Virtual Desktop
 - VNC clipboard and file transfer
 - Passwords from 1Password, Bitwarden or KeePassXC at sign-in (you can set them up and test them, no more)
@@ -414,6 +424,20 @@ No. There is no telemetry, no account and no cloud service, and it works offline
 
 By marking production in words and asking again before risky actions. Every remote pane has an identity strip with the host, hops and environment that cannot be hidden. PROD is marked by a text tag and a band, not only by colour. Risky actions on PROD, such as closing a live session, overwriting or deleting a remote file, or reconnecting, ask again and never confirm on Enter alone. A changed host key is a hard stop.
 
+### Remote desktops
+
+#### Does MyXterm support a Remote Desktop Gateway?
+
+Yes, from version 1.0.0, on macOS, Windows and Linux. Tick “Through a Remote Desktop Gateway” in the RDP session and type its address, or import an .rdp file. The gateway has to accept a user name and a password; Microsoft Entra ID, a second factor, a smart card and Kerberos don't work. [Step by step, with common errors](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux).
+
+#### Can I use several monitors for one remote desktop?
+
+Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window with its own scale, and closing one brings the desktop back into its tab without disconnecting. [Step by step](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows).
+
+#### Which programs have a Remote Desktop Gateway and several monitors?
+
+MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -444,7 +468,7 @@ URL: https://myxterm.org/docs/features
 
 Docs menu
 
-Sources: [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md) (generated numbers) and [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) (every feature, with acceptance criteria), rendered at commit `a98e805b`. The repository can be more current than this page.
+Sources: [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md) (generated numbers) and [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) (every feature, with acceptance criteria), rendered at commit `a7e02168`. The repository can be more current than this page.
 
 MyXterm tracks every feature with acceptance criteria, and this page has the state of each one by ID. For a tour in plain words, read [what MyXterm can do](https://myxterm.org/features). The numbers are counted from `features.toml` each time the site is built; the feature tables further down are a snapshot at the commit above.
 
@@ -455,9 +479,9 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
-| P1 | 107 | 32 | 4 | 44 | 27 | 0 |
+| P1 | 107 | 30 | 4 | 46 | 27 | 0 |
 | P2 | 65 | 40 | 3 | 14 | 8 | 0 |
-| All | 270 | 86 | 10 | 134 | 40 | 0 |
+| All | 270 | 84 | 10 | 136 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -635,6 +659,7 @@ MobaXterm columns: Mobatek's own pages, read on 6 December 2026. Prices change; 
 - A list of saved sessions with folders on the left, and a tab for each open session.
 - An SFTP panel that opens beside an SSH terminal on the same connection and can follow its folder.
 - SSH, Telnet, serial, mosh, RDP, VNC, FTP and S3 sessions, and local shells with WSL.
+- RDP through a Remote Desktop Gateway, and one remote desktop on several monitors.
 - SSH tunnels on a page of their own, jump hosts, typing into many terminals at once.
 - Figures of the remote host beside or under the terminal, and ZMODEM in the terminal.
 - An installer and a portable version for Windows.
@@ -653,6 +678,7 @@ MobaXterm columns: Mobatek's own pages, read on 6 December 2026. Prices change; 
 We compared public pages, so this is not a list of what MobaXterm can't do. It is what people who changed over may want to look at.
 
 - **The same program on macOS and Linux**, with the same sessions through a folder you choose (off by default).
+- **A gateway and several monitors on a Mac too.** MobaXterm has both on Windows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare), checked on 26 December 2026.
 - **PROD in words** on every pane of a production host, and a second question before risky actions there.
 - **Checked copies.** Over SFTP a file gets its real name only after its SHA-256 matches.
 - **One command on many hosts** with a preview: one host first, PROD last after a separate tick.
@@ -678,6 +704,8 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Tab in its own window | Not compared | Drag a tab out of the window, or use Move tab to new window. Nothing reconnects; scrollback, Files panel and PROD strip go with it |
 | Reconnect | Not compared | R reconnects in the same pane. Automatic reconnect is off by default, needs the built-in SSH engine, stops after 10 minutes and never touches PROD sessions |
 | Jump hosts | SSH gateway, several chained jump hosts. [documentation §4.10](https://mobaxterm.mobatek.net/documentation.html#4_10) | Chains of jump hosts (ProxyJump), each with its own saved sign-in; SOCKS5, HTTP CONNECT and proxy commands in front of the first |
+| Remote Desktop Gateway | Yes, with a login of its own or a smart card. [changelog v7.2, v24.2](https://mobaxterm.mobatek.net/download-home-edition.html) | Yes, on Windows, macOS and Linux, with the login of the computer or its own. User name and password only, no smart card ([how to](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux)) |
+| One remote desktop on several monitors | Yes, on all local monitors. [changelog v24.2](https://mobaxterm.mobatek.net/download-home-edition.html) | Yes, on all or on the monitors you choose, on Windows and macOS; not on Linux ([how to](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)) |
 | Host keys | Validated at first connection; fingerprint shown on change. [changelog v10.4, v22.1, v24.0](https://mobaxterm.mobatek.net/download-home-edition.html) | A card with the fingerprint on the first connection. A changed key stops the connection; you can replace it after comparing old and new |
 | SFTP file browser | SSH browser with an option to follow the terminal's folder (“Follow SSH path”). [documentation §4.1](https://mobaxterm.mobatek.net/documentation.html#4_1) | Files panel on the tab's own connection, able to follow the folder of the terminal; a Commander with two panels; pause, resume, preview, comparison of two folders, single files as root |
 | SSH tunnels | Tunnel manager (MobaSSHTunnel); Home edition limited to 2 tunnels. [download page](https://mobaxterm.mobatek.net/download.html) | Local, remote and SOCKS, on a page of their own or saved with a session; on this computer only unless you allow the network; no cap |
@@ -765,7 +793,7 @@ Licences and prices as each vendor publishes them, read on 28 November 2026; Roy
 | Remote Desktop Manager | Devolutions' app for remote connections of every kind [6] | Windows, macOS, Linux, iOS, Android | Commercial. Free (Solo) edition, free also for commercial use, for people who don't share connections with a team; paid Team edition [6] |
 | PuTTY | A free SSH and Telnet implementation [7] | Windows and Unix | Free; licence conditions on its site [7] |
 | Tabby | A configurable terminal emulator, SSH and serial client with a connection manager [8] | Windows, macOS, Linux | Open source, MIT licence [8] |
-| MyXterm | SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh and RDP/VNC launchers | macOS, Windows, Linux (desktop only) | Open source, Apache-2.0. Free for everyone, one edition, no account |
+| MyXterm | SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh, and RDP and VNC in tabs | macOS, Windows, Linux (desktop only) | Open source, Apache-2.0. Free for everyone, one edition, no account |
 
 ### What MyXterm gives you
 
@@ -788,7 +816,7 @@ Licences and prices as each vendor publishes them, read on 28 November 2026; Roy
 
 - Mobile apps and a team vault: Termius, Royal TS and Remote Desktop Manager.
 - Scripts and vendor support: SecureCRT.
-- A Remote Desktop Gateway, several monitors in RDP and a clipboard in VNC. RDP and VNC open in tabs without them.
+- A clipboard in VNC, and sharing of remote desktops in a team: Royal TS and Remote Desktop Manager.
 - Plugins: Tabby.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
 
@@ -804,7 +832,7 @@ Yes. It imports SecureCRT sessions from an XML export or the Config folder, and 
 
 #### Does MyXterm replace Royal TS or Remote Desktop Manager?
 
-For terminals and files it can. For work that is mostly remote desktops it lacks a gateway and several monitors, and it has no team sharing. Neither program's export format is published; a CSV table works.
+For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works.
 
 ### Sources
 
@@ -865,11 +893,15 @@ Of the programs above, four are free, completely open source and run on macOS, W
 |---|---|---|---|---|
 | SSH, Telnet, serial | Yes | Yes | Yes | Yes |
 | RDP and VNC | Not listed | Yes | Yes | Yes |
+| RDP through a Remote Desktop Gateway | Not listed | Not listed | Not listed | Yes |
+| One remote desktop on several monitors | Not listed | Not listed | Not listed | Yes, on macOS and Windows |
 | FTP | Not listed | Yes | Yes | Yes |
 | S3 storage as files | Not listed | Not listed | For sync only | Yes |
 | Host monitor | Not listed | Yes | Yes | Yes |
 | Containers | Through a plugin | Not listed | Yes | Yes |
 | MCP server for AI agents | Through a plugin | Yes | Yes | Yes, on macOS and Linux; you approve every command |
+
+Outside this list we looked further for the two remote desktop rows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. MobaXterm, Royal TS and Remote Desktop Manager have both and are not open source; Remmina has both on Linux. [Who has what, with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare), checked on 26 December 2026.
 
 ### Which one fits you
 
@@ -882,6 +914,7 @@ Short answers, from the facts in the table and on each page. If more than one fi
 - **Scripted work on network gear, with vendor support:** [SecureCRT](https://myxterm.org/securecrt-alternative); on Windows only, also [Xshell](https://myxterm.org/xshell-alternative).
 - **A team sharing connections and credentials, mostly RDP:** [Royal TS](https://myxterm.org/royal-ts-alternative) or [Remote Desktop Manager](https://myxterm.org/remote-desktop-manager-alternative).
 - **Free RDP and SSH in one Windows window:** [mRemoteNG](https://myxterm.org/mremoteng-alternative).
+- **Windows desktops behind a gateway, or on all monitors of a Mac or a PC, for free and beside SSH:** MyXterm ([gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux), [monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)).
 - **Remote desktops on a Linux machine:** [Remmina](https://myxterm.org/remmina-alternative).
 - **An established, free, cross-platform terminal with SSH, SFTP and serial:** [Tabby](https://myxterm.org/tabby-alternative) (plugins, Electron), [WindTerm](https://myxterm.org/windterm-alternative) (partly open source) or [electerm](https://myxterm.org/electerm-alternative) (Electron, also RDP and VNC).
 - **A chat assistant built in, SPICE, or Docker Compose:** NyaTerm.
@@ -984,7 +1017,7 @@ PuTTY column: what the PuTTY site, manual and wishlist say, read on 28 November 
 |---|---|---|
 | Platforms | Windows and Unix [1]. The FAQ doubts the core team will ever finish a Mac version [3] | One native program for macOS, Windows and Linux |
 | Licence and price | Free, MIT licence [2] | Free, Apache-2.0, one edition |
-| Protocols | SSH, Telnet, Rlogin and SUPDUP [4]; a local serial line [5] | SSH, Telnet, serial, mosh and local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin and no raw TCP |
+| Protocols | SSH, Telnet, Rlogin and SUPDUP [4]; a local serial line [5] | SSH, Telnet, serial, mosh and local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin and no raw TCP |
 | Several sessions in one window | Tabbed windows are on the wishlist, rated “tricky” [6] | Tabs and up to 9 split panes per tab |
 | Saved sessions | Stored in the Windows Registry, in `~/.putty` on Unix [3]; easier handling of many saved sessions is a wishlist item [6] | A session tree with folders, environment tags, favourites and search, stored in a file in the app's data folder |
 | Passwords | Not remembered, on purpose [3] | Optional, and only in the OS keychain, never in a file |
@@ -1080,7 +1113,7 @@ Termius column: Termius's home and pricing pages, read on 28 November 2026. Pric
 | Free tier | Starter: local vault, SSH and SFTP, AI-powered autocomplete, port forwarding [2] | Everything the app has; there is no other tier |
 | Sync and vault | Sync across mobile and desktop and a personal cloud vault on Pro; team vaults on Team and Business [2]; vaults described as end-to-end encrypted [1] | Sync of sessions, folders, labels and snippets through a folder you choose (iCloud Drive, OneDrive, Dropbox, Syncthing, a network share), encrypted, off by default. Passwords are not synced; they stay in the keychain of each computer |
 | File transfer | SFTP in every plan [2] | SFTP panel and a Commander with two panels, pause and resume, preview; FTP, FTPS and S3 |
-| Other session types | Not compared here | Telnet, serial, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Other session types | Not compared here | Telnet, serial, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Terminal settings | Not compared here | Any fixed-width font installed on the computer, size, colour schemes and your own 16 ANSI colours; a terminal type per session such as vt100 |
 | Paste safety | Not compared here | A paste with a line break or hidden characters waits for Enter and shows the text line by line; always on for PROD |
 
@@ -1163,7 +1196,7 @@ SecureCRT column: VanDyke's product and pricing pages, read on 28 November 2026.
 |---|---|---|
 | Platforms | Windows, macOS and Linux; VanDyke also lists SecureCRT for iOS [1] | macOS, Windows and Linux desktop |
 | Price | $119 per licence with 1 year of updates, $190 with 3 years; volume tiers; SecureCRT + SecureFX bundle $129 or $206 [2]; 30-day evaluation [1] | Free, Apache-2.0, no licence keys |
-| Protocols | SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (Windows only) and others [1] | SSH-2, Telnet (also through an SSH server), serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. SSH-1 is refused by design |
+| Protocols | SSH2, SSH1, Telnet, Telnet/TLS, serial, RDP (Windows only) and others [1] | SSH-2, Telnet (also through an SSH server), serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. SSH-1 is refused by design |
 | Scripting | VBScript, JScript, PerlScript or Python [1] | No scripting. Snippets with fields that are asked for; a start command per session and becoming root after sign-in (`su -` or `sudo -i`); one command on many hosts |
 | Tabs and workspaces | Tabs, tab groups, snapshots (saved workspaces), cloned sessions [1] | Tabs, up to 9 split panes, tabs in windows of their own, saved workspaces |
 | Commands to many sessions | Command Manager and button bar [1] | Typing into every pane of a tab, PROD panes left out until you include them; a box that sends several lines to all of them |
@@ -1254,7 +1287,7 @@ Xshell column: NetSarang's product, feature and free-licence pages, read on 28 N
 | Platforms | Windows 10/11 and Windows Server 2012 to 2022 [2] | macOS, Windows and Linux |
 | Licence and price | $119, single user, perpetual, 1 year of maintenance, up to 2 devices; Xshell Plus (with Xftp) $139 [1] | Free for everyone, Apache-2.0 |
 | Free use | Free licence for personal and educational, non-commercial use only; downloading means agreeing to promotional emails, with unsubscribe [3] | Free for any use, commercial included; downloads come from GitHub with no email |
-| Protocols | SSH1, SSH2, SFTP, Telnet, Rlogin, serial and RDP [2] | SSH-2, SFTP, Telnet, serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin |
+| Protocols | SSH1, SSH2, SFTP, Telnet, Rlogin, serial and RDP [2] | SSH-2, SFTP, Telnet, serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin |
 | Tabs | Multiple tabs and tab groups in one window; Compose Pane for sending lines to multiple sessions [2] | Tabs, up to 9 split panes, tabs in windows of their own; typing into all panes of a tab; Compose text sends several lines together |
 | Sessions | Folder and tree view in the Sessions dialog; session import and export [2] | Session tree with folders, icons, environment labels, favourites and saved searches; the order can be set by hand |
 | Scripting | VB, JScript and Python scripting [2]; script recording [1] | None. Snippets with fields, a start command per session, one command on many hosts |
@@ -1334,7 +1367,7 @@ Royal TS column: Royal Apps' feature pages for Windows and macOS, read on 28 Nov
 |---|---|---|
 | Apps | Royal TS for Windows, Royal TSX for macOS, Royal TSi for iOS, Royal TSD for Android; documents interchangeable between them [1] | One desktop app for macOS, Windows and Linux |
 | Price | Free edition: unlimited stored items, 1 open document, 2 open connections. Single User from €65, as a subscription or perpetual license [1]; the shop lists €65 a year per seat, excluding VAT [3] | Free, Apache-2.0, no connection limit |
-| Connection types | RDP, SSH and Telnet, VNC, web, FTP/SFTP/SCP, TeamViewer, VMware, Hyper-V, Windows events, services and processes, Terminal Services, PowerShell [1]; on macOS, Performance View and External Apps are Windows-only for now [2] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3; web pages in a tab on macOS only. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Connection types | RDP, SSH and Telnet, VNC, web, FTP/SFTP/SCP, TeamViewer, VMware, Hyper-V, Windows events, services and processes, Terminal Services, PowerShell [1]; on macOS, Performance View and External Apps are Windows-only for now [2] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3; web pages in a tab on macOS only. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Terminal engine | Royal TSX: SSH and Telnet based on iTerm2; RDP based on FreeRDP [2] | Its own terminal, SSH engine and SFTP client, the same on every system |
 | Credentials | Built-in credential management, inherited from folders; LastPass and KeePass integration [1] | Named sign-ins in the OS keychain that many sessions share; folders do not pass a sign-in on to their sessions |
 | Teams | Share connection lists without personal credentials; sync through a network share or cloud storage; Royal Server can host documents [1] | No sharing. You can keep your own computers the same through a folder of your choice |
@@ -1358,7 +1391,7 @@ There is no importer for Royal TS documents: their format is not published. A ta
 
 ### What Royal TS has and MyXterm lacks
 
-- A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC.
+- RDP with a Microsoft Entra ID sign-in [4], and a clipboard in VNC. A Remote Desktop Gateway and several monitors are in both programs.
 - Windows administration: Hyper-V, services, events, processes, PowerShell. Also TeamViewer and VMware connections.
 - Documents shared by a team, and Royal Server.
 - Credentials inherited from a folder.
@@ -1390,6 +1423,7 @@ All read on 28 November 2026; Royal Apps' free edition and price on 26 December 
 1. Royal TS for Windows, features and editions: [royalapps.com/ts/win/features](https://www.royalapps.com/ts/win/features)
 2. Royal TSX for macOS, features: [royalapps.com/ts/mac/features](https://www.royalapps.com/ts/mac/features)
 3. Royal Apps shop, license prices: [my.royalapps.com/shop](https://my.royalapps.com/shop)
+4. Royal Apps, all features of [Royal TS](https://www.royalapps.com/ts/win/features-all) and [Royal TSX](https://www.royalapps.com/ts/mac/features-all), read on 26 December 2026
 
 ### More
 
@@ -1415,7 +1449,7 @@ RDM column: Devolutions' product and pricing pages, read on 28 November 2026.
 |---|---|---|
 | Platforms | Windows, macOS, Linux, iOS and Android [1] | macOS, Windows and Linux desktop |
 | Editions | Free edition for people who don't share connections and privileged passwords with others, free also for commercial use; Team edition for sharing [1]. Paid packages priced per user per year [2] | One free edition, Apache-2.0 |
-| Scope | 150+ protocols; integrations with password managers, identity providers, ticketing and monitoring tools [1] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Scope | 150+ protocols; integrations with password managers, identity providers, ticketing and monitoring tools [1] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Passwords | Built-in password management; private entries; KeePass, Bitwarden, 1Password, Keeper and more [1] | In the OS keychain only |
 | Sharing | Shared connections, credentials and access controls for teams [1] | None. You can keep your own computers the same through a folder of your choice |
 | Terminal work | SSH listed among its protocols [1]; not compared further here | Tabs and split panes, SFTP on the tab's connection, serial with vendor presets, highlighting with your own words, session logs, a monitor of the host, containers and tmux sessions |
@@ -1440,7 +1474,7 @@ There is no importer for RDM: its export format is not published. A table works:
 ### What Remote Desktop Manager has and MyXterm lacks
 
 - Sharing for teams: a shared vault, permissions, an audit trail.
-- A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC.
+- A clipboard in VNC. A Remote Desktop Gateway and several monitors are in both programs [3] [4].
 - Many more protocols, and links to ticketing and identity systems.
 - Mobile apps, central configuration and policies.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
@@ -1465,10 +1499,12 @@ Only in the OS keychain: macOS Keychain, Windows Credential Manager or the Linux
 
 ### Sources
 
-All read on 28 November 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
+All read on 28 November 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
 1. Remote Desktop Manager product page: [devolutions.net/remote-desktop-manager](https://devolutions.net/remote-desktop-manager/)
 2. Devolutions pricing: [devolutions.net/pricing](https://devolutions.net/pricing/)
+3. Devolutions, RDP entry settings: [docs.devolutions.net](https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop), read on 26 December 2026
+4. Devolutions, RDP on several monitors: [docs.devolutions.net](https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors), read on 26 December 2026
 
 ### More
 
@@ -1508,7 +1544,7 @@ Tabby column: its GitHub repository, README and releases, read on 28 November 20
 - **A connection manager for large inventories.** A session tree with folders, environment labels and favourites, designed for more than 10,000 saved sessions, with imports from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, CSV tables and `~/.ssh/config`.
 - **SFTP bound to the connection.** The Files dock reuses the SSH tab's own connection and can't drift to another host; transfers are verified with SHA-256.
 - **Production marking.** A non-hideable identity strip, PROD in words, a paste guard that asks on PROD before any paste with a line break, and a hard stop on a changed host key.
-- **Remote desktop in the same tree.** RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet.
+- **Remote desktop in the same tree.** RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet.
 
 ### Moving your hosts from Tabby
 
@@ -1578,7 +1614,7 @@ mRemoteNG column: its GitHub repository, README, releases and documentation, rea
 | Release state | Latest stable release v1.76.20, published 12 April 2019; nightly builds of 1.78.2, the newest on 11 November 2026 [2] | Stable release v0.1.5; signed on macOS only |
 | Protocols | RDP, VNC, SSH, Telnet, HTTP/HTTPS, rlogin, raw sockets, PowerShell remoting, AnyDesk [1] | SSH, SFTP, Telnet, serial, mosh, FTP, FTPS and S3; web pages of devices in a tab on macOS only. No Rlogin |
 | SSH | Through PuTTYNG, a customised PuTTY fork bundled with the app [3] | Your system OpenSSH or the built-in engine, per session; reads `~/.ssh/config`; a changed host key is a hard stop |
-| Remote desktop | RDP and VNC inside the app [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | RDP and VNC inside the app [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Getting hosts in | Import from mRemoteNG XML or CSV files, Active Directory, and a port scan that uses nmap; export to XML or CSV [4] | Imports from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, CSV tables and `~/.ssh/config` |
 | Files | Not a protocol in its list; its README names an SshTransfer plugin [1] | SFTP panel and a Commander with two panels on the tab's own connection, with pause, resume and preview; ZMODEM |
 
@@ -1588,21 +1624,22 @@ mRemoteNG column: its GitHub repository, README, releases and documentation, rea
 - **SSH without a bundled PuTTY.** Use your system OpenSSH with your `~/.ssh/config`, keys and agent, or the built-in engine with known_hosts checks and jump-host chains.
 - **Passwords stay off the command line.** mRemoteNG's known-issues page says that for SSH passwords it passes the value to the command line that starts PuTTY [3]. MyXterm keeps passwords in the OS keychain and never puts them on a command line, RDP and VNC launches included.
 - **Files beside the terminal.** The Files dock browses the host of the SSH tab over that same connection, and transfers are checked with SHA-256.
+- **Remote desktops on all your monitors.** One RDP session can fill several monitors, a window on each ([how to](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)). mRemoteNG's RDP page lists panel, full screen, smart size and fixed sizes [5]; we found nothing about several monitors there.
 - **Serial consoles.** mRemoteNG's protocol list has no serial; MyXterm has serial sessions with vendor presets and BREAK.
 - **Production marking.** A non-hideable identity strip, PROD in words, a paste guard that asks on PROD before any paste with a line break, and a second confirmation before risky actions.
 
 ### Moving your sessions from mRemoteNG
 
 1. In MyXterm choose Hosts, Import, Other programs… and pick `confCons.xml` from `%APPDATA%\mRemoteNG`, or a file made with File, Export to File (XML) in mRemoteNG. MyXterm tells by the content which program wrote it.
-2. Folders come over, and settings that entries inherit from them. The types are SSH version 2, Telnet, RDP, VNC, HTTP and HTTPS, with host, port, user (with the domain for RDP) and description.
-3. Rlogin, RAW and other kinds, SSH version 1, PuTTY session settings, SSH tunnels, RD gateways and external tools do not come over.
+2. Folders come over, and settings that entries inherit from them. The types are SSH version 2, Telnet, RDP, VNC, HTTP and HTTPS, with host, port, user (with the domain for RDP), description and the Remote Desktop Gateway of an RDP entry.
+3. Rlogin, RAW and other kinds, SSH version 1, PuTTY session settings, SSH tunnels and external tools do not come over.
 4. Passwords and private keys are not read; the summary says how many passwords were there. Type them once in MyXterm, and they go into the keychain of your system.
 
 The importer was written from the published format and tried with files made for the tests, not with files written by the program itself. If something does not come across, please open an issue, without host names.
 
 ### What mRemoteNG has and MyXterm lacks
 
-- A Remote Desktop Gateway and several monitors in RDP. MyXterm has neither, and its VNC tab has no clipboard.
+- A smart card for the sign-in to a Remote Desktop Gateway [5]. MyXterm signs in there with a user name and a password. Its VNC tab has no clipboard.
 - PowerShell remoting, AnyDesk, Rlogin and raw socket sessions. Web pages open in a tab of MyXterm on macOS only.
 - Hosts from Active Directory or a port scan.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
@@ -1619,7 +1656,7 @@ Yes: from `confCons.xml` or an XML export, with folders and inherited settings. 
 
 #### Does MyXterm do RDP like mRemoteNG?
 
-RDP sessions open in a MyXterm tab with clipboard, and with sound and shared folders if you switch them on. There is no Remote Desktop Gateway and one monitor only. VNC opens in a tab too, without a clipboard.
+RDP sessions open in a MyXterm tab with clipboard, and with sound and shared folders if you switch them on. It goes through a Remote Desktop Gateway, and one desktop can fill several monitors of a Mac or a Windows PC. VNC opens in a tab too, without a clipboard.
 
 #### Is MyXterm free for companies?
 
@@ -1627,12 +1664,13 @@ Yes. Like mRemoteNG it is free and open source. MyXterm uses Apache-2.0, with on
 
 ### Sources
 
-All read on 1 December 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
+All read on 1 December 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
 1. mRemoteNG repository and README: [github.com/mRemoteNG/mRemoteNG](https://github.com/mRemoteNG/mRemoteNG)
 2. mRemoteNG releases: [github.com/mRemoteNG/mRemoteNG/releases](https://github.com/mRemoteNG/mRemoteNG/releases)
 3. mRemoteNG documentation, known issues: [mremoteng.readthedocs.io/en/latest/known_issues.html](https://mremoteng.readthedocs.io/en/latest/known_issues.html)
 4. mRemoteNG documentation, import and export: [mremoteng.readthedocs.io/en/latest/user_interface/import_export.html](https://mremoteng.readthedocs.io/en/latest/user_interface/import_export.html)
+5. mRemoteNG documentation, RDP: [mRemoteNGDocumentation/protocols/rdp.rst](https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst), read on 26 December 2026
 
 ### More
 
@@ -1660,7 +1698,7 @@ Remmina column: its GitLab repository, README, releases and website, read on 1 D
 | Runs on | Linux: the install guide lists Flatpak, Snap and packages for many distributions, plus a FreeBSD build from source; Windows and macOS are not listed [2] | macOS, Windows, Linux (desktop only) |
 | Release state | v1.4.44, released 12 November 2026 [3] | Stable release v0.1.5; signed on macOS only |
 | Protocols | RDP, VNC, SPICE, X2Go, SSH, WWW (HTTP) and EXEC [1] | SSH, SFTP, Telnet, serial, mosh, FTP, FTPS and S3. No SPICE and no X2Go |
-| Remote desktop | RDP, VNC and SPICE inside the app [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP |
+| Remote desktop | RDP, VNC and SPICE inside the app [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP |
 | Terminal work | SSH is one protocol plugin among several | Tabs, split panes and tabs in windows of their own, a session tree for thousands of hosts, chains of jump hosts, typing into several panes at once |
 
 ### What MyXterm gives you
@@ -1675,8 +1713,8 @@ Remmina column: its GitLab repository, README, releases and website, read on 1 D
 ### Moving your sessions from Remmina
 
 1. In MyXterm choose Hosts, Import, Other programs… and pick the folder `~/.local/share/remmina`, or one `.remmina` file. MyXterm tells by the content which program wrote it.
-2. Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path.
-3. SSH tunnels, gateways, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole.
+2. Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path, and the Remote Desktop Gateway of an RDP profile.
+3. SSH tunnels, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole.
 4. Passwords and private keys are not read; the summary says how many passwords were there. Type them once in MyXterm, and they go into the keychain of your system.
 
 The importer was written from the published format and tried with files made for the tests, not with files written by the program itself. If something does not come across, please open an issue, without host names.
@@ -1684,7 +1722,7 @@ The importer was written from the published format and tried with files made for
 ### What Remmina has and MyXterm lacks
 
 - SPICE and X2Go.
-- A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina.
+- One remote desktop on several monitors on Linux [4], and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina, but not one that goes through a gateway: that opens in a tab.
 - A place in the repositories of many distributions. MyXterm has .deb, .rpm, AppImage and .tar.gz files for x64 and 64-bit ARM, and a community package in the AUR.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
 
@@ -1696,11 +1734,11 @@ Remmina's install guide lists Linux distributions, Flatpak and Snap, and a FreeB
 
 #### Can MyXterm replace Remmina?
 
-For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE, gateways and several monitors are reasons to keep Remmina.
+For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE and the other points listed on this page are reasons to keep Remmina.
 
 #### Can MyXterm import Remmina profiles?
 
-Yes: SSH, SFTP, RDP and VNC profiles with their groups, from `~/.local/share/remmina`. Passwords, tunnels and gateways do not come over.
+Yes: SSH, SFTP, RDP and VNC profiles with their groups, from `~/.local/share/remmina`. The Remote Desktop Gateway of an RDP profile comes over too; passwords and tunnels do not.
 
 #### Is MyXterm free?
 
@@ -1708,11 +1746,12 @@ Yes. MyXterm is free and open source under Apache-2.0, with one edition for ever
 
 ### Sources
 
-All read on 1 December 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
+All read on 1 December 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
 1. Remmina repository and README: [gitlab.com/Remmina/Remmina](https://gitlab.com/Remmina/Remmina)
 2. How to install Remmina: [remmina.org/how-to-install-remmina](https://remmina.org/how-to-install-remmina/)
 3. Remmina releases: [gitlab.com/Remmina/Remmina/-/releases](https://gitlab.com/Remmina/Remmina/-/releases)
+4. Remmina changelog: [gitlab.com/Remmina/Remmina, CHANGELOG.md](https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md), read on 26 December 2026
 
 ### More
 
@@ -1739,7 +1778,7 @@ WindTerm column: its GitHub repository, README and releases, read on 1 December 
 | Licence and price | Free for commercial and non-commercial use; a partial open source project: released source is Apache-2.0, except the third-party directory [1] | Free, Apache-2.0 for all of the code, one edition, no account |
 | Runs on | Windows, macOS and Linux [1] | macOS, Windows, Linux (desktop only) |
 | Release state | 2.7.0, published 11 March 2025 [2] | Stable release v0.1.5; signed on macOS only |
-| Protocols | SSH v2, Telnet, raw TCP, serial and local shell [1] | SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Protocols | SSH v2, Telnet, raw TCP, serial and local shell [1] | SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Files | Integrated SFTP and SCP client; XModem, YModem and ZModem [1] | SFTP panel and a Commander with two panels on the tab's own connection, with pause, resume and preview; SCP for devices without SFTP; FTP, FTPS and S3; ZMODEM |
 | tmux | tmux integration [1] | Lists the tmux sessions of a host and opens one in a tab; the tab can open it again after a dropped connection. No control mode |
 | Getting hosts in | No importer is listed in the README | Imports from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, CSV tables and `~/.ssh/config` |
@@ -1751,7 +1790,7 @@ WindTerm column: its GitHub repository, README and releases, read on 1 December 
 - **Secrets in the OS keychain:** macOS Keychain, Windows Credential Manager or the Linux Secret Service.
 - **SFTP bound to the connection.** The Files dock reuses the SSH tab's own connection and can't drift to another host; transfers are verified with SHA-256.
 - **Production marking.** A non-hideable identity strip, PROD in words, a paste guard that asks on PROD before any paste with a line break, and a hard stop on a changed host key.
-- **Remote desktop in the same tree.** RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet.
+- **Remote desktop in the same tree.** RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet.
 
 ### Moving your sessions from WindTerm
 
@@ -1821,7 +1860,7 @@ electerm column: its GitHub repository, README, `package.json` and releases, rea
 | Built with | Electron (listed in its `package.json`) [2] | Rust, with a GPU-rendered native interface |
 | Runs on | Windows 7+, macOS 10.15+, Linux on several architectures, Android, iOS and HarmonyOS [1] | macOS, Windows, Linux (desktop only) |
 | Release state | v5.20.0, published 27 November 2026 [3] | Stable release v0.1.5; signed on macOS only |
-| Protocols | SSH, SFTP, FTP, Telnet, serial, RDP, VNC and Spice [1] | SSH, SFTP, serial, Telnet, mosh, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Protocols | SSH, SFTP, FTP, Telnet, serial, RDP, VNC and Spice [1] | SSH, SFTP, serial, Telnet, mosh, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Sync | Bookmarks and settings to a GitHub or Gitee secret gist, WebDAV, a custom server or electerm cloud [1] | Sessions, folders, labels and snippets through a folder you choose, encrypted, off by default; no passwords |
 | AI | AI assistant for command suggestions and scripts, with an agent mode that runs terminal operations [1] | None built in. On macOS and Linux an outside coding agent can ask to run a command over MCP, and you approve each one; a preview, off by default |
 | In-band transfers | Zmodem (rz, sz) and Trzsz [1] | ZMODEM |
@@ -2012,7 +2051,7 @@ MobaXterm column: Mobatek's download, features and documentation pages [1] [3] [
 | SFTP | Automatic SFTP browser that can follow the terminal's folder [4] | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
 | SSH tunnels | SSH tunnels; Home Edition: at most 2 [1] | Local, remote and SOCKS forwards, no cap |
 | X11 | Full X server and X11 forwarding [1] | X11 forwarding to the X server of your system, such as XQuartz. MyXterm's own X server for Windows is experimental, off by default and not in the Microsoft Store version |
-| Remote desktop | RDP, VNC and XDMCP [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | RDP, VNC and XDMCP [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Macros and many terminals | Macros (Home Edition: 4) [1]; MultiExec types into all terminals at once [4] | No scripting and no recorded macros. Snippets with fields, a start command per session, one command on many hosts with a preview and one host first; typing into all panes of a tab |
 | Saved passwords | Protected by a master password [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
 | Plugins and network servers | Plugins; TFTP, NFS and Cron among the network daemons [1] | None |
@@ -2102,7 +2141,7 @@ SecureCRT column: VanDyke's product and pricing pages [1] [2].
 | Repeated commands | Button bar and Command Manager [1] | Typing into every pane of a tab, PROD panes left out until you include them; a box that sends several lines to all of them |
 | Workspaces | Tabs, tab groups and snapshots (saved workspaces) [1] | Tabs, split panes and named workspaces |
 | Highlighting | Keyword highlighting with regular expressions [1] | Built-in sets for network devices and Linux logs, and your own words and patterns |
-| Remote desktop | RDP on Windows only [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | RDP on Windows only [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
@@ -2186,7 +2225,7 @@ Xshell column: NetSarang's product and feature pages [1] [3].
 | Tunnels and X11 | TCP/IP and X11 forwarding, dynamic SOCKS4/5 forwarding, a tunneling pane [3] | Local, remote and SOCKS forwards, no cap; X11 forwarding to the X server of your system, such as XQuartz, and an experimental X server for Windows, off by default |
 | Scripting | VB, JScript and Python scripting [3] | No scripting and no recorded macros. Snippets with fields, a start command per session, one command on many hosts with a preview and one host first |
 | Tabs | Tabs and tab groups; a Compose Pane sends lines to many sessions [3] | Tabs, split panes and tabs in windows of their own; typing into every pane of a tab; Compose text sends several lines together |
-| Remote desktop | RDP [3] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | RDP [3] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
@@ -2271,7 +2310,7 @@ Termius column: the Termius home and pricing pages [1] [2].
 | Sync and vaults | Cloud vault and sync from Pro, team vaults from Team [2] | Sync between computers through a folder you choose, encrypted, off by default, without passwords; no shared vault, no mobile apps |
 | Snippets | From Pro [2] | Snippets with fields that are asked for each time; one command on many hosts with a preview and one host first |
 | Session logs | From Pro [2] | Session logs to disk, with name templates and a new file by size |
-| Remote desktop | Not compared here | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | Not compared here | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
@@ -2349,7 +2388,7 @@ Royal TS column: Royal Apps' feature pages [1] [2].
 |---|---|---|
 | Apps | Royal TS for Windows, Royal TSX for macOS, Royal TSi for iOS, Royal TSD for Android; documents work across all four [1] | macOS, Windows and Linux |
 | Connection types | Remote Desktop, Terminal (SSH and Telnet), VNC, web, file transfer, TeamViewer, VMware, Hyper-V, Windows events, services and processes, PowerShell and more [1] | SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own |
-| Remote desktop | Remote Desktop and VNC connection types [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | Remote Desktop and VNC connection types [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Credentials | Credential objects linked to connections and folders and inherited from folders; LastPass and KeePass credentials [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
 | Teams | Share connection lists without personal credentials; sync documents through a network share or cloud storage; Royal Server can host documents [1] | None: no shared documents and no mobile apps. Your own computers can share sessions through a folder you choose |
 | SFTP | File transfer connections [1] | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
@@ -2358,7 +2397,7 @@ MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://
 
 ### When is Royal TS the better choice?
 
-- **Most of your day is RDP or VNC.** MyXterm opens both in tabs, but without a Remote Desktop Gateway, with one monitor only, and without a clipboard in VNC.
+- **Most of your day is RDP or VNC.** MyXterm opens both in tabs, but VNC has no clipboard, and RDP has no sign-in with Microsoft Entra ID.
 - **You manage Windows servers from one place.** Hyper-V, services, events, processes and PowerShell connection types have no counterpart in MyXterm.
 - **Your team shares documents** through a file share, cloud storage or Royal Server.
 - **You need the mobile apps.** MyXterm has none.
@@ -2430,7 +2469,7 @@ RDM column: Devolutions' product and pricing pages [1] [2].
 |---|---|---|
 | Platforms | Windows, macOS, Linux, iOS and Android [1] | macOS, Windows and Linux |
 | Scope | 150+ protocols including RDP, SSH, VNC and ARD; 200+ integrations [1] | SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own |
-| Remote desktop | RDP, VNC and ARD among its protocols [1] | RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
+| Remote desktop | RDP, VNC and ARD among its protocols [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Passwords | Built-in password management; KeePass, Bitwarden, 1Password, Keeper and more [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
 | Sharing | Shared vaults and access control in the Team edition [1] | None: no shared vault, no permissions, no server |
 | SFTP | Not compared here | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
@@ -2441,7 +2480,7 @@ MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://
 
 - **You share connections and privileged passwords across a team**, with access controls. MyXterm has no sharing.
 - **You need breadth**: many protocols, ticketing or identity-provider integrations, privileged-access features.
-- **Remote desktop is central.** MyXterm opens RDP and VNC in tabs, but without a Remote Desktop Gateway, with one monitor only, and without a clipboard in VNC.
+- **Remote desktop is central.** MyXterm opens RDP and VNC in tabs, but VNC has no clipboard, and a Remote Desktop Gateway has to accept a user name and a password.
 - **You use the mobile apps.** MyXterm is desktop-only.
 
 ### How do I move my entries from Remote Desktop Manager?
@@ -3147,7 +3186,7 @@ In PROD sessions these options never apply. `Ctrl+C` always interrupts, `Ctrl+V`
 
 In the Connect box (⌘K or Ctrl+Shift+K), `rdp://user@host` or `vnc://host` opens an unsaved RDP or VNC session: the way a saved session opens.
 
-RDP sessions open in a MyXterm tab by default. Settings > Remote desktop > **RDP client** chooses Built-in or System app, and each session can choose for itself in the editor under **Open in**. If the system app is chosen but none is installed, the tab opens; a session through an SSH session opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Sound and shared folders are off until you switch them on in the session. Not there yet: several monitors, RD Gateway, your microphone. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper.
+RDP sessions open in a MyXterm tab by default. Settings > Remote desktop > **RDP client** chooses Built-in or System app, and each session can choose for itself in the editor under **Open in**. If the system app is chosen but none is installed, the tab opens; a session through an SSH session opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Sound and shared folders are off until you switch them on in the session. If the computer is behind a Remote Desktop Gateway, tick **Through a Remote Desktop Gateway** in the session and type its address ([step by step](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux)). On macOS and Windows, **Use monitors** in the strip shows the desktop on all your monitors ([step by step](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)). Your microphone is never passed on. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper.
 
 #### VNC: your own viewer, and macOS Screen Sharing
 
@@ -3999,9 +4038,9 @@ MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager fo
 
 | From | Comes over | Stays behind |
 |---|---|---|
-| mRemoteNG | Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description | Rlogin and RAW, SSH tunnels, RD Gateway, external tools |
-| RDCMan | Groups as folders; name, computer, port, user and domain, also when a group sets them; comment | RD Gateway, start programs, shared drives, Hyper-V consoles, smart groups |
-| Remmina | Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path | SSH tunnels, gateway, shared folders, commands |
+| mRemoteNG | Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description; the RD Gateway of an RDP entry | Rlogin and RAW, SSH tunnels, external tools |
+| RDCMan | Groups as folders; name, computer, port, user and domain, also when a group sets them; comment; RD Gateway | Start programs, shared drives, Hyper-V consoles, smart groups |
+| Remmina | Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path; the RD Gateway of an RDP entry | SSH tunnels, shared folders, commands |
 | Tabby | SSH and Telnet profiles, groups, jump hosts, key file, agent and X11 forwarding | Serial and local profiles, proxies, forwardings; an encrypted config file |
 
 Passwords and private keys are never read; the summary only counts them. The Remote Desktop Connection Manager import was tried with a file that version 3.23 wrote. The others were written from the programs' published source code and tested with files made for the tests. If yours doesn't come over cleanly, please report it with a made-up example.
@@ -4010,7 +4049,7 @@ MyXterm also reads electerm, KiTTY, SuperPuTTY, `.rdp` files and CSV tables. It 
 
 ### When another tool fits better
 
-- **Mostly RDP through a gateway:** MyXterm's RDP tab has no RD Gateway. Microsoft's Windows App on the Mac does [4], and Remmina on Linux is a mature RDP and VNC client.
+- **A gateway that wants Microsoft Entra ID or a smart card:** MyXterm signs in to a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux) with a user name and a password only. Microsoft's Windows App connects through a gateway on the Mac too [4].
 - **Staying on Windows:** keep mRemoteNG or RDCMan. Microsoft published RDCMan 3.23 on 5 November 2026 [2].
 - **Only SSH, in a terminal you like:** the config file above is all you need.
 
@@ -4043,6 +4082,269 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 3. Remmina source, the data folder: [gitlab.com/Remmina/Remmina](https://gitlab.com/Remmina/Remmina/-/blob/master/src/remmina_file_manager.c)
 4. Apple App Store, Windows App (it connects through a Remote Desktop Gateway): [apps.apple.com](https://apps.apple.com/us/app/windows-app/id1295203466)
 5. MyXterm user guide, importing sessions (file places and what comes over): [docs/user/IMPORT.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/IMPORT.md)
+
+## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
+
+URL: https://myxterm.org/articles/rd-gateway-client-mac-windows-linux · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** A Remote Desktop Gateway lets you reach a Windows computer inside a company network over port 443, without a VPN. MyXterm connects through one in a tab, on macOS, Windows and Linux, and it is free and open source: edit the RDP session, tick **Through a Remote Desktop Gateway**, type the gateway's address and sign in. An `.rdp` file from your administrator fills this in for you. It works with a user name and a password. If your gateway asks for Microsoft Entra ID, a second factor or a smart card, use Microsoft's own app.
+
+This page is for people who were told to “connect through the gateway” and for those who run one. What it says about other programs comes from their own pages, listed under Sources and read on 26 December 2026. Windows and Windows Server are trademarks of Microsoft Corporation. MyXterm is an independent project, not affiliated with Microsoft or with any other product named here.
+
+### What a Remote Desktop Gateway is
+
+It is a role of Windows Server, called RD Gateway for short. The gateway stands at the edge of the network, takes encrypted connections from outside and passes them on to computers inside, so that nobody needs a VPN for a remote desktop [1]. It listens on TCP port 443, the port of every HTTPS website [2]. That is why it often works from hotels and guest networks where port 3389, the port of Remote Desktop itself, is closed.
+
+Two computers are involved, and it helps to keep them apart:
+
+- **The gateway** has a public name, such as `gateway.example.com`. Your computer connects to this one only.
+- **The computer** you want to work on has a name inside the company network, such as `pc-0231`. The gateway looks it up; your own computer can't, and doesn't have to.
+
+Each of them has its own certificate, and each checks who you are. Often both take the same user name and password, but not always.
+
+### What to ask your administrator for
+
+Five short questions save most of the trouble. An `.rdp` file answers the first three.
+
+1. **The address of the gateway,** and its port if it isn't 443.
+2. **The name of your computer,** exactly as the gateway knows it.
+3. **Your user name, written in full:** `COMPANY\anna` or `anna@company.example`. Ask too whether the gateway wants another one than the computer.
+4. **How the gateway signs people in.** With a user name and a password, MyXterm works. If it needs Microsoft Entra ID, a code from your phone, a smart card or Kerberos, it doesn't.
+5. **Whether the gateway's certificate is a public one.** Microsoft recommends that [1]. If it is the company's own, ask for its fingerprint, so that you can compare it.
+
+Your account also has to be allowed twice: to use the gateway at all, and to reach that one computer through it. If you are new, ask for both.
+
+### Connect step by step with MyXterm
+
+The steps are the same on a Mac, on Windows and on Linux.
+
+1. Install MyXterm from the [download page](https://myxterm.org/download). There is no account and no paid edition.
+2. Make a session of the type RDP. As the host, enter **the computer behind the gateway**, not the gateway. If you have the session already, right-click it and choose **Edit session**.
+3. Tick **Through a Remote Desktop Gateway** and type the address of the gateway. The port is 443 unless you change it.
+4. Leave **Sign in to the gateway as the same user as on the computer** on if one login is good for both. Switch it off if the gateway has its own; you can enter that user name right there.
+5. Save and open the session. The tab shows the certificate of the gateway if your computer doesn't know it. Compare the fingerprint before you trust it.
+6. Type the password in the tab. If there are two logins, the gateway's comes first.
+7. Some gateways show a message of the company. Read it and press **Accept and continue**.
+
+The desktop then opens in a tab beside your SSH sessions. The strip above it always names the way: gateway › computer. A session goes either through a gateway or through an SSH tunnel, not both. If you have several monitors, the desktop [can fill them](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows).
+
+### Import an .rdp file, or sessions from another program
+
+Choose **Hosts**, **Import**, **Other programs…** and pick the file or a folder of `.rdp` files. MyXterm takes the name, the computer, the port, the user and the gateway, and shows you a summary before it saves anything. The same menu reads the gateways of Remote Desktop Connection Manager (`.rdg`), mRemoteNG and Remmina. Passwords in these files are never taken over. More in [moving sessions from mRemoteNG, RDCMan and Remmina](https://myxterm.org/articles/move-mremoteng-rdcman-remmina-sessions).
+
+### Common errors and what they mean
+
+When the way through the gateway fails, MyXterm names the gateway and not the computer, and gives the reason under **Details**. The codes are the gateway's own.
+
+| What you see | What it means | What to do |
+|---|---|---|
+| The gateway refused the user name or password | The gateway says no; the computer has not been asked yet. A disabled account gets the same answer | Check the way the user name is written. An account of the gateway server itself is `GATEWAY\user` or just `user`; `user@GATEWAY` doesn't work for it |
+| Connection policy, `0x800759DB` | The password was right, but this user may not use the gateway | Ask to be added to the group that may |
+| Resource policy, `0x800759DA` | You may use the gateway, but not for this computer or port | Check the computer's name, then ask for access to it |
+| The gateway couldn't reach the computer, `0x800759DD` | It is off, or the gateway doesn't know the name. This answer took about 20 seconds in our test | Try the full name; ask somebody to switch the computer on |
+| NTLM is probably switched off there | The gateway wants Kerberos, which MyXterm doesn't have | Open the session in the app of your system |
+| The gateway answers without WebSocket | Only the older ways to connect are open there; MyXterm speaks WebSocket only | The same, or ask the administrator about WebSocket |
+| The gateway closed the connection on the sign-in | Often a proxy in front of the gateway that opens the encryption. The sign-in is tied to the gateway's certificate, so it notices | Something for the administrator: the check is called `EnforceChannelBinding` |
+| The certificate has changed | MyXterm stops before it sends anything. It may be a new certificate, or somebody between you and the gateway | Ask the administrator for the new fingerprint before you go on |
+
+A gateway may also forbid the clipboard or shared folders, end a session after some minutes without input, or limit its length. MyXterm says so in the strip above the desktop, so you don't have to look for a fault on your side. After a time limit, **Reconnect** signs in again; your programs are usually still open.
+
+### Where your password goes
+
+- Each password is sent only after the certificate of the place it is for was checked: first the gateway, then the computer.
+- If one login serves both, the sign-in card names both places before you type.
+- A saved password is used for a gateway only if it was saved for that gateway. If you change the session to another one, MyXterm asks again.
+- The gateway gets an answer computed from the password (NTLM), not the password. Somebody who runs a false gateway could still try to guess the password from that answer. So compare unknown fingerprints, and use a long password.
+
+### What doesn't work, and what we tried
+
+MyXterm can't use a gateway that needs Kerberos only, a smart card or a client certificate, Microsoft Entra ID, a second factor or a web page to sign in, or a connection without WebSocket. It also can't go through a proxy on the way to the gateway. Such sessions can open in the system's own app on a Mac or on Windows, and MyXterm passes the gateway on to it. Remmina and FreeRDP don't get it from MyXterm.
+
+We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Windows and Linux. If yours doesn't work, [open an issue](https://github.com/adramelech/MyXterm/issues) with the text under Details, without names and addresses.
+
+### Which programs have a gateway and several monitors
+
+We looked for both functions in one program. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. “Not found” means that we found nothing about it on the program's own pages or in its public source code on 26 December 2026. We have not tested the other programs.
+
+| Program | Remote Desktop Gateway | Several monitors | Runs on | Price and licence |
+|---|---|---|---|---|
+| MyXterm [3] | Yes | Yes, on macOS and Windows | macOS, Windows, Linux | Free, open source (Apache-2.0) |
+| MobaXterm [4] | Yes | Yes | Windows | Free Home edition with limits, paid Professional; closed source |
+| Royal TS, Royal TSX [5] [6] | Yes | Yes | Windows (TS), macOS (TSX) | Free edition with limits, paid licence; closed source |
+| Remote Desktop Manager [7] [8] | Yes | Yes | Windows, macOS, Linux | Free edition for one person, paid Team edition; closed source |
+| Windows App on a Mac [9] [10] | Yes | Yes, all of them; not a choice of them | macOS | Free, closed source; remote desktops only |
+| Remote Desktop Connection, mstsc [11] [12] | Yes | Yes | Windows | Part of Windows; remote desktops only |
+| Remmina [13] | Yes | Yes | Linux | Free, open source (GPL); also SSH, SFTP and VNC |
+| FreeRDP [14] | Yes, an option | Yes, an option | macOS, Windows, Linux | Free, open source (Apache-2.0); command line, RDP only |
+| Jump Desktop [15] | Yes | Yes | macOS, Windows, iOS | Paid, closed source |
+| 1Remote [16] | Yes | Yes | Windows | Free, open source (GPL-3.0); also SSH, SFTP and VNC |
+| Submarine [17] | Yes | In the RDP program of your system | Windows, macOS, Linux | Free, open source (MIT); also SSH, SFTP and VNC |
+| XAXA Terminal [18] | On Linux; on Windows through a separate FreeRDP; not in the Mac download | Yes | Windows, macOS, Linux | Free, open source (MIT); also SSH, SFTP and VNC |
+| mRemoteNG [19] | Yes | Not found | Windows | Free, open source (GPL-2.0); also SSH and VNC |
+| electerm, NyaTerm [20] [21] | Not found | Not found | macOS, Windows, Linux | Free, open source; also SSH, SFTP and VNC |
+
+If you only need a remote desktop and nothing else, the program of your system does the job: Windows App on a Mac, Remote Desktop Connection on Windows, Remmina on Linux. MyXterm is for people who want the Windows desktops in the same window and the same list as their SSH sessions and files. Termius, Tabby and WindTerm are missing here because we found no RDP on their pages. For SecureCRT and Xshell we found RDP on Windows, but neither a gateway nor several monitors.
+
+### FAQ
+
+#### Is there a free RDP client with RD Gateway for Mac?
+
+Yes. Microsoft's Windows App is free and connects through a gateway. MyXterm is free and open source, does it in a tab beside your SSH sessions, and works with gateways that take a user name and a password.
+
+#### Do I need a VPN with a Remote Desktop Gateway?
+
+No. That is what the gateway is for: it passes your encrypted connection on to one computer inside the network. Some companies use both all the same.
+
+#### Which port does an RD Gateway use?
+
+TCP 443, the same as websites with HTTPS, unless the administrator chose another one. The gateway can also use UDP 3391. MyXterm uses the TCP port only.
+
+#### Can I use one password for the gateway and the computer?
+
+Yes. “Sign in to the gateway as the same user as on the computer” sends one login to both, each after its certificate was checked. Switch it off if the gateway has its own login.
+
+#### Does MyXterm work with MFA or Microsoft Entra ID at the gateway?
+
+No. It signs in with a user name and a password (NTLM). Use Microsoft's app for a gateway that wants a code, a web page, a smart card or Kerberos.
+
+#### What is the difference between an RD Gateway and an SSH jump host?
+
+Both let you reach a computer inside a network through one server. A gateway is a Windows server that passes on Remote Desktop only. A jump host is any SSH server. In MyXterm a session uses one or the other.
+
+### Sources
+
+All read on 26 December 2026. Vendors change their pages and prices; the pages linked here are what counts. If a program is described wrongly or is missing, [tell us](https://github.com/adramelech/MyXterm/issues) and we correct it. MyXterm's side describes version 1.0.0.
+
+1. Microsoft Learn, "Deploy the Remote Desktop Gateway role": [learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role](https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role)
+2. Microsoft Learn, "Remote Desktop Services roles" (ports): [learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles](https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles)
+3. MyXterm: [docs/user/RDP_GATEWAY.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_GATEWAY.md), [docs/user/RDP_MONITORS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md)
+4. MobaXterm, changelog, versions 7.2 and 24.2: [mobaxterm.mobatek.net/download-home-edition.html](https://mobaxterm.mobatek.net/download-home-edition.html)
+5. Royal TS for Windows, all features: [royalapps.com/ts/win/features-all](https://www.royalapps.com/ts/win/features-all)
+6. Royal TSX for macOS, all features: [royalapps.com/ts/mac/features-all](https://www.royalapps.com/ts/mac/features-all)
+7. Devolutions, RDP entry settings: [docs.devolutions.net](https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop)
+8. Devolutions, RDP on several monitors: [docs.devolutions.net](https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors); on macOS: [release notes](https://devolutions.net/remote-desktop-manager/release-notes/mac/)
+9. Windows App on the Mac App Store: [apps.apple.com/us/app/windows-app/id1295203466](https://apps.apple.com/us/app/windows-app/id1295203466)
+10. Microsoft Learn, Windows App features by platform: [learn.microsoft.com/en-us/windows-app/compare-platforms-features](https://learn.microsoft.com/en-us/windows-app/compare-platforms-features)
+11. Microsoft Learn, mstsc: [learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc)
+12. Microsoft Learn, RDP properties: [learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties](https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties)
+13. Remmina, changelog: [gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md](https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md)
+14. FreeRDP: [github.com/FreeRDP/FreeRDP](https://github.com/FreeRDP/FreeRDP)
+15. Jump Desktop on the Mac App Store: [apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863](https://apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863)
+16. 1Remote: [github.com/1Remote/1Remote](https://github.com/1Remote/1Remote)
+17. Submarine: [github.com/SinaXhpm/Submarine](https://github.com/SinaXhpm/Submarine)
+18. XAXA Terminal, README and changelog: [github.com/kilicberkay/XAXA-Terminal](https://github.com/kilicberkay/XAXA-Terminal)
+19. mRemoteNG documentation, RDP: [github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst](https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst)
+20. electerm: [github.com/electerm/electerm](https://github.com/electerm/electerm)
+21. NyaTerm: [github.com/nyakang/nyaterm](https://github.com/nyakang/nyaterm)
+
+## One RDP session on two or more monitors, on a Mac or a Windows PC: How to use one RDP session on two or more monitors, on a Mac or Windows
+
+URL: https://myxterm.org/articles/rdp-multiple-monitors-mac-windows · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Connect to the Windows computer in MyXterm and press **Use monitors** in the strip above the desktop. On a Mac or a Windows PC, the one remote desktop then fills all your monitors, and Windows on the other side sees them as real ones. To choose certain monitors, or to open them at every connection, set **Show the desktop on** in the session. MyXterm is free and open source. Microsoft's programs can do it too: Windows App on a Mac, and Remote Desktop Connection on Windows with `mstsc /multimon`.
+
+What this page says about other programs comes from their own pages, listed under Sources and read on 26 December 2026. Windows is a trademark of Microsoft Corporation, Mac and macOS are trademarks of Apple Inc. MyXterm is an independent project, not affiliated with either.
+
+### Stretched, or real monitors: what is the difference
+
+There are two ways to put a remote desktop on two screens, and only one of them is pleasant.
+
+- **One wide picture.** The remote computer thinks it has a single, very wide monitor. A maximized window goes across both screens, and dialogs open in the middle, over the edge between them.
+- **Real monitors.** The remote computer is told where each monitor stands and how large it is. A maximized window fills one of them, the taskbar knows about the others, and each has its own scale.
+
+MyXterm does the second. In Microsoft's Remote Desktop Connection the first is `/span`, which wants monitors of the same resolution side by side, and the second is `/multimon` [1].
+
+### What you need
+
+- A Mac or a Windows PC with two or more monitors. The built-in display of a laptop counts.
+- A remote computer with Windows 8.1, Windows Server 2012 R2 or later. It has to be an edition that accepts Remote Desktop connections: Pro, Enterprise, Education or Server, not Home [2].
+- MyXterm 1.0 from the [download page](https://myxterm.org/download). There is no paid edition and no account.
+
+### Use several monitors now, step by step
+
+1. Open the RDP session. It connects in its tab as always.
+2. Press **Use monitors** in the strip above the desktop. The button is there as soon as more than one monitor is connected to your computer.
+3. Every monitor now has a full-screen window with its part of the desktop. At the top is a narrow strip with the name of the session and its environment label, such as PROD.
+4. Click a monitor to type there. Drag windows from one monitor to the other as if you sat in front of the remote computer.
+5. Press **Back to one window** on any monitor when you have finished. The desktop returns to its tab, and your programs stay open.
+
+Closing one of the windows does the same. It never disconnects you. Meanwhile the tab says on how many monitors the desktop is, and its button **Show the monitor windows** brings them to the front if another program covers them.
+
+### Open the same monitors at every connection
+
+1. Right-click the session and choose **Edit session**.
+2. Under **Show the desktop on** choose **All monitors**, or **Selected monitors** and then the ones you want. The list shows the size of each and which one is the main one.
+3. Save. From now on the monitors open when the session has connected.
+
+They open only if you are looking at that tab at that moment. If you have gone on to something else, nothing covers your work; press **Use monitors** when you are ready. An imported `.rdp` file in which *Use all my monitors* was ticked gets **All monitors** by itself.
+
+A choice of monitors is worth having on a Mac: leave one screen for your mail and your terminal, and give the others to Windows. Microsoft's own table of Windows App lists several monitors for macOS, but selected monitors only for other systems [3].
+
+### Different sizes and scaling
+
+Each monitor keeps its own size and scale. A sharp laptop display at 200 % can stand beside an ordinary monitor at 100 %, and text has the right size on both. The monitors may stand side by side, one above the other or out of line. MyXterm passes the arrangement on as it is in the settings of your system, so if the mouse leaves on the wrong side, correct the arrangement there.
+
+There is an upper limit: all monitors together may be 8192 pixels wide, 8192 high and about 35 million pixels in all. Two 4K monitors side by side are within it, with 16.6 million pixels. If the sharp picture would be too large, MyXterm takes a less sharp one. If that is too large too, the desktop stays in its tab and tells you; choose fewer monitors then.
+
+### Unplugging a monitor or closing the laptop
+
+When a monitor goes away, the desktop is arranged anew on those that are left. With only one left, it returns to its tab. The connection stays, and so do your open programs. When you are back at the desk, press **Use monitors** again.
+
+### What doesn't work
+
+- **Linux as your own computer:** one remote desktop on several monitors is not there yet. The desktop stays in its tab.
+- **Older remote computers:** before Windows 8.1 and Windows Server 2012 R2 it doesn't work. MyXterm notices within ten seconds and puts the desktop back into the tab with a message.
+- **The strip stays on every monitor,** so the remote one is a little lower than yours. It is there so that you never mistake which computer you are on.
+- **Your choice of monitors belongs to this computer.** It is not carried over to your other computers by the sync.
+- **The system's own program doesn't take the setting.** If you open the session in Windows App or Remote Desktop Connection, choose the monitors there.
+
+As the remote computer we tried Windows Server 2022: it took two and three monitors, also above and to the left of the main one, and a scale of 150 %. Other Windows versions and xrdp are not tested.
+
+### The same with Microsoft's programs
+
+- **Remote Desktop Connection on Windows.** Start `mstsc /multimon`. For certain monitors, `mstsc /l` lists their numbers, which go into the `.rdp` file as `selectedmonitors:s:0,1` together with `use multimon:i:1` [1] [4]. The chosen ones must be next to each other.
+- **Windows App on a Mac.** Free on the App Store; it uses all displays [3].
+
+Both are good if remote desktops are all you need. If you also work with SSH and files, MyXterm has all of it in one window. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Devolutions' Remote Desktop Manager has both on the two systems too [5], but isn't open source; MobaXterm has both, on Windows only [6]. The [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare) names more, checked on 26 December 2026.
+
+Is your computer behind a gateway? That works together with several monitors: [how to connect through a Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux).
+
+### FAQ
+
+#### Can I use two monitors with Remote Desktop on a Mac?
+
+Yes. In MyXterm press “Use monitors” above the connected desktop: each monitor of the Mac gets a full-screen window. Microsoft's Windows App can use all displays too.
+
+#### Can I choose which monitors the remote desktop uses?
+
+Yes. Edit the session, set “Show the desktop on” to “Selected monitors” and choose them. The others stay free for your own programs.
+
+#### What happens if I close one of the windows?
+
+The desktop goes back into its tab. The connection stays, and the programs on the remote computer keep running.
+
+#### Can the monitors have different resolutions and scaling?
+
+Yes. Each remote monitor gets the size and the scale of the one in front of you. All together may be up to 8192 by 8192 pixels and about 35 million pixels in all.
+
+#### Is it free?
+
+Yes. MyXterm is free and open source under Apache-2.0, for private use and at work. There is no paid edition.
+
+### Sources
+
+All read on 26 December 2026. What MyXterm does is from its page [docs/user/RDP_MONITORS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md) and the changelog of version 1.0.0.
+
+1. Microsoft Learn, mstsc: [learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc)
+2. Microsoft Learn, allow access to your PC with Remote Desktop: [learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access](https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access)
+3. Microsoft Learn, Windows App features by platform: [learn.microsoft.com/en-us/windows-app/compare-platforms-features](https://learn.microsoft.com/en-us/windows-app/compare-platforms-features)
+4. Microsoft Learn, RDP properties: [learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties](https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties)
+5. Devolutions, RDP on several monitors: [docs.devolutions.net](https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors)
+6. MobaXterm, changelog, version 24.2: [mobaxterm.mobatek.net/download-home-edition.html](https://mobaxterm.mobatek.net/download-home-edition.html)
 
 ## A free VNC client for Mac, Windows and Linux, and VNC through SSH
 
@@ -5499,6 +5801,7 @@ From the [changelog of version 1.0.0](https://github.com/adramelech/MyXterm/blob
 - **Host monitor.** CPU, memory, disks and network of the Linux host in the front tab, with nothing installed on it. More in [Monitor a Linux server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh).
 - **Snippets.** Saved commands with blanks to fill in, put into the terminal without running.
 - **FTP, FTPS and S3 storage** in a tab with two file panels.
+- **RDP through a gateway and on all your monitors:** a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux), and one desktop on [several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows) of the Mac.
 - **RDP sound and shared folders,** both off until you switch them on.
 - **File transfers** that pause, resume and go on after a lost connection, and a preview of remote files with F3.
 
@@ -5506,7 +5809,7 @@ From the [changelog of version 1.0.0](https://github.com/adramelech/MyXterm/blob
 
 - **No X server inside on a Mac.** MobaXterm embeds one [1]; MyXterm needs XQuartz installed. Its own experimental X server is for Windows only.
 - **VNC has gaps.** No VNC clipboard, file transfer or remembered VNC password yet.
-- **RDP is narrower.** No RD Gateway and no multiple monitors. Sound and shared folders were tried with one Windows 10 computer only.
+- **RDP is narrower.** No sign-in with a smart card, no printers and no microphone. The gateway was tried with one Windows Server 2022. Sound and shared folders were tried with one Windows 10 computer only.
 - **No recorded macros, plugins, text editor or embedded servers.** The last three are planned.
 - **The import leaves some session types behind.** SSH, Telnet, RDP, VNC and serial sessions come over. Sessions through an RDP or VNC gateway, FTP, SFTP, Mosh and the rest are counted, not imported.
 - **Maturity.** Stable releases only since December 2026, and many features have had little use outside automated tests. No third-party security audit has been done.
@@ -5811,7 +6114,7 @@ URL: https://myxterm.org/articles/free-rdp-client-mac · Last updated: 2026-12-2
 
 By Pavel Stegnii · Published 2026-12-04 · [All articles](https://myxterm.org/articles/)
 
-**Short answer.** The free RDP client for Mac from Microsoft is Windows App, the new name of Microsoft Remote Desktop for Mac. It is on the Mac App Store and is the one to use for Azure Virtual Desktop, Windows 365, a Remote Desktop Gateway or several monitors. FreeRDP is the free, open-source command-line option. If you spend the day in SSH and only need a Windows server's desktop now and then, MyXterm opens RDP in a tab beside your terminals, with the clipboard and, if you switch them on, sound and shared folders. It has no gateway, no Azure Virtual Desktop and no second monitor. Checked on 26 December 2026; MyXterm as of version 1.0.0.
+**Short answer.** The free RDP client for Mac from Microsoft is Windows App, the new name of Microsoft Remote Desktop for Mac. It is on the Mac App Store and is the one to use for Azure Virtual Desktop and Windows 365. FreeRDP is the free, open-source command-line option. MyXterm, free and open source as well, opens RDP in a tab beside your SSH terminals. It goes through a Remote Desktop Gateway, fills several monitors, and has the clipboard and, if you switch them on, sound and shared folders. It has no Azure Virtual Desktop. Checked on 26 December 2026; MyXterm as of version 1.0.0.
 
 Statements about other products come from their vendors' pages, listed under Sources. Windows is a trademark of Microsoft Corporation. MyXterm is an independent project and is not affiliated with Microsoft or with any other product named here.
 
@@ -5843,19 +6146,20 @@ MyXterm is our SSH client and connection manager. An RDP session is saved in the
 - **Clipboard, text.** Both ways. `⌘C`, `⌘X` and `⌘V` act as Ctrl+C, Ctrl+X and Ctrl+V in the remote. Text the remote copies by itself does not replace your clipboard; the tab offers "Copy remote text" instead.
 - **Clipboard, files.** Both ways, except on hosts tagged PROD. Small copies from the remote land on your clipboard; for larger ones the tab offers "Save remote files".
 - **Display.** The remote desktop follows the size of the tab when the server supports it, and is scaled to fit otherwise. On a scaled or Retina display you choose between a sharp picture and larger text on old servers.
+- **Remote Desktop Gateway.** Tick “Through a Remote Desktop Gateway” in the session. One sign-in for the gateway and the computer, or one for each. It needs a gateway that takes a user name and a password: [step by step, with the common errors](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux).
+- **Several monitors.** “Use monitors” above the desktop gives every monitor of the Mac, or those you choose, a full-screen window. Windows sees real monitors, each with its own scale: [step by step](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows).
 - **Sound.** Off until you tick “Play sound from the remote computer” in the session. The strip then shows a Mute button. Your microphone is never offered.
 - **Shared folders.** Off until you add a folder of your Mac to the session. The remote computer shows it as a drive, read-only unless you tick “Allow changes”. The tab asks before the first sharing, and Stop in the strip ends it at once.
 - **Reconnect while connected.** A button leads back to the sign-in card, which helps when the locked Windows screen doesn't take a pasted password. Programs on the remote computer keep running.
 - **Keyboard.** A click gives the tab the keyboard and `⌘;` takes it back. Ctrl+Alt+Del and Disconnect are buttons in the strip above the desktop.
 - **Identity strip.** Host, environment and whether the session uses NLA are always on screen. A host tagged PROD needs a second press before it opens.
 
-How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 [8] [10] [11], and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 [9]: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two.
+How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 [8] [10] [11], and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 [9]: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022, which also took the arrangement of two and three monitors.
 
 ### What MyXterm's RDP tab does not do
 
-- **Remote Desktop Gateway:** not built.
+- **A Remote Desktop Gateway with more than a password:** Microsoft Entra ID, a second factor, a smart card or Kerberos at the gateway don't work.
 - **Azure Virtual Desktop and Microsoft Entra sign-in:** not built, and neither are Windows 365 and Microsoft Dev Box. Use Windows App for these.
-- **Several monitors:** not built. The desktop lives in one tab.
 - **Printers, cameras, microphones and smart cards:** not redirected.
 - **H.264 graphics:** not built. The tab uses the RDP graphics pipeline without H.264, or the older bitmap updates.
 - **RDP through an SSH tunnel, in the tab:** not built. A session set to go through a saved SSH session opens in the system RDP app instead.
@@ -5872,10 +6176,10 @@ If one of these is on your list, set Settings › Remote desktop › RDP client 
 
 ### Which free RDP client for Mac to use
 
-- **Azure Virtual Desktop, Windows 365, Dev Box, a gateway, several monitors or printers:** Windows App.
+- **Azure Virtual Desktop, Windows 365, Dev Box, printers, or a gateway with Microsoft Entra ID:** Windows App.
 - **Open source and scriptable from a shell:** FreeRDP.
 - **Mostly RDP and VNC, with documents shared in a team:** Royal TSX; its free edition opens two connections at a time.
-- **Mostly SSH, with a Windows server or an xrdp desktop now and then, in one window and one host list:** MyXterm.
+- **Windows desktops and SSH in one window and one host list, also behind a gateway or on several monitors:** MyXterm.
 
 More on the SSH side: [SSH client for Mac and Linux](https://myxterm.org/ssh-client-mac-linux), and [free VNC clients](https://myxterm.org/articles/vnc-client-mac-windows-linux) and [MobaXterm for Mac: alternatives compared](https://myxterm.org/articles/mobaxterm-for-mac).
 
@@ -5895,7 +6199,11 @@ FreeRDP, under the Apache licence, installed with Homebrew and run from the comm
 
 #### Does MyXterm support Remote Desktop Gateway or Azure Virtual Desktop?
 
-No. Both are planned, not built. For those sessions MyXterm can open Windows App for you, or use Windows App directly.
+Remote Desktop Gateway: yes, from version 1.0.0, if the gateway takes a user name and a password. Azure Virtual Desktop: no; use Windows App for it.
+
+#### Can MyXterm show one remote desktop on two monitors of a Mac?
+
+Yes. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window, and closing one brings the desktop back into its tab.
 
 #### Does MyXterm's RDP tab support NLA and the clipboard?
 
@@ -7064,7 +7372,7 @@ These screenshots were taken on Windows 11 on 6 December 2026, with SSH to the s
 
 ### Remote Desktop (RDP) and VNC on Windows
 
-RDP sessions open in a MyXterm tab by default. The tab has Network Level Authentication, a certificate check and the clipboard, and from version 1.0.0 sound and shared folders, both off by default. While the desktop has the keyboard, the Windows key goes to it; Win+L still locks your own PC. It has no Remote Desktop Gateway. If you prefer Remote Desktop Connection, choose the system app in **Settings › Remote desktop** or in the session's **Open in**; the session stays in the same sidebar. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in TigerVNC, RealVNC, TightVNC or UltraVNC. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in [our RDP article](https://myxterm.org/articles/free-rdp-client-mac).
+RDP sessions open in a MyXterm tab by default. The tab has Network Level Authentication, a certificate check and the clipboard, and from version 1.0.0 sound and shared folders, both off by default. While the desktop has the keyboard, the Windows key goes to it; Win+L still locks your own PC. It connects through a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux) and can fill [several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows). If you prefer Remote Desktop Connection, choose the system app in **Settings › Remote desktop** or in the session's **Open in**; the session stays in the same sidebar. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in TigerVNC, RealVNC, TightVNC or UltraVNC. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in [our RDP article](https://myxterm.org/articles/free-rdp-client-mac).
 
 ### Serial consoles on COM ports
 
@@ -7218,7 +7526,7 @@ Without it, opening the port fails with a permission error that says the same. T
 
 ### Remote Desktop (RDP), VNC and X11 forwarding
 
-RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, `libasound.so.2`) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in **Settings › Remote desktop**, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.
+RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, `libasound.so.2`) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux), which we tried from a Mac only. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in **Settings › Remote desktop**, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.
 
 ### Keyboard shortcuts on Linux
 
@@ -7340,7 +7648,7 @@ macOS shows every serial device twice. MyXterm offers only the `/dev/cu.*` name,
 ### Known limitations on macOS
 
 - The Intel package has only been started in CI, not tried by hand, and MyXterm has not been tested on macOS before 26.
-- The RDP tab has no Remote Desktop Gateway and can't connect to GNOME Remote Desktop yet.
+- The RDP tab can't connect to GNOME Remote Desktop yet.
 - Terminal zoom (`⌘+`, `⌘−`) is not remembered after a restart.
 - A shell prompt wider than its pane redraws badly after a resize, as in other terminals that rewrap lines; a shorter prompt or wider panes help.
 - Updating an installed copy from inside the app has not been tested on a real installed copy yet.
@@ -7356,7 +7664,7 @@ If something doesn't work on your Mac, or works differently from this page, star
 - [MyXterm on Linux](https://myxterm.org/articles/myxterm-on-linux)
 - [MobaXterm for Mac: alternatives compared](https://myxterm.org/articles/mobaxterm-for-mac)
 - [How MyXterm compares with MobaXterm](https://myxterm.org/mobaxterm-alternative)
-- [Free RDP client for Mac with sound and shared folders](https://myxterm.org/articles/free-rdp-client-mac)
+- [Free RDP client for Mac](https://myxterm.org/articles/free-rdp-client-mac), [RDP through a gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux) and [on several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows)
 - [MyXterm compared with other SSH clients](https://myxterm.org/alternatives)
 
 ### FAQ
@@ -7666,7 +7974,7 @@ MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager. T
 - **Tabs, split panes and a session tree** with folders and PROD, STG and LAB labels.
 - **A Files panel on the SSH tab's own connection,** and a two-panel Commander that also opens FTP, FTPS and S3 storage.
 - **Local tabs** with PowerShell, cmd, Git Bash or any WSL distribution.
-- **RDP and VNC desktops in a tab.** RDP has sound and shared folders, both off until you switch them on.
+- **RDP and VNC desktops in a tab.** RDP goes through a [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux) and fills [several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows). It has sound and shared folders, both off until you switch them on.
 - **Serial consoles on COM ports** with BREAK and vendor presets, and Telnet.
 - **X11 forwarding** to an X server you install, such as VcXsrv, or to MyXterm's own experimental one (see the limits below).
 - **Import from MobaXterm:** SSH, Telnet, RDP, VNC and serial sessions with their folders, from an `.mxtsessions` export or `MobaXterm.ini`. Saved SSH passwords can follow if you type the MobaXterm master password.
@@ -7681,7 +7989,7 @@ If one of these is part of your day, keep MobaXterm for it, or pick another tool
 
 - **The X server is experimental.** It is off by default, missing from the Microsoft Store version, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. [X servers for Windows compared](https://myxterm.org/articles/x-server-windows-x11-forwarding) has the details.
 - **No recorded macros and no scripting,** no plugins, and no TFTP or other network daemons.
-- **RDP has gaps.** No Remote Desktop Gateway and one monitor only.
+- **RDP has gaps.** No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone.
 - **The import leaves some things behind.** Passwords saved for RDP, VNC and FTP, sessions through a gateway, and types such as SFTP, FTP and Mosh. The summary counts them.
 - **Not tested:** serial with a real adapter. There is no ARM64 build for Windows.
 - **A shorter history.** MobaXterm has many years of releases behind it; MyXterm's stable releases began in December 2026.

@@ -5,8 +5,24 @@
   <id>tag:myxterm.org,2026:articles</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/articles.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/articles/"/>
-  <updated>2026-12-26T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
+  <entry>
+    <title>How to use one RDP session on two or more monitors, on a Mac or Windows</title>
+    <id>tag:myxterm.org,2026-12-27:articles/rdp-multiple-monitors-mac-windows</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/rdp-multiple-monitors-mac-windows"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Use one Remote Desktop session on two or more monitors, on a Mac or a Windows PC: step by step, with scaling, unplugging, limits and Microsoft&#x27;s own way.</summary>
+  </entry>
+  <entry>
+    <title>Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client</title>
+    <id>tag:myxterm.org,2026-12-27:articles/rd-gateway-client-mac-windows-linux</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/rd-gateway-client-mac-windows-linux"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors.</summary>
+  </entry>
   <entry>
     <title>X11 forwarding on Windows: X servers, settings and what the remote side can see</title>
     <id>tag:myxterm.org,2026-12-26:articles/x-server-windows-x11-forwarding</id>
@@ -229,7 +245,7 @@
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/free-rdp-client-mac"/>
     <published>2026-12-04T00:00:00Z</published>
     <updated>2026-12-26T00:00:00Z</updated>
-    <summary>Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, which opens RDP in a tab beside SSH, with sound and shared folders.</summary>
+    <summary>Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, with Remote Desktop Gateway and several monitors, beside your SSH tabs.</summary>
   </entry>
   <entry>
     <title>Cisco console from a Mac: USB serial cable, settings and a free terminal</title>

@@ -82,6 +82,8 @@ pages = [
   "articles/ai-coding-agent-ssh-access-mcp",
   "articles/ftp-s3-client-with-ssh",
   "articles/free-rdp-client-mac",
+  "articles/rd-gateway-client-mac-windows-linux",
+  "articles/rdp-multiple-monitors-mac-windows",
   "articles/securecrt-alternatives-network-engineers",
   "articles/cisco-console-mac-usb-serial",
   "articles/run-command-on-multiple-servers",

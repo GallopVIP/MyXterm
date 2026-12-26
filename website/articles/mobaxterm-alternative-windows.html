@@ -134,7 +134,7 @@
         <li><strong>Tabs, split panes and a session tree</strong> with folders and PROD, STG and LAB labels.</li>
         <li><strong>A Files panel on the SSH tab's own connection,</strong> and a two-panel Commander that also opens FTP, FTPS and S3 storage.</li>
         <li><strong>Local tabs</strong> with PowerShell, cmd, Git Bash or any WSL distribution.</li>
-        <li><strong>RDP and VNC desktops in a tab.</strong> RDP has sound and shared folders, both off until you switch them on.</li>
+        <li><strong>RDP and VNC desktops in a tab.</strong> RDP goes through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> and fills <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a>. It has sound and shared folders, both off until you switch them on.</li>
         <li><strong>Serial consoles on COM ports</strong> with BREAK and vendor presets, and Telnet.</li>
         <li><strong>X11 forwarding</strong> to an X server you install, such as VcXsrv, or to MyXterm's own experimental one (see the limits below).</li>
         <li><strong>Import from MobaXterm:</strong> SSH, Telnet, RDP, VNC and serial sessions with their folders, from an <code>.mxtsessions</code> export or <code>MobaXterm.ini</code>. Saved SSH passwords can follow if you type the MobaXterm master password.</li>
@@ -148,7 +148,7 @@
       <ul data-i18n="fact">
         <li><strong>The X server is experimental.</strong> It is off by default, missing from the Microsoft Store version, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. <a href="/articles/x-server-windows-x11-forwarding">X servers for Windows compared</a> has the details.</li>
         <li><strong>No recorded macros and no scripting,</strong> no plugins, and no TFTP or other network daemons.</li>
-        <li><strong>RDP has gaps.</strong> No Remote Desktop Gateway and one monitor only.</li>
+        <li><strong>RDP has gaps.</strong> No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone.</li>
         <li><strong>The import leaves some things behind.</strong> Passwords saved for RDP, VNC and FTP, sessions through a gateway, and types such as SFTP, FTP and Mosh. The summary counts them.</li>
         <li><strong>Not tested:</strong> serial with a real adapter. There is no ARM64 build for Windows.</li>
         <li><strong>A shorter history.</strong> MobaXterm has many years of releases behind it; MyXterm's stable releases began in December 2026.</li>

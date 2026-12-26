@@ -45,7 +45,7 @@
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://myxterm.org/"}, {"@type": "ListItem", "position": 2, "name": "Alternatives", "item": "https://myxterm.org/alternatives"}, {"@type": "ListItem", "position": 3, "name": "Remmina alternative", "item": "https://myxterm.org/remmina-alternative"}]}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "WebPage", "name": "A Remmina alternative for SSH work, on Linux, Mac and Windows", "description": "Remmina is a free Linux remote desktop client. MyXterm is a free SSH client and connection manager for Linux, Mac and Windows. Where each fits.", "url": "https://myxterm.org/remmina-alternative", "datePublished": "2026-12-01", "dateModified": "2026-12-26", "isPartOf": {"@type": "WebSite", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is there a Remmina for Windows or Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Remmina's install guide lists Linux distributions, Flatpak and Snap, and a FreeBSD build, not Windows or macOS. MyXterm runs on all three and opens SSH, SFTP, serial, RDP and VNC sessions there."}}, {"@type": "Question", "name": "Can MyXterm replace Remmina?", "acceptedAnswer": {"@type": "Answer", "text": "For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE, gateways and several monitors are reasons to keep Remmina."}}, {"@type": "Question", "name": "Can MyXterm import Remmina profiles?", "acceptedAnswer": {"@type": "Answer", "text": "Yes: SSH, SFTP, RDP and VNC profiles with their groups, from ~/.local/share/remmina. Passwords, tunnels and gateways do not come over."}}, {"@type": "Question", "name": "Is MyXterm free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. MyXterm is free and open source under Apache-2.0, with one edition for everyone and no account."}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is there a Remmina for Windows or Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Remmina's install guide lists Linux distributions, Flatpak and Snap, and a FreeBSD build, not Windows or macOS. MyXterm runs on all three and opens SSH, SFTP, serial, RDP and VNC sessions there."}}, {"@type": "Question", "name": "Can MyXterm replace Remmina?", "acceptedAnswer": {"@type": "Answer", "text": "For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE and the other points listed on this page are reasons to keep Remmina."}}, {"@type": "Question", "name": "Can MyXterm import Remmina profiles?", "acceptedAnswer": {"@type": "Answer", "text": "Yes: SSH, SFTP, RDP and VNC profiles with their groups, from ~/.local/share/remmina. The Remote Desktop Gateway of an RDP profile comes over too; passwords and tunnels do not."}}, {"@type": "Question", "name": "Is MyXterm free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. MyXterm is free and open source under Apache-2.0, with one edition for everyone and no account."}}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -90,7 +90,7 @@
             <tr><th scope="row">Runs on</th><td data-label="Remmina">Linux: the install guide lists Flatpak, Snap and packages for many distributions, plus a FreeBSD build from source; Windows and macOS are not listed <a class="src" href="#s-remmina-install">[2]</a></td><td data-label="MyXterm">macOS, Windows, Linux (desktop only)</td></tr>
             <tr><th scope="row">Release state</th><td data-label="Remmina">v1.4.44, released 12 November 2026 <a class="src" href="#s-remmina-rel">[3]</a></td><td data-label="MyXterm">Stable release <data class="rel" value="v0.1.5">v0.1.5</data>; signed on macOS only</td></tr>
             <tr><th scope="row">Protocols</th><td data-label="Remmina">RDP, VNC, SPICE, X2Go, SSH, WWW (HTTP) and EXEC <a class="src" href="#s-remmina">[1]</a></td><td data-label="MyXterm">SSH, SFTP, Telnet, serial, mosh, FTP, FTPS and S3. No SPICE and no X2Go</td></tr>
-            <tr><th scope="row">Remote desktop</th><td data-label="Remmina">RDP, VNC and SPICE inside the app <a class="src" href="#s-remmina">[1]</a></td><td data-label="MyXterm">RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP</td></tr>
+            <tr><th scope="row">Remote desktop</th><td data-label="Remmina">RDP, VNC and SPICE inside the app <a class="src" href="#s-remmina">[1]</a></td><td data-label="MyXterm">RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP</td></tr>
             <tr><th scope="row">Terminal work</th><td data-label="Remmina">SSH is one protocol plugin among several</td><td data-label="MyXterm">Tabs, split panes and tabs in windows of their own, a session tree for thousands of hosts, chains of jump hosts, typing into several panes at once</td></tr>
           </tbody>
         </table>
@@ -109,8 +109,8 @@
       <h2 id="move">Moving your sessions from Remmina</h2>
       <ol data-i18n="fact">
         <li>In MyXterm choose Hosts, Import, Other programs&hellip; and pick the folder <code>~/.local/share/remmina</code>, or one <code>.remmina</code> file. MyXterm tells by the content which program wrote it.</li>
-        <li>Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path.</li>
-        <li>SSH tunnels, gateways, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole.</li>
+        <li>Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path, and the Remote Desktop Gateway of an RDP profile.</li>
+        <li>SSH tunnels, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole.</li>
         <li>Passwords and private keys are not read; the summary says how many passwords were there. Type them once in MyXterm, and they go into the keychain of your system.</li>
       </ol>
       <p data-i18n="fact" class="small muted">The importer was written from the published format and tried with files made for the tests, not with files written by the program itself. If something does not come across, please open an issue, without host names.</p>
@@ -118,7 +118,7 @@
       <h2 id="behind">What Remmina has and MyXterm lacks</h2>
       <ul data-i18n="fact">
         <li>SPICE and X2Go.</li>
-        <li>A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina.</li>
+        <li>One remote desktop on several monitors on Linux <a class="src" href="#s-remmina-log">[4]</a>, and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina, but not one that goes through a gateway: that opens in a tab.</li>
         <li>A place in the repositories of many distributions. MyXterm has .deb, .rpm, AppImage and .tar.gz files for x64 and 64-bit ARM, and a community package in the AUR.</li>
         <li><strong>Project facts.</strong> Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.</li>
       </ul>
@@ -130,11 +130,11 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-remmina-2">
         <h3 id="faq-remmina-2">Can MyXterm replace Remmina?</h3>
-        <p>For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE, gateways and several monitors are reasons to keep Remmina.</p>
+        <p>For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE and the other points listed on this page are reasons to keep Remmina.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-remmina-3">
         <h3 id="faq-remmina-3">Can MyXterm import Remmina profiles?</h3>
-        <p>Yes: SSH, SFTP, RDP and VNC profiles with their groups, from <code>~/.local/share/remmina</code>. Passwords, tunnels and gateways do not come over.</p>
+        <p>Yes: SSH, SFTP, RDP and VNC profiles with their groups, from <code>~/.local/share/remmina</code>. The Remote Desktop Gateway of an RDP profile comes over too; passwords and tunnels do not.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-remmina-4">
         <h3 id="faq-remmina-4">Is MyXterm free?</h3>
@@ -142,11 +142,12 @@
       </section>
 
       <h2 id="sources">Sources</h2>
-      <p data-i18n="fact" class="small muted">All read on 1 December 2026. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. <a href="/docs/features">Feature status by ID</a> says how far each function is.</p>
+      <p data-i18n="fact" class="small muted">All read on 1 December 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. <a href="/docs/features">Feature status by ID</a> says how far each function is.</p>
       <ol data-i18n="fact" class="small">
         <li id="s-remmina">Remmina repository and README: <a href="https://gitlab.com/Remmina/Remmina">gitlab.com/Remmina/Remmina</a></li>
         <li id="s-remmina-install">How to install Remmina: <a href="https://remmina.org/how-to-install-remmina/">remmina.org/how-to-install-remmina</a></li>
         <li id="s-remmina-rel">Remmina releases: <a href="https://gitlab.com/Remmina/Remmina/-/releases">gitlab.com/Remmina/Remmina/-/releases</a></li>
+        <li id="s-remmina-log">Remmina changelog: <a href="https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md">gitlab.com/Remmina/Remmina, CHANGELOG.md</a>, read on 26 December 2026</li>
       </ol>
 
       <h2 id="more">More</h2>

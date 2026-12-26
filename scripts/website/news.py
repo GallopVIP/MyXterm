@@ -779,6 +779,8 @@ SITEMAP_PAGES = [
     ("articles/vnc-client-mac-windows-linux", "articles/vnc-client-mac-windows-linux.html"),
     ("articles/ai-coding-agent-ssh-access-mcp", "articles/ai-coding-agent-ssh-access-mcp.html"),
     ("articles/ftp-s3-client-with-ssh", "articles/ftp-s3-client-with-ssh.html"),
+    ("articles/rd-gateway-client-mac-windows-linux", "articles/rd-gateway-client-mac-windows-linux.html"),
+    ("articles/rdp-multiple-monitors-mac-windows", "articles/rdp-multiple-monitors-mac-windows.html"),
     ("articles/free-rdp-client-mac", "articles/free-rdp-client-mac.html"),
     ("articles/securecrt-alternatives-network-engineers", "articles/securecrt-alternatives-network-engineers.html"),
     ("articles/cisco-console-mac-usb-serial", "articles/cisco-console-mac-usb-serial.html"),

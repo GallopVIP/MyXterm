@@ -148,8 +148,11 @@
 
       <h2 id="desktop">Open a remote desktop</h2>
       <p data-i18n="fact">RDP and VNC sessions open in a MyXterm tab beside your terminals. If you prefer the program of your system, choose it under Settings, Remote desktop, or per session.</p>
+      <p data-i18n="fact">A Remote Desktop Gateway and one desktop on several monitors: MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026, <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table and sources</a>.</p>
       <dl data-i18n="fact" class="facts tour">
         <dt>RDP in a tab</dt><dd>Network Level Authentication, a certificate check, and copy and paste of text and files. The picture is sharp on scaled displays and follows the size of the tab.</dd>
+        <dt>Remote Desktop Gateway</dt><dd>Reach a desktop in your company network through its gateway, on port 443 and without a VPN. Tick “Through a Remote Desktop Gateway” in the session; the gateway gets the same sign-in as the computer or its own. The strip shows gateway › computer and what the gateway forbids. <a href="/articles/rd-gateway-client-mac-windows-linux">How to set it up</a></dd>
+        <dt>Several monitors</dt><dd>“Use monitors” above the desktop fills every monitor of your Mac or Windows PC. The remote Windows sees real monitors, each with its own scale. Closing one of the windows never disconnects. <a href="/articles/rdp-multiple-monitors-mac-windows">How to use it</a></dd>
         <dt>Sound <span class="plate plate-muted">off by default</span></dt><dd>Switch it on per session. The tab then shows Sound on and Mute. Your microphone is never offered.</dd>
         <dt>Shared folders <span class="plate plate-muted">off by default</span></dt><dd>Choose folders of this computer that the remote desktop shows as drives. Each is read-only until you allow changes.</dd>
         <dt>Windows key <span class="plate plate-muted">Windows only</span></dt><dd>The Windows key, Win+R and Win+E go to the remote desktop while it has the keyboard. Win+L still locks your own computer.</dd>
@@ -245,6 +248,7 @@
       <ul data-i18n="fact">
         <li><strong>Only on macOS:</strong> web pages of devices in a tab, and dragging files out of the Files panel to Finder.</li>
         <li><strong>Only on Windows:</strong> the experimental X server, the Windows key in a remote desktop, and administrator shells.</li>
+        <li><strong>Only on macOS and Windows:</strong> one remote desktop on several monitors. On Linux it stays in its tab.</li>
         <li><strong>Only on macOS and Linux:</strong> the MCP server for AI agents, and ZMODEM in local tabs.</li>
         <li><strong>SSH:</strong> Windows starts with the built-in engine, macOS and Linux with the OpenSSH of the system. You can change it per session.</li>
         <li><strong>Keys:</strong> <kbd>&#8984;</kbd> on a Mac is mostly <kbd>Ctrl+Shift</kbd> on Windows and Linux.</li>
@@ -254,8 +258,6 @@
       <h2 id="not-yet">What isn't there yet</h2>
       <p data-i18n="fact">These are not in the program today. The order says nothing about dates.</p>
       <ul data-i18n="fact" id="missing">
-        <li data-status-of="PROTO-105=planned">Several monitors for one RDP session</li>
-        <li data-status-of="PROTO-106=planned">Remote Desktop Gateway</li>
         <li data-status-of="PROTO-103=planned">Microsoft Entra sign-in and Azure Virtual Desktop</li>
         <li data-status-of="PROTO-004=in_progress">VNC clipboard and file transfer</li>
         <li data-status-of="VAULT-102=partial">Passwords from 1Password, Bitwarden or KeePassXC at sign-in (you can set them up and test them, no more)</li>

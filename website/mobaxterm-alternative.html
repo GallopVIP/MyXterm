@@ -101,6 +101,7 @@
         <li>A list of saved sessions with folders on the left, and a tab for each open session.</li>
         <li>An SFTP panel that opens beside an SSH terminal on the same connection and can follow its folder.</li>
         <li>SSH, Telnet, serial, mosh, RDP, VNC, FTP and S3 sessions, and local shells with WSL.</li>
+        <li>RDP through a Remote Desktop Gateway, and one remote desktop on several monitors.</li>
         <li>SSH tunnels on a page of their own, jump hosts, typing into many terminals at once.</li>
         <li>Figures of the remote host beside or under the terminal, and ZMODEM in the terminal.</li>
         <li>An installer and a portable version for Windows.</li>
@@ -120,6 +121,7 @@
       <p data-i18n="fact">We compared public pages, so this is not a list of what MobaXterm can't do. It is what people who changed over may want to look at.</p>
       <ul data-i18n="fact">
         <li><strong>The same program on macOS and Linux</strong>, with the same sessions through a folder you choose (off by default).</li>
+        <li><strong>A gateway and several monitors on a Mac too.</strong> MobaXterm has both on Windows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC: <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table with sources</a>, checked on 26 December 2026.</li>
         <li><strong>PROD in words</strong> on every pane of a production host, and a second question before risky actions there.</li>
         <li><strong>Checked copies.</strong> Over SFTP a file gets its real name only after its SHA-256 matches.</li>
         <li><strong>One command on many hosts</strong> with a preview: one host first, PROD last after a separate tick.</li>
@@ -145,6 +147,8 @@
             <tr><th scope="row">Tab in its own window</th><td data-label="MobaXterm">Not compared</td><td data-label="MyXterm">Drag a tab out of the window, or use Move tab to new window. Nothing reconnects; scrollback, Files panel and PROD strip go with it</td></tr>
             <tr><th scope="row">Reconnect</th><td data-label="MobaXterm">Not compared</td><td data-label="MyXterm">R reconnects in the same pane. Automatic reconnect is off by default, needs the built-in SSH engine, stops after 10 minutes and never touches PROD sessions</td></tr>
             <tr><th scope="row">Jump hosts</th><td data-label="MobaXterm">SSH gateway, several chained jump hosts. <a class="src" href="https://mobaxterm.mobatek.net/documentation.html#4_10">documentation §4.10</a></td><td data-label="MyXterm">Chains of jump hosts (ProxyJump), each with its own saved sign-in; SOCKS5, HTTP CONNECT and proxy commands in front of the first</td></tr>
+            <tr><th scope="row">Remote Desktop Gateway</th><td data-label="MobaXterm">Yes, with a login of its own or a smart card. <a class="src" href="https://mobaxterm.mobatek.net/download-home-edition.html">changelog v7.2, v24.2</a></td><td data-label="MyXterm">Yes, on Windows, macOS and Linux, with the login of the computer or its own. User name and password only, no smart card (<a href="/articles/rd-gateway-client-mac-windows-linux">how to</a>)</td></tr>
+            <tr><th scope="row">One remote desktop on several monitors</th><td data-label="MobaXterm">Yes, on all local monitors. <a class="src" href="https://mobaxterm.mobatek.net/download-home-edition.html">changelog v24.2</a></td><td data-label="MyXterm">Yes, on all or on the monitors you choose, on Windows and macOS; not on Linux (<a href="/articles/rdp-multiple-monitors-mac-windows">how to</a>)</td></tr>
             <tr><th scope="row">Host keys</th><td data-label="MobaXterm">Validated at first connection; fingerprint shown on change. <a class="src" href="https://mobaxterm.mobatek.net/download-home-edition.html">changelog v10.4, v22.1, v24.0</a></td><td data-label="MyXterm">A card with the fingerprint on the first connection. A changed key stops the connection; you can replace it after comparing old and new</td></tr>
             <tr><th scope="row">SFTP file browser</th><td data-label="MobaXterm">SSH browser with an option to follow the terminal's folder (<q>Follow SSH path</q>). <a class="src" href="https://mobaxterm.mobatek.net/documentation.html#4_1">documentation §4.1</a></td><td data-label="MyXterm">Files panel on the tab's own connection, able to follow the folder of the terminal; a Commander with two panels; pause, resume, preview, comparison of two folders, single files as root</td></tr>
             <tr><th scope="row">SSH tunnels</th><td data-label="MobaXterm">Tunnel manager (MobaSSHTunnel); Home edition limited to 2 tunnels. <a class="src" href="https://mobaxterm.mobatek.net/download.html">download page</a></td><td data-label="MyXterm">Local, remote and SOCKS, on a page of their own or saved with a session; on this computer only unless you allow the network; no cap</td></tr>

@@ -113,6 +113,8 @@
           <tbody>
             <tr><th scope="row">SSH, Telnet, serial</th><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><th scope="row">RDP and VNC</th><td>Not listed</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+            <tr><th scope="row">RDP through a Remote Desktop Gateway</th><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Yes</td></tr>
+            <tr><th scope="row">One remote desktop on several monitors</th><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Yes, on macOS and Windows</td></tr>
             <tr><th scope="row">FTP</th><td>Not listed</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
             <tr><th scope="row">S3 storage as files</th><td>Not listed</td><td>Not listed</td><td>For sync only</td><td>Yes</td></tr>
             <tr><th scope="row">Host monitor</th><td>Not listed</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
@@ -121,6 +123,8 @@
           </tbody>
         </table>
       </div>
+
+      <p data-i18n="fact">Outside this list we looked further for the two remote desktop rows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. MobaXterm, Royal TS and Remote Desktop Manager have both and are not open source; Remmina has both on Linux. <a href="/articles/rd-gateway-client-mac-windows-linux#compare">Who has what, with sources</a>, checked on 26 December 2026.</p>
 
       <h2 id="pick">Which one fits you</h2>
       <p data-i18n="fact">Short answers, from the facts in the table and on each page. If more than one fits, open both pages.</p>
@@ -132,6 +136,7 @@
         <li><strong>Scripted work on network gear, with vendor support:</strong> <a href="/securecrt-alternative">SecureCRT</a>; on Windows only, also <a href="/xshell-alternative">Xshell</a>.</li>
         <li><strong>A team sharing connections and credentials, mostly RDP:</strong> <a href="/royal-ts-alternative">Royal TS</a> or <a href="/remote-desktop-manager-alternative">Remote Desktop Manager</a>.</li>
         <li><strong>Free RDP and SSH in one Windows window:</strong> <a href="/mremoteng-alternative">mRemoteNG</a>.</li>
+        <li><strong>Windows desktops behind a gateway, or on all monitors of a Mac or a PC, for free and beside SSH:</strong> MyXterm (<a href="/articles/rd-gateway-client-mac-windows-linux">gateway</a>, <a href="/articles/rdp-multiple-monitors-mac-windows">monitors</a>).</li>
         <li><strong>Remote desktops on a Linux machine:</strong> <a href="/remmina-alternative">Remmina</a>.</li>
         <li><strong>An established, free, cross-platform terminal with SSH, SFTP and serial:</strong> <a href="/tabby-alternative">Tabby</a> (plugins, Electron), <a href="/windterm-alternative">WindTerm</a> (partly open source) or <a href="/electerm-alternative">electerm</a> (Electron, also RDP and VNC).</li>
         <li><strong>A chat assistant built in, SPICE, or Docker Compose:</strong> <a href="#nyaterm">NyaTerm</a>.</li>

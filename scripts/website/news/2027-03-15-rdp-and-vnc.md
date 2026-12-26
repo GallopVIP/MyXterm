@@ -18,7 +18,7 @@ The tab shows the remote desktop with the same identity strip and keyboard rules
 - Text and files go both ways over the clipboard ([#74](https://github.com/adramelech/MyXterm/pull/74)); since RC1, large files show progress or say why they failed ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - Two sessions to one host on different ports get separate tabs ([#100](https://github.com/adramelech/MyXterm/pull/100)). After RC1, the desktop also redraws after a resize ([#97](https://github.com/adramelech/MyXterm/pull/97)), and user names with spaces work ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-Tested by hand from macOS against Windows Server 2022, and in CI against xrdp, including resizes. Not there yet: drive and printer sharing, audio, multiple monitors, RD Gateway and auto-reconnect.
+Tested by hand from macOS against Windows Server 2022, and in CI against xrdp, including resizes. Since then sound, shared folders, a [Remote Desktop Gateway](/articles/rd-gateway-client-mac-windows-linux) and [several monitors](/articles/rdp-multiple-monitors-mac-windows) were added. Not there yet: printers and automatic reconnecting.
 
 ## The system client, when you choose it
 

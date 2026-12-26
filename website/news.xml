@@ -14,7 +14,7 @@
     <link rel="alternate" type="text/html" href="https://myxterm.org/news/myxterm-1-0-0"/>
     <published>2026-12-26T00:00:00Z</published>
     <updated>2026-12-26T00:00:00Z</updated>
-    <summary>MyXterm 1.0.0 adds a host monitor, snippets, one-time codes, FTP and S3, a transfer queue, SSH certificates, RDP sound and imports from more programs.</summary>
+    <summary>MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.</summary>
     <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; for macOS, Windows and Linux is stable and complete for daily work. We had announced it as 0.1.6. One free, open-source program opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions, and shows containers, tmux sessions and the load of a host. No paid edition, no account. &lt;a href=&quot;https://myxterm.org/features&quot;&gt;All functions&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 id=&quot;added&quot;&gt;Added&lt;/h2&gt;
 &lt;ul&gt;
@@ -26,7 +26,9 @@
 &lt;li&gt;&lt;strong&gt;FTP, FTPS and S3 storage&lt;/strong&gt; in the two-panel Commander (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;On an SSH host&lt;/strong&gt;: file preview, comparison of two folders, and files as root.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;SSH certificates&lt;/strong&gt;, docker and podman containers, and tmux sessions of a host.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Remote Desktop&lt;/strong&gt;: sound and shared folders, both off until you allow them, the Windows key on Windows (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/462&quot;&gt;#462&lt;/a&gt;), accounts without a password (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/471&quot;&gt;#471&lt;/a&gt;) and Reconnect while connected (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/475&quot;&gt;#475&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;: reach Windows desktops inside a company network (&lt;a href=&quot;https://myxterm.org/articles/rd-gateway-client-mac-windows-linux&quot;&gt;how to&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;One remote desktop on several monitors&lt;/strong&gt; of your Mac or Windows PC, each with its own scale (&lt;a href=&quot;https://myxterm.org/articles/rdp-multiple-monitors-mac-windows&quot;&gt;how to&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remote Desktop&lt;/strong&gt;: sound and shared folders (off by default), the Windows key on Windows (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/462&quot;&gt;#462&lt;/a&gt;), accounts without a password (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/471&quot;&gt;#471&lt;/a&gt;) and Reconnect while connected (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/475&quot;&gt;#475&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;An X server for Windows&lt;/strong&gt;, experimental and off until you switch it on for a session. Not in the Microsoft Store version.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;A look of your own&lt;/strong&gt;: a background picture for all terminals or for one session, never behind PROD, your own keyboard shortcuts (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;), your own highlighted words.&lt;/li&gt;
 &lt;/ul&gt;
@@ -46,6 +48,7 @@
 &lt;ul&gt;
 &lt;li&gt;Most was tried on Windows 11, and the main functions on Linux. On macOS much has automated tests only (&lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0-limitations&quot;&gt;release notes&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;The X server for Windows was tried with small programs only, Remote Desktop sound and shared folders with one computer.&lt;/li&gt;
+&lt;li&gt;The gateway was tried with one Windows Server 2022, from a Mac. No several monitors on Linux.&lt;/li&gt;
 &lt;li&gt;Sync was not tried with real cloud programs, nor between two real computers.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;update&quot;&gt;Update&lt;/h2&gt;

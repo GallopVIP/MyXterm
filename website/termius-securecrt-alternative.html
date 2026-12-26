@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://myxterm.org/"}, {"@type": "ListItem", "position": 2, "name": "Termius, SecureCRT and Royal TS alternative", "item": "https://myxterm.org/termius-securecrt-alternative"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is MyXterm a free alternative to Termius?", "acceptedAnswer": {"@type": "Answer", "text": "For desktop SSH and SFTP, yes: MyXterm is free for everyone under Apache-2.0, with no account and no paid plan. It has no mobile apps and no team vault."}}, {"@type": "Question", "name": "Can MyXterm import my SecureCRT or PuTTY sessions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It imports SecureCRT sessions from an XML export or the Config folder, and PuTTY sessions from a .reg export or the ~/.putty/sessions folder. Saved passwords are never read; you add secrets again, and they go to the OS keychain."}}, {"@type": "Question", "name": "Does MyXterm replace Royal TS or Remote Desktop Manager?", "acceptedAnswer": {"@type": "Answer", "text": "For terminals and files it can. For work that is mostly remote desktops it lacks a gateway and several monitors, and it has no team sharing. Neither program's export format is published; a CSV table works."}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is MyXterm a free alternative to Termius?", "acceptedAnswer": {"@type": "Answer", "text": "For desktop SSH and SFTP, yes: MyXterm is free for everyone under Apache-2.0, with no account and no paid plan. It has no mobile apps and no team vault."}}, {"@type": "Question", "name": "Can MyXterm import my SecureCRT or PuTTY sessions?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It imports SecureCRT sessions from an XML export or the Config folder, and PuTTY sessions from a .reg export or the ~/.putty/sessions folder. Saved passwords are never read; you add secrets again, and they go to the OS keychain."}}, {"@type": "Question", "name": "Does MyXterm replace Royal TS or Remote Desktop Manager?", "acceptedAnswer": {"@type": "Answer", "text": "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works."}}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -91,7 +91,7 @@
             <tr><th scope="row">Remote Desktop Manager</th><td data-label="What it is">Devolutions' app for remote connections of every kind <a class="src" href="#s-rdm">[6]</a></td><td data-label="Platforms">Windows, macOS, Linux, iOS, Android</td><td data-label="Licence and price">Commercial. Free (Solo) edition, free also for commercial use, for people who don't share connections with a team; paid Team edition <a class="src" href="#s-rdm">[6]</a></td></tr>
             <tr><th scope="row">PuTTY</th><td data-label="What it is">A free SSH and Telnet implementation <a class="src" href="#s-putty">[7]</a></td><td data-label="Platforms">Windows and Unix</td><td data-label="Licence and price">Free; licence conditions on its site <a class="src" href="#s-putty">[7]</a></td></tr>
             <tr><th scope="row">Tabby</th><td data-label="What it is">A configurable terminal emulator, SSH and serial client with a connection manager <a class="src" href="#s-tabby">[8]</a></td><td data-label="Platforms">Windows, macOS, Linux</td><td data-label="Licence and price">Open source, MIT licence <a class="src" href="#s-tabby">[8]</a></td></tr>
-            <tr><th scope="row">MyXterm</th><td data-label="What it is">SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh and RDP/VNC launchers</td><td data-label="Platforms">macOS, Windows, Linux (desktop only)</td><td data-label="Licence and price">Open source, Apache-2.0. Free for everyone, one edition, no account</td></tr>
+            <tr><th scope="row">MyXterm</th><td data-label="What it is">SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh, and RDP and VNC in tabs</td><td data-label="Platforms">macOS, Windows, Linux (desktop only)</td><td data-label="Licence and price">Open source, Apache-2.0. Free for everyone, one edition, no account</td></tr>
           </tbody>
         </table>
       </div>
@@ -119,7 +119,7 @@
       <ul data-i18n="fact">
         <li>Mobile apps and a team vault: Termius, Royal TS and Remote Desktop Manager.</li>
         <li>Scripts and vendor support: SecureCRT.</li>
-        <li>A Remote Desktop Gateway, several monitors in RDP and a clipboard in VNC. RDP and VNC open in tabs without them.</li>
+        <li>A clipboard in VNC, and sharing of remote desktops in a team: Royal TS and Remote Desktop Manager.</li>
         <li>Plugins: Tabby.</li>
         <li><strong>Project facts.</strong> Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.</li>
       </ul>
@@ -135,7 +135,7 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-royal">
         <h3 id="faq-royal">Does MyXterm replace Royal TS or Remote Desktop Manager?</h3>
-        <p>For terminals and files it can. For work that is mostly remote desktops it lacks a gateway and several monitors, and it has no team sharing. Neither program's export format is published; a CSV table works.</p>
+        <p>For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works.</p>
       </section>
 
       <h2 id="sources">Sources</h2>
