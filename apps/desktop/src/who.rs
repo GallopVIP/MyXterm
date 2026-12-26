@@ -256,6 +256,7 @@ mod tests {
             ("apps/desktop/src/connect.rs", "fn asks_each_time"),
             ("apps/desktop/src/reconnect.rs", "mod tests"),
             ("apps/desktop/src/sync_page_tests.rs", "in_profile"),
+            ("apps/desktop/src/teams_tests.rs", "in_profile"),
             ("apps/desktop/src/who.rs", ""),
         ];
         let calls = ["connect::from_entry", "SshVia::from_entry"];

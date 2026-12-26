@@ -73,7 +73,15 @@ fn names(e: &Entry) -> Vec<String> {
     let mut out = Vec::new();
     let reads = match e.kind {
         Kind::Ssh => e.ssh.engine == Engine::System,
-        kind => kind == Kind::Mosh,
+        Kind::Mosh => true,
+        Kind::Telnet
+        | Kind::Rdp
+        | Kind::Vnc
+        | Kind::Web
+        | Kind::Ftp
+        | Kind::S3
+        | Kind::Local
+        | Kind::Serial => false,
     };
     if !reads {
         return out;
