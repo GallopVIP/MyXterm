@@ -483,6 +483,11 @@ impl Source for Virt {
         let Some(server) = v.s.server.clone().filter(|_| v.s.page == Page::Guests) else {
             v.s.asking = false;
             v.s.load();
+            // An open Credentials page lists the servers too.
+            let ws = v.ws.clone();
+            cx.defer(move |cx| {
+                let _ = ws.update(cx, |ws, cx| ws.credentials_changed(cx));
+            });
             return v.changed(cx);
         };
         v.s.asking = true;

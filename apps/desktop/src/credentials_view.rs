@@ -516,6 +516,7 @@ impl CredentialsView {
             return;
         }
         self.confirm_code = None;
+        self.keep_keyboard(window, cx);
         let id = id.to_string();
         self.store_job(
             tr!("Removing the one-time code\u{2026}").into(),
@@ -621,6 +622,11 @@ impl CredentialsView {
         )
     }
 
+    /// The button pressed goes away with its row, and the keyboard with it: the page takes it (BUG-277).
+    fn keep_keyboard(&self, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.focus, cx);
+    }
+
     /// Forgets a virtualization server and the secret of its token (after a second click).
     pub(crate) fn forget_token(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let mut rows = self.tokens.iter().flatten();
@@ -633,6 +639,7 @@ impl CredentialsView {
             return;
         }
         self.confirm_token = None;
+        self.keep_keyboard(window, cx);
         self.store_job(
             virt_view::removing(&name),
             move |_| virt_view::forget_token_locked(&id),
@@ -1480,6 +1487,7 @@ impl CredentialsView {
             return;
         }
         self.confirm_delete = None;
+        self.keep_keyboard(window, cx);
         let label = self
             .store
             .as_ref()

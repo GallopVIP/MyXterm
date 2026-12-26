@@ -328,7 +328,11 @@ fn form_child(cx: &mut TestAppContext) {
         all.into_iter().map(|t| t.1).collect()
     };
     assert_eq!(names(), ["Lab", "Second"], "the first click only asks");
-    cx.update(|window, cx| page.update(cx, |p, cx| p.forget_token(&other.credential, window, cx)));
+    cx.update(|window, cx| {
+        page.update(cx, |p, cx| p.forget_token(&other.credential, window, cx));
+        // BUG-277: not the button, which goes away.
+        assert!(page.focus_handle(cx).is_focused(window));
+    });
     for _ in 0..500 {
         cx.run_until_parked();
         if names().len() == 1 {

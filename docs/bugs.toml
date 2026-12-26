@@ -6679,6 +6679,19 @@ status = "fixed"
 notes = "Test: what_is_typed_stays_in_the_sheet (apps/desktop/src/kube_view_tests.rs)."
 
 [[bug]]
+id = "BUG-277"
+title = "On the Credentials page the keyboard is dead after Forget, and an added Proxmox server is not shown"
+source = "Hand test on Linux before 1.0.0 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "1.0.0-rc.15"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the pressed button had the keyboard and went away with its row, so no shortcut reached the window. The page takes
+# the keyboard now, also for a login and a one-time code. The list of servers was read only when the page was opened.
+notes = "Test for the keyboard: child of the token test in apps/desktop/src/virt_view_tests.rs. The list itself was not tested by a program."
+
+[[bug]]
 id = "BUG-290"
 title = "tmux windows as tabs: a live pane opened as disconnected, 'closed in tmux'; the panes of the other windows said 'connecting' for good"
 source = "Hand tests of 1.0.0-rc.14 on Linux and Windows (2026-12-26)"
