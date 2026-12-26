@@ -327,6 +327,33 @@ class Drafts(unittest.TestCase):
         with self.assertRaises(news.NewsError):
             news.Renderer("t", {"a"}, {"a", "b"}).render("[x](/news/b)")
 
+    def test_questions_are_the_visible_ones(self):
+        md = ("## Facts\n\n### Is this a heading of a list\n\n- a\n\n## Questions\n\n### Is it *free*?\n\nYes, & [see](/free).\n\n"
+              "### Et sur un Mac ?\n\nOui.\n\n### 免费吗？\n\n是。\n\n### هل هو مجاني؟\n\nنعم.\n\nClosing line.\n")
+        body = news.Renderer("t", set(), set()).render(md)
+        self.assertEqual(news.questions(body), [("Is it free?", "Yes, & see."), ("Et sur un Mac ?", "Oui."),
+                                                ("免费吗？", "是。"), ("هل هو مجاني؟", "نعم.")])
+        self.assertEqual(news.md_questions(md), 4)
+        with self.assertRaises(news.NewsError):
+            news.questions('<h3 id="a">What?</h3>\n<ul>\n<li>x</li>\n</ul>')
+
+    def test_release_post_has_faq_data_equal_to_its_text(self):
+        posts = news.load_posts()
+        release = next(p for p in posts if p.slug == "myxterm-1-0-0")
+        self.assertEqual(release.kind, "release")
+        due = [p for p in posts if p.date <= release.date]
+        page = news.render_post(release, due, {p.slug for p in posts}, news.site_chrome())
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+        faq = [b for b in blocks if b["@type"] == "FAQPage"]
+        self.assertEqual(len(faq), 1)
+        self.assertGreaterEqual(len(faq[0]["mainEntity"]), 5)
+        shown = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", page[page.index("<main"):])))
+        for q in faq[0]["mainEntity"]:
+            self.assertIn(q["name"], shown)
+            self.assertIn(q["acceptedAnswer"]["text"], shown)
+        weekly = next(p for p in due if p.kind == "weekly")
+        self.assertNotIn("FAQPage", news.render_post(weekly, due, {p.slug for p in posts}, news.site_chrome()))
+
     def test_inline_image(self):
         out = news.Renderer("t", set(), set()).render("Text.\n\n![The Hosts <page>](/assets/og-card-1-0.png)\n")
         w, h = news.png_size(news.SITE / "assets/og-card-1-0.png")
@@ -338,6 +365,8 @@ class Drafts(unittest.TestCase):
         self.assertIn('src="https://myxterm.org/assets/og-card-1-0.png"', feed)
         css = (news.SITE / "assets/site.css").read_text(encoding="utf-8")
         self.assertIn(".post-shot .detail-frame img { width: 100%; max-width: 100%; height: auto; }", css)
+        shot = news.Renderer("t", set(), set()).render("![x](/assets/shots1120/v1-monitor-dark.png)")
+        self.assertIn('<picture><source type="image/webp" srcset="/assets/shots1120/v1-monitor-dark.webp"><img src=', shot)
         for bad in ("Look: ![x](/assets/og-card-1-0.png)", "![x](/assets/missing.png)", "![x](https://example.com/a.png)"):
             with self.assertRaises(news.NewsError, msg=bad):
                 news.Renderer("t", set(), set()).render(bad)

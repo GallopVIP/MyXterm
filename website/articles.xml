@@ -240,6 +240,14 @@
     <summary>MobaXterm runs on Windows only. Mac alternatives compared from the vendors&amp;#x27; own pages: MyXterm, Royal TSX, Termius, Tabby, electerm and SecureCRT.</summary>
   </entry>
   <entry>
+    <title>Free SSH client for Windows with tabs and SFTP (2026)</title>
+    <id>tag:myxterm.org,2026-12-04:articles/free-ssh-client-windows</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/free-ssh-client-windows"/>
+    <published>2026-12-04T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Free SSH clients for Windows compared: tabs, saved sessions, SFTP panel, keys, serial, Telnet and RDP, and which are free for work. MyXterm included.</summary>
+  </entry>
+  <entry>
     <title>Free RDP client for Mac: Windows App, FreeRDP, and RDP next to your SSH sessions</title>
     <id>tag:myxterm.org,2026-12-04:articles/free-rdp-client-mac</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/free-rdp-client-mac"/>
@@ -262,14 +270,6 @@
     <published>2026-12-04T00:00:00Z</published>
     <updated>2026-12-22T00:00:00Z</updated>
     <summary>Fake PuTTY installers spread through search ads. Where the real download is, how to check it, and PuTTY alternatives with their official sources.</summary>
-  </entry>
-  <entry>
-    <title>Free SSH client for Windows with tabs and SFTP (2026)</title>
-    <id>tag:myxterm.org,2026-12-04:articles/free-ssh-client-windows</id>
-    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/free-ssh-client-windows"/>
-    <published>2026-12-04T00:00:00Z</published>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary>Free SSH clients for Windows compared: tabs, saved sessions, SFTP panel, keys, serial, Telnet and RDP, and which are free for work. MyXterm included.</summary>
   </entry>
   <entry>
     <title>Is MobaXterm free for work? Home vs Professional explained</title>

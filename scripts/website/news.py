@@ -18,7 +18,11 @@ Drafts live in scripts/website/news/*.md (not deployed). Each starts with a head
     image_alt: What the image shows.            (required with image)
     image_full: assets/shots1120/hosts-dark.png (optional; what a click on the image opens)
     image_caption: Synthetic demo data.         (optional)
+    kind: weekly                                (optional; weekly on a Monday, announcement, or release)
     ---
+
+A post of kind `release` is the long page about one release: 1,000 to 1,400 words, and every `### ...?` heading with
+the text under it also goes into the page's FAQPage data, so the questions there are always the visible ones.
 
 then a small Markdown subset: ## and ### headings, paragraphs, - and 1. lists, > quotes, ``` fenced code, | tables |,
 `code`, **bold**, *emphasis*, [links](https://...) and a lone ![alt](/assets/...) line as an image.
@@ -86,6 +90,9 @@ OPTIONAL = ("image", "image_alt", "image_full", "image_caption", "kind", "source
 # Editorial rule: posts talk about the software and the work, never about how it was written.
 BANNED = re.compile(r"\b(?:AI|A\.I\.|Claude|Anthropic|Fable|Astra|Codex|GPT|LLM|reviewers?|chatbot)\b", re.I)
 WORDS_MIN, WORDS_MAX, SUMMARY_MAX = 250, 600, 160
+WORDS_RELEASE = (1000, 1400)  # kind: release
+WORDS_RELEASE_TRANSLATED = (800, 1800)
+KINDS = ("weekly", "announcement", "release")
 WORDS_TRANSLATED = (200, 700)  # a translation may be shorter or longer than its English draft; Spanish and French run long
 
 # Page strings of a post page, the posts block and the feed, in English. Translations: [language.strings] news_*
@@ -117,7 +124,8 @@ class Post:
         self.image_alt = meta.get("image_alt", "")
         self.image_full = meta.get("image_full")
         self.image_caption = meta.get("image_caption", "")
-        # "weekly" (the Monday series) or "announcement" (news that can't wait for Monday).
+        # "weekly" (the Monday series), "announcement" (news that can't wait for Monday) or "release" (the long page
+        # about one release, with questions).
         self.kind = meta.get("kind", "weekly")
 
     @property
@@ -312,9 +320,13 @@ class Renderer:
         w, h = png_size(SITE / rel)
         href = self.url("/" + rel)
         # post-shot: scaled to the column (CSS), unlike the lead image, which keeps its size and is cropped.
+        img = (f'<img src="{href}" width="{w}" height="{h}" loading="lazy" decoding="async" '
+               f'alt="{html.escape(alt)}">')
+        webp = rel.removesuffix(".png") + ".webp"  # a picture often has a smaller WebP copy beside it
+        if (SITE / webp).exists():
+            img = f'<picture><source type="image/webp" srcset="{self.url("/" + webp)}">{img}</picture>'
         return (f'<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="{href}">'
-                f'<img src="{href}" width="{w}" height="{h}" loading="lazy" decoding="async" '
-                f'alt="{html.escape(alt)}"></a></figure>')
+                f'{img}</a></figure>')
 
     def render(self, md):
         lines = md.replace("\r\n", "\n").split("\n")
@@ -416,6 +428,28 @@ def esc(s):
     return html.escape(s, quote=True)
 
 
+QUESTION_RE = re.compile(r'<h3 id="[^"]*">([^\n]*[?\uff1f\u061f])</h3>\n(.*?)(?=\n<h[23] |\Z)', re.S)  # ? in every script
+
+
+def questions(body):
+    """[(question, answer)] as plain text: each ### heading that ends in a question mark, and what follows it. The
+    closing lines of a post (no heading of their own) would join the last answer, so an answer is one paragraph."""
+    def plain(s):
+        return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s))).strip()
+    out = []
+    for q, rest in QUESTION_RE.findall(body):
+        m = re.match(r"<p>(.*?)</p>", rest, re.S)
+        if not m:
+            raise NewsError(f"question {plain(q)!r}: the answer must be a paragraph")
+        out.append((plain(q), plain(m.group(1))))
+    return out
+
+
+def faq_ld(pairs, lang="en"):
+    return {"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": lang, "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pairs]}
+
+
 def json_ld(data):
     return json.dumps(data, ensure_ascii=False, separators=(", ", ": ")).replace("</", "<\\/")
 
@@ -510,6 +544,9 @@ def render_post(post, published, all_slugs, chrome, lang=None, versions=None, lo
     crumbs = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": S["news_label"], "item": BASE + news_href.lstrip("/")},
         {"@type": "ListItem", "position": 2, "name": post.title, "item": post.url}]}
+    faq = ""
+    if post.kind == "release" and questions(body):
+        faq = f'\n  <script type="application/ld+json">{json_ld(faq_ld(questions(body), code))}</script>'
     script = '  <script src="/assets/lightbox.js" defer></script>\n' if "zoom" in figure + body else ""
     t, s = esc(post.title), esc(post.summary)
     return f"""<!doctype html>
@@ -548,7 +585,7 @@ def render_post(post, published, all_slugs, chrome, lang=None, versions=None, lo
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
 {script}  <script type="application/ld+json">{json_ld(article)}</script>
-  <script type="application/ld+json">{json_ld(crumbs)}</script>
+  <script type="application/ld+json">{json_ld(crumbs)}</script>{faq}
 </head>
 <body>
 {header}
@@ -1060,8 +1097,9 @@ def cmd_lint():
     for p in sorted(posts, key=lambda p: p.date):
         where = p.path.name
         n = word_count(p.body)
-        if not WORDS_MIN <= n <= WORDS_MAX:
-            problems.append(f"{where}: {n} words (want {WORDS_MIN}-{WORDS_MAX})")
+        low, high = WORDS_RELEASE if p.kind == "release" else (WORDS_MIN, WORDS_MAX)
+        if not low <= n <= high:
+            problems.append(f"{where}: {n} words (want {low}-{high})")
         problems += placeholder_problems(where, p.body)
         for field, text in (("title", p.title), ("summary", p.summary), ("body", p.body), ("image_alt", p.image_alt)):
             for m in BANNED.finditer(text):
@@ -1072,8 +1110,8 @@ def cmd_lint():
             if p.date in weekly:
                 problems.append(f"{where}: same publish date as {weekly[p.date]}")
             weekly.setdefault(p.date, where)
-        if p.kind not in ("weekly", "announcement"):
-            problems.append(f"{where}: kind must be weekly or announcement, not {p.kind!r}")
+        if p.kind not in KINDS:
+            problems.append(f"{where}: kind must be {', '.join(KINDS[:-1])} or {KINDS[-1]}, not {p.kind!r}")
         elif p.kind == "weekly" and p.date.weekday() != 0:
             problems.append(f"{where}: {p.date} is not a Monday")
         r = Renderer(where, set(by_slug), set(by_slug))
@@ -1107,6 +1145,10 @@ def md_links(md):
     return sorted(re.findall(r"\]\(([^)\s]+)\)", md))
 
 
+def md_questions(md):
+    return len(re.findall(r"^### .*[?\uff1f\u061f]\s*$", md, flags=re.M))
+
+
 def md_code(md):
     return sorted(re.findall(r"`[^`\n]+`", re.sub(r"```.*?```", "", md, flags=re.S))) + \
         sorted(re.findall(r"```.*?```", md, flags=re.S))
@@ -1131,8 +1173,11 @@ def translation_problems(lang, posts):
         if md_code(t.body) != md_code(en.body):
             problems.append(f"{where}: code spans or blocks differ from {en.path.name}")
         n = word_count(t.body)
-        if not WORDS_TRANSLATED[0] <= n <= WORDS_TRANSLATED[1]:
-            problems.append(f"{where}: {n} words (want {WORDS_TRANSLATED[0]}-{WORDS_TRANSLATED[1]})")
+        low, high = WORDS_RELEASE_TRANSLATED if en.kind == "release" else WORDS_TRANSLATED
+        if not low <= n <= high:
+            problems.append(f"{where}: {n} words (want {low}-{high})")
+        if en.kind == "release" and md_questions(t.body) != md_questions(en.body):
+            problems.append(f"{where}: {md_questions(t.body)} questions (### ...?), {en.path.name} has {md_questions(en.body)}")
         problems += placeholder_problems(where, t.body)
         for field, text in (("title", t.title), ("summary", t.summary), ("body", t.body), ("image_alt", t.image_alt)):
             m = i18n.banned_match(text)
