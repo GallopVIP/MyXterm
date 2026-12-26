@@ -2673,7 +2673,7 @@ scoop install myxterm/myxterm
 
 Scoop installs are not code-signed either; Scoop checks the download against the SHA-256 published with the release. Sessions, settings, logs and trusted SSH hosts are in `%USERPROFILE%\scoop\persist\myxterm\data` and stay there across updates; saved passwords are in Credential Manager. Update with `scoop update myxterm`. `scoop uninstall --purge myxterm` removes the program and that data folder; without `--purge` the data stays. Testers can install `myxterm/myxterm-rc` instead: it follows the newest release, release candidates included.
 
-In releases after 0.1.0-rc.5, a copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the `scoop update` command instead. The bucket is at [github.com/adramelech/scoop-bucket](https://github.com/adramelech/scoop-bucket) and picks up a new release within a few hours.
+A copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the `scoop update` command instead. The bucket is at [github.com/adramelech/scoop-bucket](https://github.com/adramelech/scoop-bucket) and picks up a new release within a few hours.
 
 ### First run: the SmartScreen warning
 
@@ -4179,7 +4179,7 @@ A gateway may also forbid the clipboard or shared folders, end a session after s
 
 MyXterm can't use a gateway that needs Kerberos only, a smart card or a client certificate, Microsoft Entra ID, a second factor or a web page to sign in, or a connection without WebSocket. It also can't go through a proxy on the way to the gateway. Such sessions can open in the system's own app on a Mac or on Windows, and MyXterm passes the gateway on to it. Remmina and FreeRDP don't get it from MyXterm.
 
-We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Windows and Linux. If yours doesn't work, [open an issue](https://github.com/adramelech/MyXterm/issues) with the text under Details, without names and addresses.
+We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. From Windows 11 we opened a Windows Server 2022 desktop through a real gateway, in a tab and on two monitors. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Linux. If yours doesn't work, [open an issue](https://github.com/adramelech/MyXterm/issues) with the text under Details, without names and addresses.
 
 ### Which programs have a gateway and several monitors
 
@@ -4319,7 +4319,7 @@ When a monitor goes away, the desktop is arranged anew on those that are left. W
 - **Your choice of monitors belongs to this computer.** It is not carried over to your other computers by the sync.
 - **The system's own program doesn't take the setting.** If you open the session in Windows App or Remote Desktop Connection, choose the monitors there.
 
-As the remote computer we tried Windows Server 2022: it took two and three monitors, also above and to the left of the main one, and a scale of 150 %. Other Windows versions and xrdp are not tested.
+We tried it on Windows 11 with two monitors, through a real gateway, with Windows Server 2022 as the remote computer. In tests of the protocol alone, that server also took three monitors, some above and to the left of the main one, and a scale of 150 %. On a Mac the monitor windows have automated tests only so far. Other Windows versions and xrdp are not tested.
 
 ### The same with Microsoft's programs
 
@@ -5609,7 +5609,7 @@ Read on each vendor's site or repository on 4 December 2026; the numbers lead to
 | [WindTerm](https://myxterm.org/windterm-alternative) | Yes, free for commercial use; source partly open [9] | Tabs and a session tree [9] | Yes [9] | Both [9] | Not mentioned |
 | MyXterm (v1.0.0) | Yes, Apache-2.0, one edition | Tabs, split panes, folder tree | Files panel on the tab's connection | Both | RDP in a tab; VNC in a tab |
 
-The older tools have one thing MyXterm doesn't: a long track record. PuTTY, MobaXterm and Termius have been around for years; WindTerm's latest release, 2.7.0, is from March 2025 [9]. MobaXterm also bundles an X server, which MyXterm doesn't. Twelve tools across all systems are in [Free SSH connection manager: 12 tools compared](https://myxterm.org/articles/free-ssh-connection-manager).
+The older tools have one thing MyXterm doesn't: a long track record. PuTTY, MobaXterm and Termius have been around for years; WindTerm's latest release, 2.7.0, is from March 2025 [9]. MobaXterm also bundles an X server; the one in MyXterm for Windows is new, experimental and off by default. Twelve tools across all systems are in [Free SSH connection manager: 12 tools compared](https://myxterm.org/articles/free-ssh-connection-manager).
 
 ### MyXterm on Windows
 
@@ -6171,7 +6171,7 @@ MyXterm is our SSH client and connection manager. An RDP session is saved in the
 - **Keyboard.** A click gives the tab the keyboard and `⌘;` takes it back. Ctrl+Alt+Del and Disconnect are buttons in the strip above the desktop.
 - **Identity strip.** Host, environment and whether the session uses NLA are always on screen. A host tagged PROD needs a second press before it opens.
 
-How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 [8] [10] [11], and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 [9]: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022, which also took the arrangement of two and three monitors.
+How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 [8] [10] [11], and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 [9]: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022. Several monitors were tried on Windows 11, with two; on a Mac they have automated tests only so far.
 
 ### What MyXterm's RDP tab does not do
 
@@ -7452,7 +7452,7 @@ Because the Windows files are not code-signed yet. Check the SHA-256, then choos
 ### Sources
 
 1. [MyXterm for Windows](https://myxterm.org/download-windows): requirements, files, install, data and uninstall.
-2. MyXterm changelog, 0.1.0 and its known limitations: [CHANGELOG.md](https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md)
+2. MyXterm release notes, 1.0.0 and its known limitations: [myxterm.org/docs/changelog](https://myxterm.org/docs/changelog#v1.0.0-limitations)
 3. MyXterm feature list, with what is verified: [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml)
 4. Release candidate 5 on Windows 11: [news, 4 December 2026](https://myxterm.org/news/store-submission-and-windows-11)
 
@@ -7598,7 +7598,7 @@ In your desktop's Secret Service, such as GNOME Keyring, KWallet or KeePassXC. W
 ### Sources
 
 1. [MyXterm for Linux](https://myxterm.org/download-linux): requirements, files, install, data and uninstall.
-2. MyXterm changelog, 0.1.0 and its known limitations: [CHANGELOG.md](https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md)
+2. MyXterm release notes, 1.0.0 and its known limitations: [myxterm.org/docs/changelog](https://myxterm.org/docs/changelog#v1.0.0-limitations)
 3. Nightly package install test: [package-install.yml](https://github.com/adramelech/MyXterm/blob/main/.github/workflows/package-install.yml)
 4. Linux lab test, 29 November 2026: [docs/testing/LINUX_LAB_2026-11-29.md](https://github.com/adramelech/MyXterm/blob/main/docs/testing/LINUX_LAB_2026-11-29.md)
 
@@ -7705,7 +7705,7 @@ Yes, with its own package: pick x86_64 (Intel) instead of arm64 (Apple silicon).
 ### Sources
 
 1. [MyXterm for macOS](https://myxterm.org/download-macos): requirements, files, install, data and uninstall.
-2. MyXterm changelog, 0.1.0 and its known limitations: [CHANGELOG.md](https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md)
+2. MyXterm release notes, 1.0.0 and its known limitations: [myxterm.org/docs/changelog](https://myxterm.org/docs/changelog#v1.0.0-limitations)
 3. MyXterm feature list, with what is verified: [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml)
 4. Data locations and portable mode: [docs/user/DATA_LOCATIONS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/DATA_LOCATIONS.md)
 

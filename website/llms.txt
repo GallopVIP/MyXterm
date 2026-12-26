@@ -190,7 +190,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 ## News
 
 - [Remote Desktop Gateway and several monitors in MyXterm 1.0](https://myxterm.org/news/rd-gateway-and-several-monitors) (2026-12-27): MyXterm 1.0 reaches Windows desktops through a Remote Desktop Gateway and spreads one of them over all your monitors, free and open source.
-- [MyXterm 1.0.0 is out](https://myxterm.org/news/myxterm-1-0-0) (2026-12-27): MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.
+- [MyXterm 1.0, the stable release: what is new](https://myxterm.org/news/myxterm-1-0-0) (2026-12-27): MyXterm 1.0 is the stable release: free, open source, for macOS, Windows and Linux. What is new, how to update, what isn't tested, and common questions.
 - [MyXterm is in the Microsoft Store](https://myxterm.org/news/myxterm-in-the-microsoft-store) (2026-12-22): MyXterm is now in the Microsoft Store, free. It has 0.1.2 today; 0.1.5 is in certification and will arrive as an update.
 - [What is coming in MyXterm 0.1.6](https://myxterm.org/news/what-is-coming-in-myxterm-0-1-6) (2026-12-21): The plan for MyXterm 0.1.6: MobaXterm import with passwords, a server monitor, one-time codes, a transfer queue, file preview and more. All of it is planned.
 - [Files and the two-panel Commander](https://myxterm.org/news/files-and-commander) (2026-12-21): SFTP over the terminal's own connection, transfers that are verified before they count as done, and a two-panel Commander with Total Commander keys.
