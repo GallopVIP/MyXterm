@@ -506,7 +506,7 @@ def facts():
 
 # The questions of faq.html that llms.txt answers itself, by their ids there, in this order.
 QUESTIONS = ["status", "free", "platforms", "mobaxterm", "mac-linux", "rd-gateway", "rdp-monitors",
-             "rdp-others", "tftp-server", "network-scan", "tailscale", "proxmox", "kubernetes", "passwords"]
+             "rdp-others", "tftp-server", "network-scan", "tailscale", "proxmox", "kubernetes", "tmux", "passwords"]
 
 
 def release_day():

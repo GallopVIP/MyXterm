@@ -315,6 +315,7 @@ These functions use the connection of the SSH tab in front. Nothing is installed
 - **Containers**: “Containers of this host…” in the search box lists the docker and podman containers of the host. Open a shell or the logs in a tab, start, stop or restart one.
 - **Kubernetes pods built-in SSH engine**: “Kubernetes pods…” lists the pods of a cluster through the kubectl of the host, so you need none on your computer; your own kubectl works too. Open a shell or the log of a container in a tab, restart or delete a pod. In a cluster marked PROD you type the name of the pod before it is deleted. [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 - **tmux sessions built-in SSH engine**: “tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again.
+- **tmux windows as tabs built-in SSH engine**: The same list opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host. The host needs tmux 3.2 or later.
 
 ### Tunnels and network tools
 
@@ -498,6 +499,10 @@ Yes. “Kubernetes pods…” in the search box lists the pods of a cluster thro
 
 [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 
+#### Can tmux windows open as tabs?
+
+Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine.
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -539,9 +544,9 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 | Tier | Total | Planned | In progress | Partial | Implemented | Verified |
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
-| P1 | 107 | 30 | 4 | 46 | 27 | 0 |
+| P1 | 107 | 29 | 5 | 46 | 27 | 0 |
 | P2 | 65 | 36 | 5 | 16 | 8 | 0 |
-| All | 270 | 80 | 12 | 138 | 40 | 0 |
+| All | 270 | 79 | 13 | 138 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -1002,7 +1007,7 @@ NyaTerm is a free, open-source desktop client too (Apache-2.0, Rust, GPUI), star
 #### What NyaTerm has and MyXterm lacks
 
 - A chat assistant built in, SPICE, and hardware security keys for SSH.
-- tmux windows shown in the tab, a process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker.
+- A process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker.
 - Sync over WebDAV, S3 or GitHub Gist, preview of Markdown and PDF, and builds for Windows on ARM.
 
 ### What MyXterm imports today
@@ -1842,7 +1847,7 @@ WindTerm column: its GitHub repository, README and releases, read on 1 December 
 | Release state | 2.7.0, published 11 March 2025 [2] | Stable release v1.0.0; signed on macOS only |
 | Protocols | SSH v2, Telnet, raw TCP, serial and local shell [1] | SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Files | Integrated SFTP and SCP client; XModem, YModem and ZModem [1] | SFTP panel and a Commander with two panels on the tab's own connection, with pause, resume and preview; SCP for devices without SFTP; FTP, FTPS and S3; ZMODEM |
-| tmux | tmux integration [1] | Lists the tmux sessions of a host and opens one in a tab; the tab can open it again after a dropped connection. No control mode |
+| tmux | tmux integration [1] | Lists the tmux sessions of a host and opens one in a tab, or every window in a tab of its own with its panes as a split |
 | Getting hosts in | No importer is listed in the README | Imports from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, CSV tables and `~/.ssh/config` |
 
 ### What MyXterm gives you
@@ -1865,7 +1870,6 @@ The importer was written from the published format and tried with files made for
 
 ### What WindTerm has and MyXterm lacks
 
-- tmux windows shown as tabs. MyXterm lists the tmux sessions of a host and opens them in a tab.
 - XMODEM and YMODEM. MyXterm has ZMODEM.
 - Releases since 2019.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
@@ -9093,7 +9097,7 @@ Found something wrong or out of date here, or a tool we should add? Open a [GitH
 
 ### What the others have and MyXterm lacks
 
-- NyaTerm: a chat assistant built in, SPICE, hardware security keys, tmux windows in the tab, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist.
+- NyaTerm: a chat assistant built in, SPICE, hardware security keys, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist.
 - Termius: apps for iOS and Android, and a vault shared by a team.
 - SecureCRT: scripts and vendor support.
 - MobaXterm: a mature X server, recorded macros, plugins and more embedded servers. The X server of MyXterm is for Windows, experimental and off by default.

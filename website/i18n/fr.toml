@@ -2426,10 +2426,32 @@ fact = true
 src = "“tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again."
 tgt = "« tmux sessions of this host… » les liste et en ouvre une dans un onglet. Après une connexion coupée, l’onglet peut rouvrir la même session."
 
+[segments.95171cb115ad]
+pages = ["features"]
+fact = true
+src = '''tmux windows as tabs <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''Fenêtres tmux en onglets <span class="plate plate-muted">moteur SSH intégré</span>'''
+
+[segments.9fb7f2c54fd7]
+pages = ["features"]
+fact = true
+src = "The same list opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host. The host needs tmux 3.2 or later."
+tgt = "La même liste ouvre chaque fenêtre d’une session tmux dans son propre onglet, avec ses volets en écran divisé. Fermer un onglet n’arrête rien sur l’hôte. L’hôte doit avoir tmux 3.2 ou plus récent."
+
 [segments.022df63df17e]
 pages = ["features"]
 src = '''The monitor of a Linux host. <span class="view-hint">View full window</span>'''
 tgt = '''Le moniteur d’un hôte Linux. <span class="view-hint">Voir toute la fenêtre</span>'''
+
+[segments.5206f7f6cd3f]
+pages = ["features"]
+src = "The windows of one tmux session in MyXterm tabs, the panes of the front one as a split."
+tgt = "Les fenêtres d’une session tmux dans des onglets de MyXterm, les volets de celle au premier plan en écran divisé."
+
+[segments.e22b868a8bc9]
+pages = ["features"]
+src = '''tmux windows as tabs. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Fenêtres tmux en onglets. Données de démonstration. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.74bcf9ee06e6]
 pages = ["features"]
@@ -6987,6 +7009,11 @@ pages = ["faq"]
 src = '''<a href="#kubernetes">Can I open a shell in a Kubernetes pod?</a>'''
 tgt = '''<a href="#kubernetes">Puis-je ouvrir un shell dans un pod Kubernetes ?</a>'''
 
+[segments.cc4248fca8c2]
+pages = ["faq"]
+src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
+tgt = '''<a href="#tmux">Les fenêtres tmux peuvent-elles s’ouvrir en onglets ?</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7246,6 +7273,18 @@ pages = ["faq"]
 fact = true
 src = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">Step by step</a>.'''
 tgt = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">Pas à pas</a>.'''
+
+[segments.73e68b102af2]
+pages = ["faq"]
+fact = true
+src = "Can tmux windows open as tabs?"
+tgt = "Les fenêtres tmux peuvent-elles s’ouvrir en onglets ?"
+
+[segments.078fabbfdefa]
+pages = ["faq"]
+fact = true
+src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
+tgt = "Oui. « Sessions tmux de cet hôte… » dans la zone de recherche ouvre chaque fenêtre d’une session tmux dans son propre onglet, avec ses volets en écran divisé. Fermer un onglet n’arrête rien sur l’hôte, et Reconnecter les ramène tous. L’hôte doit avoir tmux 3.2 ou plus récent, et la session utilise le moteur SSH intégré."
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7913,6 +7952,12 @@ pages = ["roadmap"]
 fact = true
 src = '''<strong>Kubernetes:</strong> <a href="/articles/kubernetes-pod-shell-without-kubectl">shells and logs of pods</a> through a host over SSH, restart and delete'''
 tgt = '''<strong>Kubernetes :</strong> <a href="/articles/kubernetes-pod-shell-without-kubectl">shells et journaux des pods</a> à travers un hôte en SSH, redémarrer et supprimer'''
+
+[segments.8b49a51dd01e]
+pages = ["roadmap"]
+fact = true
+src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
+tgt = "<strong>tmux :</strong> chaque fenêtre d’une session dans son propre onglet, ses volets en écran divisé"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -9256,11 +9301,11 @@ fact = true
 src = "A chat assistant built in, SPICE, and hardware security keys for SSH."
 tgt = "Un assistant de chat intégré, SPICE et les clés de sécurité matérielles pour SSH."
 
-[segments.09f75b4bd011]
+[segments.45aaa60482d5]
 pages = ["alternatives"]
 fact = true
-src = "tmux windows shown in the tab, a process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
-tgt = "Les fenêtres tmux affichées dans l’onglet, un gestionnaire de processus, la charge GPU et NPU, ainsi que les images, volumes, réseaux et Compose pour Docker."
+src = "A process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
+tgt = "Un gestionnaire de processus, la charge GPU et NPU, ainsi que les images, volumes, réseaux et Compose pour Docker."
 
 [segments.e1b639a461ce]
 pages = ["alternatives"]
@@ -12801,11 +12846,11 @@ fact = true
 src = '''tmux integration <a href="#s-windterm" class="src">[1]</a>'''
 tgt = '''Intégration tmux <a href="#s-windterm" class="src">[1]</a>'''
 
-[segments.c1c5cedca007]
+[segments.03ceee1c272a]
 pages = ["windterm-alternative"]
 fact = true
-src = "Lists the tmux sessions of a host and opens one in a tab; the tab can open it again after a dropped connection. No control mode"
-tgt = "Liste les sessions tmux d’un hôte et en ouvre une dans un onglet ; l’onglet peut la rouvrir après une connexion coupée. Pas de mode de contrôle"
+src = "Lists the tmux sessions of a host and opens one in a tab, or every window in a tab of its own with its panes as a split"
+tgt = "Liste les sessions tmux d’un hôte et en ouvre une dans un onglet, ou chaque fenêtre dans son propre onglet avec ses volets en écran divisé"
 
 [segments.be1200b57dac]
 pages = ["windterm-alternative"]
@@ -12858,12 +12903,6 @@ tgt = "Faites pointer les sessions vers vos fichiers de clés, ou utilisez votre
 pages = ["windterm-alternative"]
 src = "What WindTerm has and MyXterm lacks"
 tgt = "Ce que WindTerm a et pas MyXterm"
-
-[segments.b5fca2984bd4]
-pages = ["windterm-alternative"]
-fact = true
-src = "tmux windows shown as tabs. MyXterm lists the tmux sessions of a host and opens them in a tab."
-tgt = "Les fenêtres tmux affichées en onglets. MyXterm liste les sessions tmux d’un hôte et les ouvre dans un onglet."
 
 [segments.f3d99660b8b2]
 pages = ["windterm-alternative"]
@@ -19344,11 +19383,11 @@ fact = true
 src = "Team connection sharing: shared session folders without sharing secrets"
 tgt = "Partage de connexions en équipe : des dossiers de sessions partagés sans partager les secrets"
 
-[segments.09932fdad5fd]
+[segments.0347a6c4dc1b]
 pages = ["docs/features"]
 fact = true
-src = '''terminal <span class="muted small">(55: 16 implemented, 1 in progress, 26 partial, 12 planned)</span>'''
-tgt = '''terminal <span class="muted small">(55 : 16 implémentées, 1 en cours, 26 partielles, 12 prévues)</span>'''
+src = '''terminal <span class="muted small">(55: 16 implemented, 2 in progress, 26 partial, 11 planned)</span>'''
+tgt = '''terminal <span class="muted small">(55 : 16 implémentées, 2 en cours, 26 partielles, 11 prévues)</span>'''
 
 [segments.1b9db160d5c3]
 pages = ["docs/features"]
@@ -21480,6 +21519,12 @@ fact = true
 src = "<strong>Kubernetes</strong> was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested."
 tgt = "<strong>Kubernetes</strong> a été essayé avec k3s 1.37 sous Linux. Les clusters dans un cloud et leurs programmes de connexion ne sont pas testés."
 
+[segments.e2bd220c9d4d]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
+tgt = "<strong>Les fenêtres tmux en onglets</strong> ont été essayées avec tmux 3.2a et 3.8 sur des hôtes Linux."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21653,6 +21698,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Kubernetes pods:</strong> a shell or the log of a container in a tab, restart and delete, through kubectl on an SSH host or on your computer (CONT-001, PROTO-104)."
 tgt = "<strong>Pods Kubernetes :</strong> un shell ou le journal d’un conteneur dans un onglet, redémarrer et supprimer, par kubectl sur un hôte SSH ou sur votre ordinateur (CONT-001, PROTO-104)."
+
+[segments.e10659ea8b11]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
+tgt = "<strong>Fenêtres tmux en onglets,</strong> avec leurs volets en écran divisé (TERM-113)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -47483,11 +47534,11 @@ pages = ["articles/ssh-clients-compared"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm</a> <a href="/alternatives" class="btn">All comparisons</a>'''
 tgt = '''<a href="/download" class="btn btn-primary">Télécharger MyXterm</a> <a href="/alternatives" class="btn">Toutes les comparaisons</a>'''
 
-[segments.1e95f46b1808]
+[segments.b2068e9e0eb8]
 pages = ["articles/ssh-clients-compared"]
 fact = true
-src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, tmux windows in the tab, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
-tgt = "NyaTerm : un assistant de chat intégré, SPICE, les clés de sécurité matérielles, les fenêtres tmux dans l’onglet, les images, volumes et Compose pour Docker, et la synchronisation via WebDAV, S3 ou GitHub Gist."
+src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
+tgt = "NyaTerm : un assistant de chat intégré, SPICE, les clés de sécurité matérielles, les images, volumes et Compose pour Docker, et la synchronisation via WebDAV, S3 ou GitHub Gist."
 
 [segments.79809102b5b9]
 pages = ["articles/ssh-clients-compared"]

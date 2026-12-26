@@ -2379,10 +2379,32 @@ fact = true
 src = "“tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again."
 tgt = "“此主机的 tmux 会话…”列出它们并在标签页中打开一个。连接断开后，标签页可以再次打开同一个会话。"
 
+[segments.95171cb115ad]
+pages = ["features"]
+fact = true
+src = '''tmux windows as tabs <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''tmux 窗口作为标签页 <span class="plate plate-muted">内置 SSH 引擎</span>'''
+
+[segments.9fb7f2c54fd7]
+pages = ["features"]
+fact = true
+src = "The same list opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host. The host needs tmux 3.2 or later."
+tgt = "同一个列表可以把一个 tmux 会话的每个窗口打开为单独的标签页，窗格显示为分屏。关闭标签页不会结束主机上的任何东西。主机需要 tmux 3.2 或更高版本。"
+
 [segments.022df63df17e]
 pages = ["features"]
 src = '''The monitor of a Linux host. <span class="view-hint">View full window</span>'''
 tgt = '''Linux 主机的监视器。<span class="view-hint">查看完整窗口</span>'''
+
+[segments.5206f7f6cd3f]
+pages = ["features"]
+src = "The windows of one tmux session in MyXterm tabs, the panes of the front one as a split."
+tgt = "一个 tmux 会话的各个窗口显示在 MyXterm 的标签页中，当前窗口的窗格显示为分屏。"
+
+[segments.e22b868a8bc9]
+pages = ["features"]
+src = '''tmux windows as tabs. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''tmux 窗口作为标签页。演示数据。<span class="view-hint">查看完整窗口</span>'''
 
 [segments.74bcf9ee06e6]
 pages = ["features"]
@@ -6940,6 +6962,11 @@ pages = ["faq"]
 src = '''<a href="#kubernetes">Can I open a shell in a Kubernetes pod?</a>'''
 tgt = '''<a href="#kubernetes">可以打开 Kubernetes Pod 的 Shell 吗？</a>'''
 
+[segments.cc4248fca8c2]
+pages = ["faq"]
+src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
+tgt = '''<a href="#tmux">tmux 窗口能作为标签页打开吗？</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7199,6 +7226,18 @@ pages = ["faq"]
 fact = true
 src = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">Step by step</a>.'''
 tgt = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">分步说明</a>。'''
+
+[segments.73e68b102af2]
+pages = ["faq"]
+fact = true
+src = "Can tmux windows open as tabs?"
+tgt = "tmux 窗口能作为标签页打开吗？"
+
+[segments.078fabbfdefa]
+pages = ["faq"]
+fact = true
+src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
+tgt = "能。搜索框中的“此主机的 tmux 会话…”可以把一个 tmux 会话的每个窗口打开为单独的标签页，窗格显示为分屏。关闭标签页不会结束主机上的任何东西，“重新连接”会把它们全部恢复。主机需要 tmux 3.2 或更高版本，会话使用内置 SSH 引擎。"
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7866,6 +7905,12 @@ pages = ["roadmap"]
 fact = true
 src = '''<strong>Kubernetes:</strong> <a href="/articles/kubernetes-pod-shell-without-kubectl">shells and logs of pods</a> through a host over SSH, restart and delete'''
 tgt = '''<strong>Kubernetes：</strong>经由主机通过 SSH 打开 <a href="/articles/kubernetes-pod-shell-without-kubectl">Pod 的 Shell 和日志</a>，以及重启和删除'''
+
+[segments.8b49a51dd01e]
+pages = ["roadmap"]
+fact = true
+src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
+tgt = "<strong>tmux：</strong>会话的每个窗口都有自己的标签页，窗格显示为分屏"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -9209,11 +9254,11 @@ fact = true
 src = "A chat assistant built in, SPICE, and hardware security keys for SSH."
 tgt = "内置聊天助手、SPICE，以及用于 SSH 的硬件安全密钥。"
 
-[segments.09f75b4bd011]
+[segments.45aaa60482d5]
 pages = ["alternatives"]
 fact = true
-src = "tmux windows shown in the tab, a process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
-tgt = "在标签页中显示 tmux 窗口、进程管理器、GPU 和 NPU 负载，以及 Docker 的镜像、卷、网络和 Compose。"
+src = "A process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
+tgt = "进程管理器、GPU 和 NPU 负载，以及 Docker 的镜像、卷、网络和 Compose。"
 
 [segments.e1b639a461ce]
 pages = ["alternatives"]
@@ -12754,11 +12799,11 @@ fact = true
 src = '''tmux integration <a href="#s-windterm" class="src">[1]</a>'''
 tgt = '''tmux 集成 <a href="#s-windterm" class="src">[1]</a>'''
 
-[segments.c1c5cedca007]
+[segments.03ceee1c272a]
 pages = ["windterm-alternative"]
 fact = true
-src = "Lists the tmux sessions of a host and opens one in a tab; the tab can open it again after a dropped connection. No control mode"
-tgt = "列出主机的 tmux 会话并在标签页中打开一个；连接断开后标签页可以再次打开它。没有控制模式"
+src = "Lists the tmux sessions of a host and opens one in a tab, or every window in a tab of its own with its panes as a split"
+tgt = "列出主机上的 tmux 会话，在标签页里打开其中一个，或把每个窗口打开为单独的标签页，窗格显示为分屏"
 
 [segments.be1200b57dac]
 pages = ["windterm-alternative"]
@@ -12811,12 +12856,6 @@ tgt = "让会话指向你的密钥文件，或使用 ssh-agent。你添加的密
 pages = ["windterm-alternative"]
 src = "What WindTerm has and MyXterm lacks"
 tgt = "WindTerm 有而 MyXterm 没有的功能"
-
-[segments.b5fca2984bd4]
-pages = ["windterm-alternative"]
-fact = true
-src = "tmux windows shown as tabs. MyXterm lists the tmux sessions of a host and opens them in a tab."
-tgt = "把 tmux 窗口显示为标签页。MyXterm 列出主机的 tmux 会话并在标签页中打开它们。"
 
 [segments.f3d99660b8b2]
 pages = ["windterm-alternative"]
@@ -19297,11 +19336,11 @@ fact = true
 src = "Team connection sharing: shared session folders without sharing secrets"
 tgt = "团队连接共享：共享会话文件夹但不共享机密"
 
-[segments.09932fdad5fd]
+[segments.0347a6c4dc1b]
 pages = ["docs/features"]
 fact = true
-src = '''terminal <span class="muted small">(55: 16 implemented, 1 in progress, 26 partial, 12 planned)</span>'''
-tgt = '''terminal <span class="muted small">（55 项：16 项已实现，1 项进行中，26 项部分完成，12 项计划中）</span>'''
+src = '''terminal <span class="muted small">(55: 16 implemented, 2 in progress, 26 partial, 11 planned)</span>'''
+tgt = '''terminal <span class="muted small">（55 项：16 项已实现，2 项进行中，26 项部分完成，11 项计划中）</span>'''
 
 [segments.1b9db160d5c3]
 pages = ["docs/features"]
@@ -21433,6 +21472,12 @@ fact = true
 src = "<strong>Kubernetes</strong> was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested."
 tgt = "<strong>Kubernetes</strong> 在 Linux 上的 k3s 1.37 上试过。云端集群及其登录程序没有测试。"
 
+[segments.e2bd220c9d4d]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
+tgt = "<strong>tmux 窗口作为标签页</strong>在 Linux 主机上用 tmux 3.2a 和 3.8 试过。"
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21606,6 +21651,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Kubernetes pods:</strong> a shell or the log of a container in a tab, restart and delete, through kubectl on an SSH host or on your computer (CONT-001, PROTO-104)."
 tgt = "<strong>Kubernetes Pod：</strong>在标签页里打开容器的 Shell 或日志，重启和删除，使用 SSH 主机或你的电脑上的 kubectl（CONT-001、PROTO-104）。"
+
+[segments.e10659ea8b11]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
+tgt = "<strong>tmux 窗口作为标签页，</strong>窗格显示为分屏（TERM-113）。"
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -47436,11 +47487,11 @@ pages = ["articles/ssh-clients-compared"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm</a> <a href="/alternatives" class="btn">All comparisons</a>'''
 tgt = '''<a href="/download" class="btn btn-primary">下载 MyXterm</a> <a href="/alternatives" class="btn">所有对比</a>'''
 
-[segments.1e95f46b1808]
+[segments.b2068e9e0eb8]
 pages = ["articles/ssh-clients-compared"]
 fact = true
-src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, tmux windows in the tab, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
-tgt = "NyaTerm：内置聊天助手、SPICE、硬件安全密钥、标签页中的 tmux 窗口、Docker 的镜像、卷和 Compose，以及通过 WebDAV、S3 或 GitHub Gist 同步。"
+src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
+tgt = "NyaTerm：内置聊天助手、SPICE、硬件安全密钥、Docker 的镜像、卷和 Compose，以及通过 WebDAV、S3 或 GitHub Gist 同步。"
 
 [segments.79809102b5b9]
 pages = ["articles/ssh-clients-compared"]

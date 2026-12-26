@@ -73,6 +73,8 @@ All of them: https://myxterm.org/faq
 
 **Can I open a shell in a Kubernetes pod?** Yes. “Kubernetes pods…” in the search box lists the pods of a cluster through kubectl on the SSH host in front or on your computer. A shell or the log of a container opens in a tab. You choose the cluster yourself, and in one marked PROD you type the name of a pod before it is deleted. [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 
+**Can tmux windows open as tabs?** Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine.
+
 **Where are my passwords and keys stored?** Only in your operating system's keychain: the macOS Keychain, Windows Credential Manager or the Linux Secret Service. MyXterm never writes a password to a file; without a keychain nothing is saved. Private keys stay in their own files. Passwords from 1Password, Bitwarden or KeePassXC can't be used at sign-in yet.
 
 ## Free forever (facts)

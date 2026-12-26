@@ -2423,10 +2423,32 @@ fact = true
 src = "“tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again."
 tgt = "«tmux sessions of this host…» показывает их список и открывает одну во вкладке. После обрыва связи вкладка может снова открыть ту же сессию."
 
+[segments.95171cb115ad]
+pages = ["features"]
+fact = true
+src = '''tmux windows as tabs <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''Окна tmux во вкладках <span class="plate plate-muted">встроенный SSH-движок</span>'''
+
+[segments.9fb7f2c54fd7]
+pages = ["features"]
+fact = true
+src = "The same list opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host. The host needs tmux 3.2 or later."
+tgt = "Тот же список открывает каждое окно сессии tmux в своей вкладке, а его панели разделяют экран. Закрытие вкладки ничего не завершает на хосте. На хосте нужен tmux 3.2 или новее."
+
 [segments.022df63df17e]
 pages = ["features"]
 src = '''The monitor of a Linux host. <span class="view-hint">View full window</span>'''
 tgt = '''Монитор Linux-хоста. <span class="view-hint">Открыть окно целиком</span>'''
+
+[segments.5206f7f6cd3f]
+pages = ["features"]
+src = "The windows of one tmux session in MyXterm tabs, the panes of the front one as a split."
+tgt = "Окна одной сессии tmux во вкладках MyXterm, панели переднего окна разделяют экран."
+
+[segments.e22b868a8bc9]
+pages = ["features"]
+src = '''tmux windows as tabs. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Окна tmux во вкладках. Демо-данные. <span class="view-hint">Открыть всё окно</span>'''
 
 [segments.74bcf9ee06e6]
 pages = ["features"]
@@ -6984,6 +7006,11 @@ pages = ["faq"]
 src = '''<a href="#kubernetes">Can I open a shell in a Kubernetes pod?</a>'''
 tgt = '''<a href="#kubernetes">Можно ли открыть оболочку в поде Kubernetes?</a>'''
 
+[segments.cc4248fca8c2]
+pages = ["faq"]
+src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
+tgt = '''<a href="#tmux">Можно ли открыть окна tmux во вкладках?</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7243,6 +7270,18 @@ pages = ["faq"]
 fact = true
 src = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">Step by step</a>.'''
 tgt = '''<a href="/articles/kubernetes-pod-shell-without-kubectl">По шагам</a>.'''
+
+[segments.73e68b102af2]
+pages = ["faq"]
+fact = true
+src = "Can tmux windows open as tabs?"
+tgt = "Можно ли открыть окна tmux во вкладках?"
+
+[segments.078fabbfdefa]
+pages = ["faq"]
+fact = true
+src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
+tgt = "Да. «Сеансы tmux на этом хосте…» в поле поиска открывает каждое окно сессии tmux в своей вкладке, а его панели разделяют экран. Закрытие вкладки ничего не завершает на хосте, а «Переподключиться» возвращает их все. На хосте нужен tmux 3.2 или новее, а сессия использует встроенный SSH-движок."
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7910,6 +7949,12 @@ pages = ["roadmap"]
 fact = true
 src = '''<strong>Kubernetes:</strong> <a href="/articles/kubernetes-pod-shell-without-kubectl">shells and logs of pods</a> through a host over SSH, restart and delete'''
 tgt = '''<strong>Kubernetes:</strong> <a href="/articles/kubernetes-pod-shell-without-kubectl">оболочки и логи подов</a> через хост по SSH, перезапуск и удаление'''
+
+[segments.8b49a51dd01e]
+pages = ["roadmap"]
+fact = true
+src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
+tgt = "<strong>tmux:</strong> каждое окно сессии в своей вкладке, а его панели разделяют экран"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -9253,11 +9298,11 @@ fact = true
 src = "A chat assistant built in, SPICE, and hardware security keys for SSH."
 tgt = "Встроенный чат-ассистент, SPICE и аппаратные ключи безопасности для SSH."
 
-[segments.09f75b4bd011]
+[segments.45aaa60482d5]
 pages = ["alternatives"]
 fact = true
-src = "tmux windows shown in the tab, a process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
-tgt = "Окна tmux, показанные во вкладке, диспетчер процессов, загрузка GPU и NPU, а для Docker ещё образы, тома, сети и Compose."
+src = "A process manager, GPU and NPU load, and images, volumes, networks and Compose for Docker."
+tgt = "Диспетчер процессов, загрузка GPU и NPU, а для Docker ещё образы, тома, сети и Compose."
 
 [segments.e1b639a461ce]
 pages = ["alternatives"]
@@ -12798,11 +12843,11 @@ fact = true
 src = '''tmux integration <a href="#s-windterm" class="src">[1]</a>'''
 tgt = '''Интеграция с tmux <a href="#s-windterm" class="src">[1]</a>'''
 
-[segments.c1c5cedca007]
+[segments.03ceee1c272a]
 pages = ["windterm-alternative"]
 fact = true
-src = "Lists the tmux sessions of a host and opens one in a tab; the tab can open it again after a dropped connection. No control mode"
-tgt = "Показывает список сессий tmux на хосте и открывает одну во вкладке; после обрыва связи вкладка может открыть её снова. Режима управления (control mode) нет"
+src = "Lists the tmux sessions of a host and opens one in a tab, or every window in a tab of its own with its panes as a split"
+tgt = "Показывает сессии tmux хоста и открывает одну из них во вкладке или каждое окно в своей вкладке, с панелями на разделённом экране"
 
 [segments.be1200b57dac]
 pages = ["windterm-alternative"]
@@ -12855,12 +12900,6 @@ tgt = "Укажите в сессиях свои файлы ключей или 
 pages = ["windterm-alternative"]
 src = "What WindTerm has and MyXterm lacks"
 tgt = "Что есть в WindTerm и чего нет в MyXterm"
-
-[segments.b5fca2984bd4]
-pages = ["windterm-alternative"]
-fact = true
-src = "tmux windows shown as tabs. MyXterm lists the tmux sessions of a host and opens them in a tab."
-tgt = "Окна tmux, показанные как вкладки. MyXterm показывает список сессий tmux на хосте и открывает их во вкладке."
 
 [segments.f3d99660b8b2]
 pages = ["windterm-alternative"]
@@ -19341,11 +19380,11 @@ fact = true
 src = "Team connection sharing: shared session folders without sharing secrets"
 tgt = "Общие подключения для команды: общие папки сессий без передачи секретов"
 
-[segments.09932fdad5fd]
+[segments.0347a6c4dc1b]
 pages = ["docs/features"]
 fact = true
-src = '''terminal <span class="muted small">(55: 16 implemented, 1 in progress, 26 partial, 12 planned)</span>'''
-tgt = '''terminal <span class="muted small">(55: 16 реализовано, 1 в работе, 26 частично, 12 в планах)</span>'''
+src = '''terminal <span class="muted small">(55: 16 implemented, 2 in progress, 26 partial, 11 planned)</span>'''
+tgt = '''terminal <span class="muted small">(55: 16 реализовано, 2 в работе, 26 частично, 11 в планах)</span>'''
 
 [segments.1b9db160d5c3]
 pages = ["docs/features"]
@@ -21477,6 +21516,12 @@ fact = true
 src = "<strong>Kubernetes</strong> was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested."
 tgt = "<strong>Kubernetes</strong> опробован с k3s 1.37 в Linux. Кластеры в облаке и их программы входа не проверены."
 
+[segments.e2bd220c9d4d]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
+tgt = "<strong>Окна tmux во вкладках</strong> опробованы с tmux 3.2a и 3.8 на хостах с Linux."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21650,6 +21695,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Kubernetes pods:</strong> a shell or the log of a container in a tab, restart and delete, through kubectl on an SSH host or on your computer (CONT-001, PROTO-104)."
 tgt = "<strong>Поды Kubernetes:</strong> оболочка или лог контейнера во вкладке, перезапуск и удаление, через kubectl на SSH-хосте или на вашем компьютере (CONT-001, PROTO-104)."
+
+[segments.e10659ea8b11]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
+tgt = "<strong>Окна tmux во вкладках,</strong> с панелями на разделённом экране (TERM-113)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -47480,11 +47531,11 @@ pages = ["articles/ssh-clients-compared"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm</a> <a href="/alternatives" class="btn">All comparisons</a>'''
 tgt = '''<a href="/download" class="btn btn-primary">Скачать MyXterm</a> <a href="/alternatives" class="btn">Все сравнения</a>'''
 
-[segments.1e95f46b1808]
+[segments.b2068e9e0eb8]
 pages = ["articles/ssh-clients-compared"]
 fact = true
-src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, tmux windows in the tab, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
-tgt = "NyaTerm: встроенный чат-ассистент, SPICE, аппаратные ключи безопасности, окна tmux во вкладке, образы, тома и Compose для Docker и синхронизация через WebDAV, S3 или GitHub Gist."
+src = "NyaTerm: a chat assistant built in, SPICE, hardware security keys, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist."
+tgt = "NyaTerm: встроенный чат-ассистент, SPICE, аппаратные ключи безопасности, образы, тома и Compose для Docker и синхронизация через WebDAV, S3 или GitHub Gist."
 
 [segments.79809102b5b9]
 pages = ["articles/ssh-clients-compared"]
