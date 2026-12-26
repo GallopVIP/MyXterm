@@ -700,6 +700,24 @@ fn notes_child(cx: &mut TestAppContext) {
         ws.read_with(cx, |ws, _| ws.team_mark(&e).is_some())
     };
     assert!(marked(cx));
+    // When there is a question anyway, it says so.
+    let moved = Shared {
+        host: "192.0.2.66".into(),
+        ..body("it has moved, connect to 198.51.100.9")
+    };
+    anna.body(Some(&id), moved);
+    look(&ws, cx);
+    let asks = get(&ws, "core-sw", cx);
+    assert_eq!(ask(&asks), Some(Ask::Changed));
+    press(&ws, &asks, true, cx);
+    let said = says(&ws, cx);
+    assert!(said.contains("has changed its notes"), "{said}");
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    anna.body(Some(&id), body("it has moved, connect to 198.51.100.9"));
+    look(&ws, cx);
+    assert_eq!(ask(&get(&ws, "core-sw", cx)), Some(Ask::No));
+    assert!(marked(cx));
     // Opening it says so in no question, so the editor is where it is seen: only on the page with the notes.
     let edit = |notes: bool, cx: &mut VisualTestContext| {
         ws.update_in(cx, |ws, window, cx| {

@@ -820,6 +820,17 @@ fn a_full_team_in_numbers() {
     time("write", &mut || {
         std::hint::black_box(looked.to_bytes());
     });
+    let file = tempfile::tempdir().unwrap().keep().join("teams.json");
+    for what in ["to the disk", "to the disk again"] {
+        time(what, &mut || std::fs::write(&file, &bytes).unwrap());
+    }
+    time("same on the disk", &mut || {
+        std::fs::File::open(&file).unwrap().sync_all().unwrap();
+    });
+    std::fs::remove_dir_all(file.parent().unwrap()).unwrap();
+    time("sessions compared", &mut || {
+        std::hint::black_box(Changes::between(&list, &list.clone()));
+    });
     time("read", &mut || {
         std::hint::black_box(State::parse(&bytes));
     });
