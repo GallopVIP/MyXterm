@@ -835,3 +835,174 @@ fn a_full_team_in_numbers() {
         std::hint::black_box(State::parse(&bytes));
     });
 }
+
+// --- Review R3 M1: what was refused stays refused, whatever field it was ---
+
+/// The owner presses "Keep mine" for another environment, user or notes, and takes the signer off. The owner's key signs none of it,
+/// also when a harmless version came after it that still says the same.
+#[test]
+fn a_refused_word_is_not_signed_again_either() {
+    let good = || Shared {
+        production: true,
+        user: Some("ops".into()),
+        notes: Some("rack 4".into()),
+        ..at("10.0.0.1")
+    };
+    let bad: [(&str, fn(&mut Shared)); 3] = [
+        ("environment", |b| {
+            (b.production, b.environment) = (false, Some("lab".into()));
+        }),
+        ("user", |b| b.user = Some("root".into())),
+        ("notes", |b| {
+            b.notes = Some("moved, use 198.51.100.9".into())
+        }),
+    ];
+    for (what, change) in bad {
+        for later in [false, true] {
+            let mut w = world();
+            let id = w.ben.publish(&w.m, None, &good()).unwrap();
+            w.anna.pass(&w.m);
+            w.anna.say(&id, Choice::Seen);
+            // Notes wait only when they are the person's own here.
+            w.anna.edit(&id, |e| {
+                if what == "notes" {
+                    e.notes = Some("rack 5".into());
+                }
+            });
+            let before = w.anna.get(&id).unwrap().clone();
+            let mut b = good();
+            change(&mut b);
+            w.ben.publish(&w.m, Some(&id), &b).unwrap();
+            w.anna.pass(&w.m);
+            assert!(!w.anna.reasons(&id).is_empty(), "{what} waits");
+            w.anna.say(&id, Choice::Keep);
+            if later {
+                b.term = Some("xterm".into());
+                w.ben.publish(&w.m, Some(&id), &b).unwrap();
+                w.anna.pass(&w.m);
+                assert!(w.anna.waiting().is_empty(), "{what}: it came in");
+            }
+            let e = w.anna.get(&id).unwrap();
+            assert_eq!(
+                (&e.environment, &e.user, &e.notes),
+                (&before.environment, &before.user, &before.notes)
+            );
+
+            assert!(!w.anna.t().follows(&id, &w.anna.list), "{what} {later}");
+            w.anna.remove(&w.m, 2).unwrap();
+            let left = w.anna.t().orphans(&w.anna.list);
+            assert!(left.len() == 1 && !left[0].again, "{what} {later}");
+            assert_eq!(
+                w.anna.item(&w.m, &Item::Again(id.clone())),
+                Err(Refused::NotYours)
+            );
+            assert_eq!(w.anna.t().sessions[&id].by, Some(key(2).key()));
+            let mut late = Pc::new(0);
+            late.join(&w.m, Some(&w.anna.t().invite().unwrap()))
+                .unwrap();
+            assert!(late.list.is_empty(), "{what}: a newcomer gets none of it");
+
+            // One's own version is another matter.
+            w.anna.publish(&w.m, Some(&id), &good()).unwrap();
+            assert!(!w.anna.t().sessions[&id].refused);
+        }
+    }
+}
+
+/// It ends when the team says what the person has, and not before; and "Use the team's" needs what was shown (review R3 S1).
+#[test]
+fn a_refusal_ends_when_both_say_the_same() {
+    let prod = || Shared {
+        production: true,
+        ..at("10.0.0.1")
+    };
+    let lab = || Shared {
+        environment: Some("lab".into()),
+        ..at("10.0.0.1")
+    };
+    let env = |w: &World, id: &str| w.member.get(id).unwrap().environment.clone().unwrap();
+    let mut w = world();
+    let id = w.known(&prod());
+    assert!(w.member.t().follows(&id, &w.member.list));
+    w.change(&id, &lab());
+    w.member.say(&id, Choice::Keep);
+    assert!(!w.member.t().follows(&id, &w.member.list));
+    // Not with one click: the version it is about has to have been shown.
+    assert_eq!(w.member.answer(&id, Choice::Team, None), Err(Stale));
+    let old = "0".repeat(64);
+    assert_eq!(w.member.answer(&id, Choice::Team, Some(&old)), Err(Stale));
+    assert_eq!(env(&w, &id), "prod");
+    let t = w.member.t();
+    let (e, h) = (w.member.get(&id).unwrap(), &t.sessions[&id]);
+    assert!(t.shows_first(e, h, &w.member.labels));
+    let sides = t.sides(e, h, &w.member.labels);
+    assert_eq!(
+        (sides.len(), sides[0].here.as_str(), sides[0].team.as_str()),
+        (1, "prod", "lab")
+    );
+
+    // Corrected by the team.
+    let mut fixed = prod();
+    fixed.environment = Some("prod".into());
+    w.change(&id, &fixed);
+    // It waits too: PROD is the person's own by now. Either answer means the same.
+    assert_eq!(
+        w.member.reasons(&id),
+        [Reason::Mine(vec![Field::Environment])]
+    );
+    assert!(!w.member.t().follows(&id, &w.member.list));
+    w.member.say(&id, Choice::Keep);
+    assert_eq!(env(&w, &id), "prod");
+    assert!(
+        w.member.t().follows(&id, &w.member.list),
+        "{:?}",
+        w.member.waiting()
+    );
+
+    // Refused once more, then taken after looking.
+    w.change(&id, &lab());
+    w.member.say(&id, Choice::Keep);
+    w.member.say(&id, Choice::Team);
+    assert_eq!(env(&w, &id), "lab");
+    assert!(w.member.t().follows(&id, &w.member.list));
+
+    // The team stops saying PROD: it stays here, and newcomers would get it without.
+    let id = w.known(&Shared {
+        name: "two".into(),
+        ..prod()
+    });
+    w.change(
+        &id,
+        &Shared {
+            name: "two".into(),
+            ..at("10.0.0.1")
+        },
+    );
+    if !w.member.reasons(&id).is_empty() {
+        w.member.say(&id, Choice::Keep);
+        w.member.say(&id, Choice::Team);
+        let e = w.member.get(&id).unwrap();
+        assert!(e.environment.is_none() || !w.member.t().follows(&id, &w.member.list));
+    }
+}
+
+/// The sheet for another place shows the environment that comes along.
+#[test]
+fn use_the_teams_shows_all_it_takes() {
+    let mut w = world();
+    let id = w.known(&Shared {
+        production: true,
+        ..at("10.0.0.1")
+    });
+    w.change(
+        &id,
+        &Shared {
+            environment: Some("lab".into()),
+            ..at("10.0.0.2")
+        },
+    );
+    w.member.say(&id, Choice::Keep);
+    let q = w.member.theirs(&id).expect("another place");
+    assert_eq!(q.sides.len(), 1);
+    assert_eq!(q.sides[0].field, Field::Environment);
+}

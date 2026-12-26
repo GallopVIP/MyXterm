@@ -6,7 +6,7 @@ use myxterm_sessions::Kind;
 use myxterm_team::folder::BadFolder;
 use myxterm_team::list::{BadList, Role};
 use myxterm_team::look::OwnerChange;
-use myxterm_team::plan::{Field, Reason};
+use myxterm_team::plan::{Field, Reason, Side};
 use myxterm_team::publish::Refused;
 use myxterm_team::session::Unfit;
 use myxterm_team::state::{Place, Standing, Why};
@@ -39,6 +39,20 @@ pub(super) fn field(f: Field) -> &'static str {
         Field::Timeout => tr!("Connect timeout (s)"),
         Field::Notes => tr!(ctx = "session field", "Notes"),
     }
+}
+
+/// A value here and the team's, such as "Environment: prod → lab".
+pub(super) fn side(s: &Side) -> String {
+    let value = |v: &str| match plain(v) {
+        v if v.is_empty() => "\u{2013}".to_owned(),
+        v => v,
+    };
+    format!(
+        "{}: {} \u{2192} {}",
+        field(s.field),
+        value(&s.here),
+        value(&s.team)
+    )
 }
 
 pub(super) fn fields(all: &[Field]) -> String {

@@ -62,6 +62,8 @@ enum Ask {
     Off(Key),
     /// Removes a session for everybody.
     Drop(String),
+    /// "Use the team's" for a session, when that changes more than a word: the version whose values are shown.
+    Theirs(String, String),
     /// Somebody who is to come on the list: their name, their key and its code are looked at first.
     Add(String, Key),
 }
@@ -148,6 +150,8 @@ struct Differs {
     fields: String,
     /// Where the team says it is, when that isn't where it leads here.
     place: Option<String>,
+    /// What the team has instead, when that is to be seen first, and the version that says it.
+    first: Option<(String, Vec<String>)>,
 }
 
 type Facts = BTreeMap<String, One>;
@@ -1816,6 +1820,44 @@ impl Workspace {
             let button_id = format!("team-theirs-{i}");
             let Some(place) = &d.place else {
                 let button = tr!(button, "Use the team's");
+                // Refused before, or another environment: never with the first click (review R3 S1).
+                if let Some((hash, sides)) = &d.first {
+                    let ask = Ask::Theirs(d.id.clone(), hash.clone());
+                    let shown = self.teams_page.ask.as_ref() == Some(&ask);
+                    let mut row = row;
+                    if shown {
+                        for s in sides {
+                            row = row.child(words(s.clone(), color::WARN));
+                        }
+                        let seen = Some(hash.clone());
+                        let what = [(t.id.clone(), d.id.clone(), Choice::Team, seen)];
+                        let id = format!("team-theirs-yes-{i}");
+                        row = row.child(self.teams_button(
+                            id,
+                            button,
+                            ButtonKind::Ghost,
+                            cx,
+                            move |ws, cx| {
+                                ws.teams_page.ask = None;
+                                ws.teams_answer(&what, cx);
+                            },
+                        ));
+                    } else {
+                        let button = tr!(button, "Use the team's\u{2026}");
+                        row = row.child(self.teams_button(
+                            button_id,
+                            button,
+                            ButtonKind::Ghost,
+                            cx,
+                            move |ws, cx| {
+                                ws.teams_page.ask = Some(ask.clone());
+                                cx.notify();
+                            },
+                        ));
+                    }
+                    out.push(row.into_any_element());
+                    continue;
+                }
                 out.push(
                     row.child(act(self, button_id, button, &d.id, Choice::Team, cx))
                         .into_any_element(),
@@ -2508,6 +2550,10 @@ fn facts_of(state: &State, t: &Team, ctx: &Ctx<'_>) -> One {
                 name: name.clone(),
                 fields: say::fields(&mine),
                 place: to.map(|t| say::place(&t.new)),
+                first: (t.shows_first(e, h, ctx.labels)).then(|| {
+                    let sides = t.sides(e, h, ctx.labels);
+                    (h.hash.clone(), sides.iter().map(say::side).collect())
+                }),
             });
         }
         if h.standing != Standing::Fine {

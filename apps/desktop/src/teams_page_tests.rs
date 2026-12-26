@@ -401,15 +401,22 @@ impl Other {
     }
 
     fn put(&mut self, id: Option<&str>, name: &str, host: &str) -> String {
-        self.now += 10;
-        let item = Item::Session {
-            id: id.map(str::to_owned),
-            body: Box::new(Shared {
+        self.body(
+            id,
+            Shared {
                 name: name.into(),
                 host: host.into(),
                 kind: Kind::Telnet,
                 ..Shared::default()
-            }),
+            },
+        )
+    }
+
+    fn body(&mut self, id: Option<&str>, body: Shared) -> String {
+        self.now += 10;
+        let item = Item::Session {
+            id: id.map(str::to_owned),
+            body: Box::new(body),
         };
         let (store, now) = (self.store(), self.now);
         let t = self.state.teams.last_mut().expect("a team");
@@ -628,4 +635,69 @@ fn the_real_address_replaces_a_name_of_the_ssh_config() {
     assert_eq!(to.jump.as_deref(), Some("192.0.2.1:2222,other:2200"));
     assert_eq!((to.host.as_str(), to.port), ("2001:db8::1", None));
     assert!(real_address(b, &[r("db1", "db1", "22", Some("gate"))]).is_none());
+}
+
+#[test]
+fn a_refused_environment_is_neither_signed_nor_taken_with_one_click() {
+    in_profile(&format!("{CHILD}lab_child"));
+}
+
+/// REG-295, REG-296, review R3 M1 and S1: a PROD session that somebody made a lab one, at the same address.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_refused_environment_is_neither_signed_nor_taken_with_one_click"]
+fn lab_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    page(&ws, cx);
+    let team = found(&ws, cx);
+    let mut ben = Other::new();
+    put(&ws, |i| &i.line, &editor_line("Ben", &ben.key.key()), cx);
+    click("team-add", cx);
+    click("team-add-editor", cx);
+    let invite = ws.read_with(cx, |ws, _| ws.teams.state.teams[0].invite().unwrap());
+    ben.join(&invite);
+    let body = |lab: bool| Shared {
+        name: "db".into(),
+        host: "192.0.2.10".into(),
+        kind: Kind::Telnet,
+        production: !lab,
+        environment: lab.then(|| "lab".to_owned()),
+        ..Shared::default()
+    };
+    let id = ben.body(None, body(false));
+    click("team-look", cx);
+    let answer = |choice, seen, cx: &mut VisualTestContext| {
+        let what = [(team.clone(), id.clone(), choice, seen)];
+        ws.update(cx, |ws, cx| ws.teams_answer(&what, cx));
+        assert_eq!(said(&ws, cx), Default::default());
+    };
+    answer(Choice::Seen, None, cx);
+    ben.body(Some(&id), body(true));
+    click("team-look", cx);
+    let hash = ws.read_with(cx, |ws, _| {
+        let h = &ws.teams.state.teams[0].sessions[&id];
+        h.waiting.as_ref().expect("it waits").hash.clone()
+    });
+    answer(Choice::Keep, Some(hash), cx);
+
+    click("team-off-1", cx);
+    click("team-off-yes", cx);
+    ws.read_with(cx, |ws, _| {
+        let t = &ws.teams.state.teams[0];
+        assert_eq!(t.people.len(), 1);
+        assert_eq!(t.sessions[&id].by, Some(ben.key.key()));
+    });
+    let key = ben.key.key().to_string();
+    assert!(
+        files().iter().all(|f| f.contains(&key)),
+        "no other signature"
+    );
+
+    let env = |cx: &mut VisualTestContext| {
+        ws.read_with(cx, |ws, _| ws.saved_entries()[0].environment.clone())
+    };
+    assert_eq!(env(cx).as_deref(), Some("prod"));
+    click("team-theirs-0", cx);
+    assert_eq!(env(cx).as_deref(), Some("prod"), "one click shows it");
+    click("team-theirs-yes-0", cx);
+    assert_eq!(env(cx).as_deref(), Some("lab"));
 }

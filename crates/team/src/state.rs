@@ -221,6 +221,9 @@ pub struct Held {
     pub notes_by: Option<Key>,
     /// The team has changed the notes and nobody has looked at them since (review R2 S12).
     pub notes_new: bool,
+    /// The person has refused something of `base` (review R3 M1). It outlives later versions, which may still say it, and ends
+    /// when the session here says the same as the team.
+    pub refused: bool,
 }
 
 impl Held {

@@ -413,6 +413,10 @@ impl Team {
             (h.notes_by, h.notes_new) = (Some(d.by), false);
         }
         h.gone = d.body.is_none();
+        // One's own version says what one wants. Signing somebody else's doesn't: that was for the others.
+        if matches!(item, Item::Session { .. }) {
+            h.refused = false;
+        }
         if let Some(b) = &d.body {
             h.new_place(b);
             h.base = Some(b.clone());

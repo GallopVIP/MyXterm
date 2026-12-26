@@ -106,8 +106,27 @@ fn leads_to(e: &Entry, h: &Held, b: &Shared) -> bool {
 impl Held {
     fn is_followed_by(&self, e: &Entry) -> bool {
         let seen = mark(e).is_some_and(|m| m.ask == Ask::No);
-        seen && !self.gone && self.base.as_ref().is_some_and(|b| leads_to(e, self, b))
+        seen && !self.gone
+            && !self.refused
+            && self.base.as_ref().is_some_and(|b| leads_to(e, self, b))
     }
+}
+
+/// Whether nothing of version `b` is left that this person could have refused, apart from the place. Where the team says nothing
+/// and the session does, they don't agree: a newcomer would get it without that, such as without PROD.
+fn agrees(e: &Entry, b: &Shared, labels: &EnvLabels) -> bool {
+    e.name == b.name
+        && e.user == b.user
+        && e.notes == b.notes
+        && e.environment == guarded(b.environment.clone(), b.production, labels)
+}
+
+/// A value of a session that the team has another one for, both as they stand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Side {
+    pub field: Field,
+    pub here: String,
+    pub team: String,
 }
 
 /// Only the place and the number of changes wait. What the person has changed may be the place too: it is shown.
@@ -129,6 +148,8 @@ pub struct Theirs {
     pub new: Place,
     pub off: Vec<Add>,
     pub by: Option<Key>,
+    /// What else would become the team's.
+    pub sides: Vec<Side>,
 }
 
 /// Notes of a session that are the team's.
@@ -558,6 +579,34 @@ impl Team {
         out
     }
 
+    /// The user, environment and notes that "Use the team's" would change.
+    pub fn sides(&self, e: &Entry, h: &Held, labels: &EnvLabels) -> Vec<Side> {
+        let Some(b) = &h.base else {
+            return Vec::new();
+        };
+        let text = |s: &Option<String>| s.clone().unwrap_or_default();
+        (self.differs(e, h, labels).into_iter())
+            .filter_map(|field| {
+                let (here, team) = match field {
+                    Field::User => (text(&e.user), text(&b.user)),
+                    Field::Environment => (
+                        text(&e.environment),
+                        text(&guarded(b.environment.clone(), b.production, labels)),
+                    ),
+                    Field::Notes => (text(&e.notes), text(&b.notes)),
+                    _ => return None,
+                };
+                Some(Side { field, here, team })
+            })
+            .collect()
+    }
+
+    /// Whether "Use the team's" is to show first what it changes: something of it was refused, or the environment changes, and
+    /// with it perhaps the guards for PROD (review R3 S1).
+    pub fn shows_first(&self, e: &Entry, h: &Held, labels: &EnvLabels) -> bool {
+        h.refused || (self.differs(e, h, labels)).contains(&Field::Environment)
+    }
+
     /// Whether this person has opened session `id` and goes where the team says: only that is ever signed again without
     /// another look. What was refused or never opened would else get an honest signature (review R2 N3).
     pub fn follows(&self, id: &str, sessions: &[Entry]) -> bool {
@@ -834,6 +883,7 @@ impl Team {
         let (names, labels) = (now.names, now.labels);
         let at = at(list, &self.id, id);
         let h = self.sessions.get(id).cloned().unwrap_or_default();
+        let mut agreed = false;
         match (&d.body, at) {
             (None, Some(n)) => {
                 let e = list.remove(n);
@@ -869,6 +919,7 @@ impl Team {
                 if moved {
                     strip(e);
                 }
+                agreed = agrees(e, b, labels);
                 if e.name != was.name || moved {
                     self.remember(id, &was.name, Place::of(&was), !adds(&was).is_empty());
                 }
@@ -879,6 +930,9 @@ impl Team {
             }
         }
         self.settle_one(id, d, now.at);
+        if let Some(h) = self.sessions.get_mut(id).filter(|_| agreed) {
+            h.refused = false;
+        }
     }
 
     /// Keeps what went off with an old place, to be put back.
@@ -976,6 +1030,9 @@ impl State {
             new,
             off: goes_off(e),
             by: h.by,
+            sides: self
+                .team(team)
+                .map_or(Vec::new(), |t| t.sides(e, h, ctx.labels)),
         })
     }
 
@@ -1044,7 +1101,13 @@ impl State {
                         list[n].team = None;
                     }
                 }
+                // The place has its own check, in `leads_to`.
+                let b = d.body.as_ref();
+                let refused = b.is_some_and(|b| !agrees(&list[n], b, ctx.labels));
                 t.settle_one(id, d, ctx.now);
+                if let Some(h) = t.sessions.get_mut(id) {
+                    h.refused = refused;
+                }
             }
             Choice::LeaveOut => {
                 let d = shown(&h)?;
@@ -1073,13 +1136,17 @@ impl State {
                 let was = list[n.ok_or(Stale)?].clone();
                 let place = Place::shared(b);
                 let moved = !leads_to(&was, &h, b);
-                // After "Keep mine" this is the very place the person has refused: only when they have just seen it.
-                if moved && seen != Some(h.hash.as_str()) {
+                // After "Keep mine" this is the very thing the person has refused: only when they have just seen it.
+                let first = moved || t.shows_first(&was, &h, ctx.labels);
+                if first && seen != Some(h.hash.as_str()) {
                     return Err(Stale);
                 }
                 let prod = names.is_prod(&place, Some(&was.id));
                 let e = &mut list[n.ok_or(Stale)?];
                 t.put(e, None, b, &|f| moved || !f.is_place(), prod, ctx.labels);
+                if let Some(h) = t.sessions.get_mut(id).filter(|_| agrees(e, b, ctx.labels)) {
+                    h.refused = false;
+                }
                 if e.name != was.name || moved {
                     t.remember(id, &was.name, Place::of(&was), !adds(&was).is_empty());
                 }

@@ -319,6 +319,10 @@ impl About {
                 .into(),
             ));
         }
+        // "Use the team's" takes all of it, so all of it is shown.
+        for s in self.theirs.iter().flat_map(|t| &t.sides) {
+            says.push((true, teams_words::side(s)));
+        }
         says.push((false, known_as(&self.others)));
         let off = self.off();
         if to.is_some() && !off.is_empty() {
