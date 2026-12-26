@@ -79,7 +79,7 @@
 &lt;ul&gt;
 &lt;li&gt;Most was tried on Windows 11, and the main functions on Linux. On macOS much has automated tests only (&lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0-limitations&quot;&gt;release notes&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;The X server for Windows was tried with small programs only, Remote Desktop sound and shared folders with one computer.&lt;/li&gt;
-&lt;li&gt;The gateway was tried with one Windows Server 2022, from a Mac. No several monitors on Linux.&lt;/li&gt;
+&lt;li&gt;The gateway was tried with one Windows Server 2022, from a Mac. Several monitors: not on Linux.&lt;/li&gt;
 &lt;li&gt;Sync was not tried with real cloud programs, nor between two real computers.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;update&quot;&gt;Update&lt;/h2&gt;
