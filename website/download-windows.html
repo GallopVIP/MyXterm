@@ -157,7 +157,7 @@
 <pre><code>scoop bucket add myxterm https://github.com/adramelech/scoop-bucket
 scoop install myxterm/myxterm</code></pre>
       <p data-i18n="fact">Scoop installs are not code-signed either; Scoop checks the download against the SHA-256 published with the release. Sessions, settings, logs and trusted SSH hosts are in <code>%USERPROFILE%\scoop\persist\myxterm\data</code> and stay there across updates; saved passwords are in Credential Manager. Update with <code>scoop update myxterm</code>. <code>scoop uninstall --purge myxterm</code> removes the program and that data folder; without <code>--purge</code> the data stays. Testers can install <code>myxterm/myxterm-rc</code> instead: it follows the newest release, release candidates included.</p>
-      <p data-i18n="fact">In releases after 0.1.0-rc.5, a copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the <code>scoop update</code> command instead. The bucket is at <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> and picks up a new release within a few hours.</p>
+      <p data-i18n="fact">A copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the <code>scoop update</code> command instead. The bucket is at <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> and picks up a new release within a few hours.</p>
 
       <h2 id="first-run">First run: the SmartScreen warning</h2>
       <div data-i18n="fact" class="callout" role="note">
