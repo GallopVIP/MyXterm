@@ -150,8 +150,10 @@ impl Channels for Fake {
 }
 
 /// A connection before the sign-in.
+#[cfg(unix)]
 struct NotYet;
 
+#[cfg(unix)]
 impl Channels for NotYet {
     fn is_ready(&self) -> bool {
         false
