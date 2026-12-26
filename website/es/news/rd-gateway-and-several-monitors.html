@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Puerta de enlace RD y varios monitores en MyXterm 1.0", "description": "MyXterm 1.0 llega a escritorios Windows por una puerta de enlace de Escritorio remoto y extiende uno por todos los monitores, gratis y de código abierto.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/es/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/es/news/rd-gateway-and-several-monitors", "inLanguage": "es", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Noticias", "item": "https://myxterm.org/es/news"}, {"@type": "ListItem", "position": 2, "name": "Puerta de enlace RD y varios monitores en MyXterm 1.0", "item": "https://myxterm.org/es/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>Si algo falla, se lee si fue la puerta de enlace o el equipo, y por qué.</li>
 <li>Las importaciones desde archivos <code>.rdp</code>, Remote Desktop Connection Manager, mRemoteNG y Remmina rellenan la puerta de enlace.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Un escritorio de Windows Server 2022 en una pestaña de MyXterm; en la franja de encima se lee gateway.example.net › anna@app-01.example.net y está el botón Usar monitores."></picture></a></figure>
 <p><a href="/es/articles/rd-gateway-client-mac-windows-linux">Paso a paso, con qué pedir al administrador y los errores habituales</a>.</p>
 <h2 id="un-escritorio-en-todos-los-monitores">Un escritorio en todos los monitores</h2>
 <p>En un Mac o un PC con Windows, se pulsa <strong>Usar monitores</strong> encima de un escritorio conectado. Cada monitor recibe una ventana a pantalla completa. El Windows remoto ve monitores reales, cada uno con su propia escala, así que una ventana maximizada ocupa uno de ellos y no todos.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un escritorio de Windows Server 2022 en dos monitores: el Bloc de notas en el izquierdo y el Explorador de archivos en el derecho, cada uno bajo una franja de MyXterm que nombra la puerta de enlace y el equipo."></picture></a></figure>
 <p>Se pueden elegir ciertos monitores y dejar los demás para los programas propios. <strong>Volver a una ventana</strong>, cerrar una ventana o desenchufar un monitor nunca desconecta.</p>
 <p><a href="/es/articles/rdp-multiple-monitors-mac-windows">Cómo usarlo, con el escalado y los límites</a>.</p>
 <h2 id="quién-más-tiene-ambas">Quién más tiene ambas</h2>
@@ -98,11 +101,11 @@
 <h2 id="lo-que-todavía-no-funciona">Lo que todavía no funciona</h2>
 <ul>
 <li>La puerta de enlace debe aceptar un nombre de usuario y una contraseña. Microsoft Entra ID, un segundo factor, una tarjeta inteligente y Kerberos no funcionan allí; para eso está la aplicación de Microsoft.</li>
-<li>Probamos una sola puerta de enlace real, Windows Server 2022, desde un Mac. No están probadas las cuentas de un dominio ni otras puertas de enlace.</li>
-<li>Varios monitores funcionan en macOS y Windows, no en Linux. El equipo remoto debe tener Windows 8.1, Windows Server 2012 R2 o posterior.</li>
+<li>Probamos una puerta de enlace real, Windows Server 2022, desde un Mac y desde Windows 11. No están probadas las cuentas de un dominio ni otras puertas de enlace.</li>
+<li>Varios monitores funcionan en macOS y Windows, no en Linux. Los probamos en Windows 11, con dos monitores a través de esa puerta de enlace; en macOS solo tienen pruebas automatizadas. El equipo remoto debe tener Windows 8.1, Windows Server 2012 R2 o posterior.</li>
 </ul>
 <p>MyXterm 1.0.0 está en la <a href="/es/download">página de descarga</a>. ¿Su puerta de enlace se comporta de otra manera? Se puede escribir en <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> o <a href="https://github.com/adramelech/MyXterm/issues">abrir una incidencia</a> con el texto de Detalles, sin nombres ni direcciones. Solemos corregir en cuestión de horas o días.</p>
-<nav class="post-nav" aria-label="Más noticias"><a href="/es/news/myxterm-1-0-0" rel="prev">Anterior: Ya está aquí MyXterm 1.0.0</a> <a href="/es/news">Todas las noticias</a></nav>
+<nav class="post-nav" aria-label="Más noticias"><a href="/es/news/myxterm-in-the-microsoft-store" rel="prev">Anterior: MyXterm ya está en Microsoft Store</a> <a href="/es/news/myxterm-1-0-0" rel="next">Siguiente: MyXterm 1.0, la versión estable: novedades</a> <a href="/es/news">Todas las noticias</a></nav>
       </article>
     </div>
   </main>

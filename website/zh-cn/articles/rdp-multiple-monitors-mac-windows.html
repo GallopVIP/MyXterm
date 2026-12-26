@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">本页中关于其他程序的说法来自它们自己的页面，列在“来源”中，阅读日期为 2026 年 12 月 26 日。Windows 是 Microsoft Corporation 的商标，Mac 和 macOS 是 Apple Inc. 的商标。MyXterm 是独立项目，与两者均无关联。</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="两台显示器上的同一个 Windows Server 2022 桌面：左边是记事本，右边是文件资源管理器，每台顶部都有 MyXterm 身份栏标明网关和计算机。"></picture></a><figcaption>经网关连接的 Windows Server 2022，显示在一台 Windows 11 电脑的两台显示器上。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <nav class="on-this-page" aria-label="本页内容"><strong>本页内容</strong><ul><li><a href="#kinds">拉伸还是真实显示器</a></li><li><a href="#need">需要什么</a></li><li><a href="#now">分步说明</a></li><li><a href="#always">每次连接时</a></li><li><a href="#scaling">缩放</a></li><li><a href="#unplug">拔掉显示器</a></li><li><a href="#limits">限制</a></li><li><a href="#others">Microsoft 的程序</a></li><li><a href="#faq">常见问题</a></li><li><a href="#sources">来源</a></li></ul></nav>
 
       <h2 id="kinds">拉伸画面与真实显示器：区别在哪里</h2>
@@ -112,6 +113,7 @@
         <li>点击某台显示器即可在那里输入。在显示器之间拖动窗口，就像坐在远程计算机前一样。</li>
         <li>用完后，在任意一台显示器上点击<strong>回到单个窗口</strong>。桌面返回它的标签页，你的程序保持打开。</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="MyXterm 标签页中的 Windows Server 2022 桌面；上方的身份栏显示 gateway.example.net › anna@app-01.example.net，并带有“使用多显示器”按钮。"></picture></a><figcaption>Windows 11 上标签页中的桌面：身份栏标明网关 › 计算机，并带有“使用多显示器”按钮。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <p data-i18n="fact">关闭其中一个窗口效果相同。这绝不会断开连接。在此期间，标签页会显示桌面正在几台显示器上；如果其他程序挡住了这些窗口，它的<strong>显示各显示器窗口</strong>按钮可以把它们调到最前面。</p>
 
       <h2 id="always">每次连接时打开同样的显示器</h2>
@@ -120,6 +122,7 @@
         <li>在<strong>桌面显示在</strong>下选择<strong>所有显示器</strong>，或者选择<strong>所选显示器</strong>再勾选要用的几台。列表显示每台的大小以及哪台是主显示器。</li>
         <li>保存。从现在起，会话连接完成后即打开这些显示器。</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="MyXterm 的会话编辑器：“桌面显示在”设为“所选显示器”，并选中了显示器 1 和显示器 2。"></picture></a><figcaption>“桌面显示在”已选定两台显示器。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <p data-i18n="fact">只有当你在那一刻正看着该标签页时，它们才会打开。如果你已经转去做别的事，不会有任何东西盖住你的工作；准备好后点击<strong>使用多显示器</strong>。导入操作永远不会开启此项。如果 <code>.rdp</code> 文件要求使用全部显示器，导入摘要会说明。</p>
       <p data-i18n="fact">在 Mac 上能挑选显示器很有用：留一块屏幕给邮件和终端，其余交给 Windows。Microsoft 自己的 Windows App 对照表列出 macOS 支持多显示器，但“挑选显示器”只列在其他系统下 <a class="src" href="#s-winappcmp">[3]</a>。</p>
 
@@ -138,7 +141,7 @@
         <li><strong>你的显示器选择只属于本机。</strong>同步功能不会把它带到你的其他电脑上。</li>
         <li><strong>系统自带的程序不接收这项设置。</strong>如果你用 Windows App 或远程桌面连接打开会话，请在那里选择显示器。</li>
       </ul>
-      <p data-i18n="fact">作为远程计算机，我们试过 Windows Server 2022：它接受了两台和三台显示器，包括放在主显示器上方和左侧的布局，以及 150 % 的缩放比例。其他 Windows 版本和 xrdp 未测试。</p>
+      <p data-i18n="fact">我们在 Windows 11 上用两台显示器、通过一台真实网关试过，远程计算机是 Windows Server 2022。仅针对协议的测试中，该服务器还接受了三台显示器（其中一些位于主显示器上方和左侧）以及 150 % 的缩放比例。在 Mac 上，显示器窗口目前只有自动化测试。其他 Windows 版本和 xrdp 未测试。</p>
 
       <h2 id="others">用 Microsoft 的程序做同样的事</h2>
       <ul data-i18n="fact">

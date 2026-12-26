@@ -78,7 +78,7 @@
       <h1>Ce que MyXterm sait faire</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 est un seul programme gratuit et open source pour macOS, Windows et Linux. Il est stable et complet pour le travail quotidien. Il ouvre des terminaux SSH, Telnet, mosh et série, des fichiers SFTP, FTP et S3, et des bureaux RDP et VNC, chacun dans un onglet. Il a aussi des tunnels, des conteneurs, tmux, un moniteur d’hôte, des snippets, des codes à usage unique et un serveur MCP pour les agents IA. Il n’y a qu’une édition, qui contient tout, et aucun compte.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> est la version stable actuelle. Les builds macOS sont signés et notarisés&nbsp;; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span><a href="/fr/docs/changelog#v1.0.0-limitations">Limites connues</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés&nbsp;; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span><a href="/fr/docs/changelog#v1.0.0-limitations">Limites connues</a></span></p>
 
       <h2 id="glance">En un coup d’œil</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm en un coup d’œil" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Terminaux</th><td>SSH, Telnet, mosh, série, shells locaux, WSL</td></tr>
             <tr><th scope="row">Fichiers</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Bureaux</th><td>RDP et VNC dans un onglet, redirection X11</td></tr>
+            <tr><th scope="row">Bureaux</th><td>RDP dans un onglet, aussi par une passerelle Bureau à distance et sur plusieurs écrans (macOS et Windows), VNC dans un onglet, redirection X11</td></tr>
+            <tr><th scope="row">Serveurs</th><td>Moniteur d’hôte pour Linux, conteneurs docker et podman, sessions tmux, tunnels, une commande sur plusieurs hôtes</td></tr>
             <tr><th scope="row">Importe depuis</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, fichiers .rdp, tableaux CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Systèmes</th><td>macOS (Apple silicon et Intel), Windows 10 et 11 (x64), Linux (x64 et ARM 64 bits)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>La page web d’un équipement <span class="plate plate-muted">macOS uniquement</span></dt><dd>Une session Web garde la page d’un switch, d’un pare-feu ou d’un iLO dans la liste des sessions et l’ouvre dans un onglet.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Un bureau Windows 11 en Remote Desktop dans un onglet MyXterm sur un Mac."></a><figcaption>Remote Desktop vers une machine de labo Windows 11, dans un onglet sur un Mac. <span class="view-hint">Voir toute la fenêtre</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un bureau Windows Server 2022 sur deux écrans&nbsp;: le Bloc-notes sur celui de gauche, l’Explorateur de fichiers sur celui de droite, chacun sous un bandeau MyXterm qui nomme la passerelle et l’ordinateur."></picture></a><figcaption>Windows Server 2022 à travers une passerelle, sur deux écrans d’un PC sous Windows 11. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
 
       <h2 id="sessions">Garder vos sessions en ordre et les importer</h2>
       <p data-i18n="fact">La liste des sessions est à gauche&nbsp;; la page Hosts montre les mêmes sessions en fiches ou en liste.</p>

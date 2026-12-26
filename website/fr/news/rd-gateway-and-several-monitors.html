@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Passerelle Bureau à distance et multi-écran dans MyXterm 1.0", "description": "MyXterm 1.0 atteint les bureaux Windows par une passerelle Bureau à distance et en étale un sur tous vos écrans, gratuit et open source.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/fr/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/fr/news/rd-gateway-and-several-monitors", "inLanguage": "fr", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Actualités", "item": "https://myxterm.org/fr/news"}, {"@type": "ListItem", "position": 2, "name": "Passerelle Bureau à distance et multi-écran dans MyXterm 1.0", "item": "https://myxterm.org/fr/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>En cas d’échec, vous lisez si c’était la passerelle ou l’ordinateur, et pourquoi.</li>
 <li>Les imports depuis des fichiers <code>.rdp</code>, Remote Desktop Connection Manager, mRemoteNG et Remmina remplissent la passerelle.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Un bureau Windows Server 2022 dans un onglet MyXterm ; le bandeau au-dessus affiche gateway.example.net › anna@app-01.example.net et porte le bouton Utiliser les écrans."></picture></a></figure>
 <p><a href="/fr/articles/rd-gateway-client-mac-windows-linux">Pas à pas, avec ce qu’il faut demander à votre administrateur et les erreurs courantes</a>.</p>
 <h2 id="un-bureau-sur-tous-vos-écrans">Un bureau sur tous vos écrans</h2>
 <p>Sur un Mac ou un PC Windows, appuyez sur <strong>Utiliser les écrans</strong> au-dessus d’un bureau connecté. Chaque écran reçoit une fenêtre en plein écran. Le Windows distant voit de vrais écrans, chacun à sa propre échelle : une fenêtre agrandie en remplit un et non tous.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un bureau Windows Server 2022 sur deux écrans : le Bloc-notes sur celui de gauche, l’Explorateur de fichiers sur celui de droite, chacun sous un bandeau MyXterm qui nomme la passerelle et l’ordinateur."></picture></a></figure>
 <p>Vous pouvez choisir certains écrans et garder les autres pour vos propres programmes. <strong>Revenir à une fenêtre</strong>, fermer une fenêtre ou débrancher un écran ne vous déconnecte jamais.</p>
 <p><a href="/fr/articles/rdp-multiple-monitors-mac-windows">Mode d’emploi, avec la mise à l’échelle et les limites</a>.</p>
 <h2 id="qui-d-autre-a-les-deux">Qui d’autre a les deux</h2>
@@ -98,11 +101,11 @@
 <h2 id="ce-qui-ne-fonctionne-pas-encore">Ce qui ne fonctionne pas encore</h2>
 <ul>
 <li>La passerelle doit accepter un nom d’utilisateur et un mot de passe. Microsoft Entra ID, un second facteur, une carte à puce et Kerberos n’y fonctionnent pas ; utilisez l’application de Microsoft dans ces cas.</li>
-<li>Nous avons essayé une seule passerelle réelle, Windows Server 2022, depuis un Mac. Les comptes d’un domaine et les autres passerelles ne sont pas testés.</li>
-<li>Les écrans multiples fonctionnent sur macOS et Windows, pas sous Linux. L’ordinateur distant doit avoir Windows 8.1, Windows Server 2012 R2 ou plus récent.</li>
+<li>Nous avons essayé une passerelle réelle, Windows Server 2022, depuis un Mac et depuis Windows 11. Les comptes d’un domaine et les autres passerelles ne sont pas testés.</li>
+<li>Les écrans multiples fonctionnent sur macOS et Windows, pas sous Linux. Nous les avons essayés sous Windows 11, avec deux écrans à travers cette passerelle ; sous macOS, ils n’ont que des tests automatisés. L’ordinateur distant doit avoir Windows 8.1, Windows Server 2012 R2 ou plus récent.</li>
 </ul>
 <p>MyXterm 1.0.0 est sur la <a href="/fr/download">page de téléchargement</a>. Votre passerelle se comporte autrement ? Écrivez dans <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> ou <a href="https://github.com/adramelech/MyXterm/issues">ouvrez un ticket</a> avec le texte affiché sous Détails, sans noms ni adresses. Nous corrigeons généralement en quelques heures à quelques jours.</p>
-<nav class="post-nav" aria-label="Autres actualités"><a href="/fr/news/myxterm-1-0-0" rel="prev">Plus ancien : MyXterm 1.0.0 est disponible</a> <a href="/fr/news">Toutes les actualités</a></nav>
+<nav class="post-nav" aria-label="Autres actualités"><a href="/fr/news/myxterm-in-the-microsoft-store" rel="prev">Plus ancien : MyXterm est dans le Microsoft Store</a> <a href="/fr/news/myxterm-1-0-0" rel="next">Plus récent : MyXterm 1.0, la version stable : les nouveautés</a> <a href="/fr/news">Toutes les actualités</a></nav>
       </article>
     </div>
   </main>

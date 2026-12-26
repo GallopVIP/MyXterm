@@ -78,7 +78,7 @@
       <h1>Was MyXterm kann</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 ist ein kostenloses Open-Source-Programm für macOS, Windows und Linux. Es ist stabil und vollständig für die tägliche Arbeit. Es öffnet SSH-, Telnet-, mosh- und serielle Terminals, SFTP-, FTP- und S3-Dateien sowie RDP- und VNC-Desktops, jeweils in einem Tab. Dazu kommen Tunnel, Container, tmux, ein Host-Monitor, Snippets, Einmalcodes und ein MCP-Server für KI-Agenten. Es gibt eine Edition mit allem darin und kein Konto.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> ist das aktuelle stabile Release. Die macOS-Builds sind signiert und notarisiert; die Builds für Windows und Linux sind noch nicht codesigniert.</strong></span> <span><a href="/de/docs/changelog#v1.0.0-limitations">Bekannte Einschränkungen</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> ist das aktuelle stabile Release, veröffentlicht am 27. Dezember 2026. Die macOS-Builds sind signiert und notarisiert; die Builds für Windows und Linux sind noch nicht codesigniert.</strong></span> <span><a href="/de/docs/changelog#v1.0.0-limitations">Bekannte Einschränkungen</a></span></p>
 
       <h2 id="glance">Auf einen Blick</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm auf einen Blick" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Terminals</th><td>SSH, Telnet, mosh, seriell, lokale Shells, WSL</td></tr>
             <tr><th scope="row">Dateien</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Desktops</th><td>RDP und VNC in einem Tab, X11-Weiterleitung</td></tr>
+            <tr><th scope="row">Desktops</th><td>RDP in einem Tab, auch über ein Remotedesktopgateway und auf mehreren Monitoren (macOS und Windows), VNC in einem Tab, X11-Weiterleitung</td></tr>
+            <tr><th scope="row">Server</th><td>Host-Monitor für Linux, docker- und podman-Container, tmux-Sessions, Tunnel, ein Befehl auf vielen Hosts</td></tr>
             <tr><th scope="row">Importiert aus</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp-Dateien, CSV-Tabellen, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Systeme</th><td>macOS (Apple Silicon und Intel), Windows 10 und 11 (x64), Linux (x64 und 64-Bit-ARM)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>Die Webseite eines Geräts <span class="plate plate-muted">nur macOS</span></dt><dd>Eine Web-Session hält die Seite eines Switches, einer Firewall oder eines iLO in der Session-Liste und öffnet sie in einem Tab.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Ein Windows-11-Desktop über Remote Desktop in einem MyXterm-Tab auf einem Mac."></a><figcaption>Remote Desktop zu einer Windows-11-Labormaschine, in einem Tab auf einem Mac. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Ein Windows-Server-2022-Desktop auf zwei Monitoren: links der Editor, rechts der Datei-Explorer, jeweils unter einem MyXterm-Streifen, der Gateway und Computer nennt."></picture></a><figcaption>Windows Server 2022 über ein Gateway, auf zwei Monitoren eines Windows-11-PCs. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
 
       <h2 id="sessions">Sessions ordnen und mitnehmen</h2>
       <p data-i18n="fact">Die Session-Liste steht links; die Seite Hosts zeigt dieselben Sessions als Karten oder als Liste.</p>

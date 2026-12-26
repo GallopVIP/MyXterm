@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Remote Desktop Gateway וכמה מסכים ב־MyXterm 1.0", "description": "MyXterm 1.0 מגיע לשולחנות עבודה של Windows דרך Remote Desktop Gateway ופורס אחד מהם על כל המסכים שלכם, חינמי ובקוד פתוח.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/he/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/he/news/rd-gateway-and-several-monitors", "inLanguage": "he", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "חדשות", "item": "https://myxterm.org/he/news"}, {"@type": "ListItem", "position": 2, "name": "Remote Desktop Gateway וכמה מסכים ב־MyXterm 1.0", "item": "https://myxterm.org/he/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>אם משהו נכשל, אתם קוראים אם זה היה ה־gateway או המחשב, ולמה.</li>
 <li>ייבוא מקובצי <code>.rdp</code>, Remote Desktop Connection Manager, mRemoteNG ו־Remmina ממלא את ה־gateway.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="שולחן עבודה של Windows Server 2022 בלשונית של MyXterm; בפס שמעליו כתוב gateway.example.net › anna@app-01.example.net ויש בו את הכפתור Use monitors."></picture></a></figure>
 <p><a href="/he/articles/rd-gateway-client-mac-windows-linux">צעד אחר צעד, כולל מה לבקש ממנהל המערכת והשגיאות הנפוצות</a>.</p>
 <h2 id="שולחן-עבודה-אחד-על-כל-המסכים">שולחן עבודה אחד על כל המסכים</h2>
 <p>ב־Mac או ב־PC עם Windows לחצו <strong>Use monitors</strong> מעל שולחן עבודה מחובר. כל מסך מקבל חלון במסך מלא. ה־Windows המרוחק רואה מסכים אמיתיים, כל אחד עם קנה מידה משלו, כך שחלון מוגדל ממלא אחד מהם ולא את כולם.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="שולחן עבודה אחד של Windows Server 2022 על שני מסכים: Notepad בשמאלי, File Explorer בימני, כל אחד מתחת לפס של MyXterm שמציין את ה־gateway ואת המחשב."></picture></a></figure>
 <p>אפשר לבחור מסכים מסוימים ולהשאיר את האחרים לתוכנות שלכם. <strong>Back to one window</strong>, סגירה של חלון או ניתוק של מסך אף פעם לא מנתקים אתכם.</p>
 <p><a href="/he/articles/rdp-multiple-monitors-mac-windows">איך משתמשים בזה, כולל קנה מידה ומגבלות</a>.</p>
 <h2 id="אצל-מי-עוד-יש-את-שניהם">אצל מי עוד יש את שניהם</h2>
@@ -98,11 +101,11 @@
 <h2 id="מה-עדיין-לא-עובד">מה עדיין לא עובד</h2>
 <ul>
 <li>ה־gateway חייב לקבל שם משתמש וסיסמה. Microsoft Entra ID, גורם אימות שני, כרטיס חכם ו־Kerberos לא עובדים שם; בשביל אלה השתמשו באפליקציה של Microsoft.</li>
-<li>ניסינו gateway אמיתי אחד, Windows Server 2022, מ־Mac. חשבונות דומיין ו־gateways אחרים לא נבדקו.</li>
-<li>כמה מסכים עובדים ב־macOS וב־Windows, לא ב־Linux. המחשב המרוחק חייב להיות Windows 8.1, Windows Server 2012 R2 או מאוחר יותר.</li>
+<li>ניסינו gateway אמיתי אחד, Windows Server 2022, מ־Mac ומ־Windows 11. חשבונות דומיין ו־gateways אחרים לא נבדקו.</li>
+<li>כמה מסכים עובדים ב־macOS וב־Windows, לא ב־Linux. ניסינו אותם ב־Windows 11, עם שני מסכים דרך אותו gateway; ב־macOS יש להם רק בדיקות אוטומטיות. המחשב המרוחק חייב להיות Windows 8.1, Windows Server 2012 R2 או מאוחר יותר.</li>
 </ul>
 <p>MyXterm 1.0.0 נמצא ב<a href="/he/download">דף ההורדה</a>. ה־gateway שלכם מתנהג אחרת? כתבו ב־<a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> או <a href="https://github.com/adramelech/MyXterm/issues">פתחו issue</a> עם הטקסט שתחת Details, בלי שמות וכתובות. אנחנו בדרך כלל מתקנים בתוך שעות עד ימים.</p>
-<nav class="post-nav" aria-label="עוד חדשות"><a href="/he/news/myxterm-1-0-0" rel="prev">קודם: MyXterm 1.0.0 יצא</a> <a href="/he/news">כל החדשות</a></nav>
+<nav class="post-nav" aria-label="עוד חדשות"><a href="/he/news/myxterm-in-the-microsoft-store" rel="prev">קודם: MyXterm זמין ב־Microsoft Store</a> <a href="/he/news/myxterm-1-0-0" rel="next">הבא: MyXterm 1.0, הגרסה היציבה: מה חדש</a> <a href="/he/news">כל החדשות</a></nav>
       </article>
     </div>
   </main>

@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "RD Gateway e vários monitores no MyXterm 1.0", "description": "O MyXterm 1.0 alcança o Windows por um Gateway de Área de Trabalho Remota e espalha uma área de trabalho em todos os monitores, grátis e de código aberto.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/pt-br/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/pt-br/news/rd-gateway-and-several-monitors", "inLanguage": "pt-BR", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Notícias", "item": "https://myxterm.org/pt-br/news"}, {"@type": "ListItem", "position": 2, "name": "RD Gateway e vários monitores no MyXterm 1.0", "item": "https://myxterm.org/pt-br/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>Se algo falhar, você lê se foi o gateway ou o computador, e por quê.</li>
 <li>Importações de arquivos <code>.rdp</code>, do Remote Desktop Connection Manager, do mRemoteNG e do Remmina preenchem o gateway.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Uma área de trabalho do Windows Server 2022 em uma aba do MyXterm; na faixa acima dela lê-se gateway.example.net › anna@app-01.example.net e há o botão Usar monitores."></picture></a></figure>
 <p><a href="/pt-br/articles/rd-gateway-client-mac-windows-linux">Passo a passo, com o que pedir ao administrador e os erros comuns</a>.</p>
 <h2 id="uma-área-de-trabalho-em-todos-os-seus-monitores">Uma área de trabalho em todos os seus monitores</h2>
 <p>Em um Mac ou um PC com Windows, pressione <strong>Usar monitores</strong> acima de uma área de trabalho conectada. Cada monitor recebe uma janela em tela cheia. O Windows remoto vê monitores de verdade, cada um com a própria escala, então uma janela maximizada ocupa um deles, e não todos.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Uma área de trabalho do Windows Server 2022 em dois monitores: o Bloco de Notas no da esquerda e o Explorador de Arquivos no da direita, cada um sob uma faixa do MyXterm que indica o gateway e o computador."></picture></a></figure>
 <p>Você pode escolher certos monitores e deixar os outros para os seus próprios programas. <strong>Voltar a uma janela</strong>, fechar uma janela ou desconectar um monitor nunca desconecta você.</p>
 <p><a href="/pt-br/articles/rdp-multiple-monitors-mac-windows">Como usar, com escala e limites</a>.</p>
 <h2 id="quem-mais-tem-as-duas">Quem mais tem as duas</h2>
@@ -98,11 +101,11 @@
 <h2 id="o-que-ainda-não-funciona">O que ainda não funciona</h2>
 <ul>
 <li>O gateway precisa aceitar nome de usuário e senha. Microsoft Entra ID, segundo fator, cartão inteligente e Kerberos não funcionam ali; para esses casos, use o aplicativo da própria Microsoft.</li>
-<li>Experimentamos um único gateway real, um Windows Server 2022, a partir de um Mac. Contas de um domínio e outros gateways não foram testados.</li>
-<li>Vários monitores funcionam no macOS e no Windows, não no Linux. O computador remoto precisa ter Windows 8.1, Windows Server 2012 R2 ou posterior.</li>
+<li>Experimentamos um gateway real, um Windows Server 2022, a partir de um Mac e do Windows 11. Contas de um domínio e outros gateways não foram testados.</li>
+<li>Vários monitores funcionam no macOS e no Windows, não no Linux. Experimentamos no Windows 11, com dois monitores por esse gateway; no macOS, eles só têm testes automatizados. O computador remoto precisa ter Windows 8.1, Windows Server 2012 R2 ou posterior.</li>
 </ul>
 <p>O MyXterm 1.0.0 está na <a href="/pt-br/download">página de download</a>. O seu gateway se comporta de outro jeito? Escreva no <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> ou <a href="https://github.com/adramelech/MyXterm/issues">abra uma issue</a> com o texto em Detalhes, sem nomes nem endereços. Em geral corrigimos em horas ou dias.</p>
-<nav class="post-nav" aria-label="Mais notícias"><a href="/pt-br/news/myxterm-1-0-0" rel="prev">Anterior: MyXterm 1.0.0 foi lançado</a> <a href="/pt-br/news">Todas as notícias</a></nav>
+<nav class="post-nav" aria-label="Mais notícias"><a href="/pt-br/news/myxterm-in-the-microsoft-store" rel="prev">Anterior: O MyXterm está na Microsoft Store</a> <a href="/pt-br/news/myxterm-1-0-0" rel="next">Próximo: MyXterm 1.0, o release estável: as novidades</a> <a href="/pt-br/news">Todas as notícias</a></nav>
       </article>
     </div>
   </main>

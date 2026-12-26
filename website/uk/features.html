@@ -78,7 +78,7 @@
       <h1>Що вміє MyXterm</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 є однією безкоштовною програмою з відкритим кодом для macOS, Windows і Linux. Вона стабільна й повна для щоденної роботи. Вона відкриває термінали SSH, Telnet, mosh і serial, файли SFTP, FTP і S3 та робочі столи RDP і VNC, кожен у вкладці. Є також тунелі, контейнери, tmux, монітор хоста, сніпети, одноразові коди та MCP-сервер для ШІ-агентів. Є одна редакція, в якій є все, і жодного облікового запису.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data>&nbsp;– поточний стабільний реліз. Збірки для macOS підписані й нотаризовані; збірки для Windows і Linux ще не мають підпису коду.</strong></span> <span><a href="/uk/docs/changelog#v1.0.0-limitations">Відомі обмеження</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> є поточним стабільним релізом, опублікованим 27 грудня 2026 року. Збірки для macOS підписані й нотаризовані; збірки для Windows і Linux ще не мають підпису коду.</strong></span> <span><a href="/uk/docs/changelog#v1.0.0-limitations">Відомі обмеження</a></span></p>
 
       <h2 id="glance">Коротко</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm коротко" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Термінали</th><td>SSH, Telnet, mosh, serial, локальні оболонки, WSL</td></tr>
             <tr><th scope="row">Файли</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Робочі столи</th><td>RDP і VNC у вкладці, переадресація X11</td></tr>
+            <tr><th scope="row">Робочі столи</th><td>RDP у вкладці, також через шлюз віддалених робочих столів і на кількох моніторах (macOS і Windows), VNC у вкладці, переспрямування X11</td></tr>
+            <tr><th scope="row">Сервери</th><td>Монітор хоста для Linux, контейнери docker і podman, сесії tmux, тунелі, одна команда на багатьох хостах</td></tr>
             <tr><th scope="row">Імпорт з</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, файли .rdp, таблиці CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Системи</th><td>macOS (Apple silicon і Intel), Windows 10 і 11 (x64), Linux (x64 і 64-бітний ARM)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>Вебсторінка пристрою <span class="plate plate-muted">лише macOS</span></dt><dd>Вебсесія тримає сторінку комутатора, фаєрвола чи iLO у списку сесій і відкриває її у вкладці.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Робочий стіл Windows 11 через Remote Desktop у вкладці MyXterm на Mac."></a><figcaption>Remote Desktop до лабораторної машини з Windows 11 у вкладці на Mac. <span class="view-hint">Відкрити повне вікно</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Один робочий стіл Windows Server 2022 на двох моніторах: ліворуч «Блокнот», праворуч «Провідник», над кожним смуга MyXterm із назвою шлюзу та комп’ютера."></picture></a><figcaption>Windows Server 2022 через шлюз на двох моніторах ПК з Windows 11. <span class="view-hint">Відкрити повне вікно</span></figcaption></figure>
 
       <h2 id="sessions">Тримайте сесії в порядку та переносьте їх із собою</h2>
       <p data-i18n="fact">Список сесій ліворуч; сторінка Hosts показує ті самі сесії картками або списком.</p>

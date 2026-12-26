@@ -124,7 +124,7 @@
         <li><strong>键盘。</strong>点击后键盘归标签页使用，<kbd>⌘;</kbd> 可把键盘取回。Ctrl+Alt+Del 和“断开连接”是桌面上方栏中的按钮。</li>
         <li><strong>身份栏。</strong>主机、环境以及会话是否使用 NLA 始终显示在屏幕上。标记为 PROD 的主机需要再按一次才会打开。</li>
       </ul>
-      <p data-i18n="fact">测试方式：在 Mac 上手动连接 Windows Server 2022（NLA）：登录、信任证书、桌面、鼠标和按键、调整大小、剪贴板文本和双向文件传输且 SHA-256 一致 <a class="src" href="#s-mx-feat">[8]</a> <a class="src" href="#s-mx-clip">[10]</a> <a class="src" href="#s-mx-lab">[11]</a>，并在 Linux 上对 xrdp 做了自动测试。声音和共享文件夹在 Mac 上用一台真实计算机（Windows 10 版本 1809）试过 <a class="src" href="#s-mx-log">[9]</a>：双向各 200 MB 的复制完整到达，声音是通过远程播放器的日志核对的，而不是用耳朵听。这两项功能在其他 Windows 版本上未测试。网关是在 Mac 上用一台 Windows Server 2022 试过的，两台和三台显示器的布局也由它接受。</p>
+      <p data-i18n="fact">测试方式：在 Mac 上手动连接 Windows Server 2022（NLA）：登录、信任证书、桌面、鼠标和按键、调整大小、剪贴板文本和双向文件传输且 SHA-256 一致 <a class="src" href="#s-mx-feat">[8]</a> <a class="src" href="#s-mx-clip">[10]</a> <a class="src" href="#s-mx-lab">[11]</a>，并在 Linux 上对 xrdp 做了自动测试。声音和共享文件夹在 Mac 上用一台真实计算机（Windows 10 版本 1809）试过 <a class="src" href="#s-mx-log">[9]</a>：双向各 200 MB 的复制完整到达，声音是通过远程播放器的日志核对的，而不是用耳朵听。这两项功能在其他 Windows 版本上未测试。网关是在 Mac 上用一台 Windows Server 2022 试过的。多显示器在 Windows 11 上用两台试过；在 Mac 上目前只有自动化测试。</p>
 
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="在 Mac 上的 MyXterm 标签页中通过远程桌面打开的 Windows 11 桌面，其中运行着 Windows 版 MyXterm。"></a><figcaption>Mac 上的 MyXterm RDP 标签页，已连接到一台 Windows 11 实验室机器。<span class="view-hint">查看完整窗口</span></figcaption></figure>
 

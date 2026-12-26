@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">ما تقوله هذه الصفحة عن البرامج الأخرى مأخوذ من صفحاتها هي، المدرجة تحت <bdi dir="ltr">Sources</bdi> والتي اطُّلع عليها في 26 ديسمبر <bdi dir="ltr">2026. Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>، و<bdi dir="ltr">Mac</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">MyXterm</bdi> مشروع مستقل، غير تابع لأي منهما.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="سطح مكتب Windows Server 2022 واحد على شاشتين: Notepad على اليسرى، وFile Explorer على اليمنى، وكل منهما تحت شريط من MyXterm يسمّي البوابة والحاسوب."></picture></a><figcaption><bdi dir="ltr">Windows Server 2022</bdi> عبر بوابة، على شاشتين في <bdi dir="ltr">PC</bdi> يعمل بـ <bdi dir="ltr">Windows 11</bdi>. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
       <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#kinds">ممدودة أم حقيقية</a></li><li><a href="#need">ما تحتاج إليه</a></li><li><a href="#now">خطوة بخطوة</a></li><li><a href="#always">عند كل اتصال</a></li><li><a href="#scaling">التحجيم</a></li><li><a href="#unplug">فصل الشاشة</a></li><li><a href="#limits">القيود</a></li><li><a href="#others">برامج <bdi dir="ltr">Microsoft</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
 
       <h2 id="kinds">صورة ممدودة أم شاشات حقيقية: ما الفرق</h2>
@@ -112,6 +113,7 @@
         <li>انقر على شاشة لتكتب فيها. واسحب النوافذ من شاشة إلى أخرى كأنك جالس أمام الحاسوب البعيد.</li>
         <li>عندما تنتهي، اضغط <strong><bdi dir="ltr">Back to one window</bdi></strong> على أي شاشة. يعود سطح المكتب إلى علامة تبويبه، وتبقى برامجك مفتوحة.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="سطح مكتب Windows Server 2022 في علامة تبويب في MyXterm؛ ويظهر في الشريط فوقه gateway.example.net › anna@app-01.example.net وفيه الزر Use monitors."></picture></a><figcaption>سطح المكتب في علامة تبويبه على <bdi dir="ltr">Windows 11</bdi>: يسمّي الشريط البوابة › الحاسوب وفيه الزر <bdi dir="ltr">Use monitors</bdi>. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
       <p data-i18n="fact">إغلاق إحدى النوافذ يفعل الأمر نفسه. ولا يقطع اتصالك أبدًا. وفي أثناء ذلك تذكر علامة التبويب على كم شاشة يظهر سطح المكتب، ويأتي زرها <strong><bdi dir="ltr">Show the monitor windows</bdi></strong> بها إلى المقدمة إن غطّاها برنامج آخر.</p>
 
       <h2 id="always">فتح الشاشات نفسها عند كل اتصال</h2>
@@ -120,6 +122,7 @@
         <li>تحت <strong><bdi dir="ltr">Show the desktop on</bdi></strong> اختر <strong><bdi dir="ltr">All monitors</bdi></strong>، أو <strong><bdi dir="ltr">Selected monitors</bdi></strong> ثم ما تريد منها. تعرض القائمة حجم كل شاشة وأيها الرئيسية.</li>
         <li>احفظ. من الآن تُفتح الشاشات بعد أن تتصل الجلسة.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="محرر الجلسات في MyXterm: الخيار «Show the desktop on» مضبوط على «Selected monitors»، وقد اختيرت الشاشتان 1 و2."></picture></a><figcaption>«<bdi dir="ltr">Show the desktop on</bdi>» مع اختيار شاشتين. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
       <p data-i18n="fact">لا تُفتح إلا إذا كنت تنظر إلى علامة التبويب تلك في تلك اللحظة. وإن انتقلت إلى شيء آخر فلا شيء يغطي عملك؛ اضغط <strong><bdi dir="ltr">Use monitors</bdi></strong> متى كنت مستعدًا. ولا يشغّل الاستيراد هذا أبدًا. وإن طلب ملف <code>.rdp</code> كل الشاشات، فإن ملخص الاستيراد يذكر ذلك.</p>
       <p data-i18n="fact">اختيار الشاشات جدير بالوجود على <bdi dir="ltr">Mac</bdi>: اترك شاشة لبريدك وطرفيتك، وأعطِ الأخريات لـ <bdi dir="ltr">Windows</bdi>. ويذكر جدول <bdi dir="ltr">Microsoft</bdi> نفسه لـ <bdi dir="ltr">Windows App</bdi> عدة شاشات لـ <bdi dir="ltr">macOS</bdi>، لكنه يذكر الشاشات المختارة لأنظمة أخرى فقط <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>اختيارك للشاشات يخص هذا الحاسوب.</strong> ولا تنقله المزامنة إلى حواسيبك الأخرى.</li>
         <li><strong>برنامج النظام لا يأخذ هذا الإعداد.</strong> إن فتحت الجلسة في <bdi dir="ltr">Windows App</bdi> أو <bdi dir="ltr">Remote Desktop Connection</bdi>، فاختر الشاشات هناك.</li>
       </ul>
-      <p data-i18n="fact">جرّبنا <bdi dir="ltr">Windows Server 2022</bdi> حاسوبًا بعيدًا: قبل شاشتين وثلاثًا، وأيضًا فوق الشاشة الرئيسية وعلى يسارها، وتحجيمًا قدره 150 %. ولم تُختبر إصدارات <bdi dir="ltr">Windows</bdi> الأخرى ولا <bdi dir="ltr">xrdp</bdi>.</p>
+      <p data-i18n="fact">جرّبنا ذلك على <bdi dir="ltr">Windows 11</bdi> بشاشتين، عبر بوابة حقيقية، والحاسوب البعيد <bdi dir="ltr">Windows Server 2022</bdi>. وفي اختبارات للبروتوكول وحده قبل ذلك الخادم أيضًا ثلاث شاشات، بعضها فوق الشاشة الرئيسية وعلى يسارها، وتحجيمًا بنسبة 150 %. وعلى <bdi dir="ltr">Mac</bdi> لنوافذ الشاشات اختبارات آلية فقط حتى الآن. ولم تُختبر إصدارات <bdi dir="ltr">Windows</bdi> الأخرى ولا <bdi dir="ltr">xrdp</bdi>.</p>
 
       <h2 id="others">الأمر نفسه ببرامج <bdi dir="ltr">Microsoft</bdi></h2>
       <ul data-i18n="fact">

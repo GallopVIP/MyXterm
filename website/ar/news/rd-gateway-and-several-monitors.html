@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Remote Desktop Gateway وعدة شاشات في MyXterm 1.0", "description": "يصل MyXterm 1.0 إلى أسطح مكتب Windows عبر Remote Desktop Gateway ويبسط أحدها على كل شاشاتك، مجانًا ومفتوح المصدر.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/ar/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/ar/news/rd-gateway-and-several-monitors", "inLanguage": "ar", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الأخبار", "item": "https://myxterm.org/ar/news"}, {"@type": "ListItem", "position": 2, "name": "Remote Desktop Gateway وعدة شاشات في MyXterm 1.0", "item": "https://myxterm.org/ar/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>إذا فشل شيء، تقرأ هل كانت البوابة أم الحاسوب، ولماذا.</li>
 <li>يملأ الاستيراد من ملفات <code>.rdp</code> وRemote Desktop Connection Manager وmRemoteNG وRemmina بيانات البوابة.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="سطح مكتب Windows Server 2022 في علامة تبويب في MyXterm؛ ويظهر في الشريط فوقه gateway.example.net › anna@app-01.example.net وفيه الزر Use monitors."></picture></a></figure>
 <p><a href="/ar/articles/rd-gateway-client-mac-windows-linux">خطوة بخطوة، مع ما تطلبه من المسؤول والأخطاء الشائعة</a>.</p>
 <h2 id="سطح-مكتب-واحد-على-كل-شاشاتك">سطح مكتب واحد على كل شاشاتك</h2>
 <p>على Mac أو Windows PC، اضغط <strong>Use monitors</strong> فوق سطح مكتب متصل. تحصل كل شاشة على نافذة بملء الشاشة. ويرى Windows البعيد شاشات حقيقية، لكل منها تحجيمها، فتملأ النافذة المكبّرة واحدة منها لا كلها.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="سطح مكتب Windows Server 2022 واحد على شاشتين: Notepad على اليسرى، وFile Explorer على اليمنى، وكل منهما تحت شريط من MyXterm يسمّي البوابة والحاسوب."></picture></a></figure>
 <p>يمكنك اختيار شاشات معيّنة وإبقاء الأخريات لبرامجك. و<strong>Back to one window</strong> وإغلاق نافذة وفصل شاشة لا تقطع اتصالك أبدًا.</p>
 <p><a href="/ar/articles/rdp-multiple-monitors-mac-windows">كيف تستخدمه، مع التحجيم والحدود</a>.</p>
 <h2 id="من-لديه-الأمران-أيض-ا">من لديه الأمران أيضًا</h2>
@@ -98,11 +101,11 @@
 <h2 id="ما-الذي-لا-يعمل-بعد">ما الذي لا يعمل بعد</h2>
 <ul>
 <li>يجب أن تقبل البوابة اسم مستخدم وكلمة مرور. أما Microsoft Entra ID وعامل ثانٍ والبطاقة الذكية وKerberos فلا تعمل هناك؛ استخدم تطبيق Microsoft لها.</li>
-<li>جرّبنا بوابة حقيقية واحدة، Windows Server 2022، من Mac. ولم تُختبر حسابات النطاق ولا بوابات أخرى.</li>
-<li>تعمل عدة شاشات على macOS وWindows، لا على Linux. ويجب أن يكون الحاسوب البعيد Windows 8.1 أو Windows Server 2012 R2 أو أحدث.</li>
+<li>جرّبنا بوابة حقيقية واحدة، Windows Server 2022، من Mac ومن Windows 11. ولم تُختبر حسابات النطاق ولا بوابات أخرى.</li>
+<li>تعمل عدة شاشات على macOS وWindows، لا على Linux. جرّبناها على Windows 11، بشاشتين عبر تلك البوابة؛ وعلى macOS لها اختبارات آلية فقط. ويجب أن يكون الحاسوب البعيد Windows 8.1 أو Windows Server 2012 R2 أو أحدث.</li>
 </ul>
 <p>MyXterm 1.0.0 متاح في <a href="/ar/download">صفحة التنزيل</a>. هل تتصرف بوابتك بشكل مختلف؟ اكتب في <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> أو <a href="https://github.com/adramelech/MyXterm/issues">افتح issue</a> مع النص الموجود تحت Details، من دون أسماء وعناوين. ونصلح الأمور عادةً خلال ساعات إلى أيام.</p>
-<nav class="post-nav" aria-label="مزيد من الأخبار"><a href="/ar/news/myxterm-1-0-0" rel="prev">الأقدم: صدر MyXterm 1.0.0</a> <a href="/ar/news">كل الأخبار</a></nav>
+<nav class="post-nav" aria-label="مزيد من الأخبار"><a href="/ar/news/myxterm-in-the-microsoft-store" rel="prev">الأقدم: MyXterm متوفر في Microsoft Store</a> <a href="/ar/news/myxterm-1-0-0" rel="next">الأحدث: MyXterm 1.0، الإصدار المستقر: ما الجديد</a> <a href="/ar/news">كل الأخبار</a></nav>
       </article>
     </div>
   </main>

@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "RD Gateway и несколько мониторов в MyXterm 1.0", "description": "MyXterm 1.0 открывает рабочие столы Windows через шлюз удалённых рабочих столов и разворачивает их на все мониторы. Бесплатно, открытый код.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/ru/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/ru/news/rd-gateway-and-several-monitors", "inLanguage": "ru", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Новости", "item": "https://myxterm.org/ru/news"}, {"@type": "ListItem", "position": 2, "name": "RD Gateway и несколько мониторов в MyXterm 1.0", "item": "https://myxterm.org/ru/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>Если что-то не получается, вы читаете, кто отказал, шлюз или компьютер, и почему.</li>
 <li>Импорт из файлов <code>.rdp</code>, Remote Desktop Connection Manager, mRemoteNG и Remmina заполняет шлюз за вас.</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Рабочий стол Windows Server 2022 во вкладке MyXterm; в полосе над ним написано gateway.example.net › anna@app-01.example.net и есть кнопка «На мониторы»."></picture></a></figure>
 <p><a href="/ru/articles/rd-gateway-client-mac-windows-linux">По шагам: что спросить у администратора и какие бывают типичные ошибки</a>.</p>
 <h2 id="один-рабочий-стол-на-всех-мониторах">Один рабочий стол на всех мониторах</h2>
 <p>На Mac или ПК с Windows нажмите <strong>На мониторы</strong> над подключённым рабочим столом. Каждый монитор получит окно во весь экран. Удалённая Windows видит настоящие мониторы, каждый со своим масштабом, поэтому развёрнутое окно занимает один из них, а не все.</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Один рабочий стол Windows Server 2022 на двух мониторах: слева «Блокнот», справа «Проводник», над каждым полоса MyXterm с названием шлюза и компьютера."></picture></a></figure>
 <p>Можно выбрать определённые мониторы, а остальные оставить для своих программ. Кнопка <strong>Вернуть в одно окно</strong>, закрытие окна или отключение монитора никогда не разрывают соединение.</p>
 <p><a href="/ru/articles/rdp-multiple-monitors-mac-windows">Как пользоваться, масштаб и ограничения</a>.</p>
 <h2 id="у-кого-ещё-есть-обе-функции">У кого ещё есть обе функции</h2>
@@ -98,11 +101,11 @@
 <h2 id="что-пока-не-работает">Что пока не работает</h2>
 <ul>
 <li>Шлюз должен принимать имя пользователя и пароль. Microsoft Entra ID, второй фактор, смарт-карта и Kerberos там не работают; для них используйте приложение Microsoft.</li>
-<li>Мы пробовали один настоящий шлюз, Windows Server 2022, с Mac. Доменные учётные записи и другие шлюзы не проверены.</li>
-<li>Несколько мониторов работают на macOS и Windows, не на Linux. Удалённый компьютер должен быть на Windows 8.1, Windows Server 2012 R2 или новее.</li>
+<li>Мы пробовали настоящий шлюз, Windows Server 2022, с Mac и из Windows 11. Доменные учётные записи и другие шлюзы не проверены.</li>
+<li>Несколько мониторов работают на macOS и Windows, не на Linux. Мы пробовали их в Windows 11, с двумя мониторами через тот же шлюз; на macOS для них есть только автоматические тесты. Удалённый компьютер должен быть на Windows 8.1, Windows Server 2012 R2 или новее.</li>
 </ul>
 <p>MyXterm 1.0.0 доступен на <a href="/ru/download">странице загрузки</a>. Ваш шлюз ведёт себя иначе? Напишите в <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> или <a href="https://github.com/adramelech/MyXterm/issues">создайте задачу (issue)</a> с текстом из «Подробностей», без имён и адресов. Обычно мы исправляем за несколько часов или дней.</p>
-<nav class="post-nav" aria-label="Другие новости"><a href="/ru/news/myxterm-1-0-0" rel="prev">Раньше: Вышел MyXterm 1.0.0</a> <a href="/ru/news">Все новости</a></nav>
+<nav class="post-nav" aria-label="Другие новости"><a href="/ru/news/myxterm-in-the-microsoft-store" rel="prev">Раньше: MyXterm теперь в Microsoft Store</a> <a href="/ru/news/myxterm-1-0-0" rel="next">Позже: MyXterm 1.0, стабильный релиз: что нового</a> <a href="/ru/news">Все новости</a></nav>
       </article>
     </div>
   </main>

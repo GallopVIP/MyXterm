@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">Was diese Seite über andere Programme sagt, stammt von deren eigenen Seiten, die unter Quellen aufgeführt sind und am 26. Dezember 2026 gelesen wurden. Windows ist eine Marke der Microsoft Corporation, Mac und macOS sind Marken von Apple Inc. MyXterm ist ein unabhängiges Projekt und mit keinem von beiden verbunden.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Ein Windows-Server-2022-Desktop auf zwei Monitoren: links der Editor, rechts der Datei-Explorer, jeweils unter einem MyXterm-Streifen, der Gateway und Computer nennt."></picture></a><figcaption>Windows Server 2022 über ein Gateway, auf zwei Monitoren eines Windows-11-PCs. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
       <nav class="on-this-page" aria-label="Auf dieser Seite"><strong>Auf dieser Seite</strong><ul><li><a href="#kinds">Gestreckt oder echt</a></li><li><a href="#need">Was Sie brauchen</a></li><li><a href="#now">Schritt für Schritt</a></li><li><a href="#always">Bei jeder Verbindung</a></li><li><a href="#scaling">Skalierung</a></li><li><a href="#unplug">Abstecken</a></li><li><a href="#limits">Grenzen</a></li><li><a href="#others">Programme von Microsoft</a></li><li><a href="#faq">FAQ</a></li><li><a href="#sources">Quellen</a></li></ul></nav>
 
       <h2 id="kinds">Gestreckt oder echte Monitore: der Unterschied</h2>
@@ -112,6 +113,7 @@
         <li>Klicken Sie auf einen Monitor, um dort zu tippen. Ziehen Sie Fenster von einem Monitor zum anderen, als säßen Sie vor dem entfernten Computer.</li>
         <li>Drücken Sie auf einem beliebigen Monitor <strong>Zurück in ein Fenster</strong>, wenn Sie fertig sind. Der Desktop kehrt in seinen Tab zurück, und Ihre Programme bleiben offen.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Ein Windows-Server-2022-Desktop in einem MyXterm-Tab; im Streifen darüber steht gateway.example.net › anna@app-01.example.net, und er hat die Schaltfläche „Auf Monitore“."></picture></a><figcaption>Der Desktop in seinem Tab unter Windows 11: Der Streifen nennt Gateway › Computer und hat die Schaltfläche „Auf Monitore“. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
       <p data-i18n="fact">Eines der Fenster zu schließen bewirkt dasselbe. Es trennt Sie nie. Währenddessen sagt der Tab, auf wie vielen Monitoren der Desktop liegt, und seine Schaltfläche <strong>Monitorfenster zeigen</strong> holt sie nach vorn, falls ein anderes Programm sie verdeckt.</p>
 
       <h2 id="always">Dieselben Monitore bei jeder Verbindung öffnen</h2>
@@ -120,6 +122,7 @@
         <li>Wählen Sie unter <strong>Desktop anzeigen auf</strong> entweder <strong>Alle Monitore</strong> oder <strong>Ausgewählte Monitore</strong> und dann die gewünschten. Die Liste zeigt die Größe jedes Monitors und welcher der Hauptmonitor ist.</li>
         <li>Speichern Sie. Ab jetzt öffnen sich die Monitore, sobald die Session verbunden ist.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="Der Sitzungseditor von MyXterm: „Desktop anzeigen auf“ steht auf „Ausgewählte Monitore“, mit Monitor 1 und Monitor 2 ausgewählt."></picture></a><figcaption>„Desktop anzeigen auf“ mit zwei ausgewählten Monitoren. <span class="view-hint">Ganzes Fenster ansehen</span></figcaption></figure>
       <p data-i18n="fact">Sie öffnen sich nur, wenn Sie in diesem Moment auf diesen Tab schauen. Sind Sie schon zu etwas anderem übergegangen, verdeckt nichts Ihre Arbeit; drücken Sie <strong>Auf Monitore</strong>, wenn Sie so weit sind. Ein Import schaltet das nie ein. Verlangt eine <code>.rdp</code>-Datei alle Monitore, steht das in der Zusammenfassung des Imports.</p>
       <p data-i18n="fact">Eine Monitorauswahl lohnt sich auf dem Mac: Lassen Sie einen Bildschirm für Mail und Terminal und geben Sie die anderen Windows. Microsofts eigene Tabelle zur Windows App nennt für macOS mehrere Monitore, ausgewählte Monitore aber nur für andere Systeme <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>Ihre Monitorauswahl gehört zu diesem Computer.</strong> Der Sync überträgt sie nicht auf Ihre anderen Computer.</li>
         <li><strong>Das Programm des Systems übernimmt die Einstellung nicht.</strong> Öffnen Sie die Session in der Windows App oder der Remotedesktopverbindung, wählen Sie die Monitore dort.</li>
       </ul>
-      <p data-i18n="fact">Als entfernten Computer haben wir Windows Server 2022 ausprobiert: Er nahm zwei und drei Monitore an, auch oberhalb und links des Hauptmonitors, und eine Skalierung von 150 %. Andere Windows-Versionen und xrdp sind nicht getestet.</p>
+      <p data-i18n="fact">Wir haben es unter Windows 11 mit zwei Monitoren ausprobiert, über ein echtes Gateway, mit Windows Server 2022 als entferntem Computer. In Tests allein des Protokolls hat dieser Server auch drei Monitore angenommen, einige über und links vom Hauptmonitor, und eine Skalierung von 150 %. Auf einem Mac haben die Monitorfenster bisher nur automatisierte Tests. Andere Windows-Versionen und xrdp sind nicht getestet.</p>
 
       <h2 id="others">Dasselbe mit den Programmen von Microsoft</h2>
       <ul data-i18n="fact">

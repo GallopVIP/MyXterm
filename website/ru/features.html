@@ -78,7 +78,7 @@
       <h1>Что умеет MyXterm</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 представляет собой одну бесплатную программу с открытым исходным кодом для macOS, Windows и Linux. Она стабильна и полна для повседневной работы. Она открывает терминалы SSH, Telnet, mosh и serial, файлы SFTP, FTP и S3 и рабочие столы RDP и VNC, каждое во вкладке. В ней есть также туннели, контейнеры, tmux, монитор хоста, сниппеты, одноразовые коды и MCP-сервер для ИИ-агентов. Редакция одна, со всеми функциями, и без аккаунта.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> является текущим стабильным релизом. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока без подписи кода.</strong></span> <span><a href="/ru/docs/changelog#v1.0.0-limitations">Известные ограничения</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> является текущим стабильным релизом, опубликованным 27 декабря 2026 года. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока без подписи кода.</strong></span> <span><a href="/ru/docs/changelog#v1.0.0-limitations">Известные ограничения</a></span></p>
 
       <h2 id="glance">Коротко</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm коротко" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Терминалы</th><td>SSH, Telnet, mosh, serial, локальные оболочки, WSL</td></tr>
             <tr><th scope="row">Файлы</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Рабочие столы</th><td>RDP и VNC во вкладке, проброс X11</td></tr>
+            <tr><th scope="row">Рабочие столы</th><td>RDP во вкладке, в том числе через шлюз удалённых рабочих столов и на нескольких мониторах (macOS и Windows), VNC во вкладке, проброс X11</td></tr>
+            <tr><th scope="row">Серверы</th><td>Монитор хоста для Linux, контейнеры docker и podman, сессии tmux, туннели, одна команда на многих хостах</td></tr>
             <tr><th scope="row">Импорт из</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, файлы .rdp, таблицы CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Системы</th><td>macOS (Apple silicon и Intel), Windows 10 и 11 (x64), Linux (x64 и 64-битный ARM)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>Веб-страница устройства <span class="plate plate-muted">только macOS</span></dt><dd>Веб-сессия хранит страницу коммутатора, межсетевого экрана или iLO в списке сессий и открывает её во вкладке.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Рабочий стол Windows 11 по Remote Desktop во вкладке MyXterm на Mac."></a><figcaption>Remote Desktop к лабораторной машине с Windows 11 во вкладке на Mac. <span class="view-hint">Открыть окно целиком</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Один рабочий стол Windows Server 2022 на двух мониторах: слева «Блокнот», справа «Проводник», над каждым полоса MyXterm с названием шлюза и компьютера."></picture></a><figcaption>Windows Server 2022 через шлюз на двух мониторах ПК с Windows 11. <span class="view-hint">Открыть окно целиком</span></figcaption></figure>
 
       <h2 id="sessions">Держите сессии в порядке и берите их с собой</h2>
       <p data-i18n="fact">Список сессий находится слева; страница Hosts показывает те же сессии карточками или списком.</p>

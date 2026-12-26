@@ -139,7 +139,7 @@ aws s3api list-multipart-uploads --bucket backup --profile nas --endpoint-url ht
       <ul data-i18n="fact">
       <li><strong><bdi dir="ltr">S3</bdi></strong> اختُبر على <bdi dir="ltr">RustFS</bdi> و<bdi dir="ltr">SeaweedFS</bdi> و<bdi dir="ltr">Garage</bdi> و<bdi dir="ltr">Versity S3 Gateway</bdi>. أما <bdi dir="ltr">Amazon S3</bdi> نفسه و<bdi dir="ltr">MinIO</bdi> و<bdi dir="ltr">Ceph</bdi> و<bdi dir="ltr">Wasabi</bdi> و<bdi dir="ltr">R2</bdi> و<bdi dir="ltr">B2</bdi> فلم يُتحقق منها. جرّبه على <bdi dir="ltr">bucket</bdi> تستطيع تحمّل فقدانه.</li>
       <li><strong><bdi dir="ltr">FTP</bdi></strong> اختُبر على <bdi dir="ltr">vsftpd</bdi> و<bdi dir="ltr">ProFTPD</bdi>. أما <bdi dir="ltr">IIS</bdi> و<bdi dir="ltr">FileZilla Server</bdi> ومعدات الشبكة فلم يُتحقق منها.</li>
-      <li><strong>يدويًا،</strong> لم يعمل أحد بعدُ عبر نوافذ كتابة الملفات؛ فتلك الاختبارات شغّلتها برامج.</li>
+      <li><strong>يدويًا،</strong> بملفات اختبار صغيرة: على <bdi dir="ltr">Mac</bdi> رفعنا ملفًا عبر <bdi dir="ltr">FTPS</bdi> وحذفناه؛ وعلى <bdi dir="ltr">Windows 11</bdi> أعدنا تسمية الملفات وحذفناها عبر <bdi dir="ltr">FTP</bdi> وعلى تخزين <bdi dir="ltr">S3</bdi>. أما الاختبارات الأخرى فشغّلتها برامج.</li>
       <li><strong>غير موجود:</strong> <bdi dir="ltr">FTPS</bdi> الضمني (المنفذ 990)، والوضع النشط <bdi dir="ltr">(active)</bdi>، واستئناف النقل، ونقل عدة أجزاء من ملف <bdi dir="ltr">S3</bdi> واحد معًا، وملفات تعريف <bdi dir="ltr">AWS</bdi> و<bdi dir="ltr">SSO</bdi>، والأذونات والإصدارات والوسوم.</li>
       </ul>
 

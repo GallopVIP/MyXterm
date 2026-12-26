@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">מה שהדף הזה אומר על תוכנות אחרות מגיע מהדפים שלהן, המפורטים תחת <bdi dir="ltr">Sources</bdi> ונקראו ב־26 בדצמבר <bdi dir="ltr">2026. Windows</bdi> הוא סימן מסחרי של <bdi dir="ltr">Microsoft Corporation</bdi>, <bdi dir="ltr">Mac</bdi> ו־<bdi dir="ltr">macOS</bdi> הם סימנים מסחריים של <bdi dir="ltr">Apple Inc. MyXterm</bdi> הוא פרויקט עצמאי שלא קשור לאף אחת מהן.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="שולחן עבודה אחד של Windows Server 2022 על שני מסכים: Notepad בשמאלי, File Explorer בימני, כל אחד מתחת לפס של MyXterm שמציין את ה־gateway ואת המחשב."></picture></a><figcaption><bdi dir="ltr">Windows Server 2022</bdi> דרך <bdi dir="ltr">gateway</bdi>, על שני מסכים של <bdi dir="ltr">PC</bdi> עם <bdi dir="ltr">Windows 11</bdi>. <span class="view-hint">הצגת החלון המלא</span></figcaption></figure>
       <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#kinds">מתוחה או אמיתית</a></li><li><a href="#need">מה צריך</a></li><li><a href="#now">צעד אחר צעד</a></li><li><a href="#always">בכל חיבור</a></li><li><a href="#scaling">קנה מידה</a></li><li><a href="#unplug">ניתוק מסך</a></li><li><a href="#limits">מגבלות</a></li><li><a href="#others">התוכנות של <bdi dir="ltr">Microsoft</bdi></a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
 
       <h2 id="kinds">תמונה מתוחה או מסכים אמיתיים: מה ההבדל</h2>
@@ -112,6 +113,7 @@
         <li>לחצו על מסך כדי להקליד בו. גררו חלונות ממסך למסך כאילו אתם יושבים מול המחשב המרוחק.</li>
         <li>כשסיימתם, לחצו <strong><bdi dir="ltr">Back to one window</bdi></strong> על אחד המסכים. שולחן העבודה חוזר ללשונית שלו, והתוכנות שלכם נשארות פתוחות.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="שולחן עבודה של Windows Server 2022 בלשונית של MyXterm; בפס שמעליו כתוב gateway.example.net › anna@app-01.example.net ויש בו את הכפתור Use monitors."></picture></a><figcaption>שולחן העבודה בלשונית שלו ב־<bdi dir="ltr">Windows 11</bdi>: הפס מציין <bdi dir="ltr">gateway</bdi> › מחשב ויש בו את הכפתור <bdi dir="ltr">Use monitors</bdi>. <span class="view-hint">הצגת החלון המלא</span></figcaption></figure>
       <p data-i18n="fact">סגירה של אחד החלונות עושה את אותו הדבר. היא אף פעם לא מנתקת אתכם. בינתיים הלשונית מציינת על כמה מסכים נמצא שולחן העבודה, והכפתור <strong><bdi dir="ltr">Show the monitor windows</bdi></strong> שלה מביא אותם לחזית אם תוכנה אחרת מכסה אותם.</p>
 
       <h2 id="always">פתיחת אותם מסכים בכל חיבור</h2>
@@ -120,6 +122,7 @@
         <li>תחת <strong><bdi dir="ltr">Show the desktop on</bdi></strong> בחרו <strong><bdi dir="ltr">All monitors</bdi></strong>, או <strong><bdi dir="ltr">Selected monitors</bdi></strong> ואז את אלה שאתם רוצים. הרשימה מציגה את הגודל של כל אחד ואיזה מהם הראשי.</li>
         <li>שמרו. מעתה המסכים נפתחים אחרי שה־<bdi dir="ltr">session</bdi> התחבר.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="עורך ה־session של MyXterm: ”Show the desktop on” מוגדר ל־”Selected monitors”, ונבחרו מסך 1 ומסך 2."></picture></a><figcaption>”<bdi dir="ltr">Show the desktop on</bdi>” עם שני מסכים שנבחרו. <span class="view-hint">הצגת החלון המלא</span></figcaption></figure>
       <p data-i18n="fact">הם נפתחים רק אם באותו רגע אתם מסתכלים על הלשונית הזאת. אם עברתם למשהו אחר, שום דבר לא מכסה את העבודה שלכם; לחצו <strong><bdi dir="ltr">Use monitors</bdi></strong> כשתהיו מוכנים. ייבוא אף פעם לא מפעיל את זה. אם קובץ <code>.rdp</code> מבקש את כל המסכים, סיכום הייבוא אומר זאת.</p>
       <p data-i18n="fact">כדאי שתהיה בחירה של מסכים ב־<bdi dir="ltr">Mac</bdi>: להשאיר מסך אחד לדואר ולמסוף, ולתת את השאר ל־<bdi dir="ltr">Windows</bdi>. הטבלה של <bdi dir="ltr">Microsoft</bdi> עצמה על <bdi dir="ltr">Windows App</bdi> מציינת כמה מסכים ל־<bdi dir="ltr">macOS</bdi>, אבל מסכים נבחרים רק למערכות אחרות <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>בחירת המסכים שלכם שייכת למחשב הזה.</strong> הסנכרון לא מעביר אותה למחשבים האחרים שלכם.</li>
         <li><strong>התוכנה של המערכת לא מקבלת את ההגדרה.</strong> אם אתם פותחים את ה־<bdi dir="ltr">session</bdi> ב־<bdi dir="ltr">Windows App</bdi> או ב־<bdi dir="ltr">Remote Desktop Connection</bdi>, בחרו את המסכים שם.</li>
       </ul>
-      <p data-i18n="fact">כמחשב מרוחק ניסינו את <bdi dir="ltr">Windows Server 2022</bdi>: הוא קיבל שניים ושלושה מסכים, גם מעל המסך הראשי ומשמאלו, וקנה מידה של 150 %. גרסאות <bdi dir="ltr">Windows</bdi> אחרות ו־<bdi dir="ltr">xrdp</bdi> לא נבדקו.</p>
+      <p data-i18n="fact">ניסינו את זה ב־<bdi dir="ltr">Windows 11</bdi> עם שני מסכים, דרך <bdi dir="ltr">gateway</bdi> אמיתי, כשהמחשב המרוחק הוא <bdi dir="ltr">Windows Server 2022</bdi>. בבדיקות של הפרוטוקול בלבד, השרת הזה קיבל גם שלושה מסכים, חלקם מעל המסך הראשי ומשמאלו, וקנה מידה של 150 %. ב־<bdi dir="ltr">Mac</bdi> יש בינתיים לחלונות המסכים רק בדיקות אוטומטיות. גרסאות <bdi dir="ltr">Windows</bdi> אחרות ו־<bdi dir="ltr">xrdp</bdi> לא נבדקו.</p>
 
       <h2 id="others">אותו דבר עם התוכנות של <bdi dir="ltr">Microsoft</bdi></h2>
       <ul data-i18n="fact">

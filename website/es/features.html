@@ -78,7 +78,7 @@
       <h1>Qué puede hacer MyXterm</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 es un solo programa gratuito y de código abierto para macOS, Windows y Linux. Es estable y completo para el trabajo diario. Abre terminales SSH, Telnet, mosh y serie, archivos SFTP, FTP y S3, y escritorios RDP y VNC, cada uno en una pestaña. También tiene túneles, contenedores, tmux, un monitor de host, fragmentos de comandos, códigos de un solo uso y un servidor MCP para agentes de IA. Hay una sola edición, con todo incluido, y ninguna cuenta.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> es la versión estable actual. Las compilaciones de macOS están firmadas y notarizadas; las de Windows y Linux aún no tienen firma de código.</strong></span> <span><a href="/es/docs/changelog#v1.0.0-limitations">Limitaciones conocidas</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> es la versión estable actual, publicada el 27 de diciembre de 2026. Las compilaciones de macOS están firmadas y notarizadas; las de Windows y Linux aún no tienen firma de código.</strong></span> <span><a href="/es/docs/changelog#v1.0.0-limitations">Limitaciones conocidas</a></span></p>
 
       <h2 id="glance">De un vistazo</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm de un vistazo" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Terminales</th><td>SSH, Telnet, mosh, serie, shells locales, WSL</td></tr>
             <tr><th scope="row">Archivos</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Escritorios</th><td>RDP y VNC en una pestaña, reenvío X11</td></tr>
+            <tr><th scope="row">Escritorios</th><td>RDP en una pestaña, también a través de una puerta de enlace de Escritorio remoto y en varios monitores (macOS y Windows), VNC en una pestaña, reenvío X11</td></tr>
+            <tr><th scope="row">Servidores</th><td>Monitor de host para Linux, contenedores docker y podman, sesiones de tmux, túneles, un comando en muchos hosts</td></tr>
             <tr><th scope="row">Importa de</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, archivos .rdp, tablas CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Sistemas</th><td>macOS (Apple silicon e Intel), Windows 10 y 11 (x64), Linux (x64 y ARM de 64 bits)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>La página web de un dispositivo <span class="plate plate-muted">solo macOS</span></dt><dd>Una sesión Web guarda la página de un switch, un firewall o un iLO en la lista de sesiones y la abre en una pestaña.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Un escritorio de Windows 11 por Escritorio remoto en una pestaña de MyXterm en un Mac."></a><figcaption>Escritorio remoto a una máquina de laboratorio con Windows 11, en una pestaña en un Mac. <span class="view-hint">Ver la ventana completa</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un escritorio de Windows Server 2022 en dos monitores: el Bloc de notas en el izquierdo y el Explorador de archivos en el derecho, cada uno bajo una franja de MyXterm que nombra la puerta de enlace y el equipo."></picture></a><figcaption>Windows Server 2022 a través de una puerta de enlace, en dos monitores de un PC con Windows 11. <span class="view-hint">Ver la ventana completa</span></figcaption></figure>
 
       <h2 id="sessions">Mantener las sesiones en orden y traerlas consigo</h2>
       <p data-i18n="fact">La lista de sesiones está a la izquierda; la página Hosts muestra las mismas sesiones como tarjetas o como lista.</p>

@@ -139,7 +139,7 @@ aws s3api list-multipart-uploads --bucket backup --profile nas --endpoint-url ht
       <ul data-i18n="fact">
       <li><strong>S3</strong> 针对 RustFS、SeaweedFS、Garage 和 Versity S3 Gateway 测试过。Amazon S3 本身、MinIO、Ceph、Wasabi、R2 和 B2 尚未验证。请在丢得起数据的存储桶上试用。</li>
       <li><strong>FTP</strong> 针对 vsftpd 和 ProFTPD 测试过。IIS、FileZilla Server 和网络设备尚未验证。</li>
-      <li><strong>手动操作方面，</strong>还没有人逐一试过写入文件的窗口；那些测试是由程序运行的。</li>
+      <li><strong>手动测试，</strong>使用小测试文件：在 Mac 上，我们通过 FTPS 上传了一个文件并删除；在 Windows 11 上，我们在 FTP 和 S3 存储上重命名并删除了文件。其他测试由程序运行。</li>
       <li><strong>没有的功能：</strong>隐式 FTPS（端口 990）、主动模式、断点续传、同一 S3 文件的多段同时传输、AWS 配置文件和 SSO、权限、版本和标签。</li>
       </ul>
 

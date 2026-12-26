@@ -120,8 +120,11 @@
         <li>在标签页中输入密码。如果有两套登录信息，先输入网关的。</li>
         <li>有些网关会显示一条公司消息。阅读后点击<strong>接受并继续</strong>。</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-fields-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-fields-1-0.webp"><img src="/assets/remote/rdp-gateway-fields-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="MyXterm 的会话编辑器：“通过远程桌面网关”已勾选，并填入了网关 gateway.example.net、端口 443 和单独的用户名。"></picture></a><figcaption>RDP 会话中的网关，这里使用单独的登录。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-sign-in-two-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-sign-in-two-1-0.webp"><img src="/assets/remote/rdp-gateway-sign-in-two-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="MyXterm 标签页中的登录卡片：先输入网关的用户名和密码，再输入计算机的。"></picture></a><figcaption>两套登录：网关先询问，计算机其次。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <p data-i18n="fact">随后桌面会在 SSH 会话旁的标签页中打开。其上方的身份栏始终标明路径：网关 › 计算机。一个会话只能走网关或 SSH 隧道之一，不能两者兼用。如果你有多台显示器，桌面<a href="/zh-cn/articles/rdp-multiple-monitors-mac-windows">可以铺满它们</a>。</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="MyXterm 标签页中的 Windows Server 2022 桌面；上方的身份栏显示 gateway.example.net › anna@app-01.example.net，并带有“使用多显示器”按钮。"></picture></a><figcaption>Windows 11 上标签页中的桌面：身份栏标明网关 › 计算机，并带有“使用多显示器”按钮。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <h2 id="import">导入 .rdp 文件，或其他程序中的会话</h2>
       <p data-i18n="fact">依次选择<strong>主机</strong>、<strong>导入</strong>、<strong>其他程序…</strong>，然后选取文件或存放 <code>.rdp</code> 文件的文件夹。MyXterm 读取名称、计算机、端口、用户和网关，并在保存任何内容之前向你显示摘要。同一菜单还能读取 Remote Desktop Connection Manager（<code>.rdg</code>）、mRemoteNG 和 Remmina 的网关。这些文件中的密码从不导入。详见<a href="/zh-cn/articles/move-mremoteng-rdcman-remmina-sessions">从 mRemoteNG、RDCMan 和 Remmina 迁移会话</a>。</p>
 
@@ -152,9 +155,10 @@
         <li>网关收到的是由密码计算出的应答（NTLM），而不是密码本身。运行假冒网关的人仍可能尝试从这个应答中猜出密码。因此请比对陌生指纹，并使用长密码。</li>
       </ul>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-sign-in-one-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-sign-in-one-1-0.webp"><img src="/assets/remote/rdp-gateway-sign-in-one-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="MyXterm 标签页中使用一套登录时的登录卡片；开头几行说明用户名和密码会先发送到网关，然后发送到计算机。"></picture></a><figcaption>两处共用一套登录：卡片说明密码发往哪里。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <h2 id="limits">哪些不能用，以及我们试过什么</h2>
       <p data-i18n="fact">MyXterm 无法使用以下网关：只接受 Kerberos，需要智能卡或客户端证书、Microsoft Entra ID、第二因素或网页登录，或者连接不支持 WebSocket。它也无法经由代理连接到网关。这类会话在 Mac 或 Windows 上可以用系统自带应用打开，MyXterm 会把网关信息传给它。Remmina 和 FreeRDP 不会从 MyXterm 收到网关信息。</p>
-      <p data-i18n="fact">我们在 Mac 上用一台真实网关试过，即默认设置的 Windows Server 2022，使用它自身的账户，它同时也是网关后面的计算机：登录、十分钟会话、重新连接、错误密码、证书变更，以及策略拒绝或限制的内容。域账户、其他 Windows 版本、网关组和位于代理后面的网关未测试，从 Windows 和 Linux 连接也未测试。如果你的环境无法使用，请<a href="https://github.com/adramelech/MyXterm/issues">提交一个 Issue</a>，附上“详细信息”中的文字，去掉名称和地址。</p>
+      <p data-i18n="fact">我们在 Mac 上用一台真实网关试过，即默认设置的 Windows Server 2022，使用它自身的账户，它同时也是网关后面的计算机：登录、十分钟会话、重新连接、错误密码、证书变更，以及策略拒绝或限制的内容。在 Windows 11 上，我们通过一台真实网关打开了 Windows Server 2022 桌面，既在标签页中，也在两台显示器上。域账户、其他 Windows 版本、网关组和位于代理后面的网关未测试，从 Linux 连接也未测试。如果你的环境无法使用，请<a href="https://github.com/adramelech/MyXterm/issues">提交一个 Issue</a>，附上“详细信息”中的文字，去掉名称和地址。</p>
 
       <h2 id="compare">哪些程序支持网关和多显示器</h2>
       <p data-i18n="fact">我们寻找过同时具备这两项功能的程序。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。“未找到”表示截至 2026 年 12 月 26 日，我们在该程序自己的页面和公开源代码中没有找到相关内容。我们没有测试其他这些程序。</p>
@@ -179,6 +183,7 @@
           </tbody>
         </table>
       </div>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="两台显示器上的同一个 Windows Server 2022 桌面：左边是记事本，右边是文件资源管理器，每台顶部都有 MyXterm 身份栏标明网关和计算机。"></picture></a><figcaption>经网关连接的 Windows Server 2022，显示在一台 Windows 11 电脑的两台显示器上。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <p data-i18n="fact">如果你只需要远程桌面、别无他求，系统自带的程序就够用：Mac 上的 Windows App、Windows 上的远程桌面连接、Linux 上的 Remmina。MyXterm 面向希望 Windows 桌面与 SSH 会话、文件处在同一个窗口和同一个列表中的人。这里没有列出 Termius、Tabby 和 WindTerm，因为我们在它们的页面上没有找到 RDP。对 SecureCRT 和 Xshell，我们找到了它们在 Windows 上的 RDP，但没有找到网关或多显示器。</p>
       <p class="actions"><a class="btn btn-primary" href="/zh-cn/download">免费下载 MyXterm</a> <a class="btn" href="/zh-cn/features#desktop">MyXterm 中的远程桌面</a></p>
 

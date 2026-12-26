@@ -46,6 +46,7 @@
   <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
+  <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 1.0 的远程桌面网关和多显示器支持", "description": "MyXterm 1.0 通过远程桌面网关访问 Windows 桌面，并可把其中一个铺满你的全部显示器，免费开源。", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/zh-cn/news/rd-gateway-and-several-monitors", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/rd-gateway-and-several-monitors", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 1.0 的远程桌面网关和多显示器支持", "item": "https://myxterm.org/zh-cn/news/rd-gateway-and-several-monitors"}]}</script>
 </head>
@@ -88,9 +89,11 @@
 <li>如果出错，你能看到问题出在网关还是计算机，以及原因。</li>
 <li>从 <code>.rdp</code> 文件、Remote Desktop Connection Manager、mRemoteNG 和 Remmina 导入时，网关信息会自动填入。</li>
 </ul>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="MyXterm 标签页中的 Windows Server 2022 桌面；上方的身份栏显示 gateway.example.net › anna@app-01.example.net，并带有“使用多显示器”按钮。"></picture></a></figure>
 <p><a href="/zh-cn/articles/rd-gateway-client-mac-windows-linux">分步说明，包括该向管理员要什么信息和常见错误</a>。</p>
 <h2 id="一个桌面铺满全部显示器">一个桌面铺满全部显示器</h2>
 <p>在 Mac 或 Windows 电脑上，点击已连接桌面上方的<strong>使用多显示器</strong>。每台显示器各得到一个全屏窗口。远程 Windows 看到的是真实的显示器，每台有自己的缩放比例，所以最大化的窗口只填满其中一台，而不是全部。</p>
+<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="两台显示器上的同一个 Windows Server 2022 桌面：左边是记事本，右边是文件资源管理器，每台顶部都有 MyXterm 身份栏标明网关和计算机。"></picture></a></figure>
 <p>你可以只选择某几台显示器，把其余的留给自己的程序。<strong>回到单个窗口</strong>、关闭某个窗口或拔掉显示器，都绝不会断开连接。</p>
 <p><a href="/zh-cn/articles/rdp-multiple-monitors-mac-windows">使用方法，包括缩放和限制</a>。</p>
 <h2 id="还有哪些程序两项都有">还有哪些程序两项都有</h2>
@@ -98,11 +101,11 @@
 <h2 id="目前还不能用的">目前还不能用的</h2>
 <ul>
 <li>网关必须接受用户名和密码。Microsoft Entra ID、第二因素、智能卡和 Kerberos 在网关上无法使用；这些情况请使用 Microsoft 自家的应用。</li>
-<li>我们在 Mac 上试过一台真实网关（Windows Server 2022）。域账户和其他网关未测试。</li>
-<li>多显示器支持 macOS 和 Windows，不支持 Linux。远程计算机须为 Windows 8.1、Windows Server 2012 R2 或更高版本。</li>
+<li>我们在 Mac 和 Windows 11 上试过一台真实网关（Windows Server 2022）。域账户和其他网关未测试。</li>
+<li>多显示器支持 macOS 和 Windows，不支持 Linux。我们在 Windows 11 上通过该网关用两台显示器试过；在 macOS 上只有自动化测试。远程计算机须为 Windows 8.1、Windows Server 2012 R2 或更高版本。</li>
 </ul>
 <p>MyXterm 1.0.0 可在<a href="/zh-cn/download">下载页面</a>获取。你的网关表现不一样？请在 <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> 中留言，或<a href="https://github.com/adramelech/MyXterm/issues">提交 issue</a>，附上“详细信息”中的文字，去掉名称和地址。我们通常在几小时到几天内修复。</p>
-<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/myxterm-1-0-0" rel="prev">更早： MyXterm 1.0.0 正式发布</a> <a href="/zh-cn/news">全部新闻</a></nav>
+<nav class="post-nav" aria-label="更多新闻"><a href="/zh-cn/news/myxterm-in-the-microsoft-store" rel="prev">更早： MyXterm 已上架 Microsoft Store</a> <a href="/zh-cn/news/myxterm-1-0-0" rel="next">更新： MyXterm 1.0 稳定版：新内容</a> <a href="/zh-cn/news">全部新闻</a></nav>
       </article>
     </div>
   </main>

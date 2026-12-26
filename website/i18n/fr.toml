@@ -309,8 +309,7 @@ tgt = '''<a href="/features">Fonctions</a><a href="/docs/">Docs</a><a href="/art
 pages = ["index"]
 fact = true
 src = '''<a href="/news/myxterm-1-0-0"><strong>MyXterm 1.0, the stable release</strong> · 27 December 2026 · What's new</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/news/myxterm-1-0-0"><strong>MyXterm 1.0, la version stable</strong> · 27 décembre 2026 · Nouveautés</a>'''
 
 [segments.3e414ec7fe42]
 pages = ["index"]
@@ -321,9 +320,7 @@ tgt = "Client SSH gratuit et open source, gestionnaire de connexions pour macOS,
 pages = ["index"]
 fact = true
 src = "MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions as tabs in one window, on macOS, Windows and Linux. It has tunnels, containers, tmux, a host monitor, snippets, passwords in the keychain of your system and an MCP server for AI agents. It is free under Apache-2.0, with no paid edition and no account, and imports your sessions from MobaXterm, PuTTY, SecureCRT and other programs."
-tgt = "MyXterm 1.0 ouvre des sessions SSH, SFTP, FTP, S3, RDP, VNC, Telnet et série en onglets dans une seule fenêtre, sous macOS, Windows et Linux. Il a des tunnels, des conteneurs, tmux, un moniteur d’hôte, des snippets, des mots de passe dans le trousseau de votre système et un serveur MCP pour les agents IA. Il est gratuit sous Apache-2.0, sans édition payante ni compte, et importe vos sessions depuis MobaXterm, PuTTY, SecureCRT et d’autres programmes."
-stale_since = 2026-12-26
-old_src = "MyXterm 1.0 opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions as tabs in one window, on macOS, Windows and Linux. It has tunnels, containers, tmux, a host monitor, snippets, passwords in the keychain of your system and an MCP server for AI agents. It is free under Apache-2.0, with no paid edition and no account, and imports your sessions from MobaXterm, PuTTY, SecureCRT and other programs."
+tgt = "MyXterm 1.0 est la version stable, complète pour le travail quotidien. Il ouvre des sessions SSH, SFTP, FTP, S3, RDP, VNC, Telnet et série en onglets dans une seule fenêtre, sous macOS, Windows et Linux. Il a des tunnels, des conteneurs, tmux, un moniteur d’hôte, des snippets, des mots de passe dans le trousseau de votre système et un serveur MCP pour les agents IA. Il est gratuit sous Apache-2.0, sans édition payante ni compte, et importe vos sessions depuis MobaXterm, PuTTY, SecureCRT et d’autres programmes."
 
 [segments.f23cd8f37cbd]
 pages = ["index"]
@@ -334,9 +331,7 @@ tgt = '''<a href="/download-windows" class="btn btn-os"><svg/><span class="os-la
 pages = ["index"]
 fact = true
 src = '''<data/> <data/> is the current stable release, published on 27 December 2026. <a href="/docs/changelog">Release notes</a> · Apache-2.0 · <a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> on GitHub</a>'''
-tgt = '''<data/> <data/> est la version stable actuelle. <a href="/docs/changelog">Notes de version</a> · Apache-2.0 · <a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> sur GitHub</a>'''
-stale_since = 2026-12-26
-old_src = '''<data/> <data/> is the current stable release. <a href="/docs/changelog">Release notes</a> · Apache-2.0 · <a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> on GitHub</a>'''
+tgt = '''<data/> <data/> est la version stable actuelle, publiée le 27 décembre 2026. <a href="/docs/changelog">Notes de version</a> · Apache-2.0 · <a href="https://github.com/adramelech/MyXterm/stargazers" class="gh-stars"><span>★</span> <data/> sur GitHub</a>'''
 
 [segments.1d959e00902b]
 pages = ["index"]
@@ -367,71 +362,61 @@ tgt = '''Arborescence des sessions, terminal SSH et panneau Files dans une seule
 pages = ["index"]
 fact = true
 src = "New in 1.0"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Nouveau dans la 1.0"
 
 [segments.e630954facad]
 pages = ["index"]
 fact = true
 src = '''<a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> Windows desktops inside a company network, without a VPN'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/rd-gateway-client-mac-windows-linux">Passerelle Bureau à distance</a> Les bureaux Windows du réseau d’une entreprise, sans VPN'''
 
 [segments.3a99973c196a]
 pages = ["index"]
 fact = true
 src = '''<a href="/articles/rdp-multiple-monitors-mac-windows">Several monitors</a> one remote desktop on every monitor of your Mac or Windows PC'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/rdp-multiple-monitors-mac-windows">Plusieurs écrans</a> un seul bureau distant sur tous les écrans de votre Mac ou PC Windows'''
 
 [segments.a607a85584eb]
 pages = ["index"]
 fact = true
 src = '''<a href="/articles/monitor-linux-server-over-ssh">Host monitor</a> CPU, memory, disks and network of a Linux server beside its terminal'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/monitor-linux-server-over-ssh">Moniteur d’hôte</a> processeur, mémoire, disques et réseau d’un serveur Linux à côté de son terminal'''
 
 [segments.e1b6546fdb3a]
 pages = ["index"]
 fact = true
 src = '''<a href="/features#watch">Containers and tmux</a> docker and podman shells and logs, tmux sessions in a tab'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/features#watch">Conteneurs et tmux</a> shells et journaux docker et podman, sessions tmux dans un onglet'''
 
 [segments.39cd492d97df]
 pages = ["index"]
 fact = true
 src = '''<a href="/articles/ftp-s3-client-with-ssh">FTP, FTPS and S3</a> in the two-panel Commander, next to SFTP'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/ftp-s3-client-with-ssh">FTP, FTPS et S3</a> dans le Commander à deux volets, à côté de SFTP'''
 
 [segments.a5bb1b7bbc61]
 pages = ["index"]
 fact = true
 src = '''<a href="/features#ssh">SSH certificates and one-time codes</a> the code waits in your keychain until you press the button'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/features#ssh">Certificats SSH et codes à usage unique</a> le code attend dans votre trousseau que vous appuyiez sur le bouton'''
 
 [segments.8d4d14c13d45]
 pages = ["index"]
 fact = true
 src = '''<a href="/features#many">Snippets</a> commands you keep, with fields that are asked for each time'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/features#many">Snippets</a> des commandes que vous gardez, avec des champs demandés à chaque fois'''
 
 [segments.deab2d2a8293]
 pages = ["index"]
 fact = true
 src = '''<a href="/features#sessions">Nine more imports</a> among them Xshell, WindTerm, mRemoteNG, Remmina and Tabby'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/features#sessions">Neuf imports de plus</a> parmi eux Xshell, WindTerm, mRemoteNG, Remmina et Tabby'''
 
 [segments.5c91ceb19cc1]
 pages = ["index"]
 fact = true
 src = '''Also new: transfers that pause and resume, comparison of two folders, a background picture, your own keyboard shortcuts, backups. <a href="/news/myxterm-1-0-0">MyXterm 1.0 in detail</a>, with what isn't tested.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Aussi nouveau : des transferts qu’on met en pause et qu’on reprend, la comparaison de deux dossiers, une image de fond, vos propres raccourcis clavier, des sauvegardes. <a href="/news/myxterm-1-0-0">MyXterm 1.0 en détail</a>, avec ce qui n’est pas testé.'''
 
 [segments.64ed3272142f]
 pages = ["index"]
@@ -746,14 +731,12 @@ tgt = '''<a href="/articles/rd-gateway-client-mac-windows-linux#compare">Qui d�
 [segments.14c2a6aa5166]
 pages = ["index", "features", "articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 src = "One Windows Server 2022 desktop on two monitors: Notepad on the left one, File Explorer on the right one, each under a MyXterm strip that names the gateway and the computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Un bureau Windows Server 2022 sur deux écrans : le Bloc-notes sur celui de gauche, l’Explorateur de fichiers sur celui de droite, chacun sous un bandeau MyXterm qui nomme la passerelle et l’ordinateur."
 
 [segments.04d797fc2c57]
 pages = ["index", "features", "articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 src = '''Windows Server 2022 through a gateway, on two monitors of a Windows 11 PC. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Windows Server 2022 à travers une passerelle, sur deux écrans d’un PC sous Windows 11. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.8b672fa143c7]
 pages = ["index"]
@@ -974,15 +957,13 @@ tgt = "Questions"
 pages = ["index", "faq"]
 fact = true
 src = "Is MyXterm stable?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "MyXterm est-il stable ?"
 
 [segments.e1fa6c246c87]
 pages = ["index"]
 fact = true
 src = '''Yes. MyXterm 1.0 is the stable release and complete for daily work; <data/> came out on 27 December 2026. Every change to the program is tested in CI on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on Windows), and the main functions were tried by hand. What was not tested is in the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Oui. MyXterm 1.0 est la version stable, complète pour le travail quotidien ; <data/> est sortie le 27 décembre 2026. Chaque modification du programme est testée en CI sous macOS, Windows et Linux, avec environ 4 900 tests automatisés (4 600 sous Windows), et les fonctions principales ont été essayées à la main. Ce qui n’a pas été testé figure dans les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a>.'''
 
 [segments.f5fcdc019a07]
 pages = ["index"]
@@ -1138,9 +1119,7 @@ tgt = "État"
 pages = ["index"]
 fact = true
 src = "<data/>, the current stable release, 27 December 2026"
-tgt = "<data/>, la dernière version stable"
-stale_since = 2026-12-26
-old_src = "<data/>, the latest stable release"
+tgt = "<data/>, la version stable actuelle, 27 décembre 2026"
 
 [segments.a4fe65264ef7]
 pages = ["index"]
@@ -1386,9 +1365,7 @@ tgt = "MyXterm 1.0 est un seul programme gratuit et open source pour macOS, Wind
 pages = ["features"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
-tgt = '''<data/> <span><strong><data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
-stale_since = 2026-12-26
-old_src = '''<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
+tgt = '''<data/> <span><strong><data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
 
 [segments.46b396c85919]
 pages = ["features"]
@@ -1435,22 +1412,19 @@ tgt = "Bureaux"
 pages = ["features"]
 fact = true
 src = "RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "RDP dans un onglet, aussi par une passerelle Bureau à distance et sur plusieurs écrans (macOS et Windows), VNC dans un onglet, redirection X11"
 
 [segments.68d7beb6df59]
 pages = ["features"]
 fact = true
 src = "Servers"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Serveurs"
 
 [segments.657264419635]
 pages = ["features"]
 fact = true
 src = "Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Moniteur d’hôte pour Linux, conteneurs docker et podman, sessions tmux, tunnels, une commande sur plusieurs hôtes"
 
 [segments.4a4762479f26]
 pages = ["features"]
@@ -3012,9 +2986,7 @@ tgt = "Télécharger MyXterm pour Windows, macOS et Linux"
 pages = ["download"]
 fact = true
 src = '''<data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. See the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
-tgt = '''<data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés. Consultez les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a>.'''
-stale_since = 2026-12-26
-old_src = '''<data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. See the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
+tgt = '''<data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés. Consultez les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a>.'''
 
 [segments.f8ea7fa90e93]
 pages = ["download", "download-windows", "download-macos", "download-linux"]
@@ -3150,9 +3122,7 @@ tgt = '''<a href="/download-linux">Linux en détail : configuration requise, in
 pages = ["download"]
 fact = true
 src = '''MyXterm is free (Apache-2.0) for Windows, Mac and Linux with every function in one edition; <data/> is the version of 27 December 2026. The buttons below read the <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a> of the project when this page loads and link straight to the files there. Nothing is downloaded from this site.'''
-tgt = '''MyXterm est gratuit (Apache-2.0) pour Windows, Mac et Linux, avec toutes les fonctions dans une seule édition ; <data/> est la version stable actuelle. Les boutons ci-dessous lisent les <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a> du projet au chargement de la page et pointent directement vers les fichiers qui s’y trouvent. Rien n’est téléchargé depuis ce site.'''
-stale_since = 2026-12-26
-old_src = '''MyXterm is free (Apache-2.0) for Windows, Mac and Linux with every function in one edition; <data/> is the current stable release. The buttons below read the <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a> of the project when this page loads and link straight to the files there. Nothing is downloaded from this site.'''
+tgt = '''MyXterm est gratuit (Apache-2.0) pour Windows, Mac et Linux, avec toutes les fonctions dans une seule édition ; <data/> est la version du 27 décembre 2026. Les boutons ci-dessous lisent les <a href="https://github.com/adramelech/MyXterm/releases">GitHub Releases</a> du projet au chargement de la page et pointent directement vers les fichiers qui s’y trouvent. Rien n’est téléchargé depuis ce site.'''
 
 [segments.089ad177cbab]
 pages = ["download"]
@@ -3353,9 +3323,7 @@ tgt = "MyXterm est un client SSH gratuit et open source (Apache-2.0), doublé d�
 pages = ["download-windows"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Tested on Windows 11</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
-tgt = '''<data/> <span><strong><data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Testé sous Windows 11</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
-stale_since = 2026-12-26
-old_src = '''<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Tested on Windows 11</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
+tgt = '''<data/> <span><strong><data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Testé sous Windows 11</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
 
 [segments.c11dc73b7570]
 pages = ["download-windows"]
@@ -3693,9 +3661,7 @@ tgt = '''Les installations par Scoop ne sont pas signées non plus&nbsp;; Scoop 
 pages = ["download-windows"]
 fact = true
 src = '''A copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the <code>scoop update</code> command instead. The bucket is at <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> and picks up a new release within a few hours.'''
-tgt = '''Dans les versions postérieures à 0.1.0-rc.5, une copie installée avec Scoop ne remplace jamais ses propres fichiers&nbsp;: quand sa vérification des mises à jour trouve une nouvelle version, elle affiche à la place la commande <code>scoop update</code>. Le bucket se trouve sur <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> et reprend une nouvelle version en quelques heures.'''
-stale_since = 2026-12-26
-old_src = '''In releases after 0.1.0-rc.5, a copy installed with Scoop never replaces its own files: when its update check finds a new version, it shows the <code>scoop update</code> command instead. The bucket is at <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> and picks up a new release within a few hours.'''
+tgt = '''Une copie installée avec Scoop ne remplace jamais ses propres fichiers : quand sa vérification des mises à jour trouve une nouvelle version, elle affiche à la place la commande <code>scoop update</code>. Le bucket se trouve sur <a href="https://github.com/adramelech/scoop-bucket">github.com/adramelech/scoop-bucket</a> et reprend une nouvelle version en quelques heures.'''
 
 [segments.cb409ff8ed56]
 pages = ["download-windows"]
@@ -4070,9 +4036,7 @@ tgt = '''MyXterm est un client SSH gratuit et open source (Apache-2.0), doublé 
 pages = ["download-macos"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Developed on macOS 26, Apple silicon</span> <span>Intel package not tried by hand</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
-tgt = '''<data/> <span><strong><data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Développé sur macOS 26, Apple silicon</span> <span>Paquet Intel non essayé à la main</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
-stale_since = 2026-12-26
-old_src = '''<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Developed on macOS 26, Apple silicon</span> <span>Intel package not tried by hand</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
+tgt = '''<data/> <span><strong><data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Développé sur macOS 26, Apple silicon</span> <span>Paquet Intel non essayé à la main</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
 
 [segments.34a4ddfde950]
 pages = ["download-macos"]
@@ -4550,9 +4514,7 @@ tgt = "MyXterm est un client SSH gratuit et open source (Apache-2.0), doublé d�
 pages = ["download-linux"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Linux tested on Ubuntu and install-tested on 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
-tgt = '''<data/> <span><strong><data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Linux testé sur Ubuntu et testé à l’installation sur 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
-stale_since = 2026-12-26
-old_src = '''<data/> <span><strong><data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Linux tested on Ubuntu and install-tested on 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
+tgt = '''<data/> <span><strong><data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Linux testé sur Ubuntu et testé à l’installation sur 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
 
 [segments.e2f0eed3a82e]
 pages = ["download-linux"]
@@ -6804,9 +6766,7 @@ tgt = "Questions fréquentes"
 pages = ["faq"]
 fact = true
 src = '''MyXterm is a free, open-source (Apache-2.0) SSH client, connection manager and terminal for macOS, Linux and Windows. <data/> is the current stable release, published on 27 December 2026. Short answers below. If yours is missing, ask in <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>.'''
-tgt = '''MyXterm est un client SSH, un gestionnaire de connexions et un terminal gratuit et open source (Apache-2.0) pour macOS, Linux et Windows. <data/> est la version stable actuelle. Réponses courtes ci-dessous. S’il manque la vôtre, posez la question dans <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> ou <a href="https://github.com/adramelech/MyXterm/issues">ouvrez un ticket</a>.'''
-stale_since = 2026-12-26
-old_src = '''MyXterm is a free, open-source (Apache-2.0) SSH client, connection manager and terminal for macOS, Linux and Windows. <data/> is the current stable release. Short answers below. If yours is missing, ask in <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>.'''
+tgt = '''MyXterm est un client SSH, un gestionnaire de connexions et un terminal gratuit et open source (Apache-2.0) pour macOS, Linux et Windows. <data/> est la version stable actuelle, publiée le 27 décembre 2026. Réponses courtes ci-dessous. S’il manque la vôtre, posez la question dans <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> ou <a href="https://github.com/adramelech/MyXterm/issues">ouvrez un ticket</a>.'''
 
 [segments.a4de111d1977]
 pages = ["faq"]
@@ -6866,8 +6826,7 @@ tgt = '''<a href="#telemetry">MyXterm collecte-t-il de la télémétrie ?</a>''
 [segments.115bb56175ac]
 pages = ["faq"]
 src = '''<a href="#status">Is MyXterm stable?</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#status">MyXterm est-il stable ?</a>'''
 
 [segments.a7279b5a3fd6]
 pages = ["faq"]
@@ -6923,9 +6882,7 @@ tgt = "macOS, Windows et Linux, en une seule application native. Il est dévelop
 pages = ["faq"]
 fact = true
 src = '''Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; <data/> came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. <a href="/features">What MyXterm can do</a> lists every function, and the release notes list the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
-tgt = '''Oui. MyXterm 1.0 est stable et complet pour le travail quotidien sur macOS, Windows et Linux : <data/> est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés, donc Windows SmartScreen affiche un avertissement. Aucun audit de sécurité tiers n’a été réalisé. <a href="/features">Ce que MyXterm sait faire</a> liste toutes les fonctions, et les notes de version listent les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a>.'''
-stale_since = 2026-12-26
-old_src = '''Yes. MyXterm 1.0 is stable and complete for daily work on macOS, Windows and Linux: <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. <a href="/features">What MyXterm can do</a> lists every function, and the release notes list the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
+tgt = '''Oui. MyXterm 1.0 est la version stable, complète pour le travail quotidien sur macOS, Windows et Linux ; <data/> est sortie le 27 décembre 2026. Chaque modification du programme est testée en CI sur les trois systèmes, avec environ 4 900 tests automatisés (4 600 sous Windows). Les fonctions principales ont été essayées à la main sous macOS, Windows 11 et Linux, et la plupart des nouveautés sous Windows 11. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés, donc Windows SmartScreen affiche un avertissement. Aucun audit de sécurité tiers n’a été réalisé. <a href="/features">Ce que MyXterm sait faire</a> liste toutes les fonctions, et les notes de version listent les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a>.'''
 
 [segments.35e60f859589]
 pages = ["faq"]
@@ -7093,9 +7050,7 @@ tgt = '''<a href="/download">Télécharger</a> · <a href="/mobaxterm-alternativ
 pages = ["faq"]
 fact = true
 src = "Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; v1.0.0 came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. What MyXterm can do lists every function, and the release notes list the known limitations."
-tgt = "Oui. MyXterm 1.0 est stable, pour macOS, Windows et Linux, et c’est la version stable actuelle. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés, donc Windows SmartScreen affiche un avertissement. Aucun audit de sécurité tiers n’a été réalisé. Ce que MyXterm sait faire liste toutes les fonctions, et les notes de version listent les limites connues."
-stale_since = 2026-12-26
-old_src = "Yes. MyXterm 1.0 is stable: it is the current stable release for macOS, Windows and Linux. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. What MyXterm can do lists every function, and the release notes list the known limitations."
+tgt = "Oui. MyXterm 1.0 est la version stable, complète pour le travail quotidien sur macOS, Windows et Linux ; v1.0.0 est sortie le 27 décembre 2026. Chaque modification du programme est testée en CI sur les trois systèmes, avec environ 4 900 tests automatisés (4 600 sous Windows). Les fonctions principales ont été essayées à la main sous macOS, Windows 11 et Linux, et la plupart des nouveautés sous Windows 11. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés, donc Windows SmartScreen affiche un avertissement. Aucun audit de sécurité tiers n’a été réalisé. Ce que MyXterm sait faire liste toutes les fonctions, et les notes de version listent les limites connues."
 
 [segments.84dd0a51a832]
 pages = ["faq"]
@@ -13061,8 +13016,7 @@ tgt = "MyXterm est un seul programme gratuit et open source (Apache-2.0) pour SS
 pages = ["free"]
 fact = true
 src = '''<data/> <span><strong><data/> is the current stable release, published on 27 December 2026. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet.</strong></span> <span>Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux; the Linux packages are also install-tested on 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Known limitations</a></span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<data/> <span><strong><data/> est la version stable actuelle, publiée le 27 décembre 2026. Les builds macOS sont signés et notarisés ; les builds Windows et Linux ne sont pas encore signés.</strong></span> <span>Les versions sont testées sous macOS (Apple silicon), Windows 11 et Ubuntu Linux ; les paquets Linux sont aussi testés à l’installation sur 10 distributions</span> <span><a href="/docs/changelog#v1.0.0-limitations">Limites connues</a></span>'''
 
 [segments.20c5e57c9d60]
 pages = ["free"]
@@ -13202,8 +13156,7 @@ tgt = "<strong>Fichiers :</strong> SFTP à côté du terminal, un Commander à 
 pages = ["free"]
 fact = true
 src = "<strong>Remote desktops:</strong> RDP in a tab, through a Remote Desktop Gateway and on several monitors (macOS and Windows), with clipboard, and with sound and shared folders if you switch them on; VNC in a tab, without clipboard and file transfer so far."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>Bureaux distants :</strong> RDP dans un onglet, par une passerelle Bureau à distance et sur plusieurs écrans (macOS et Windows), avec le presse-papiers, et avec le son et les dossiers partagés si vous les activez ; VNC dans un onglet, sans presse-papiers ni transfert de fichiers pour l’instant."
 
 [segments.a9ff93e14bfb]
 pages = ["free"]
@@ -15203,9 +15156,7 @@ tgt = "Actualités et journal de développement | MyXterm"
 pages = ["news"]
 fact = true
 src = "MyXterm news: posts about what works and what changed, plus the full development log generated from git with a link to every commit."
-tgt = "Actualités de MyXterm&nbsp;: un article par semaine sur ce qui marche et ce qui change, et le journal de développement complet tiré de git."
-stale_since = 2026-12-26
-old_src = "MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit."
+tgt = "Actualités de MyXterm : des articles sur ce qui marche et ce qui change, et le journal de développement tiré de git, avec un lien vers chaque commit."
 
 [segments.f08b17da220c]
 pages = ["news"]
@@ -15216,9 +15167,7 @@ tgt = "Actualités et journal de développement"
 pages = ["news"]
 fact = true
 src = '''Posts about what is new in MyXterm and what works, with links to the commits behind them, and below them everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
-tgt = '''Chaque semaine, un article sur une fonction de MyXterm qui marche, avec des liens vers les commits concernés, et en dessous tout ce qui est arrivé dans le projet, jour par jour, d’après l’historique git. <a href="/news.xml">Flux Atom</a>'''
-stale_since = 2026-12-26
-old_src = '''A post every week about something that works in MyXterm, with links to the commits behind it, and below it everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
+tgt = '''Des articles sur les nouveautés de MyXterm et sur ce qui marche, avec des liens vers les commits concernés, et en dessous tout ce qui est arrivé dans le projet, jour par jour, d’après l’historique git. <a href="/news.xml">Flux Atom</a>'''
 
 [segments.6c980eef7b5a]
 pages = ["news"]
@@ -21152,8 +21101,7 @@ tgt = "Limites connues"
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>What was tried:</strong> the main functions by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac that was the local terminal, SSH with the load of the server in the status bar, copying, renaming and deleting files over SFTP, split panes, a tab moved to its own window and back, FTPS, a Windows desktop over Remote Desktop, the Russian interface, the interface at 150 %, paste history, and a restart that kept the saved sessions. Much of the rest of what is new has automated tests only there."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>Ce qui a été essayé :</strong> les fonctions principales à la main sous macOS, Windows 11 et Linux, et la plupart des nouveautés sous Windows 11. Sur un Mac, c’était le terminal local, SSH avec la charge du serveur dans la barre d’état, la copie, le renommage et la suppression de fichiers par SFTP, les volets divisés, un onglet déplacé dans sa propre fenêtre puis ramené, FTPS, un bureau Windows par Bureau à distance, l’interface en russe, l’interface à 150 %, l’historique du collage et un redémarrage qui a conservé les sessions enregistrées. Une bonne partie des autres nouveautés n’y a que des tests automatisés."
 
 [segments.accc40dc2491]
 pages = ["docs/changelog"]
@@ -21177,9 +21125,7 @@ tgt = "<strong>Mise à jour d’une copie portable sous Windows :</strong> elle
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>FTP and S3:</strong> tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway; tried by hand on Windows 11, and FTPS on a Mac. IIS, FileZilla Server and Amazon S3 itself are not verified."
-tgt = "<strong>FTP et S3 :</strong> testés avec vsftpd et ProFTPD, et avec RustFS, SeaweedFS, Garage et Versity S3 Gateway ; essayés sous Windows 11. IIS, FileZilla Server et Amazon S3 lui-même ne sont pas vérifiés."
-stale_since = 2026-12-26
-old_src = "<strong>FTP and S3:</strong> tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway; tried on Windows 11. IIS, FileZilla Server and Amazon S3 itself are not verified."
+tgt = "<strong>FTP et S3 :</strong> testés avec vsftpd et ProFTPD, et avec RustFS, SeaweedFS, Garage et Versity S3 Gateway ; essayés à la main sous Windows 11, et FTPS sur un Mac. IIS, FileZilla Server et Amazon S3 lui-même ne sont pas vérifiés."
 
 [segments.1fc2dd49a68f]
 pages = ["docs/changelog"]
@@ -21203,17 +21149,13 @@ tgt = "<strong>Bureau à distance :</strong> le son et les dossiers partagés o
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>Remote Desktop Gateway:</strong> tried with a real gateway, Windows Server 2022, from macOS and Windows 11. Accounts of a domain, other Windows versions and a gateway behind a proxy are not tested. Gateways that need Kerberos, a smart card, Microsoft Entra ID or a second factor don't work."
-tgt = "<strong>Passerelle Bureau à distance :</strong> essayée avec une seule passerelle réelle, Windows Server 2022, depuis macOS. Les comptes d’un domaine, les autres versions de Windows et une passerelle derrière un proxy ne sont pas testés. Les passerelles qui exigent Kerberos, une carte à puce, Microsoft Entra ID ou un second facteur ne fonctionnent pas."
-stale_since = 2026-12-26
-old_src = "<strong>Remote Desktop Gateway:</strong> tried with one real gateway, Windows Server 2022, from macOS. Accounts of a domain, other Windows versions and a gateway behind a proxy are not tested. Gateways that need Kerberos, a smart card, Microsoft Entra ID or a second factor don't work."
+tgt = "<strong>Passerelle Bureau à distance :</strong> essayée avec une passerelle réelle, Windows Server 2022, depuis macOS et Windows 11. Les comptes d’un domaine, les autres versions de Windows et une passerelle derrière un proxy ne sont pas testés. Les passerelles qui exigent Kerberos, une carte à puce, Microsoft Entra ID ou un second facteur ne fonctionnent pas."
 
 [segments.0716dd771345]
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>Several monitors:</strong> on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later. Tried on Windows 11 with two monitors, through a real gateway to Windows Server 2022; on macOS automated tests only."
-tgt = "<strong>Plusieurs écrans :</strong> sur macOS et Windows, pas sous Linux. L’ordinateur distant doit avoir Windows 8.1, Windows Server 2012 R2 ou plus récent ; essayé avec Windows Server 2022."
-stale_since = 2026-12-26
-old_src = "<strong>Several monitors:</strong> on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later; tried with Windows Server 2022."
+tgt = "<strong>Plusieurs écrans :</strong> sur macOS et Windows, pas sous Linux. L’ordinateur distant doit avoir Windows 8.1, Windows Server 2012 R2 ou plus récent. Essayé sous Windows 11 avec deux écrans, à travers une passerelle réelle vers Windows Server 2022 ; sous macOS, tests automatisés seulement."
 
 [segments.fb42159ed73e]
 pages = ["docs/changelog"]
@@ -30773,9 +30715,7 @@ tgt = "RDP dans un onglet ; VNC dans un onglet"
 pages = ["articles/free-ssh-client-windows"]
 fact = true
 src = '''The older tools have one thing MyXterm doesn't: a long track record. PuTTY, MobaXterm and Termius have been around for years; WindTerm's latest release, 2.7.0, is from March 2025 <a href="#s-windterm" class="src">[9]</a>. MobaXterm also bundles an X server; the one in MyXterm for Windows is new, experimental and off by default. Twelve tools across all systems are in <a href="/articles/free-ssh-connection-manager">Free SSH connection manager: 12 tools compared</a>.'''
-tgt = '''Les outils plus anciens ont une chose que MyXterm n’a pas : un long historique. PuTTY, MobaXterm et Termius existent depuis des années ; la dernière version de WindTerm, la 2.7.0, date de mars 2025 <a href="#s-windterm" class="src">[9]</a>. MobaXterm embarque aussi un serveur X, ce que MyXterm ne fait pas. Douze outils, tous systèmes confondus, sont comparés dans <a href="/articles/free-ssh-connection-manager">Client SSH gratuit : 12 outils comparés</a>.'''
-stale_since = 2026-12-26
-old_src = '''The older tools have one thing MyXterm doesn't: a long track record. PuTTY, MobaXterm and Termius have been around for years; WindTerm's latest release, 2.7.0, is from March 2025 <a href="#s-windterm" class="src">[9]</a>. MobaXterm also bundles an X server, which MyXterm doesn't. Twelve tools across all systems are in <a href="/articles/free-ssh-connection-manager">Free SSH connection manager: 12 tools compared</a>.'''
+tgt = '''Les outils plus anciens ont une chose que MyXterm n’a pas : un long historique. PuTTY, MobaXterm et Termius existent depuis des années ; la dernière version de WindTerm, la 2.7.0, date de mars 2025 <a href="#s-windterm" class="src">[9]</a>. MobaXterm embarque aussi un serveur X ; celui de MyXterm pour Windows est nouveau, expérimental et désactivé par défaut. Douze outils, tous systèmes confondus, sont comparés dans <a href="/articles/free-ssh-connection-manager">Client SSH gratuit : 12 outils comparés</a>.'''
 
 [segments.7349fcdc11e6]
 pages = ["articles/free-ssh-client-windows", "articles/myxterm-on-windows"]
@@ -31680,8 +31620,7 @@ tgt = "Ce qu’ajoute la version 1.0.0 sur Mac"
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
 src = '''From the <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">changelog of version 1.0.0</a>. On a Mac we tried by hand the load of the server in the status bar, FTPS and copying over SFTP; the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a> say what else, and much of the rest has automated tests only there:'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''D’après le <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">journal des modifications de la version 1.0.0</a>. Sur un Mac, nous avons essayé à la main la charge du serveur dans la barre d’état, FTPS et la copie par SFTP ; les <a href="/docs/changelog#v1.0.0-limitations">limites connues</a> disent quoi d’autre, et une bonne partie du reste n’y a que des tests automatisés :'''
 
 [segments.7a4ef8ab9bac]
 pages = ["articles/mobaxterm-for-mac"]
@@ -35777,8 +35716,7 @@ tgt = "<strong>FTP</strong> a été testé avec vsftpd et ProFTPD. IIS, FileZill
 pages = ["articles/ftp-s3-client-with-ssh"]
 fact = true
 src = "<strong>By hand,</strong> with small test files: on a Mac we uploaded a file over FTPS and deleted it; on Windows 11 we renamed and deleted files over FTP and on S3 storage. The other tests were run by programs."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>À la main,</strong> avec de petits fichiers de test : sur un Mac, nous avons envoyé un fichier par FTPS puis l’avons supprimé ; sous Windows 11, nous avons renommé et supprimé des fichiers par FTP et sur un stockage S3. Les autres tests ont été exécutés par des programmes."
 
 [segments.0e4a53b4dc9a]
 pages = ["articles/ftp-s3-client-with-ssh"]
@@ -36162,9 +36100,7 @@ tgt = "<strong>Bandeau d’identité.</strong> L’hôte, l’environnement et l
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>, and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a>: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022. Several monitors were tried on Windows 11, with two; on a Mac they have automated tests only so far.'''
-tgt = '''Comment cela a été testé : à la main depuis un Mac contre Windows Server 2022 avec NLA (connexion, confiance accordée au certificat, bureau, souris et clavier, redimensionnement, presse-papiers pour le texte et les fichiers dans les deux sens avec un SHA-256 identique <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>), et automatiquement contre xrdp sous Linux. Le son et les dossiers partagés ont été essayés depuis un Mac avec un seul ordinateur réel, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a> : des copies de 200 Mo dans les deux sens sont arrivées complètes, et le son a été vérifié par le journal du lecteur distant, pas à l’oreille. Les autres versions de Windows n’ont pas été testées pour ces deux fonctions. La passerelle a été essayée depuis un Mac avec un seul Windows Server 2022, qui a aussi accepté la disposition de deux et de trois écrans.'''
-stale_since = 2026-12-26
-old_src = '''How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>, and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a>: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022, which also took the arrangement of two and three monitors.'''
+tgt = '''Comment cela a été testé : à la main depuis un Mac contre Windows Server 2022 avec NLA (connexion, confiance accordée au certificat, bureau, souris et clavier, redimensionnement, presse-papiers pour le texte et les fichiers dans les deux sens avec un SHA-256 identique <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>), et automatiquement contre xrdp sous Linux. Le son et les dossiers partagés ont été essayés depuis un Mac avec un seul ordinateur réel, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a> : des copies de 200 Mo dans les deux sens sont arrivées complètes, et le son a été vérifié par le journal du lecteur distant, pas à l’oreille. Les autres versions de Windows n’ont pas été testées pour ces deux fonctions. La passerelle a été essayée depuis un Mac avec un seul Windows Server 2022. Plusieurs écrans ont été essayés sous Windows 11, avec deux ; sur un Mac, ils n’ont pour l’instant que des tests automatisés.'''
 
 [segments.d9a235c86c88]
 pages = ["articles/free-rdp-client-mac"]
@@ -36607,26 +36543,22 @@ tgt = "Certaines passerelles affichent un message de l’entreprise. Lisez-le et
 [segments.52f1edc055d8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "The session editor of MyXterm: “Through a Remote Desktop Gateway” is ticked, the gateway gateway.example.net on port 443 and a user name of its own are filled in."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "L’éditeur de session de MyXterm : « Par une passerelle Bureau à distance » est coché, avec la passerelle gateway.example.net sur le port 443 et un nom d’utilisateur qui lui est propre."
 
 [segments.89d319b9d158]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''The gateway in the RDP session, here with a login of its own. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''La passerelle dans la session RDP, ici avec ses propres identifiants. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.7ab9d1fa4652]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "The sign-in card in a MyXterm tab: user name and password for the gateway first, then those for the computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "La carte de connexion dans un onglet MyXterm : le nom d’utilisateur et le mot de passe de la passerelle d’abord, puis ceux de l’ordinateur."
 
 [segments.8661f724eb42]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''Two logins: the gateway asks first, the computer second. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Deux identifiants : la passerelle demande d’abord, l’ordinateur ensuite. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.836ab8438af1]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
@@ -36637,14 +36569,12 @@ tgt = '''Le bureau s’ouvre alors dans un onglet à côté de vos sessions SSH.
 [segments.758ad1c1492e]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 src = "A Windows Server 2022 desktop in a MyXterm tab; the strip above it reads gateway.example.net › anna@app-01.example.net and has the button Use monitors."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Un bureau Windows Server 2022 dans un onglet MyXterm ; le bandeau au-dessus affiche gateway.example.net › anna@app-01.example.net et porte le bouton Utiliser les écrans."
 
 [segments.06ec7df3bf59]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 src = '''The desktop in its tab on Windows 11: the strip names gateway › computer and has the button Use monitors. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Le bureau dans son onglet sous Windows 11 : le bandeau nomme passerelle › ordinateur et porte le bouton Utiliser les écrans. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.726bde839f75]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
@@ -36874,14 +36804,12 @@ tgt = "La passerelle reçoit une réponse calculée à partir du mot de passe (N
 [segments.24c12274f267]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "The sign-in card in a MyXterm tab for one login; its first lines say that the user name and password go to the gateway and then to the computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "La carte de connexion dans un onglet MyXterm pour des identifiants uniques ; ses premières lignes indiquent que le nom d’utilisateur et le mot de passe vont à la passerelle puis à l’ordinateur."
 
 [segments.a247e7cda0d7]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''One login for both: the card says where the password goes. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Des identifiants uniques pour les deux : la carte indique où va le mot de passe. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.b4f5d20c9bc8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
@@ -36898,9 +36826,7 @@ tgt = "MyXterm ne peut pas utiliser une passerelle qui exige uniquement Kerberos
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. From Windows 11 we opened a Windows Server 2022 desktop through a real gateway, in a tab and on two monitors. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Linux. If yours doesn't work, <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a> with the text under Details, without names and addresses.'''
-tgt = '''Nous l’avons essayé depuis un Mac avec une seule passerelle réelle, Windows Server 2022 avec ses réglages par défaut et des comptes locaux, qui était aussi l’ordinateur placé derrière : connexion, session de dix minutes, reconnexion, mot de passe erroné, certificat modifié et ce que les stratégies refusent ou limitent. Les comptes d’un domaine, les autres versions de Windows, un groupe de passerelles et une passerelle derrière un proxy ne sont pas testés, pas plus que le chemin depuis Windows et Linux. Si la vôtre ne fonctionne pas, <a href="https://github.com/adramelech/MyXterm/issues">ouvrez un ticket</a> avec le texte affiché sous Détails, sans noms ni adresses.'''
-stale_since = 2026-12-26
-old_src = '''We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Windows and Linux. If yours doesn't work, <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a> with the text under Details, without names and addresses.'''
+tgt = '''Nous l’avons essayé depuis un Mac avec une seule passerelle réelle, Windows Server 2022 avec ses réglages par défaut et des comptes locaux, qui était aussi l’ordinateur placé derrière : connexion, session de dix minutes, reconnexion, mot de passe erroné, certificat modifié et ce que les stratégies refusent ou limitent. Depuis Windows 11, nous avons ouvert un bureau Windows Server 2022 à travers une passerelle réelle, dans un onglet et sur deux écrans. Les comptes d’un domaine, les autres versions de Windows, un groupe de passerelles et une passerelle derrière un proxy ne sont pas testés, pas plus que le chemin depuis Linux. Si la vôtre ne fonctionne pas, <a href="https://github.com/adramelech/MyXterm/issues">ouvrez un ticket</a> avec le texte affiché sous Détails, sans noms ni adresses.'''
 
 [segments.9a61e8e67cd5]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
@@ -37516,14 +37442,12 @@ tgt = "Enregistrez. Désormais, les écrans s’ouvrent une fois la session conn
 [segments.a4728fccdbd6]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "The session editor of MyXterm: “Show the desktop on” is set to “Selected monitors”, with monitor 1 and monitor 2 chosen."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "L’éditeur de session de MyXterm : « Afficher le bureau sur » est réglé sur « Écrans sélectionnés », avec les écrans 1 et 2 sélectionnés."
 
 [segments.a83908c565c5]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''“Show the desktop on” with two monitors chosen. <span class="view-hint">View full window</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''« Afficher le bureau sur » avec deux écrans choisis. <span class="view-hint">Voir la fenêtre entière</span>'''
 
 [segments.8cd3a3ffab81]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
@@ -37604,8 +37528,7 @@ tgt = "<strong>Le programme du système ne reprend pas ce réglage.</strong> Si 
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "We tried it on Windows 11 with two monitors, through a real gateway, with Windows Server 2022 as the remote computer. In tests of the protocol alone, that server also took three monitors, some above and to the left of the main one, and a scale of 150 %. On a Mac the monitor windows have automated tests only so far. Other Windows versions and xrdp are not tested."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Nous l’avons essayé sous Windows 11 avec deux écrans, à travers une passerelle réelle, avec Windows Server 2022 comme ordinateur distant. Dans des tests du protocole seul, ce serveur a aussi accepté trois écrans, certains au-dessus et à gauche de l’écran principal, et une échelle de 150 %. Sur un Mac, les fenêtres des écrans n’ont pour l’instant que des tests automatisés. Les autres versions de Windows et xrdp ne sont pas testés."
 
 [segments.6761008f4c0e]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
@@ -41835,9 +41758,7 @@ tgt = '''<a href="/download-windows">MyXterm pour Windows</a> : prérequis, fic
 pages = ["articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos"]
 fact = true
 src = '''MyXterm release notes, 1.0.0 and its known limitations: <a href="/docs/changelog#v1.0.0-limitations">myxterm.org/docs/changelog</a>'''
-tgt = '''Journal des modifications de MyXterm, 0.1.0 et ses limites connues : <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">CHANGELOG.md</a>'''
-stale_since = 2026-12-26
-old_src = '''MyXterm changelog, 0.1.0 and its known limitations: <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">CHANGELOG.md</a>'''
+tgt = '''Notes de version de MyXterm, la 1.0.0 et ses limites connues : <a href="/docs/changelog#v1.0.0-limitations">myxterm.org/docs/changelog</a>'''
 
 [segments.f298bd2b76b2]
 pages = ["articles/myxterm-on-windows", "articles/myxterm-on-macos"]
@@ -42080,9 +42001,7 @@ tgt = "Bureau à distance (RDP), VNC et redirection X11"
 pages = ["articles/myxterm-on-linux"]
 fact = true
 src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac and from Windows 11, not from Linux. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
-tgt = '''Les sessions RDP s’ouvrent par défaut dans un onglet MyXterm ; chaque paquet contient l’assistant dont l’onglet a besoin. Depuis la version 1.0.0, une session peut jouer le son de l’ordinateur distant (il faut pour cela la bibliothèque ALSA, <code>libasound.so.2</code>) et partager des dossiers de votre ordinateur, les deux désactivés par défaut et pas encore essayés sous Linux. L’onglet fonctionne avec xrdp et les serveurs Windows. Il peut passer par une <a href="/articles/rd-gateway-client-mac-windows-linux">passerelle Bureau à distance</a>, ce que nous n’avons essayé que depuis un Mac. Un bureau sur plusieurs écrans fonctionne sur macOS et Windows, pas sous Linux. GNOME Remote Desktop, le serveur RDP par défaut des Ubuntu actuelles, ferme la connexion après l’ouverture de session, car l’onglet ne gère pas encore le pipeline graphique qu’il exige. Si vous choisissez l’application du système dans <strong>Paramètres › Bureau à distance</strong>, les sessions s’ouvrent dans Remmina, ou dans FreeRDP quand Remmina n’est pas installé. Les sessions VNC s’ouvrent par défaut dans un onglet MyXterm ; avec l’application du système choisie, elles s’ouvrent dans vncviewer ou Remmina. La redirection X11 est vérifiée contre Xvfb en CI, pas encore sur des bureaux Xorg ou XWayland.'''
-stale_since = 2026-12-26
-old_src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac only. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
+tgt = '''Les sessions RDP s’ouvrent par défaut dans un onglet MyXterm ; chaque paquet contient l’assistant dont l’onglet a besoin. Depuis la version 1.0.0, une session peut jouer le son de l’ordinateur distant (il faut pour cela la bibliothèque ALSA, <code>libasound.so.2</code>) et partager des dossiers de votre ordinateur, les deux désactivés par défaut et pas encore essayés sous Linux. L’onglet fonctionne avec xrdp et les serveurs Windows. Il peut passer par une <a href="/articles/rd-gateway-client-mac-windows-linux">passerelle Bureau à distance</a>, ce que nous avons essayé depuis un Mac et depuis Windows 11, pas depuis Linux. Un bureau sur plusieurs écrans fonctionne sur macOS et Windows, pas sous Linux. GNOME Remote Desktop, le serveur RDP par défaut des Ubuntu actuelles, ferme la connexion après l’ouverture de session, car l’onglet ne gère pas encore le pipeline graphique qu’il exige. Si vous choisissez l’application du système dans <strong>Paramètres › Bureau à distance</strong>, les sessions s’ouvrent dans Remmina, ou dans FreeRDP quand Remmina n’est pas installé. Les sessions VNC s’ouvrent par défaut dans un onglet MyXterm ; avec l’application du système choisie, elles s’ouvrent dans vncviewer ou Remmina. La redirection X11 est vérifiée contre Xvfb en CI, pas encore sur des bureaux Xorg ou XWayland.'''
 
 [segments.04893c35605b]
 pages = ["articles/myxterm-on-linux"]

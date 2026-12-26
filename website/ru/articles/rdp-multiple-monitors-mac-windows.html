@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">Сведения о других программах на этой странице взяты с их собственных страниц, перечисленных в разделе «Источники» и прочитанных 26 декабря 2026 года. Windows является товарным знаком Microsoft Corporation, Mac и macOS являются товарными знаками Apple Inc. MyXterm является независимым проектом и не связан ни с одной из них.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Один рабочий стол Windows Server 2022 на двух мониторах: слева «Блокнот», справа «Проводник», над каждым полоса MyXterm с названием шлюза и компьютера."></picture></a><figcaption>Windows Server 2022 через шлюз на двух мониторах ПК с Windows 11. <span class="view-hint">Открыть окно целиком</span></figcaption></figure>
       <nav class="on-this-page" aria-label="На этой странице"><strong>На этой странице</strong><ul><li><a href="#kinds">Растянутый или настоящие</a></li><li><a href="#need">Что понадобится</a></li><li><a href="#now">По шагам</a></li><li><a href="#always">При каждом подключении</a></li><li><a href="#scaling">Масштаб</a></li><li><a href="#unplug">Отключение</a></li><li><a href="#limits">Ограничения</a></li><li><a href="#others">Программы Microsoft</a></li><li><a href="#faq">Вопросы</a></li><li><a href="#sources">Источники</a></li></ul></nav>
 
       <h2 id="kinds">Растянутый стол или настоящие мониторы: в чём разница</h2>
@@ -112,6 +113,7 @@
         <li>Щёлкните по монитору, чтобы печатать на нём. Перетаскивайте окна с монитора на монитор так, будто сидите за удалённым компьютером.</li>
         <li>Когда закончите, нажмите <strong>Вернуть в одно окно</strong> на любом мониторе. Рабочий стол вернётся в свою вкладку, а программы останутся открытыми.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Рабочий стол Windows Server 2022 во вкладке MyXterm; в полосе над ним написано gateway.example.net › anna@app-01.example.net и есть кнопка «На мониторы»."></picture></a><figcaption>Рабочий стол в своей вкладке в Windows 11: полоса называет шлюз › компьютер и содержит кнопку «На мониторы». <span class="view-hint">Открыть окно целиком</span></figcaption></figure>
       <p data-i18n="fact">Закрытие одного из окон делает то же самое. Соединение при этом не разрывается. Пока стол на мониторах, вкладка сообщает, на скольких, а кнопка <strong>Показать окна на мониторах</strong> выводит окна вперёд, если их закрыла другая программа.</p>
 
       <h2 id="always">Открывать те же мониторы при каждом подключении</h2>
@@ -120,6 +122,7 @@
         <li>В пункте <strong>Где показывать рабочий стол</strong> выберите <strong>Все мониторы</strong> или <strong>Выбранные мониторы</strong> и отметьте нужные. В списке указаны размер каждого и то, какой из них основной.</li>
         <li>Сохраните. Теперь мониторы будут открываться после подключения сессии.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="Редактор сессии MyXterm: в пункте «Где показывать рабочий стол» выбраны «Выбранные мониторы», отмечены монитор 1 и монитор 2."></picture></a><figcaption>«Где показывать рабочий стол» с двумя выбранными мониторами. <span class="view-hint">Открыть окно целиком</span></figcaption></figure>
       <p data-i18n="fact">Они открываются, только если в этот момент вы смотрите на эту вкладку. Если вы уже занялись другим, ничто не закроет вашу работу; нажмите <strong>На мониторы</strong>, когда будете готовы. Импорт никогда не включает эту настройку. Если файл <code>.rdp</code> просит все мониторы, об этом сказано в сводке импорта.</p>
       <p data-i18n="fact">Выбор мониторов особенно полезен на Mac: один экран оставьте для почты и терминала, а остальные отдайте Windows. В собственной таблице Microsoft о Windows App для macOS указаны несколько мониторов, а выбор мониторов только для других систем <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>Выбор мониторов принадлежит этому компьютеру.</strong> Синхронизация не переносит его на другие ваши компьютеры.</li>
         <li><strong>Программа самой системы эту настройку не получает.</strong> Если открыть сессию в Windows App или «Подключении к удалённому рабочему столу», выберите мониторы там.</li>
       </ul>
-      <p data-i18n="fact">В качестве удалённого компьютера мы пробовали Windows Server 2022: он принял два и три монитора, в том числе расположенные выше и левее основного, и масштаб 150 %. Другие версии Windows и xrdp не проверены.</p>
+      <p data-i18n="fact">Мы пробовали это в Windows 11 с двумя мониторами, через настоящий шлюз, с Windows Server 2022 в качестве удалённого компьютера. В тестах одного только протокола этот сервер принимал и три монитора, в том числе расположенные выше и левее основного, и масштаб 150 %. На Mac для окон на мониторах пока есть только автоматические тесты. Другие версии Windows и xrdp не проверены.</p>
 
       <h2 id="others">То же самое в программах Microsoft</h2>
       <ul data-i18n="fact">

@@ -78,7 +78,7 @@
       <h1>O que o MyXterm faz</h1>
 
       <p data-i18n="fact" class="lede">O MyXterm 1.0 é um único programa grátis e de código aberto para macOS, Windows e Linux. Ele é estável e completo para o trabalho diário. Abre terminais SSH, Telnet, mosh e seriais, arquivos SFTP, FTP e S3 e áreas de trabalho RDP e VNC, cada um em uma aba. Também tem túneis, contêineres, tmux, um monitor de hosts, snippets, códigos de uso único e um servidor MCP para agentes de IA. Há uma só edição, com tudo incluído, e nenhuma conta.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong></span> <span><a href="/pt-br/docs/changelog#v1.0.0-limitations">Limitações conhecidas</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> é o release estável atual, publicado em 27 de dezembro de 2026. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong></span> <span><a href="/pt-br/docs/changelog#v1.0.0-limitations">Limitações conhecidas</a></span></p>
 
       <h2 id="glance">Visão geral</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="Visão geral do MyXterm" tabindex="0">
@@ -86,7 +86,8 @@
           <tbody>
             <tr><th scope="row">Terminais</th><td>SSH, Telnet, mosh, serial, shells locais, WSL</td></tr>
             <tr><th scope="row">Arquivos</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
-            <tr><th scope="row">Áreas de trabalho</th><td>RDP e VNC em uma aba, redirecionamento X11</td></tr>
+            <tr><th scope="row">Áreas de trabalho</th><td>RDP em uma aba, também por um Gateway de Área de Trabalho Remota e em vários monitores (macOS e Windows), VNC em uma aba, encaminhamento X11</td></tr>
+            <tr><th scope="row">Servidores</th><td>Monitor de host para Linux, contêineres docker e podman, sessões tmux, túneis, um comando em muitos hosts</td></tr>
             <tr><th scope="row">Importa de</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, arquivos .rdp, tabelas CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Sistemas</th><td>macOS (Apple silicon e Intel), Windows 10 e 11 (x64), Linux (x64 e ARM de 64 bits)</td></tr>
           </tbody>
@@ -166,6 +167,7 @@
         <dt>A página web de um equipamento <span class="plate plate-muted">somente no macOS</span></dt><dd>Uma sessão web guarda a página de um switch, um firewall ou um iLO na lista de sessões e a abre em uma aba.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-windows-1-0.png"><img src="/assets/remote/rdp-windows-1-0.png" width="1434" height="952" loading="lazy" decoding="async" alt="Uma área de trabalho do Windows 11 por Área de Trabalho Remota, em uma aba do MyXterm no Mac."></a><figcaption>Área de Trabalho Remota para uma máquina de laboratório com Windows 11, em uma aba no Mac. <span class="view-hint">Ver janela inteira</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Uma área de trabalho do Windows Server 2022 em dois monitores: o Bloco de Notas no da esquerda e o Explorador de Arquivos no da direita, cada um sob uma faixa do MyXterm que indica o gateway e o computador."></picture></a><figcaption>Windows Server 2022 por um gateway, em dois monitores de um PC com Windows 11. <span class="view-hint">Ver a janela inteira</span></figcaption></figure>
 
       <h2 id="sessions">Mantenha suas sessões em ordem e leve-as com você</h2>
       <p data-i18n="fact">A lista de sessões fica à esquerda; a página Hosts mostra as mesmas sessões como cartões ou como lista.</p>

@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">Ce que cette page dit des autres programmes vient de leurs propres pages, citées dans les sources et consultées le 26 décembre 2026. Windows est une marque de Microsoft Corporation, Mac et macOS sont des marques d’Apple Inc. MyXterm est un projet indépendant, sans lien avec l’une ou l’autre.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un bureau Windows Server 2022 sur deux écrans&nbsp;: le Bloc-notes sur celui de gauche, l’Explorateur de fichiers sur celui de droite, chacun sous un bandeau MyXterm qui nomme la passerelle et l’ordinateur."></picture></a><figcaption>Windows Server 2022 à travers une passerelle, sur deux écrans d’un PC sous Windows 11. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
       <nav class="on-this-page" aria-label="Sur cette page"><strong>Sur cette page</strong><ul><li><a href="#kinds">Étiré ou réel</a></li><li><a href="#need">Ce qu’il vous faut</a></li><li><a href="#now">Pas à pas</a></li><li><a href="#always">À chaque connexion</a></li><li><a href="#scaling">Mise à l’échelle</a></li><li><a href="#unplug">Débrancher</a></li><li><a href="#limits">Limites</a></li><li><a href="#others">Programmes de Microsoft</a></li><li><a href="#faq">FAQ</a></li><li><a href="#sources">Sources</a></li></ul></nav>
 
       <h2 id="kinds">Image étirée ou vrais écrans&nbsp;: quelle différence</h2>
@@ -112,6 +113,7 @@
         <li>Cliquez sur un écran pour y saisir. Faites glisser les fenêtres d’un écran à l’autre comme si vous étiez devant l’ordinateur distant.</li>
         <li>Quand vous avez terminé, appuyez sur <strong>Revenir à une fenêtre</strong> sur n’importe quel écran. Le bureau revient dans son onglet et vos programmes restent ouverts.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Un bureau Windows Server 2022 dans un onglet MyXterm&nbsp;; le bandeau au-dessus affiche gateway.example.net › anna@app-01.example.net et porte le bouton Utiliser les écrans."></picture></a><figcaption>Le bureau dans son onglet sous Windows 11&nbsp;: le bandeau nomme passerelle › ordinateur et porte le bouton Utiliser les écrans. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
       <p data-i18n="fact">Fermer l’une des fenêtres a le même effet. Cela ne vous déconnecte jamais. Pendant ce temps, l’onglet indique sur combien d’écrans se trouve le bureau, et son bouton <strong>Afficher les fenêtres des écrans</strong> les ramène au premier plan si un autre programme les recouvre.</p>
 
       <h2 id="always">Ouvrir les mêmes écrans à chaque connexion</h2>
@@ -120,6 +122,7 @@
         <li>Sous <strong>Afficher le bureau sur</strong>, choisissez <strong>Tous les écrans</strong>, ou <strong>Écrans sélectionnés</strong> puis ceux que vous voulez. La liste indique la taille de chacun et lequel est le principal.</li>
         <li>Enregistrez. Désormais, les écrans s’ouvrent une fois la session connectée.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="L’éditeur de session de MyXterm&nbsp;: «&nbsp;Afficher le bureau sur&nbsp;» est réglé sur «&nbsp;Écrans sélectionnés&nbsp;», avec les écrans 1 et 2 sélectionnés."></picture></a><figcaption>«&nbsp;Afficher le bureau sur&nbsp;» avec deux écrans choisis. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
       <p data-i18n="fact">Ils ne s’ouvrent que si vous regardez cet onglet à ce moment-là. Si vous êtes passé à autre chose, rien ne recouvre votre travail&nbsp;; appuyez sur <strong>Utiliser les écrans</strong> quand vous êtes prêt. Un import n’active jamais cette option. Si un fichier <code>.rdp</code> demande tous les écrans, le résumé de l’import le signale.</p>
       <p data-i18n="fact">Choisir les écrans est précieux sur un Mac&nbsp;: gardez un écran pour votre messagerie et votre terminal, et donnez les autres à Windows. Le tableau de Windows App publié par Microsoft indique plusieurs écrans pour macOS, mais le choix des écrans pour d’autres systèmes seulement <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>Votre choix d’écrans appartient à cet ordinateur.</strong> La synchronisation ne le transmet pas à vos autres ordinateurs.</li>
         <li><strong>Le programme du système ne reprend pas ce réglage.</strong> Si vous ouvrez la session dans Windows App ou Connexion Bureau à distance, choisissez-y les écrans.</li>
       </ul>
-      <p data-i18n="fact">Comme ordinateur distant, nous avons essayé Windows Server 2022&nbsp;: il a accepté deux et trois écrans, y compris au-dessus et à gauche du principal, et une échelle de 150&nbsp;%. Les autres versions de Windows et xrdp ne sont pas testés.</p>
+      <p data-i18n="fact">Nous l’avons essayé sous Windows 11 avec deux écrans, à travers une passerelle réelle, avec Windows Server 2022 comme ordinateur distant. Dans des tests du protocole seul, ce serveur a aussi accepté trois écrans, certains au-dessus et à gauche de l’écran principal, et une échelle de 150&nbsp;%. Sur un Mac, les fenêtres des écrans n’ont pour l’instant que des tests automatisés. Les autres versions de Windows et xrdp ne sont pas testés.</p>
 
       <h2 id="others">La même chose avec les programmes de Microsoft</h2>
       <ul data-i18n="fact">

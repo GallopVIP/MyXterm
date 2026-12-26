@@ -87,6 +87,7 @@
 
       <p data-i18n="fact">Lo que dice esta página sobre otros programas procede de sus propias páginas, enumeradas en las fuentes y consultadas el 26 de diciembre de 2026. Windows es una marca comercial de Microsoft Corporation; Mac y macOS son marcas comerciales de Apple Inc. MyXterm es un proyecto independiente, sin afiliación con ninguna de las dos.</p>
 
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="Un escritorio de Windows Server 2022 en dos monitores: el Bloc de notas en el izquierdo y el Explorador de archivos en el derecho, cada uno bajo una franja de MyXterm que nombra la puerta de enlace y el equipo."></picture></a><figcaption>Windows Server 2022 a través de una puerta de enlace, en dos monitores de un PC con Windows 11. <span class="view-hint">Ver la ventana completa</span></figcaption></figure>
       <nav class="on-this-page" aria-label="En esta página"><strong>En esta página</strong><ul><li><a href="#kinds">Estirado o real</a></li><li><a href="#need">Qué hace falta</a></li><li><a href="#now">Paso a paso</a></li><li><a href="#always">En cada conexión</a></li><li><a href="#scaling">Escalado</a></li><li><a href="#unplug">Desenchufar</a></li><li><a href="#limits">Límites</a></li><li><a href="#others">Programas de Microsoft</a></li><li><a href="#faq">Preguntas frecuentes</a></li><li><a href="#sources">Fuentes</a></li></ul></nav>
 
       <h2 id="kinds">Imagen estirada o monitores reales: cuál es la diferencia</h2>
@@ -112,6 +113,7 @@
         <li>Hacer clic en un monitor para escribir ahí. Las ventanas se arrastran de un monitor a otro como si se estuviera delante del equipo remoto.</li>
         <li>Al terminar, pulsar <strong>Volver a una ventana</strong> en cualquier monitor. El escritorio vuelve a su pestaña y los programas siguen abiertos.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-gateway-strip-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-gateway-strip-1-0.webp"><img src="/assets/remote/rdp-gateway-strip-1-0.png" width="1278" height="751" loading="lazy" decoding="async" alt="Un escritorio de Windows Server 2022 en una pestaña de MyXterm; en la franja de encima se lee gateway.example.net › anna@app-01.example.net y está el botón Usar monitores."></picture></a><figcaption>El escritorio en su pestaña en Windows 11: la franja nombra puerta de enlace › equipo y tiene el botón Usar monitores. <span class="view-hint">Ver la ventana completa</span></figcaption></figure>
       <p data-i18n="fact">Cerrar una de las ventanas hace lo mismo. Nunca desconecta. Mientras tanto, la pestaña indica en cuántos monitores está el escritorio, y su botón <strong>Mostrar las ventanas de los monitores</strong> las trae al frente si otro programa las tapa.</p>
 
       <h2 id="always">Abrir los mismos monitores en cada conexión</h2>
@@ -120,6 +122,7 @@
         <li>En <strong>Mostrar el escritorio en</strong>, elegir <strong>Todos los monitores</strong>, o <strong>Monitores seleccionados</strong> y después los que se quieran. La lista muestra el tamaño de cada uno y cuál es el principal.</li>
         <li>Guardar. A partir de ahora los monitores se abren cuando la sesión se ha conectado.</li>
       </ol>
+      <figure class="detail-figure post-figure post-shot shot-small"><a class="zoom detail-frame" href="/assets/remote/rdp-monitors-choice-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-monitors-choice-1-0.webp"><img src="/assets/remote/rdp-monitors-choice-1-0.png" width="681" height="684" loading="lazy" decoding="async" alt="El editor de sesiones de MyXterm: «Mostrar el escritorio en» está en «Monitores seleccionados», con los monitores 1 y 2 elegidos."></picture></a><figcaption>«Mostrar el escritorio en» con dos monitores elegidos. <span class="view-hint">Ver la ventana completa</span></figcaption></figure>
       <p data-i18n="fact">Solo se abren si en ese momento se está mirando esa pestaña. Si se ha pasado a otra cosa, nada tapa el trabajo; basta con pulsar <strong>Usar monitores</strong> cuando convenga. Una importación nunca activa esta opción. Si un archivo <code>.rdp</code> pide todos los monitores, el resumen de importación lo indica.</p>
       <p data-i18n="fact">Poder elegir monitores merece la pena en un Mac: se deja una pantalla para el correo y el terminal, y las demás para Windows. La tabla de Windows App del propio Microsoft indica varios monitores para macOS, pero monitores seleccionados solo para otros sistemas <a class="src" href="#s-winappcmp">[3]</a>.</p>
 
@@ -138,7 +141,7 @@
         <li><strong>La elección de monitores pertenece a este equipo.</strong> La sincronización no la lleva a los demás equipos.</li>
         <li><strong>El programa propio del sistema no toma este ajuste.</strong> Si la sesión se abre en Windows App o en Conexión a Escritorio remoto, los monitores se eligen allí.</li>
       </ul>
-      <p data-i18n="fact">Como equipo remoto probamos Windows Server 2022: aceptó dos y tres monitores, también por encima y a la izquierda del principal, y una escala del 150 %. No están probadas otras versiones de Windows ni xrdp.</p>
+      <p data-i18n="fact">Lo probamos en Windows 11 con dos monitores, a través de una puerta de enlace real, con Windows Server 2022 como equipo remoto. En pruebas del protocolo solamente, ese servidor también aceptó tres monitores, algunos por encima y a la izquierda del principal, y una escala del 150 %. En un Mac, por ahora, las ventanas de los monitores solo tienen pruebas automatizadas. No están probadas otras versiones de Windows ni xrdp.</p>
 
       <h2 id="others">Lo mismo con los programas de Microsoft</h2>
       <ul data-i18n="fact">
