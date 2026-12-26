@@ -5783,8 +5783,8 @@ mod tests {
                     pin: Some(pin),
                     connect_to: Some(addr),
                 };
-                let secret = "0b6f5e8c-1111-4222-8333-944455556666";
-                let token = myxterm_virt::Token::new("ops@pve!myxterm", secret).expect("a token");
+                let secret = "0".repeat(36);
+                let token = myxterm_virt::Token::new("ops@pve!myxterm", &secret).expect("a token");
                 (myxterm_virt::Client::new(at, token).console(&guest, name))
                     .map_err(|_| "it is another one".to_owned())
             }),
