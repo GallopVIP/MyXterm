@@ -1040,3 +1040,88 @@ fn agents_child(cx: &mut TestAppContext) {
     assert_eq!(ask(&get(&ws, "db", cx)), Some(Ask::No));
     assert_eq!(LOOKS.load(Ordering::SeqCst), before + 2);
 }
+
+/// REG-297: a look works on another thread. What a person, another MyXterm or a label changed meanwhile isn't written over, also
+/// when the other MyXterm writes between our reading and our lock.
+#[test]
+fn nothing_decided_meanwhile_is_lost() {
+    in_profile(&format!("{CHILD}meanwhile_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by nothing_decided_meanwhile_is_lost"]
+fn meanwhile_child(cx: &mut TestAppContext) {
+    use super::super::teams_run::MEANWHILE;
+    let saved = || {
+        let disk = teams_disk::Disk::here().unwrap();
+        disk.state().unwrap().expect("teams.json")
+    };
+    // Another MyXterm on this profile, which compares the code.
+    let other = |yes: bool| {
+        move || {
+            let mut s = saved();
+            s.teams[0].checked = yes;
+            teams_disk::Disk::here().unwrap().save(&s).unwrap();
+        }
+    };
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let id = anna.put(None, "db", "192.0.2.10");
+    join(&ws, &anna, false, cx);
+    look(&ws, cx);
+    assert!(!saved().teams[0].checked);
+
+    // An answer.
+    MEANWHILE.set(Some(Box::new(other(true))));
+    ws.update(cx, |ws, cx| {
+        let what = [(anna.team.clone(), id.clone(), Choice::Seen, None)];
+        ws.teams_decide(&what, cx).unwrap();
+        assert!(ws.teams.state.teams[0].checked);
+    });
+    assert!(saved().teams[0].checked, "the answer has kept the other's");
+    assert_eq!(ask(&get(&ws, "db", cx)), Some(Ask::No));
+
+    // A look with something new to write: it is thrown away and made again.
+    anna.put(None, "web", "192.0.2.11");
+    let before = LOOKS.load(Ordering::SeqCst);
+    MEANWHILE.set(Some(Box::new(other(false))));
+    look(&ws, cx);
+    assert!(!saved().teams[0].checked, "the look has kept the other's");
+    assert_eq!(ask(&get(&ws, "web", cx)), Some(Ask::New));
+    assert_eq!(LOOKS.load(Ordering::SeqCst), before + 2);
+
+    // A job.
+    MEANWHILE.set(Some(Box::new(other(true))));
+    ws.update(cx, |ws, cx| {
+        ws.teams_job(cx, |_| Ok(()), |_, done, _| done.expect("done"));
+    });
+    cx.run_until_parked();
+    assert!(saved().teams[0].checked, "the job has kept the other's");
+
+    // The person edits a session while a look runs that has another place for it.
+    anna.put(Some(&id), "db", "192.0.2.66");
+    let before = LOOKS.load(Ordering::SeqCst);
+    let mut mine = get(&ws, "db", cx);
+    mine.notes = Some("mine".into());
+    ws.update(cx, |ws, cx| {
+        ws.teams_look(false, cx);
+        ws.store.as_mut().unwrap().update(mine).unwrap();
+    });
+    cx.run_until_parked();
+    let e = get(&ws, "db", cx);
+    assert_eq!(e.notes.as_deref(), Some("mine"));
+    assert_eq!(e.host, "192.0.2.10");
+    assert_eq!(ask(&e), Some(Ask::Changed));
+    assert_eq!(LOOKS.load(Ordering::SeqCst), before + 2);
+
+    // A label is made one like PROD while a look runs: what it judged by the old ones doesn't count.
+    anna.put(None, "app", "192.0.2.12");
+    let before = LOOKS.load(Ordering::SeqCst);
+    ws.update(cx, |ws, cx| {
+        ws.teams_look(false, cx);
+        myxterm_sessions::env_labels::install(Default::default());
+    });
+    cx.run_until_parked();
+    assert_eq!(ask(&get(&ws, "app", cx)), Some(Ask::New));
+    assert_eq!(LOOKS.load(Ordering::SeqCst), before + 2);
+}

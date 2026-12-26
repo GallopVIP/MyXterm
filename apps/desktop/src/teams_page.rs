@@ -545,12 +545,11 @@ impl Workspace {
         else {
             return Ok(());
         };
-        let mut next = State::clone(state);
-        self.teams_write(cx, |ctx| {
+        self.teams_write(cx, |ctx, next| {
             let ch = next.follow_new(&old, new, only, ctx);
             let mut list = ctx.sessions.to_vec();
             (ch.and_then(|c| c.apply(&mut list))).map_err(|_| teams_run::stale())?;
-            Ok((next, list))
+            Ok(list)
         })?;
         if !secret.is_empty() {
             teams_disk::forget_key(&secret);
@@ -636,12 +635,11 @@ impl Workspace {
         if self.teams.writing {
             return self.teams_say(teams_run::busy_text(), true, cx);
         }
-        let mut next = State::clone(&self.teams.state);
-        let done = self.teams_write(cx, |ctx| {
+        let done = self.teams_write(cx, |ctx, next| {
             let ch = next.leave(team, keep, ctx);
             let mut list = ctx.sessions.to_vec();
             ch.apply(&mut list).map_err(|_| teams_run::stale())?;
-            Ok((next, list))
+            Ok(list)
         });
         match done {
             Ok(()) => {
@@ -676,15 +674,15 @@ impl Workspace {
     /// The code or an invitation, typed later.
     fn teams_check(&mut self, team: &str, cx: &mut Context<Self>) {
         let typed = self.teams_typed(|i| &i.line, cx);
-        let (mut next, id) = (State::clone(&self.teams.state), team.to_owned());
+        let id = team.to_owned();
         let mut ok = false;
         let done = if self.teams.writing {
             Err(teams_run::busy_text())
         } else {
-            self.teams_write(cx, |ctx| {
+            self.teams_write(cx, |ctx, next| {
                 let t = next.teams.iter_mut().find(|t| t.id == id);
                 ok = t.is_some_and(|t| t.check(&typed));
-                Ok((next, ctx.sessions.to_vec()))
+                Ok(ctx.sessions.to_vec())
             })
         };
         match done {
@@ -863,8 +861,7 @@ impl Workspace {
                 one = "{n} session was published.",
                 other = "{n} sessions were published."
             ));
-            let mut next = State::clone(&self.teams.state);
-            let done = self.teams_write(cx, |ctx| {
+            let done = self.teams_write(cx, |ctx, next| {
                 let mut list = ctx.sessions.to_vec();
                 for (entry, id) in &p.done {
                     let now = Ctx {
@@ -874,7 +871,7 @@ impl Workspace {
                     let ch = next.published(team, id, entry, &now);
                     ch.apply(&mut list).map_err(|_| teams_run::stale())?;
                 }
-                Ok((next, list))
+                Ok(list)
             });
             // They are in the folder; the next look finds them by name and place.
             if let Err(e) = done {

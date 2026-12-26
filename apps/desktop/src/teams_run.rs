@@ -34,6 +34,12 @@ const IN_A_ROW: usize = 100;
 #[cfg(test)]
 pub(super) static LOOKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+#[cfg(test)]
+thread_local! {
+    /// What another MyXterm does between reading and locking, once.
+    pub(super) static MEANWHILE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
 #[derive(Default)]
 pub(crate) struct Teams {
     /// Shared with the look that runs: a full team is some megabytes, and nothing on the interface's thread copies it for a look.
@@ -104,9 +110,8 @@ struct Task {
 
 /// What a look that runs was begun with.
 struct Begun {
-    /// Of the state and of the sessions.
-    epoch: u64,
-    revision: u64,
+    /// Of the state, of the sessions and of the labels.
+    of: (u64, Option<u64>, u64),
     now: u64,
     /// By hand, and a list of people the person has agreed to.
     asked: (bool, Option<(String, String)>),
@@ -371,8 +376,7 @@ impl Workspace {
         #[cfg(test)]
         LOOKS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let begun = Begun {
-            epoch: self.teams.epoch,
-            revision,
+            of: self.teams_of(),
             now: task.now,
             asked: (by_hand, task.yes.clone()),
         };
@@ -392,23 +396,14 @@ impl Workspace {
             self.teams.later = true;
             return;
         }
-        // Somebody decided something meanwhile, here or in another MyXterm, or a session was edited: what was made of the folder
-        // doesn't fit any more.
-        let same = self.store.as_ref().map(|s| s.revision()) == Some(begun.revision);
-        if self.teams_fresh().is_err() || self.teams.epoch != begun.epoch || !same {
+        let ended = seen.and_then(|s| self.teams_take_in(s, &begun, cx));
+        let rest = match ended {
+            Ok(Some(rest)) => rest && self.teams.row <= IN_A_ROW,
             // What was asked for stays asked for: a list agreed to is named by its hash.
-            let (hand, yes) = again.unwrap_or_default();
-            let (by_hand, agreed) = begun.asked;
-            return self.teams_look_with(hand || by_hand, yes.or(agreed), cx);
-        }
-        let rest = match seen {
-            Ok(s) => {
-                let rest = s.rest && self.teams.row < IN_A_ROW;
-                self.teams.row += 1;
-                if let Err(e) = self.teams_take_in(s, begun.now, cx) {
-                    eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
-                }
-                rest
+            Ok(None) => {
+                let (hand, yes) = again.unwrap_or_default();
+                let (by_hand, agreed) = begun.asked;
+                return self.teams_look_with(hand || by_hand, yes.or(agreed), cx);
             }
             Err(e) => {
                 eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
@@ -422,8 +417,41 @@ impl Workspace {
         cx.notify();
     }
 
-    /// What a look has found, when nothing has changed since it began.
-    fn teams_take_in(&mut self, s: Seen, now: u64, cx: &mut Context<Self>) -> Result<(), String> {
+    /// The numbers of what a look is made from.
+    fn teams_of(&self) -> (u64, Option<u64>, u64) {
+        (
+            self.teams.epoch,
+            self.store.as_ref().map(|s| s.revision()),
+            myxterm_sessions::env_labels::generation(),
+        )
+    }
+
+    /// Takes over what a look has found; `true`: there is more to read. `None`: somebody decided something meanwhile, here or
+    /// in another MyXterm, or a session or a label was changed, so that it doesn't fit any more and nothing was taken.
+    fn teams_take_in(
+        &mut self,
+        s: Seen,
+        begun: &Begun,
+        cx: &mut Context<Self>,
+    ) -> Result<Option<bool>, String> {
+        self.teams_fresh()?;
+        if self.teams_of() != begun.of {
+            return Ok(None);
+        }
+        if s.quiet {
+            self.teams.state = s.state;
+        } else {
+            let Some((disk, _lock)) = self.teams_locked()? else {
+                self.teams_try_again(begun.asked.clone(), cx);
+                return Err(taken_text());
+            };
+            if self.teams_of() != begun.of {
+                return Ok(None);
+            }
+            self.teams_put(&disk, s.state, &s.sessions, s.bytes, cx)?;
+            self.teams.settled = self.store.as_ref().map(|s| s.revision());
+        }
+        self.teams.row += 1;
         for (id, failed) in s.folders {
             match failed {
                 Some(e) => {
@@ -431,48 +459,56 @@ impl Workspace {
                 }
                 None => {
                     self.teams.trouble.remove(&id);
-                    self.teams.at.insert(id, now);
+                    self.teams.at.insert(id, begun.now);
                 }
             }
         }
-        if s.quiet {
-            self.teams.state = s.state;
-            return Ok(());
-        }
-        let disk = self.teams_fresh()?;
-        let Some(_lock) = disk.lock()? else {
-            self.teams_try_again(cx);
-            return Err(taken_text());
-        };
-        self.teams_put(&disk, s.state, &s.sessions, s.bytes, cx)?;
-        self.teams.settled = self.store.as_ref().map(|s| s.revision());
-        Ok(())
+        Ok(Some(s.rest))
     }
 
-    /// Writes what `f` makes of the state and of the sessions: `f` gives both as they are to be.
+    /// The state as it is on the disk, and the right to write it: nobody else does until the file is dropped. `None`: another
+    /// MyXterm writes now. Read only before the lock, what that one wrote in between would be overwritten.
+    fn teams_locked(&mut self) -> Result<Option<(Disk, File)>, String> {
+        let disk = self.teams_fresh()?;
+        #[cfg(test)]
+        if let Some(f) = MEANWHILE.take() {
+            f();
+        }
+        let Some(lock) = disk.lock()? else {
+            return Ok(None);
+        };
+        self.teams_fresh()?;
+        Ok(Some((disk, lock)))
+    }
+
+    /// Writes what `f` makes of the state and of the sessions. `f` gets the state as it is on the disk now, and gives the
+    /// sessions as they are to be.
     pub(super) fn teams_write(
         &mut self,
         cx: &mut Context<Self>,
-        f: impl FnOnce(&Ctx<'_>) -> Result<(State, Vec<Entry>), String>,
+        f: impl FnOnce(&Ctx<'_>, &mut State) -> Result<Vec<Entry>, String>,
     ) -> Result<(), String> {
         if self.editor.is_some() {
             return Err(tr!("Close the session editor first.").into());
         }
-        let disk = self.teams_fresh()?;
-        let Some(_lock) = disk.lock()? else {
-            self.teams_try_again(cx);
+        let Some((disk, _lock)) = self.teams_locked()? else {
+            self.teams_try_again((false, None), cx);
             return Err(taken_text());
         };
         let tunnels = disk.tunnels()?;
         let gone_store = || tr!("The saved sessions can't be read.").to_owned();
         let store = self.store.as_ref().ok_or_else(gone_store)?;
         let labels = myxterm_sessions::env_labels::installed();
-        let (next, list) = f(&Ctx {
-            sessions: store.entries(),
-            labels: &labels,
-            tunnels: &tunnels,
-            now: crate::file_list::now_secs(),
-        })?;
+        let mut next = State::clone(&self.teams.state);
+        let list = f(
+            &Ctx {
+                sessions: store.entries(),
+                labels: &labels,
+                tunnels: &tunnels,
+                now: crate::file_list::now_secs(),
+            },
+            &mut next,
+        )?;
         let ch = Changes::between(store.entries(), &list);
         let bytes = (next != *self.teams.state).then(|| next.to_bytes());
         self.teams_put(&disk, Arc::new(next), &ch, bytes, cx)
@@ -555,10 +591,14 @@ impl Workspace {
             .map_err(|_| stale())
     }
 
-    fn teams_try_again(&mut self, cx: &mut Context<Self>) {
+    fn teams_try_again(
+        &mut self,
+        (hand, yes): (bool, Option<(String, String)>),
+        cx: &mut Context<Self>,
+    ) {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(TAKEN).await;
-            let _ = this.update(cx, |ws, cx| ws.teams_look(false, cx));
+            let _ = this.update(cx, |ws, cx| ws.teams_look_with(hand, yes, cx));
         })
         .detach();
     }
@@ -573,9 +613,7 @@ impl Workspace {
         if self.teams.writing {
             return Err(busy_text());
         }
-        self.teams_fresh()?;
-        let mut next = State::clone(&self.teams.state);
-        self.teams_write(cx, |ctx| {
+        self.teams_write(cx, |ctx, next| {
             let mut list = ctx.sessions.to_vec();
             for (team, id, choice, seen) in what {
                 let now = Ctx {
@@ -586,7 +624,7 @@ impl Workspace {
                 let ch = ch.map_err(|_| stale())?;
                 ch.apply(&mut list).map_err(|_| stale())?;
             }
-            Ok((next, list))
+            Ok(list)
         })
     }
 
@@ -601,10 +639,9 @@ impl Workspace {
         if self.teams.writing {
             return then(self, Err(busy_text()), cx);
         }
-        let begun = self.teams_fresh().and_then(|d| Ok((d.lock()?, d)));
-        let (lock, disk): (File, Disk) = match begun {
-            Ok((Some(l), d)) => (l, d),
-            Ok((None, _)) => return then(self, Err(taken_text()), cx),
+        let (disk, lock) = match self.teams_locked() {
+            Ok(Some(d)) => d,
+            Ok(None) => return then(self, Err(taken_text()), cx),
             Err(e) => return then(self, Err(e), cx),
         };
         self.teams.writing = true;
@@ -688,11 +725,16 @@ impl Workspace {
         let Some(m) = mark.filter(|_| !self.teams.writing) else {
             return;
         };
-        let mut next = State::clone(&self.teams.state);
-        if !next.notes_seen(&m.team, &m.id) {
+        let entry = self.entry_by_id(id);
+        let changed = entry.and_then(|e| self.team_of(e)?.notes_of(e));
+        if !changed.is_some_and(|n| n.changed) {
             return;
         }
-        if let Err(e) = self.teams_write(cx, |ctx| Ok((next, ctx.sessions.to_vec()))) {
+        let seen = self.teams_write(cx, |ctx, next| {
+            next.notes_seen(&m.team, &m.id);
+            Ok(ctx.sessions.to_vec())
+        });
+        if let Err(e) = seen {
             eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
         }
     }
@@ -750,7 +792,9 @@ impl Workspace {
             .filter(|e| e.folder.first().is_some_and(|f| f == name))
             .filter_map(|e| Some(e.team.as_ref()?.team.clone()))
             .collect();
-        let Ok(disk) = self.teams_fresh() else { return };
+        let Ok(Some((disk, _lock))) = self.teams_locked() else {
+            return;
+        };
         let mut changed = false;
         for t in &mut Arc::make_mut(&mut self.teams.state).teams {
             if t.root == *root && (ours.contains(&t.id) || t.sessions.values().all(|h| !h.here)) {
