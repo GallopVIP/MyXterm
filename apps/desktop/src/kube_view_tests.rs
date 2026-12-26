@@ -289,7 +289,7 @@ fn keyboard_child(cx: &mut TestAppContext) {
         ws.focus_pane(1, window, cx);
     });
     held("the search and the keys", cx);
-    ws.update_in(cx, |ws, window, cx| {
+    ws.update_in(cx, |ws, window, _| {
         assert_eq!(ws.tabs[ws.active_in(window)].key(), tabs[1]);
     });
     // Another tab comes to the front by itself.
