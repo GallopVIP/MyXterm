@@ -86,11 +86,16 @@ impl FtpVault for OneSession {
     }
 
     fn mark_rejected(&self, id: &str) {
-        self.vault.mark_rejected(id)
+        // A login with a new password for the new server isn't refused by what the old one says.
+        if self.still.holds() {
+            self.vault.mark_rejected(id)
+        }
     }
 
     fn accepted(&self, id: &str) {
-        self.vault.accepted(id)
+        if self.still.holds() {
+            self.vault.accepted(id)
+        }
     }
 
     fn remember(

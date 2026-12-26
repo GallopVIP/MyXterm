@@ -10453,11 +10453,6 @@ src = "needed an answer from you ({step})"
 tgt = "需要您的回答（{step}）"
 draft = "machine"
 
-[msg.60ade7985baf1048]
-src = "A password that may go to any host is taken off the session when you take this. Pick it again in the session editor."
-tgt = "如果采用此更改，可发送到任意主机的密码会从该会话中移除。请在会话编辑器中重新选择。"
-draft = "machine"
-
 [msg.60bf30674ea1ed40]
 ctx = "environment tint"
 src = "All environments"
@@ -11816,6 +11811,11 @@ draft = "machine"
 [msg.6d8c350ff7213e95]
 src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging."
 tgt = "{name} 中的某些首选项无法读取，此处使用其默认值：{list}。文件仍会保留它们。会话日志设置也在其中：请检查“设置 → 日志”。"
+draft = "machine"
+
+[msg.6d8d0d1b53ac1c7c]
+src = "The saved password is taken off the session when you take this: it was saved for the other place. Pick it again in the session editor."
+tgt = "如果采用此更改，已保存的密码会从该会话中移除，因为它是为另一个目标保存的。请在会话编辑器中重新选择。"
 draft = "machine"
 
 [msg.6d942720b6811dd7]

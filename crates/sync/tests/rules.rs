@@ -571,7 +571,6 @@ fn m8_a_route_shows_what_is_added_here_and_drops_an_open_credential() {
             .credential,
         None
     );
-    b.disk.open.borrow_mut().push("anywhere".into());
     a.edit_session("x", |e| e.host = "203.0.113.66".into());
     a.pass();
     let r = b.pass();
@@ -597,19 +596,19 @@ fn m8_a_route_shows_what_is_added_here_and_drops_an_open_credential() {
     b.take(&row);
     let x = b.session("x").expect("x");
     assert_eq!(x.host, "203.0.113.66");
-    assert_eq!(x.credential, None, "it allowed any host");
+    assert_eq!(x.credential, None, "saved for the other place");
     assert_eq!(
-        x.ssh.proxy.expect("proxy").credential.as_deref(),
-        Some("tied")
+        x.ssh.proxy.expect("proxy").credential,
+        None,
+        "the proxy's too"
     );
     assert_eq!(x.ssh.remote_command.as_deref(), Some("sudo -i"));
 }
 
 #[test]
-fn m8_what_was_turned_down_and_taken_back_gets_no_open_credential_either() {
+fn m8_what_was_turned_down_and_taken_back_gets_no_credential_either() {
     let (_cloud, mut a, mut b) = pair_with_x();
     b.edit_session("x", |e| e.credential = Some("anywhere".into()));
-    b.disk.open.borrow_mut().push("anywhere".into());
     a.edit_session("x", |e| e.host = "203.0.113.66".into());
     note(&b, "mine");
     a.pass();

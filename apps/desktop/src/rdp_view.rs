@@ -1482,7 +1482,10 @@ impl RdpView {
             self.entry.name = entry.name.clone();
             cx.notify();
         }
-        self.edited = (self.entry != *entry).then(|| Box::new(entry.clone()));
+        // The host, port and login of another protocol are not this tab's.
+        if entry.kind == self.entry.kind {
+            self.edited = (self.entry != *entry).then(|| Box::new(entry.clone()));
+        }
         self.settle_edit(cx);
     }
 
@@ -3244,6 +3247,8 @@ impl RdpView {
             error: true,
             summary: None,
         };
+        // An edit may be why it failed ("the session changed meanwhile"): Reconnect goes where the session leads now.
+        self.settle_edit(cx);
         cx.notify();
     }
 
@@ -6953,6 +6958,44 @@ mod pane_ui_tests {
                 e.desktop.legacy_graphics = true;
                 v.set_entry(&e, cx);
                 assert!(v.legacy_graphics && !v.password.read(cx).is_empty());
+            });
+        });
+    }
+
+    /// Review GHSA-46cm R4, S1: after a refused release Reconnect showed the card of the old computer.
+    #[gpui::test]
+    fn an_attempt_that_an_edit_ended_reconnects_to_the_new_computer(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let mut e = cx.update(|_, cx| rdp.read(cx).entry.clone());
+        e.host = "192.0.2.99".into();
+        cx.update(|_, cx| {
+            rdp.update(cx, |v, cx| {
+                v.set_entry(&e, cx);
+                assert_ne!(v.address(), "192.0.2.99:3389");
+                v.vault_failed("the session changed meanwhile".into(), cx);
+                assert!(matches!(v.phase, Phase::Ended { error: true, .. }));
+                assert_eq!(v.address(), "192.0.2.99:3389");
+            });
+        });
+    }
+
+    /// Review GHSA-46cm R4, S3: a session that became SSH gave the open tab its host and login, to be sent by RDP.
+    #[gpui::test]
+    fn a_session_of_another_protocol_leaves_the_tab_where_it_is(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let mut e = cx.update(|_, cx| rdp.read(cx).entry.clone());
+        let was = cx.update(|_, cx| (rdp.read(cx).address(), rdp.read(cx).endpoint().clone()));
+        e.kind = myxterm_sessions::Kind::Ssh;
+        e.name = "renamed".into();
+        e.host = "192.0.2.99".into();
+        e.credential = Some("ssh-login".into());
+        cx.update(|_, cx| {
+            rdp.update(cx, |v, cx| {
+                v.set_entry(&e, cx);
+                v.reconnect(cx);
+                assert_eq!(v.title(), "renamed");
+                assert_eq!((v.address(), v.endpoint().clone()), was);
+                assert_ne!(v.entry.credential, e.credential);
             });
         });
     }

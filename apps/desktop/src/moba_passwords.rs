@@ -145,6 +145,7 @@ impl Target {
             && now.port == self.file.port
             // The same address by another way is another machine (GHSA-46cm-f6wh-mw2h).
             && now.jump == self.file.jump
+            && now.desktop.tunnel_via == self.file.desktop.tunnel_via
             && crate::place::Via::of(&now.ssh) == crate::place::Via::of(&self.file.ssh)
             && (now.user == self.file.user || user.is_none() || now.user.as_deref() == user)
     }

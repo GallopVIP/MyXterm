@@ -725,6 +725,17 @@ impl SignIn {
     /// The sign-in failed, or the connection is over for good.
     pub fn stopped(&mut self, stop: Stop) -> Step {
         self.signed = None;
+        // The session was edited meanwhile. Whatever would be asked now is about the old server, and the answer would go
+        // there. (What only ended is told as it is; the next connect takes the edited session.)
+        let asks = !matches!(
+            stop,
+            Stop::Ftp(FtpStop::Failed { .. }) | Stop::S3(S3Stop::Failed { .. })
+        );
+        if asks && let Some(next) = self.next.take() {
+            self.credential_off = None;
+            self.take_target(next);
+            return self.cancel(Some(Note::SessionChanged));
+        }
         let before = self.worked;
         let ftp_host = self.target.host_port().0;
         // The certificate and the bucket question are the two stops that the typed secret (or the yes to the saved one)
@@ -743,7 +754,9 @@ impl SignIn {
             Stop::S3(S3Stop::BucketNeeded { .. }) => self.ask(Ask::Bucket { why: None }),
             // Most likely the name that was just typed: no need to type the secret again for another one.
             Stop::S3(S3Stop::Failed { reason })
-                if self.holds_login() && matches!(self.bucket, Some((_, false))) =>
+                if self.next.is_none()
+                    && self.holds_login()
+                    && matches!(self.bucket, Some((_, false))) =>
             {
                 self.ask(Ask::Bucket { why: Some(reason) })
             }
@@ -1119,6 +1132,44 @@ mod tests {
             assert_eq!(s.target(), &other);
             s.begin(false);
             assert_eq!(s.target(), &Target::of(&e).unwrap());
+        }
+    }
+
+    /// Review GHSA-46cm R4, S2: the question about the old server stayed, and what was typed went there.
+    #[test]
+    fn an_edit_during_the_sign_in_asks_nothing_more_about_the_old_server() {
+        for e in entries() {
+            for refused in [false, true] {
+                let dir = tempfile::tempdir().unwrap();
+                let mut s = signin(&e, dir.path());
+                s.begin(false);
+                s.typed(typed(), false);
+                let mut other = e.clone();
+                other.host = "other.example".into();
+                let other = Target::of(&other).unwrap();
+                assert!(s.retarget(other.clone()).is_none(), "it still connects");
+                let reason = "the session changed meanwhile".to_string();
+                let stop = match (e.kind, refused) {
+                    (Kind::S3, false) => Stop::S3(S3Stop::Vault { reason }),
+                    (Kind::S3, true) => Stop::S3(S3Stop::Refused {
+                        reason,
+                        stored: None,
+                    }),
+                    (_, false) => Stop::Ftp(FtpStop::Vault { reason }),
+                    (_, true) => Stop::Ftp(FtpStop::Refused {
+                        reason,
+                        stored: None,
+                    }),
+                };
+                assert!(matches!(
+                    s.stopped(stop),
+                    Step::Ask(Ask::Connect {
+                        note: Some(Note::SessionChanged)
+                    })
+                ));
+                assert_eq!(s.target(), &other);
+                assert!(!s.holds_login(), "typed for the old one");
+            }
         }
     }
 

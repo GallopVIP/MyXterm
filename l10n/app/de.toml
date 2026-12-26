@@ -10558,11 +10558,6 @@ src = "needed an answer from you ({step})"
 tgt = "brauchte eine Antwort von Ihnen ({step})"
 draft = "machine"
 
-[msg.60ade7985baf1048]
-src = "A password that may go to any host is taken off the session when you take this. Pick it again in the session editor."
-tgt = "Ein Passwort, das an jeden Host gehen darf, wird von der Sitzung entfernt, wenn Sie das übernehmen. Wählen Sie es im Sitzungseditor neu."
-draft = "machine"
-
 [msg.60bf30674ea1ed40]
 ctx = "environment tint"
 src = "All environments"
@@ -11939,6 +11934,11 @@ draft = "machine"
 [msg.6d8c350ff7213e95]
 src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging."
 tgt = "Einige Einstellungen in {name} ließen sich nicht lesen und verwenden hier ihre Standardwerte: {list}. Die Datei behält sie. Darunter sind Einstellungen der Sitzungsprotokollierung: Prüfen Sie Einstellungen → Protokollierung."
+draft = "machine"
+
+[msg.6d8d0d1b53ac1c7c]
+src = "The saved password is taken off the session when you take this: it was saved for the other place. Pick it again in the session editor."
+tgt = "Das gespeicherte Passwort wird von der Sitzung entfernt, wenn Sie das übernehmen: Es wurde für das andere Ziel gespeichert. Wählen Sie es im Sitzungseditor neu."
 draft = "machine"
 
 [msg.6d942720b6811dd7]

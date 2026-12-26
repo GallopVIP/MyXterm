@@ -10663,11 +10663,6 @@ src = "needed an answer from you ({step})"
 tgt = "потрібна була ваша відповідь ({step})"
 draft = "machine"
 
-[msg.60ade7985baf1048]
-src = "A password that may go to any host is taken off the session when you take this. Pick it again in the session editor."
-tgt = "Пароль, дозволений для будь-якого хоста, знімається із сеансу, якщо ви це приймете. Виберіть його знову в редакторі сеансу."
-draft = "machine"
-
 [msg.60bf30674ea1ed40]
 ctx = "environment tint"
 src = "All environments"
@@ -12062,6 +12057,11 @@ draft = "machine"
 [msg.6d8c350ff7213e95]
 src = "Some preferences in {name} couldn't be read and use their defaults here: {list}. The file keeps them. Session logging settings are among them: check Settings → Logging."
 tgt = "Деякі налаштування в {name} не вдалося прочитати, і тут використовуються типові значення: {list}. У файлі вони залишаються. Серед них налаштування журналювання сеансів: перевірте «Налаштування» → «Журналювання»."
+draft = "machine"
+
+[msg.6d8d0d1b53ac1c7c]
+src = "The saved password is taken off the session when you take this: it was saved for the other place. Pick it again in the session editor."
+tgt = "Збережений пароль знімається із сеансу, якщо ви це приймете: його було збережено для іншої адреси або шляху. Виберіть його знову в редакторі сеансу."
 draft = "machine"
 
 [msg.6d942720b6811dd7]
