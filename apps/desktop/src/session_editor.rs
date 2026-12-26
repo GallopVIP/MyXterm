@@ -2339,7 +2339,7 @@ impl SessionEditor {
                 port: e.port.unwrap_or(myxterm_sessions::TELNET_PORT),
                 via: None,
             },
-            Kind::Ssh | Kind::Mosh => crate::terminal_view::Identity::Ssh(connect::from_entry(&e)?),
+            Kind::Ssh | Kind::Mosh => crate::terminal_view::Identity::Ssh(connect::checked(&e)?),
             // No terminal, so no log (the Logging page isn't offered for these).
             Kind::Rdp | Kind::Vnc | Kind::Web | Kind::Ftp | Kind::S3 => {
                 return Err(tr!("this session type has no terminal to log").into());
@@ -2603,7 +2603,7 @@ impl SessionEditor {
                     // The user's own tick only: a lock derived from PROD or the TLS record is never written here.
                     require_tls: !rdp && self.require_tls,
                 };
-                let t = crate::remote_desktop::target(&e)?;
+                let t = crate::remote_desktop::checked(&e)?;
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("{} {}", kind_name(self.kind), t.host));
             }
@@ -2657,7 +2657,7 @@ impl SessionEditor {
                     None,
                     &[("LANG", Some("C.UTF-8"))],
                 )?;
-                let t = connect::from_entry(&e)?;
+                let t = connect::checked(&e)?;
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("mosh {}", t.label()));
             }
@@ -2772,7 +2772,7 @@ impl SessionEditor {
                     &self.text(&self.timeout, cx),
                 )?;
                 self.build_proxy(&mut e, cx)?;
-                let t = connect::from_entry(&e)?;
+                let t = connect::checked(&e)?;
                 if t.is_builtin()
                     && let Some(m) = connect::builtin_unsupported(&e.ssh)
                 {
@@ -7078,7 +7078,7 @@ impl SessionEditor {
 
     fn preview(&self, cx: &App) -> Option<String> {
         match self.build(cx) {
-            Ok(e) if e.kind == Kind::Ssh => connect::from_entry(&e)
+            Ok(e) if e.kind == Kind::Ssh => connect::checked(&e)
                 .ok()
                 .map(|t| connect::display_command(&t)),
             Ok(e) if e.kind == Kind::Mosh => connect::mosh_command(

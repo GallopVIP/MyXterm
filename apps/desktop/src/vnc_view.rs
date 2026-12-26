@@ -1059,7 +1059,7 @@ impl VncView {
         if v.ssh.proxy.is_some() || !v.ssh.proxy_command.is_empty() {
             return Err(TunnelEnd::ViaProxied);
         }
-        if v.ssh.ask_sign_in {
+        if v.ssh.ask_sign_in || crate::connect::seen_once(v).is_err() {
             return Err(TunnelEnd::ViaAsks);
         }
         let jump = v.jump.as_deref().is_some_and(|j| !j.trim().is_empty());

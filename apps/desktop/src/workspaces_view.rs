@@ -644,6 +644,7 @@ impl Workspace {
                             .is_some_and(|c| !c.trim().is_empty())
                     }),
                     asks: e.is_some_and(|e| e.kind == Kind::Ssh && e.ssh.ask_sign_in),
+                    team: e.is_some_and(|e| connect::team_settled(e).is_err()),
                     unsaved: false,
                     system_client: e.is_some_and(|e| self.desktop_leaves_app(e)),
                 }
@@ -1065,6 +1066,10 @@ impl Workspace {
                         id,
                     ));
                 };
+                // TEAM-001: a place that somebody else has changed waits for a person, for every way that leads here.
+                if !self.teams_let_through(id) {
+                    connect::team_settled(&e)?;
+                }
                 match e.kind {
                     Kind::Ssh => target_of(&e).map(|_| ())?,
                     Kind::Mosh => connect::mosh_session(&e).map(|_| ())?,
@@ -1172,6 +1177,21 @@ impl Workspace {
             return false;
         }
         let uid = t.uid;
+        if why == Why::Asked {
+            let ids: Vec<String> = (t.saved.panes.iter())
+                .filter_map(|p| p.session.clone())
+                .filter(|id| !t.moves.contains_key(id))
+                .collect();
+            for id in ids {
+                let resume = teams_ask::Resume::Cold(uid);
+                if self.team_question(&id, resume, window, cx) {
+                    return false;
+                }
+            }
+        }
+        let Some(Tab::Cold(t)) = self.tabs.get(i) else {
+            return false;
+        };
         let had_focus = t.connect_focus.is_focused(window)
             || t.body_focus.is_focused(window)
             || t.ready_focus.is_focused(window)

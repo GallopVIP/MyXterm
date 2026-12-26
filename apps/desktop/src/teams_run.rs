@@ -1,0 +1,561 @@
+//! Team folders (TEAM-001), the part without a page: when a folder is looked at, one job at a time off the interface's
+//! thread, writing what came in into the saved sessions, and what holds an open back. The rules are in `myxterm-team`; the
+//! question before a connection is `teams_ask.rs`, the page `teams_page.rs`.
+//!
+//! What a person decides is written here at once and beats a look that runs: that one's answer is thrown away and it looks
+//! again. No timer runs without a cause: a start, the window coming to the front, a button.
+
+use super::*;
+use crate::teams_disk::{self, Disk, POLICY, Stamp};
+use myxterm_team::folder::Storage;
+use myxterm_team::keys::Private;
+use myxterm_team::look::{BUDGET, Lists};
+use myxterm_team::plan::{Changes, Choice, Ctx};
+use myxterm_team::publish::Refused;
+use myxterm_team::state::{State, Team};
+use std::collections::{BTreeMap, HashSet};
+use std::fs::File;
+use std::time::{Duration, Instant};
+
+/// The start is over before a folder is looked at.
+const AFTER_START: Duration = Duration::from_secs(3);
+/// Coming back to the window looks at the folders at most this often.
+const LOOK_AGAIN: Duration = Duration::from_secs(10);
+/// Another MyXterm writes now: after this time it is tried once more.
+const TAKEN: Duration = Duration::from_secs(5);
+/// "Look now" reads this many times what a look by itself reads.
+const BY_HAND: usize = 16;
+
+/// How many looks have run.
+#[cfg(test)]
+pub(super) static LOOKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[derive(Default)]
+pub(crate) struct Teams {
+    pub(super) state: State,
+    /// `teams.json` was read, and how it was then.
+    read: bool,
+    stamp: Stamp,
+    /// Counts what was decided or written here: a look that began before is out of date.
+    epoch: u64,
+    looking: bool,
+    /// A job that writes into a folder runs: nothing is decided meanwhile.
+    pub(super) writing: bool,
+    /// Asked for while one ran: whether by hand, and a list of people that was agreed to.
+    again: Option<(bool, Option<(String, String)>)>,
+    /// The session editor was open: its save must not write over what comes in.
+    later: bool,
+    looked: Option<Instant>,
+    /// The store's revision when the last look was written: with it and the folder unchanged there is nothing to do.
+    settled: Option<u64>,
+    /// Folders that couldn't be read at the last look: team, and the system's words.
+    pub(super) trouble: BTreeMap<String, String>,
+    /// When a folder was last read, by team.
+    pub(super) at: BTreeMap<String, u64>,
+    /// Sessions whose question was answered just now, while they are being opened.
+    pub(super) permit: HashSet<String>,
+    pub(super) ask: Option<teams_ask::Open>,
+}
+
+impl Teams {
+    /// Another number: something about the teams may have changed.
+    pub(super) fn epoch(&self) -> u64 {
+        self.epoch
+    }
+}
+
+/// A look that has ended.
+struct Look {
+    team: Team,
+    /// Nothing in it is new.
+    same: bool,
+    failed: Option<String>,
+}
+
+fn looked_at(mut team: Team, yes: Option<&str>, budget: usize, now: u64) -> Look {
+    let mut before = team.clone();
+    let done = teams_disk::open(&team.folder)
+        .and_then(|f| team.look(&f, yes, budget, now).map_err(|e| e.to_string()));
+    before.found.clone_from(&team.found);
+    Look {
+        same: done.is_ok() && before == team,
+        failed: done.err(),
+        team,
+    }
+}
+
+/// A team's folder and what this computer knows, for a job that writes.
+pub(super) struct Bench<'a> {
+    pub state: &'a mut State,
+    pub now: u64,
+}
+
+impl Bench<'_> {
+    /// `f` with the team, its folder and this computer's key for it.
+    pub fn with(
+        &mut self,
+        team: &str,
+        f: impl FnOnce(&mut Team, &dyn Storage, &Private, u64) -> Result<(), Refused>,
+    ) -> Result<(), Refused> {
+        let now = self.now;
+        let t = (self.state.teams.iter_mut()).find(|t| t.id == team);
+        let t = t.ok_or(Refused::NoTeam)?;
+        let key = teams_disk::key(&t.secret).map_err(Refused::System)?;
+        let folder = teams_disk::open(&t.folder).map_err(Refused::Folder)?;
+        f(t, &folder, &key, now)
+    }
+}
+
+/// Why team folders can't be used here at all, in words.
+pub(super) fn unavailable() -> Option<String> {
+    if let Some(why) = settings_page::Policy::current().lock_of(POLICY) {
+        return Some(why.to_owned());
+    }
+    Disk::here().err()
+}
+
+fn busy_text() -> String {
+    tr!("MyXterm is writing into a team folder. Try again in a moment.").into()
+}
+
+fn taken_text() -> String {
+    tr!("Another MyXterm is working with your team folders. Try again in a moment.").into()
+}
+
+impl Workspace {
+    /// In `new`: reads what is known, after the first frame.
+    pub(super) fn teams_at_start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.on_next_frame(window, |_, _, cx| {
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(AFTER_START).await;
+                let _ = this.update(cx, |ws, cx| ws.teams_begin(cx));
+            })
+            .detach();
+        });
+    }
+
+    pub(super) fn teams_begin(&mut self, cx: &mut Context<Self>) {
+        if self.teams_fresh().is_ok() && !self.teams.state.teams.is_empty() {
+            #[cfg(feature = "agents")]
+            self.agents_sync_profiles(cx);
+            self.teams_look(false, cx);
+        }
+    }
+
+    /// Reads `teams.json` unless it is known already. Another MyXterm may have written it.
+    pub(super) fn teams_fresh(&mut self) -> Result<Disk, String> {
+        if let Some(why) = unavailable() {
+            return Err(why);
+        }
+        let disk = Disk::here()?;
+        let stamp = disk.stamp();
+        if !self.teams.read || stamp != self.teams.stamp {
+            // What can't be read is as if it had never been; the sessions keep their marks and their questions.
+            let state = disk.state()?.unwrap_or_default();
+            let t = &mut self.teams;
+            (t.state, t.read, t.stamp) = (state, true, stamp);
+            t.epoch += 1;
+            t.settled = None;
+        }
+        Ok(disk)
+    }
+
+    /// The team of a session, when it is known here.
+    pub(super) fn team_of(&self, e: &Entry) -> Option<&Team> {
+        self.teams.state.team(&e.team.as_ref()?.team)
+    }
+
+    /// Whether an AI agent may be offered this session (review S5): of a team only when the person has compared its code.
+    /// New and moved ones are refused where agents connect.
+    #[cfg_attr(not(feature = "agents"), allow(dead_code))]
+    pub(super) fn team_lets_agents(&self, e: &Entry) -> bool {
+        e.team.is_none() || self.team_of(e).is_some_and(|t| t.checked)
+    }
+
+    /// The main window came to the front.
+    pub(super) fn teams_activated(&mut self, cx: &mut Context<Self>) {
+        if self.teams.state.teams.is_empty() {
+            return;
+        }
+        let now = Instant::now();
+        let fresh = (self.teams.looked).is_some_and(|t| now.duration_since(t) < LOOK_AGAIN);
+        if !fresh {
+            self.teams.looked = Some(now);
+            self.teams_look(false, cx);
+        }
+    }
+
+    /// Runs after every change of the workspace.
+    pub(super) fn teams_after_change(&mut self, cx: &mut Context<Self>) {
+        if self.teams.later && self.editor.is_none() {
+            self.teams.later = false;
+            self.teams_look(false, cx);
+        }
+    }
+
+    /// Looks at every team's folder.
+    pub(super) fn teams_look(&mut self, by_hand: bool, cx: &mut Context<Self>) {
+        self.teams_look_with(by_hand, None, cx);
+    }
+
+    /// `yes`: the team and the list of people the person has agreed to.
+    pub(super) fn teams_look_with(
+        &mut self,
+        by_hand: bool,
+        yes: Option<(String, String)>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.teams.looking || self.teams.writing {
+            let (hand, old) = self.teams.again.take().unwrap_or_default();
+            self.teams.again = Some((by_hand || hand, yes.or(old)));
+            return;
+        }
+        if self.editor.is_some() {
+            self.teams.later = true;
+            return;
+        }
+        if self.teams_fresh().is_err() || self.teams.state.teams.is_empty() {
+            return;
+        }
+        self.teams.looking = true;
+        #[cfg(test)]
+        LOOKS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let (teams, epoch) = (self.teams.state.teams.clone(), self.teams.epoch);
+        let budget = if by_hand { BUDGET * BY_HAND } else { BUDGET };
+        let now = crate::file_list::now_secs();
+        let looks = cx.background_spawn(async move {
+            let yes_to = |t: &Team| {
+                (yes.as_ref())
+                    .filter(|(id, _)| *id == t.id)
+                    .map(|(_, h)| h.clone())
+            };
+            (teams.into_iter())
+                .map(|t| {
+                    let yes = yes_to(&t);
+                    looked_at(t, yes.as_deref(), budget, now)
+                })
+                .collect::<Vec<Look>>()
+        });
+        cx.spawn(async move |this, cx| {
+            let looks = looks.await;
+            let _ = this.update(cx, |ws, cx| ws.teams_seen(looks, epoch, now, cx));
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn teams_seen(&mut self, looks: Vec<Look>, epoch: u64, now: u64, cx: &mut Context<Self>) {
+        self.teams.looking = false;
+        let again = self.teams.again.take();
+        if self.editor.is_some() {
+            self.teams.later = true;
+            return;
+        }
+        // Somebody decided something meanwhile, here or in another MyXterm: what was read doesn't fit any more.
+        let fits = self.teams_fresh().is_ok() && self.teams.epoch == epoch;
+        if !fits {
+            let (hand, yes) = again.unwrap_or_default();
+            return self.teams_look_with(hand, yes, cx);
+        }
+        let rest = (looks.iter()).any(|l| l.failed.is_none() && l.team.first && l.team.found.rest);
+        let revision = self.store.as_ref().map(|s| s.revision());
+        let quiet = looks.iter().all(|l| l.same || l.failed.is_some());
+        let mut next = self.teams.state.clone();
+        for l in looks {
+            let id = l.team.id.clone();
+            match l.failed {
+                Some(e) => {
+                    self.teams.trouble.insert(id, e);
+                }
+                None => {
+                    self.teams.trouble.remove(&id);
+                    self.teams.at.insert(id.clone(), now);
+                    if let Some(t) = next.teams.iter_mut().find(|t| t.id == id) {
+                        *t = l.team;
+                    }
+                }
+            }
+        }
+        if quiet && revision.is_some() && self.teams.settled == revision {
+            self.teams.state = next;
+        } else if let Err(e) = self.teams_settle(next, cx) {
+            eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
+        }
+        if rest || again.is_some() {
+            let (hand, yes) = again.unwrap_or_default();
+            self.teams_look_with(hand, yes, cx);
+        }
+        cx.notify();
+    }
+
+    /// Takes over what may come in by itself, for every team.
+    fn teams_settle(&mut self, mut next: State, cx: &mut Context<Self>) -> Result<(), String> {
+        let ids: Vec<String> = next.teams.iter().map(|t| t.id.clone()).collect();
+        let done = self.teams_write(cx, |ctx| {
+            let mut list = ctx.sessions.to_vec();
+            for id in &ids {
+                let ch = next.settle(
+                    id,
+                    &Ctx {
+                        sessions: &list,
+                        ..*ctx
+                    },
+                );
+                ch.apply(&mut list).map_err(|_| stale())?;
+            }
+            Ok((next, list))
+        });
+        if done.is_ok() {
+            self.teams.settled = self.store.as_ref().map(|s| s.revision());
+        }
+        done
+    }
+
+    /// Writes what `f` makes of the state and of the sessions: `f` gives both as they are to be.
+    pub(super) fn teams_write(
+        &mut self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&Ctx<'_>) -> Result<(State, Vec<Entry>), String>,
+    ) -> Result<(), String> {
+        if self.editor.is_some() {
+            return Err(tr!("Close the session editor first.").into());
+        }
+        let disk = self.teams_fresh()?;
+        let Some(_lock) = disk.lock()? else {
+            self.teams_try_again(cx);
+            return Err(taken_text());
+        };
+        let tunnels = disk.tunnels()?;
+        let gone_store = || tr!("The saved sessions can't be read.").to_owned();
+        let store = self.store.as_ref().ok_or_else(gone_store)?;
+        let labels = myxterm_sessions::env_labels::installed();
+        let (next, list) = f(&Ctx {
+            sessions: store.entries(),
+            labels: &labels,
+            tunnels: &tunnels,
+            now: crate::file_list::now_secs(),
+        })?;
+        let ch = Changes::between(store.entries(), &list);
+        if !ch.is_empty() {
+            self.teams_write_sessions(&disk, &next, &ch, cx)?;
+        }
+        if next.to_bytes() != self.teams.state.to_bytes() {
+            // The marks in the sessions hold without it, and the next look finds the same again.
+            disk.save(&next)?;
+        }
+        self.teams.state = next;
+        self.teams.stamp = disk.stamp();
+        self.teams.epoch += 1;
+        if !ch.is_empty() {
+            self.sync_safety(cx);
+            #[cfg(feature = "agents")]
+            self.agents_sync_profiles(cx);
+            cx.refresh_windows();
+        }
+        cx.notify();
+        Ok(())
+    }
+
+    /// Before the sessions: what must be true already when one of them leads elsewhere.
+    fn teams_write_sessions(
+        &mut self,
+        disk: &Disk,
+        next: &State,
+        ch: &Changes,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let (gone, rerouted) = (ch.gone(), ch.rerouted());
+        // What goes off with a new place can be put back also when MyXterm ends right after the sessions were written. The rest
+        // of the state comes after them: written first, sessions that never came in would look as if they had been deleted.
+        if !rerouted.is_empty() {
+            let mut kept = self.teams.state.clone();
+            for t in &mut kept.teams {
+                let Some(n) = next.team(&t.id) else { continue };
+                for (id, h) in &mut t.sessions {
+                    if let Some(off) = n.sessions.get(id).and_then(|n| n.off.as_ref()) {
+                        h.off = Some(off.clone());
+                    }
+                }
+            }
+            disk.save(&kept)?;
+        }
+        if !gone.is_empty() {
+            self.keep_removed(&gone, &[])?;
+        }
+        self.sync_bind(&[&rerouted[..], &gone].concat());
+        if !rerouted.is_empty() {
+            self.sync_tunnels(&rerouted, cx)?;
+            // A listener other computers can reach was allowed for the old place.
+            let mut asked = false;
+            for id in &rerouted {
+                asked |= self.forward_consent.set_session(id, &[]);
+            }
+            if asked {
+                self.forward_consent.save()?;
+            }
+        }
+        let store = (self.store.as_mut())
+            .ok_or_else(|| tr!("The saved sessions can't be read.").to_owned())?;
+        (store.rewrite(|s, _, _| ch.apply(s)))
+            .map_err(|e| e.to_string())?
+            .map_err(|_| stale())
+    }
+
+    fn teams_try_again(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(TAKEN).await;
+            let _ = this.update(cx, |ws, cx| ws.teams_look(false, cx));
+        })
+        .detach();
+    }
+
+    /// Does what the person answered, all with one write. Each: team, session of the team, the answer, and the version that
+    /// was shown.
+    pub(super) fn teams_decide(
+        &mut self,
+        what: &[(String, String, Choice, Option<String>)],
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        if self.teams.writing {
+            return Err(busy_text());
+        }
+        self.teams_fresh()?;
+        let mut next = self.teams.state.clone();
+        self.teams_write(cx, |ctx| {
+            let mut list = ctx.sessions.to_vec();
+            for (team, id, choice, seen) in what {
+                let now = Ctx {
+                    sessions: &list,
+                    ..*ctx
+                };
+                let ch = next.decide(team, id, *choice, seen.as_deref(), &now);
+                let ch = ch.map_err(|_| stale())?;
+                ch.apply(&mut list).map_err(|_| stale())?;
+            }
+            Ok((next, list))
+        })
+    }
+
+    /// A job that writes into a folder or the keychain: `f` runs on another thread with a copy of the state. `then` runs here,
+    /// after what `f` changed was saved.
+    pub(super) fn teams_job<T: Send + 'static>(
+        &mut self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut Bench<'_>) -> Result<T, Refused> + Send + 'static,
+        then: impl FnOnce(&mut Workspace, Result<T, String>, &mut Context<Workspace>) + 'static,
+    ) {
+        if self.teams.writing {
+            return then(self, Err(busy_text()), cx);
+        }
+        let begun = self.teams_fresh().and_then(|d| Ok((d.lock()?, d)));
+        let (lock, disk): (File, Disk) = match begun {
+            Ok((Some(l), d)) => (l, d),
+            Ok((None, _)) => return then(self, Err(taken_text()), cx),
+            Err(e) => return then(self, Err(e), cx),
+        };
+        self.teams.writing = true;
+        // A look that runs now read the folder before this.
+        self.teams.epoch += 1;
+        let mut state = self.teams.state.clone();
+        let now = crate::file_list::now_secs();
+        let ran = cx.background_spawn(async move {
+            let mut bench = Bench {
+                state: &mut state,
+                now,
+            };
+            let done = f(&mut bench).map_err(|e| teams_words::refused(&e));
+            // Also after an error: what was written before it is true.
+            let saved = disk.save(&state);
+            let stamp = disk.stamp();
+            drop(lock);
+            (state, stamp, done.and_then(|t| saved.map(|()| t)))
+        });
+        cx.spawn(async move |this, cx| {
+            let (state, stamp, done) = ran.await;
+            let _ = this.update(cx, |ws, cx| {
+                let t = &mut ws.teams;
+                (t.state, t.stamp, t.writing) = (state, stamp, false);
+                t.epoch += 1;
+                t.settled = None;
+                then(ws, done, cx);
+                let (hand, yes) = ws.teams.again.take().unwrap_or_default();
+                ws.teams_look_with(hand, yes, cx);
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Sessions that wait for an answer, and things to know about the folders: for the number at the page.
+    pub(super) fn teams_waiting(&self) -> usize {
+        (self.teams.state.teams.iter())
+            .map(|t| {
+                let lists = usize::from(matches!(t.found.lists, Lists::Ask(_)));
+                t.sessions.values().filter(|h| h.waiting.is_some()).count() + lists
+            })
+            .sum()
+    }
+
+    /// Whether a question about session `id` was answered just now.
+    pub(super) fn teams_let_through(&self, id: &str) -> bool {
+        self.teams.permit.contains(id)
+    }
+
+    /// The sidebar's mark for a session of a team that nobody has opened, or that the team has moved.
+    pub(super) fn team_mark(&self, e: &Entry) -> Option<gpui::Stateful<gpui::Div>> {
+        use myxterm_sessions::Ask;
+        let m = e.team.as_ref()?;
+        let (text, tip) = match m.ask {
+            Ask::No => return None,
+            Ask::New => (
+                tr!(ctx = "sync mark", "New"),
+                tr!("New from your team: MyXterm asks before it connects."),
+            ),
+            Ask::Changed => (
+                tr!(ctx = "team mark", "Moved"),
+                tr!("Your team has moved it: MyXterm asks before it connects."),
+            ),
+        };
+        Some(
+            div()
+                .id("team-mark")
+                .debug_selector(|| "team-mark".into())
+                .flex_none()
+                .whitespace_nowrap()
+                .tooltip(crate::files_panel::tip(tip.to_owned(), &[]))
+                .text_size(px(size::CAPTION))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(text),
+        )
+    }
+
+    /// Folder `path` among the sessions was renamed: when it is a team's, new sessions go there from now on.
+    pub(super) fn teams_folder_renamed(&mut self, path: &[String], name: &str) {
+        let [root] = path else { return };
+        let ours: HashSet<String> = (self.saved_entries().iter())
+            .filter(|e| e.folder.first().is_some_and(|f| f == name))
+            .filter_map(|e| Some(e.team.as_ref()?.team.clone()))
+            .collect();
+        let Ok(disk) = self.teams_fresh() else { return };
+        let mut changed = false;
+        for t in &mut self.teams.state.teams {
+            if t.root == *root && (ours.contains(&t.id) || t.sessions.values().all(|h| !h.here)) {
+                name.clone_into(&mut t.root);
+                changed = true;
+            }
+        }
+        if changed {
+            self.teams.epoch += 1;
+            // Without it the next look takes the new folder for the person's own choice, session by session.
+            if let Err(e) = disk.save(&self.teams.state) {
+                eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
+            }
+            self.teams.stamp = disk.stamp();
+        }
+    }
+}
+
+pub(super) fn stale() -> String {
+    tr!("Something has changed meanwhile. Look again and decide.").into()
+}

@@ -38,6 +38,7 @@ impl Through {
 
 /// The `desktop.tunnel_via` of `e`, looked up in `sessions`; `None`: the session connects directly.
 pub fn of(e: &Entry, sessions: &[Entry]) -> Result<Option<Box<Through>>, String> {
+    crate::connect::seen_once(e)?;
     let Some(id) = e.desktop.tunnel_via.as_deref() else {
         return Ok(None);
     };

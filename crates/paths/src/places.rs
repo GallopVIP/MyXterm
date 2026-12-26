@@ -63,6 +63,7 @@ pub const PLACES: &[Place] = &[
         &["agent_clients.toml", "agent_grants.toml"],
     ),
     place("sync", Root::Config, &["sync-state.json", "sync.lock"]),
+    place("teams", Root::Config, &["teams.json", "teams.lock"]),
     place("backups", Root::Config, &["history"]),
     place("fonts", Root::Config, &["fonts"]),
     place("updates", Root::Config, &["updates"]),

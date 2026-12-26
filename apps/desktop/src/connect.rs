@@ -19,6 +19,9 @@ pub struct SshTarget {
     /// The container of this host the tab is in, or whose log it shows (PROTO-104). Set only from the containers list,
     /// never read back from a command or saved.
     pub container: Option<Box<myxterm_containers::Place>>,
+    /// Its session came from a team folder (TEAM-001): what the user's ssh config turns on for this name was never meant
+    /// for a host that somebody else chose ([`Self::team_options`]).
+    pub team: bool,
 }
 
 /// A container tab's end of the way: "nginx", "nginx · logs".
@@ -151,6 +154,9 @@ impl SshTarget {
         if let Some(p) = self.port {
             args.extend(["-p".to_string(), p.to_string()]);
         }
+        for o in self.team_options() {
+            args.extend(["-o".to_string(), o]);
+        }
         match &proxy {
             // ProxyCommand before anything that could set ProxyJump: OpenSSH keeps the first of the two (R1 B1).
             Some(v) => args.extend(["-o".to_string(), format!("ProxyCommand={v}")]),
@@ -179,6 +185,27 @@ impl SshTarget {
             args.extend(["-o".to_string(), o]);
         }
         args
+    }
+
+    /// Switched off by name for a session of a team, unless the person has switched it on in this session: `Host *` in the
+    /// ssh config may forward the agent, X11 or ports to every host (review M5). `ClearAllForwardings` would also clear the
+    /// session's own forwards, so with some the config's come along.
+    fn team_options(&self) -> Vec<String> {
+        if !self.team {
+            return Vec::new();
+        }
+        let o = &self.options;
+        let mut out = Vec::new();
+        if !o.agent_forwarding {
+            out.push("ForwardAgent=no".to_string());
+        }
+        if o.x11_mode() == X11Forward::Off {
+            out.push("ForwardX11=no".to_string());
+        }
+        if o.forwards.is_empty() {
+            out.push("ClearAllForwardings=yes".to_string());
+        }
+        out
     }
 
     /// `-L spec`, `-R spec`, `-D spec` for this tab's forwards (issue #335), as separate argv elements.
@@ -743,6 +770,7 @@ pub(crate) fn valid_host(h: &str) -> bool {
 
 /// Why nothing may connect saved session `e` with nobody there to answer (issue #465): it asks who signs in each time.
 pub(crate) fn asks_each_time(e: &Entry) -> Result<(), String> {
+    seen_once(e)?;
     if e.kind == myxterm_sessions::Kind::Ssh && e.ssh.ask_sign_in {
         return Err(tr!(
             "\"{name}\" asks who signs in on every connect, so it can only be opened by hand",
@@ -750,6 +778,32 @@ pub(crate) fn asks_each_time(e: &Entry) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Why team session `e` may not connect yet (TEAM-001, review Q4): nobody here has been shown where it leads. Every
+/// function that makes a connection of a saved session calls this, so no way to open one goes around the question.
+pub(crate) fn seen_once(e: &Entry) -> Result<(), String> {
+    match &e.team {
+        Some(m) if m.ask == myxterm_sessions::Ask::New => Err(tr!(
+            safety,
+            "\"{name}\" is new from your team: open it once by hand first",
+            name = e.name
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// The same for whatever connects with nobody there to ask: also a place that the team has changed waits for a person.
+pub(crate) fn team_settled(e: &Entry) -> Result<(), String> {
+    seen_once(e)?;
+    match &e.team {
+        Some(m) if m.ask == myxterm_sessions::Ask::Changed => Err(tr!(
+            safety,
+            "your team has moved \"{name}\" to another place: open it by hand to decide",
+            name = e.name
+        )),
+        _ => Ok(()),
+    }
 }
 
 pub(crate) fn valid_user(u: &str) -> bool {
@@ -948,6 +1002,12 @@ fn check_env(env: &[String]) -> Result<Vec<(&str, &str)>, String> {
 }
 
 pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
+    seen_once(e)?;
+    checked(e)
+}
+
+/// [`from_entry`] for the session editor, which shows and checks a target and connects to nothing.
+pub(crate) fn checked(e: &Entry) -> Result<SshTarget, String> {
     let host = e.host.trim();
     if host.is_empty() {
         return Err(tr!("host is required").into());
@@ -1009,6 +1069,7 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
             .term_type()
             .map(|t| (t != myxterm_sessions::DEFAULT_TERM).then(|| t.to_string()))?,
         container: None,
+        team: e.team.is_some(),
     };
     if !t.is_builtin() {
         // ssh's own quoting differs between its versions, and newer ones fill in % and ${…} here.
@@ -1088,7 +1149,7 @@ pub fn mosh_command(
     path_var: Option<&str>,
     locale: &[(&str, Option<&str>)],
 ) -> Result<Command, String> {
-    let t = from_entry(e)?;
+    let t = checked(e)?;
     if t.jump.is_some() {
         return Err(
             tr!("mosh can't use jump hosts: its UDP traffic goes straight to the host").into(),
@@ -1163,6 +1224,7 @@ pub fn mosh_command(
 
 /// The mosh tab of a saved session on this machine: the command and the identity label, or why it can't run.
 pub fn mosh_session(e: &Entry) -> Result<(Command, String), String> {
+    seen_once(e)?;
     let mosh =
         crate::platform::find_program("mosh").ok_or_else(|| mosh_install_hint().to_string())?;
     let path = std::env::var("PATH").ok();

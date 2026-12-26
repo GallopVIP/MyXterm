@@ -229,6 +229,17 @@ impl Via {
                 format!("session `{}` isn't an SSH session", e.name),
             ));
         }
+        // TEAM-001: nobody here has been shown where it leads yet. A changed place doesn't stop a tunnel: it goes on to the
+        // old one.
+        if (e.team.as_ref()).is_some_and(|m| m.ask == myxterm_sessions::Ask::New) {
+            return Err(err(
+                Field::Via,
+                format!(
+                    "session `{}` is new from your team: open it once by hand first",
+                    e.name
+                ),
+            ));
+        }
         // Issue #465: a tunnel connects with nobody there to answer.
         if e.ssh.ask_sign_in {
             return Err(err(

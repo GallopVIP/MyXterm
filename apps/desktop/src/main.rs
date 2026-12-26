@@ -112,6 +112,8 @@ mod tab_fit;
 mod tab_look;
 mod tab_menu;
 mod tab_overflow;
+mod teams_config;
+mod teams_disk;
 mod telnet_via;
 mod term_fonts;
 mod term_picture;

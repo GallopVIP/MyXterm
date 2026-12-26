@@ -166,6 +166,12 @@ pub(crate) fn valid_desktop_user(u: &str) -> bool {
 
 /// The validated target of a saved RDP/VNC session; the error names the field.
 pub fn target(e: &Entry) -> Result<Target, String> {
+    crate::connect::seen_once(e)?;
+    checked(e)
+}
+
+/// [`target`] for the session editor, which connects to nothing.
+pub(crate) fn checked(e: &Entry) -> Result<Target, String> {
     let protocol = match e.kind {
         Kind::Rdp => Protocol::Rdp,
         Kind::Vnc => Protocol::Vnc,
