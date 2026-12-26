@@ -1,7 +1,0 @@
-# Seeds for failure cases proptest has generated in the past. It is
-# automatically read and these particular cases re-run before any
-# novel cases are generated.
-#
-# It is recommended to check this file in to source control so that
-# everyone who runs the test benefits from these saved cases.
-cc ee1fee80c1487f825314ea2cdb24a53fa8c12306d617f82060eb795c67907762 # shrinks to b = Shared { name: "\" \\ax", folder: ["aé  aAy"], kind: Ssh, host: "aa-0-aa0-0----", port: Some(1), jump: None, user: None, url: None, environment: None, production: false, term: None, keepalive_secs: None, connect_timeout_secs: None, notes: Some("Aaa A#'éa=A='") }, at = Index(7152819130622071035), to = 32

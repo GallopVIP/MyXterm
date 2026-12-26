@@ -172,6 +172,7 @@ mod tests {
             ),
             ("chain-head.json", "inside the agents log"),
             ("edit.json", "inside the edited files' folder"),
+            ("team.toml", "in the team's own folder, wherever that is"),
         ];
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut unknown = Vec::new();

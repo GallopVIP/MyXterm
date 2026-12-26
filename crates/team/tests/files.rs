@@ -145,6 +145,11 @@ fn full() -> Entry {
         term: s("xterm"),
         order: Some(3),
         files_auto: Some(true),
+        team: Some(TeamMark {
+            team: "MARK".into(),
+            id: "MARK".into(),
+            ask: Ask::No,
+        }),
         look: Look {
             tint: s("MARK"),
             icon: s("MARK"),

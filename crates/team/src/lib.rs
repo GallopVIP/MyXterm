@@ -8,6 +8,10 @@
 //! - [`session`]: one session's file and the few fields that are shared.
 //! - [`lines`]: what people send each other by chat: the invitation and "I want to edit".
 //! - [`folder`]: the storage, reached through an open handle.
+//! - [`state`]: what this computer remembers of its teams.
+//! - [`look`]: reads the folder.
+//! - [`plan`]: what comes in by itself, what waits for the person and why, and what an answer does.
+//! - [`publish`]: everything that writes into the folder.
 
 #![forbid(unsafe_code)]
 
@@ -16,7 +20,11 @@ pub mod folder;
 pub mod keys;
 pub mod lines;
 pub mod list;
+pub mod look;
+pub mod plan;
+pub mod publish;
 pub mod session;
+pub mod state;
 
 use sha2::Digest as _;
 
