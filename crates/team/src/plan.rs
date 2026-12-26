@@ -97,6 +97,12 @@ impl Waiting {
     }
 }
 
+/// Whether `e` leads where version `b` of the team says, by the same name or by one that means the same here.
+fn leads_to(e: &Entry, h: &Held, b: &Shared) -> bool {
+    let p = Place::of(e);
+    p.is(&Place::shared(b)) || h.alias.as_ref().is_some_and(|a| p.is(a))
+}
+
 /// Only the place and the number of changes wait. What the person has changed may be the place too: it is shown.
 fn place_only(all: &[Reason]) -> bool {
     all.contains(&Reason::Place)
@@ -498,9 +504,8 @@ impl Team {
         add(e.name != b.name, Field::Name);
         let folder = e.folder.split_first().map(|(r, rest)| (r.as_str(), rest));
         add(folder != Some((&self.root, &b.folder)), Field::Folder);
-        let (p, q) = (Place::of(e), Place::shared(b));
-        if !p.is(&q) {
-            place_fields(&p, &q, &mut add);
+        if !leads_to(e, h, b) {
+            place_fields(&Place::of(e), &Place::shared(b), &mut add);
         }
         add(b.user.is_some() && e.user != b.user, Field::User);
         let want = guarded(b.environment.clone(), b.production, labels);
@@ -522,12 +527,12 @@ impl Team {
     /// Whether this person has opened session `id` and goes where the team says: only that is ever signed again without
     /// another look. What was refused or never opened would else get an honest signature (review R2 N3).
     pub fn follows(&self, id: &str, sessions: &[Entry]) -> bool {
-        let base = self.sessions.get(id).filter(|h| !h.gone);
-        let base = base.and_then(|h| h.base.as_ref());
-        let Some((e, b)) = find(sessions, &self.id, id).zip(base) else {
+        let held = self.sessions.get(id).filter(|h| !h.gone);
+        let base = held.and_then(|h| Some((h, h.base.as_ref()?)));
+        let Some((e, (h, b))) = find(sessions, &self.id, id).zip(base) else {
             return false;
         };
-        mark(e).is_some_and(|m| m.ask == Ask::No) && Place::of(e).is(&Place::shared(b))
+        mark(e).is_some_and(|m| m.ask == Ask::No) && leads_to(e, h, b)
     }
 
     /// Sessions whose last version was signed by one of `who`, the newest first.
@@ -775,6 +780,7 @@ impl Team {
         let h = self.sessions.entry(id.to_owned()).or_default();
         h.gone = d.body.is_none();
         if let Some(b) = d.body {
+            h.new_place(&b);
             h.base = Some(b);
         }
         h.name = d.name;
@@ -922,8 +928,9 @@ impl State {
     pub fn theirs(&self, team: &str, id: &str, ctx: &Ctx<'_>) -> Option<Theirs> {
         let h = self.team(team)?.sessions.get(id).filter(|h| !h.gone)?;
         let e = find(ctx.sessions, team, id)?;
-        let (old, new) = (Place::of(e), Place::shared(h.base.as_ref()?));
-        (!old.is(&new)).then(|| Theirs {
+        let base = h.base.as_ref()?;
+        let (old, new) = (Place::of(e), Place::shared(base));
+        (!leads_to(e, h, base)).then(|| Theirs {
             seen: h.hash.clone(),
             old,
             new,
@@ -1025,7 +1032,7 @@ impl State {
                 let b = h.base.as_ref().filter(|_| !h.gone).ok_or(Stale)?;
                 let was = list[n.ok_or(Stale)?].clone();
                 let place = Place::shared(b);
-                let moved = !Place::of(&was).is(&place);
+                let moved = !leads_to(&was, &h, b);
                 // After "Keep mine" this is the very place the person has refused: only when they have just seen it.
                 if moved && seen != Some(h.hash.as_str()) {
                     return Err(Stale);
@@ -1065,6 +1072,15 @@ impl State {
     /// A session here was published as `id`: from now on it is the team's.
     pub fn published(&mut self, team: &str, id: &str, entry: &str, ctx: &Ctx<'_>) -> Changes {
         let mut list = ctx.sessions.to_vec();
+        // Published with the real address of a name that only this computer knows: it isn't another place than the team's.
+        if let Some(t) = self.teams.iter_mut().find(|t| t.id == team)
+            && let Some(h) = t.sessions.get_mut(id)
+            && let Some(b) = &h.base
+            && let Some(e) = list.iter().find(|e| e.id == entry)
+        {
+            let place = Place::of(e);
+            h.alias = (!place.is(&Place::shared(b))).then_some(place);
+        }
         if let Some(t) = self.teams.iter_mut().find(|t| t.id == team)
             && let Some(b) = t.sessions.get(id).and_then(|h| h.base.clone())
             && let Some(e) = list.iter_mut().find(|e| e.id == entry && e.team.is_none())

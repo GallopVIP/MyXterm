@@ -698,3 +698,40 @@ fn the_last_lists_are_for_taking_people_off() {
     w.anna.remove(&w.m, 2).unwrap();
     assert_eq!(w.anna.t().people.len(), 1);
 }
+
+/// L9: published with the real address of a name that only this computer knows. It isn't a difference, and the publisher may
+/// sign it again; another place of the team ends that.
+#[test]
+fn a_name_that_means_the_published_address_is_no_difference() {
+    let mut w = world();
+    let mut mine = entry("own", "db", "db1");
+    mine.folder = vec!["Net ops".into()];
+    w.anna.list.push(mine);
+    let id = w.anna.publish(&w.m, None, &at("192.0.2.7")).unwrap();
+    w.anna.with(|s, team, ctx| (s.published(team, &id, "own", ctx), ()));
+    w.anna.pass(&w.m);
+    let list = w.anna.list.clone();
+    let differs = |w: &World, list: &[Entry]| {
+        let labels = env_labels::EnvLabels::default();
+        let t = w.anna.t();
+        t.differs(&list[0], &t.sessions[&id], &labels)
+    };
+    assert_eq!(list[0].host, "db1");
+    assert_eq!(differs(&w, &list), Vec::new());
+    assert!(w.anna.t().follows(&id, &list));
+    assert_eq!(w.anna.theirs(&id), None);
+    w.anna.item(&w.m, &Item::Again(id.clone())).unwrap();
+    assert!(w.anna.t().follows(&id, &list));
+
+    // Somewhere else by the person's own hand: that is one.
+    let mut other = list.clone();
+    other[0].host = "db2".into();
+    assert_eq!(differs(&w, &other), [Field::Host]);
+
+    w.ben.pass(&w.m);
+    w.ben.publish(&w.m, Some(&id), &at("192.0.2.8")).unwrap();
+    w.anna.pass(&w.m);
+    assert!(w.anna.reasons(&id).contains(&Reason::Place));
+    w.anna.say(&id, Choice::Keep);
+    assert!(!w.anna.t().follows(&id, &w.anna.list));
+}

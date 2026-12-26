@@ -413,8 +413,9 @@ impl Team {
             (h.notes_by, h.notes_new) = (Some(d.by), false);
         }
         h.gone = d.body.is_none();
-        if d.body.is_some() {
-            h.base.clone_from(&d.body);
+        if let Some(b) = &d.body {
+            h.new_place(b);
+            h.base = Some(b.clone());
         }
         // Read once more by the next pass: it is young.
         self.files.remove(&name);

@@ -213,6 +213,9 @@ pub struct Held {
     pub gone: bool,
     pub standing: Standing,
     pub off: Option<Off>,
+    /// Where the session leads by the name it has here, when it was published with the address that this person's ssh config
+    /// makes of that name: the same place in other words.
+    pub alias: Option<Place>,
     /// Who signed the version that the notes came with.
     pub notes_by: Option<Key>,
     /// The team has changed the notes and nobody has looked at them since (review R2 S12).
@@ -225,6 +228,14 @@ impl Held {
         match &self.waiting {
             Some(d) => (d.rev, &d.hash),
             None => (self.rev, &self.hash),
+        }
+    }
+
+    /// Version `b` is about to be the base: another name for the place holds only as long as the team says the same place.
+    pub(crate) fn new_place(&mut self, b: &Shared) {
+        let same = |o: &Shared| Place::shared(o) == Place::shared(b);
+        if !self.base.as_ref().is_some_and(same) {
+            self.alias = None;
         }
     }
 }
