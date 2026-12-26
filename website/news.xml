@@ -35,7 +35,7 @@
 &lt;/tbody&gt;
 &lt;/table&gt;&lt;/div&gt;
 &lt;h2 id=&quot;what-is-new-by-task&quot;&gt;What is new, by task&lt;/h2&gt;
-&lt;p&gt;This is the most complete MyXterm so far. Here are the main points; &lt;a href=&quot;https://myxterm.org/features&quot;&gt;the features page&lt;/a&gt; describes the whole program, and the &lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0&quot;&gt;release notes&lt;/a&gt; list every change.&lt;/p&gt;
+&lt;p&gt;This is the most complete MyXterm so far. &lt;a href=&quot;https://myxterm.org/features&quot;&gt;The features page&lt;/a&gt; describes the whole program, the &lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0&quot;&gt;release notes&lt;/a&gt; list every change.&lt;/p&gt;
 &lt;h3 id=&quot;reach-windows-desktops&quot;&gt;Reach Windows desktops&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;: open a Windows desktop inside a company network, without a VPN (&lt;a href=&quot;https://myxterm.org/articles/rd-gateway-client-mac-windows-linux&quot;&gt;how to&lt;/a&gt;).&lt;/li&gt;
