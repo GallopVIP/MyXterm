@@ -8,23 +8,25 @@ use super::teams_words as say;
 use super::*;
 use crate::teams_config::{self, Rewritten};
 use crate::teams_disk::{self, Disk};
-use myxterm_team::folder::{BadFolder, choose};
+use myxterm_team::folder::choose;
 use myxterm_team::keys::Key;
 use myxterm_team::lines::{BadLine, Invite, editor_line, parse_editor_line};
 use myxterm_team::list::{Person, Role};
 use myxterm_team::look::Lists;
-use myxterm_team::plan::{Choice, Ctx, Field, Offer, Reason, Waiting};
+use myxterm_team::plan::{Choice, Ctx, Field, Offer, Reason, Signed, Waiting};
 use myxterm_team::publish::{Item, Me, Peek, Refused, peek};
 use myxterm_team::session::{Shared, tells_a_secret};
 use myxterm_team::state::{Place, Standing, State, Team};
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// Rows of one list before "Show all", and at most.
 const SHOWN: usize = 20;
 const MOST: usize = 200;
+/// The list of people can change so many times more: time to say it.
+const FEW_LISTS: usize = 40;
 
 #[derive(Default)]
 enum Setup {
@@ -60,6 +62,8 @@ enum Ask {
     Off(Key),
     /// Removes a session for everybody.
     Drop(String),
+    /// Somebody who is to come on the list: their name, their key and its code are looked at first.
+    Add(String, Key),
 }
 
 /// What goes to the team only when it is ticked, each time (review S1).
@@ -80,6 +84,9 @@ struct Inputs {
 
 #[derive(Default)]
 pub(super) struct Page {
+    /// Sessions of the team that was in this folder before, which the person wants in the new one although they haven't opened
+    /// them or go elsewhere with them.
+    also: BTreeSet<String>,
     notice: Option<(String, bool)>,
     setup: Setup,
     /// Answers of an earlier attempt are dropped.
@@ -101,6 +108,10 @@ impl Page {
     pub fn say(&mut self, text: String, bad: bool) {
         self.notice = Some((text, bad));
     }
+
+    pub fn open_team(&mut self, id: Option<String>) {
+        self.team = id.or(self.team.take());
+    }
 }
 
 /// What is to be said about one team's sessions. Worked out once for each change.
@@ -108,15 +119,35 @@ impl Page {
 struct One {
     waiting: Vec<Waiting>,
     offers: Vec<Offer>,
-    /// What went off with an old place: id, name, what.
-    off: Vec<(String, String, String)>,
-    /// Differs from the team here: id, name, fields.
-    differs: Vec<(String, String, String)>,
+    off: Vec<Off>,
+    /// Differs from the team here.
+    differs: Vec<Differs>,
     /// Not here, because the person deleted it or left it out.
     hidden: Vec<(String, String)>,
-    /// Files that aren't as they should be.
-    files: Vec<(String, String, Standing)>,
+    /// Files that aren't as they should be, and whether this computer may sign its version again.
+    files: Vec<(String, String, Standing, bool)>,
     here: usize,
+    /// Every session of the team with who signed it, the newest first.
+    signed: Vec<Signed>,
+}
+
+/// What went off with an old place.
+struct Off {
+    id: String,
+    name: String,
+    what: String,
+    /// Where it leads now, and where it would be put back.
+    place: String,
+}
+
+struct Differs {
+    /// The session here.
+    entry: String,
+    id: String,
+    name: String,
+    fields: String,
+    /// Where the team says it is, when that isn't where it leads here.
+    place: Option<String>,
 }
 
 type Facts = BTreeMap<String, One>;
@@ -130,16 +161,6 @@ struct Published {
     failed: Vec<(String, String)>,
 }
 
-fn bad_folder(e: BadFolder) -> &'static str {
-    match e {
-        BadFolder::Root => tr!("Choose a folder on the drive, not the whole drive."),
-        BadFolder::Own => {
-            tr!("This folder belongs to MyXterm or holds your keys. Choose another one.")
-        }
-        BadFolder::Missing => tr!("This folder can't be opened."),
-    }
-}
-
 fn bad_line(e: BadLine) -> &'static str {
     match e {
         BadLine::Other => tr!("This isn't the right line. Copy all of it, from MyXterm."),
@@ -148,12 +169,19 @@ fn bad_line(e: BadLine) -> &'static str {
     }
 }
 
+fn not_this_team() -> &'static str {
+    tr!(
+        safety,
+        "This isn't the code or the invitation of this team. If you copied all of it, somebody may have put another team into the folder."
+    )
+}
+
 /// Looks into the picked folder.
 fn look_into(picked: &Path, pick: &Pick) -> Result<Setup, String> {
     let disk = Disk::here()?;
-    let dir = choose(picked, &disk.private()).map_err(|e| bad_folder(e).to_owned())?;
+    let dir = choose(picked, &disk.private()).map_err(|e| say::bad_folder(&e))?;
     let dir = dir.to_string_lossy().into_owned();
-    let store = teams_disk::open(&dir).map_err(|e| say::refused(&Refused::Folder(e)))?;
+    let store = teams_run::folder(&dir).map_err(|e| say::refused(&e))?;
     let there = peek(&store);
     match (pick, there) {
         (Pick::New, Err(Refused::NoTeam)) => Ok(Setup::New { dir, there: None }),
@@ -206,11 +234,15 @@ fn publish_all(
     b: &mut Bench<'_>,
     team: &str,
     what: Vec<(Entry, Offer, bool)>,
+    sessions: &[Entry],
 ) -> Result<Published, Refused> {
     let mut out = Published::default();
     b.with(team, |t, store, key, now| {
         for (e, o, real) in what {
             let name = say::plain(&o.name);
+            // Where it leads is what the team says already: the name was looked at when that went out.
+            let same = (o.new.as_ref().ok().zip(o.old.as_ref()))
+                .is_some_and(|(n, o)| Place::shared(n) == Place::shared(o));
             let body = match o.new {
                 Ok(b) => b,
                 Err(u) => {
@@ -219,8 +251,12 @@ fn publish_all(
                 }
             };
             // A name that only this computer knows would be another host, or none, for everybody else (review M5).
-            let Some(changed) = teams_config::rewritten(&e, None).or_else(teams_config::nothing)
-            else {
+            let asked = if same {
+                Some(Vec::new())
+            } else {
+                teams_config::rewritten(&e, None).or_else(teams_config::nothing)
+            };
+            let Some(changed) = asked else {
                 // Unknown isn't "as it is": nobody could say afterwards where it leads.
                 let why = tr!(
                     "Your ssh config couldn't be asked about this name, so it wasn't published."
@@ -241,7 +277,7 @@ fn publish_all(
                 id: o.id,
                 body: Box::new(body),
             };
-            match t.publish(store, &item, key, now) {
+            match t.publish(store, &item, sessions, key, now) {
                 Ok(id) => out.done.push((o.entry, id)),
                 // The folder is gone: the rest would say the same.
                 Err(e @ Refused::Folder(_)) if out.done.is_empty() => return Err(e),
@@ -402,9 +438,12 @@ impl Workspace {
         };
         let (dir, id) = (dir.clone(), team.id.clone());
         let typed = self.teams_typed(|i| &i.line, cx);
-        let line = match (!typed.is_empty()).then(|| Invite::parse(&typed)) {
+        // The invitation, or the code as an owner has read it out.
+        let code = myxterm_team::list::is_code(&typed, &id);
+        let line = match (!typed.is_empty() && !code).then(|| Invite::parse(&typed)) {
             None => None,
             Some(Ok(l)) => Some(l),
+            Some(Err(BadLine::Other)) => return self.teams_say(not_this_team(), true, cx),
             Some(Err(e)) => return self.teams_say(bad_line(e), true, cx),
         };
         let mut me = self.teams_me(&dir, cx);
@@ -417,15 +456,28 @@ impl Workspace {
             cx,
             move |b| {
                 me.now = b.now;
-                let store = teams_disk::open(&me.folder).map_err(Refused::Folder)?;
+                let store = teams_run::folder(&me.folder)?;
                 // The folder that was shown, not another team that came into it meanwhile.
                 if peek(&store)?.id != id {
                     return Err(Refused::Changed);
                 }
-                b.state.join(&store, line.as_ref(), &me, &sessions)
+                let id = b.state.join(&store, line.as_ref(), &me, &sessions)?;
+                let t = b.state.teams.iter_mut().find(|t| t.id == id);
+                if let Some(t) = t.filter(|_| code) {
+                    t.check(&typed);
+                }
+                Ok(id)
             },
-            move |ws, done, cx| ws.teams_entered(done, &dir, Vec::new(), cx),
+            |ws, done, cx| ws.teams_entered(done, None, cx),
         );
+    }
+
+    /// Sessions of the team that is made again in `dir`: those this person uses as the team says them, and the rest.
+    fn teams_old(&self, dir: &str) -> (Vec<Signed>, Vec<Signed>) {
+        let old = self.teams.state.teams.iter().find(|t| t.folder == dir);
+        (old.into_iter())
+            .flat_map(|t| t.signed_by(|_| true, self.saved_entries()))
+            .partition(|s| s.again)
     }
 
     pub(super) fn teams_found(&mut self, cx: &mut Context<Self>) {
@@ -438,19 +490,23 @@ impl Workspace {
         if name.is_empty() || me.name.is_empty() {
             return self.teams_say(tr!("Give the team and yourself a name."), true, cx);
         }
-        // Made again after its owners were lost (review S13): what this computer has of the old one goes on.
-        let old = (self.teams.state.teams.iter()).find(|t| again && t.folder == dir);
-        let kept: Vec<(String, Shared)> = (old.into_iter())
-            .flat_map(|t| &t.sessions)
-            .filter(|(_, h)| !h.gone)
-            .filter_map(|(id, h)| Some((id.clone(), h.base.clone()?)))
-            .collect();
+        // Made again after its owners were lost (review S13): what this person uses of the old one goes on under the new key.
+        // What they never opened or have refused only when they have ticked it (review R2 N3).
+        let mut kept: Vec<(String, Shared)> = Vec::new();
+        if again {
+            let (mine, rest) = self.teams_old(&dir);
+            let also = &self.teams_page.also;
+            let ids = (mine.iter()).chain(rest.iter().filter(|s| also.contains(&s.id)));
+            let old = self.teams.state.teams.iter().find(|t| t.folder == dir);
+            let base = |id: &str| old?.sessions.get(id)?.base.clone();
+            kept.extend(ids.filter_map(|s| Some((s.id.clone(), base(&s.id)?))));
+        }
         self.teams_page.setup = Setup::Wait;
         self.teams_job(
             cx,
             move |b| {
                 me.now = b.now;
-                let store = teams_disk::open(&me.folder).map_err(Refused::Folder)?;
+                let store = teams_run::folder(&me.folder)?;
                 if peek(&store).is_ok() != again {
                     return Err(Refused::Changed);
                 }
@@ -461,19 +517,52 @@ impl Workspace {
                 }
                 done
             },
-            move |ws, done, cx| ws.teams_entered(done, &dir, kept, cx),
+            move |ws, done, cx| ws.teams_entered(done, Some(kept), cx),
         );
     }
 
-    /// A team was joined or made. `kept`: sessions of a team that was in this folder before, to be published again.
+    /// Sessions of the team that was in the folder of team `new` before belong to `new` from now on. `only`: those, the others
+    /// become the person's own.
+    fn teams_follow(
+        &mut self,
+        new: &str,
+        only: Option<&BTreeSet<String>>,
+        old: impl Fn(&Team) -> bool,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let state = &self.teams.state;
+        let Some(dir) = state.team(new).map(|t| t.folder.clone()) else {
+            return Ok(());
+        };
+        let Some((old, secret)) = (state.teams.iter())
+            .find(|t| t.folder == dir && t.id != new && old(t))
+            .map(|t| (t.id.clone(), t.secret.clone()))
+        else {
+            return Ok(());
+        };
+        let mut next = state.clone();
+        self.teams_write(cx, |ctx| {
+            let ch = next.follow_new(&old, new, only, ctx);
+            let mut list = ctx.sessions.to_vec();
+            (ch.and_then(|c| c.apply(&mut list))).map_err(|_| teams_run::stale())?;
+            Ok((next, list))
+        })?;
+        if !secret.is_empty() {
+            teams_disk::forget_key(&secret);
+        }
+        Ok(())
+    }
+
+    /// A team was joined or made. `kept`, when it was made: sessions of a team that was in this folder before, to be published
+    /// again.
     fn teams_entered(
         &mut self,
         done: Result<String, String>,
-        dir: &str,
-        kept: Vec<(String, Shared)>,
+        kept: Option<Vec<(String, Shared)>>,
         cx: &mut Context<Self>,
     ) {
         self.teams_page.setup = Setup::No;
+        self.teams_page.also.clear();
         let id = match done {
             Ok(id) => id,
             Err(e) => return self.teams_say(e, true, cx),
@@ -491,25 +580,15 @@ impl Workspace {
                 self.teams_page.say(e.to_string(), true);
             }
         }
-        let old = (self.teams.state.teams.iter()).find(|t| t.folder == dir && t.id != id);
-        if let Some(old) = old.map(|t| t.id.clone()) {
-            let secret = self.teams.state.team(&old).map(|t| t.secret.clone());
-            let (mut next, new) = (self.teams.state.clone(), id.clone());
-            let done = self.teams_write(cx, |ctx| {
-                let ch = next.follow_new(&old, &new, ctx);
-                let mut list = ctx.sessions.to_vec();
-                ch.apply(&mut list).map_err(|_| teams_run::stale())?;
-                Ok((next, list))
-            });
-            match done {
-                Ok(()) => secret
-                    .iter()
-                    .filter(|s| !s.is_empty())
-                    .for_each(|s| teams_disk::forget_key(s)),
-                Err(e) => return self.teams_say(e, true, cx),
+        // Without an invitation or the code anybody could have made this team: it is handed nothing (review R2 S2).
+        let checked = self.teams.state.team(&id).is_some_and(|t| t.checked);
+        if checked {
+            let only: Option<BTreeSet<String>> =
+                (kept.as_ref()).map(|k| k.iter().map(|(id, _)| id.clone()).collect());
+            if let Err(e) = self.teams_follow(&id, only.as_ref(), |_| true, cx) {
+                return self.teams_say(e, true, cx);
             }
         }
-        let checked = self.teams.state.team(&id).is_some_and(|t| t.checked);
         self.teams_page.team = Some(id.clone());
         let said = if checked {
             tr!("You are in the team.")
@@ -520,7 +599,8 @@ impl Workspace {
             )
         };
         self.teams_page.say(said.into(), !checked);
-        if !kept.is_empty() {
+        if let Some(kept) = kept.filter(|k| !k.is_empty()) {
+            let sessions = self.saved_entries().to_vec();
             self.teams_job(
                 cx,
                 move |b| {
@@ -530,7 +610,7 @@ impl Workspace {
                                 id: Some(id),
                                 body: Box::new(body),
                             };
-                            t.publish(store, &item, key, now)?;
+                            t.publish(store, &item, &sessions, key, now)?;
                         }
                         Ok(())
                     })
@@ -549,11 +629,7 @@ impl Workspace {
         self.teams_page.ask = None;
         let secret = self.teams.state.team(team).map(|t| t.secret.clone());
         if self.teams.writing {
-            return self.teams_say(
-                tr!("MyXterm is writing into a team folder. Try again in a moment."),
-                true,
-                cx,
-            );
+            return self.teams_say(teams_run::busy_text(), true, cx);
         }
         let mut next = self.teams.state.clone();
         let done = self.teams_write(cx, |ctx| {
@@ -598,7 +674,7 @@ impl Workspace {
         let (mut next, id) = (self.teams.state.clone(), team.to_owned());
         let mut ok = false;
         let done = if self.teams.writing {
-            Ok(())
+            Err(teams_run::busy_text())
         } else {
             self.teams_write(cx, |ctx| {
                 let t = next.teams.iter_mut().find(|t| t.id == id);
@@ -608,14 +684,15 @@ impl Workspace {
         };
         match done {
             Err(e) => self.teams_say(e, true, cx),
-            Ok(()) if !ok => self.teams_say(
-                tr!(safety, "This isn't the code or the invitation of this team. If you copied all of it, somebody may have put another team into the folder."),
-                true,
-                cx,
-            ),
+            Ok(()) if !ok => self.teams_say(not_this_team(), true, cx),
             Ok(()) => {
                 self.teams_clear_inputs(cx);
-                self.teams_say(tr!("It is the same team."), false, cx);
+                // It was made again in the folder of one this person was in: now that is known.
+                let replaced = |t: &Team| t.found.lists == Lists::OtherTeam(team.to_owned());
+                match self.teams_follow(team, None, replaced, cx) {
+                    Ok(()) => self.teams_say(tr!("It is the same team."), false, cx),
+                    Err(e) => self.teams_say(e, true, cx),
+                }
                 #[cfg(feature = "agents")]
                 self.agents_sync_profiles(cx);
             }
@@ -654,21 +731,26 @@ impl Workspace {
         );
     }
 
-    fn teams_add(&mut self, team: &str, role: Role, cx: &mut Context<Self>) {
-        let (name, key) = match parse_editor_line(&self.teams_typed(|i| &i.line, cx)) {
-            Ok(l) => l,
-            Err(e) => return self.teams_say(bad_line(e), true, cx),
-        };
+    /// The line of somebody who wants to edit was pasted: their name and key are shown before anything is signed.
+    fn teams_add_look(&mut self, cx: &mut Context<Self>) {
+        match parse_editor_line(&self.teams_typed(|i| &i.line, cx)) {
+            Ok((name, key)) => {
+                self.teams_page.notice = None;
+                self.teams_page.ask = Some(Ask::Add(name, key));
+                cx.notify();
+            }
+            Err(e) => self.teams_say(bad_line(e), true, cx),
+        }
+    }
+
+    fn teams_add(&mut self, team: &str, p: Person, cx: &mut Context<Self>) {
         let team = team.to_owned();
         self.teams_job(
             cx,
-            move |b| {
-                b.with(&team, |t, store, by, now| {
-                    t.add_person(store, Person { name, key, role }, by, now)
-                })
-            },
+            move |b| b.with(&team, |t, store, by, now| t.add_person(store, p, by, now)),
             |ws, done, cx| match done {
                 Ok(()) => {
+                    ws.teams_page.ask = None;
                     ws.teams_clear_inputs(cx);
                     ws.teams_say(tr!("The list of people was changed."), false, cx);
                 }
@@ -677,20 +759,20 @@ impl Workspace {
         );
     }
 
-    /// Takes somebody off and signs again what this computer has taken from them (review S3).
+    /// Takes somebody off and signs again what this person has opened and uses as they left it (reviews S3, R2 N3).
     fn teams_off(&mut self, team: &str, key: Key, cx: &mut Context<Self>) {
         self.teams_page.ask = None;
         let team = team.to_owned();
+        let sessions = self.saved_entries().to_vec();
         self.teams_job(
             cx,
             move |b| {
                 let mut signed = 0;
                 b.with(&team, |t, store, by, now| {
                     t.remove_person(store, &key, by, now)?;
-                    for (id, _) in t.orphans() {
-                        // What nobody has opened here is listed for the person instead.
-                        let known = t.sessions.get(&id).is_some_and(|h| h.here);
-                        if known && t.publish(store, &Item::Again(id), by, now).is_ok() {
+                    for s in t.signed_by(|k| *k == key, &sessions) {
+                        let again = Item::Again(s.id);
+                        if s.again && t.publish(store, &again, &sessions, by, now).is_ok() {
                             signed += 1;
                         }
                     }
@@ -753,9 +835,10 @@ impl Workspace {
             .collect();
         self.teams_page.notice = None;
         let (id, to) = (team.to_owned(), team.to_owned());
+        let sessions = self.saved_entries().to_vec();
         self.teams_job(
             cx,
-            move |b| publish_all(b, &to, what),
+            move |b| publish_all(b, &to, what, &sessions),
             move |ws, done, cx| match done {
                 Ok(p) => ws.teams_published(&id, p, cx),
                 Err(e) => ws.teams_say(e, true, cx),
@@ -804,15 +887,18 @@ impl Workspace {
         cx.notify();
     }
 
-    /// "Publish my version again", or a removal for everybody.
+    /// "Publish my version again", "Sign it myself", or a removal for everybody.
     pub(super) fn teams_write_one(&mut self, team: &str, item: Item, cx: &mut Context<Self>) {
-        self.teams_page.ask = None;
+        if matches!(self.teams_page.ask, Some(Ask::Drop(_))) {
+            self.teams_page.ask = None;
+        }
         let team = team.to_owned();
+        let sessions = self.saved_entries().to_vec();
         self.teams_job(
             cx,
             move |b| {
                 b.with(&team, |t, store, by, now| {
-                    t.publish(store, &item, by, now).map(drop)
+                    t.publish(store, &item, &sessions, by, now).map(drop)
                 })
             },
             |ws, done, cx| match done {
@@ -851,6 +937,9 @@ impl Workspace {
 
     /// The right side of the settings row.
     pub(super) fn teams_status(&self) -> String {
+        if unavailable().is_none() && self.teams.broken().is_some() {
+            return tr!(ctx = "setting value", "Can't be read").into();
+        }
         if unavailable().is_some() || self.teams.state.teams.is_empty() {
             return tr!(ctx = "setting value", "Off").into();
         }
@@ -937,6 +1026,16 @@ impl Workspace {
                     .child(words(text.clone(), col)),
             );
         }
+        if let Some(why) = self.teams.broken() {
+            return card
+                .child(
+                    line()
+                        .debug_selector(|| "teams-broken".into())
+                        .border_b_0()
+                        .child(words(why.to_owned(), color::WARN)),
+                )
+                .into_any_element();
+        }
         if self.teams.writing {
             card = card.child(line().child(words(tr!("Working\u{2026}"), color::TEXT_SECONDARY)));
         }
@@ -972,6 +1071,7 @@ impl Workspace {
                 |ws, cx| {
                     ws.teams_page.seq += 1;
                     ws.teams_page.setup = Setup::No;
+                    ws.teams_page.also.clear();
                     ws.teams_clear_inputs(cx);
                     cx.notify();
                 },
@@ -1036,7 +1136,6 @@ impl Workspace {
                             color::TEXT,
                         ))
                         .child(small(tr!("Folder: {folder}", folder = say::plain(dir))))
-                        .child(small(tr!("Code of the team: {code}", code = team.code)))
                         .into_any_element(),
                 );
                 out.push(
@@ -1044,7 +1143,7 @@ impl Workspace {
                         .child(self.teams_field(|i| &i.line))
                         .child(small(tr!(
                             safety,
-                            "The invitation that an owner sent you. Without it anybody could have made this team; you can also compare the code later."
+                            "The invitation that an owner sent you, or the team's code as an owner reads it to you. Without it anybody could have made this team; you can also compare the code later."
                         )))
                         .into_any_element(),
                 );
@@ -1091,6 +1190,9 @@ impl Workspace {
                     ));
                 }
                 out.push(head.into_any_element());
+                if there.is_some() {
+                    out.extend(self.teams_old_rows(dir, cx));
+                }
                 out.push(
                     line()
                         .child(self.teams_field(|i| &i.name))
@@ -1112,6 +1214,123 @@ impl Workspace {
                 );
             }
         }
+        out
+    }
+
+    /// What becomes of the sessions when the team is made again.
+    fn teams_old_rows(&self, dir: &str, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+        let mut out = Vec::new();
+        let (mine, rest) = self.teams_old(dir);
+        if !mine.is_empty() {
+            out.push(
+                line()
+                    .child(small(trn!(
+                        n = mine.len(),
+                        one = "{n} session that you use goes into the new team, signed by you.",
+                        other = "{n} sessions that you use go into the new team, signed by you."
+                    )))
+                    .into_any_element(),
+            );
+        }
+        if rest.is_empty() {
+            return out;
+        }
+        out.push(
+            line()
+                .debug_selector(|| "teams-old-rest".into())
+                .child(words(
+                    tr!(
+                        safety,
+                        "These you have never opened here, or you go elsewhere with them. They stay out of the new team unless you tick them; then everybody sees your name under them."
+                    ),
+                    color::WARN,
+                ))
+                .into_any_element(),
+        );
+        let old = self.teams.state.teams.iter().find(|t| t.folder == dir);
+        let (shown, more) = self.teams_cut(&rest);
+        for (i, s) in shown.iter().enumerate() {
+            let id = s.id.clone();
+            out.push(
+                line()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_color(c(color::TEXT))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(say::plain(&s.name)),
+                    )
+                    .child(
+                        crate::nettools_view::check_box(
+                            gpui::SharedString::from(format!("teams-also-{i}")),
+                            self.teams_page.also.contains(&s.id),
+                            tr!("Put it into the new team"),
+                        )
+                        .on_click(cx.listener(move |ws, _, _, cx| {
+                            let a = &mut ws.teams_page.also;
+                            if !a.remove(&id) {
+                                a.insert(id.clone());
+                            }
+                            cx.notify();
+                        })),
+                    )
+                    .child(words(say::place(&s.place), color::TEXT).font_family(theme::MONO_FONT))
+                    .children(old.map(|t| small(signer(t, &s.by))))
+                    .into_any_element(),
+            );
+        }
+        out.extend(self.teams_more(more, cx));
+        out
+    }
+
+    /// Sessions that this person hasn't opened or doesn't follow: each is looked at before it gets their signature.
+    fn team_signed_rows(
+        &self,
+        t: &Team,
+        all: &[&Signed],
+        cx: &mut Context<Self>,
+    ) -> Vec<gpui::AnyElement> {
+        let mut out = Vec::new();
+        let (shown, more) = self.teams_cut(all);
+        for (i, s) in shown.iter().enumerate() {
+            let sign = Item::Sign {
+                id: s.id.clone(),
+                seen: s.hash.clone(),
+            };
+            let (a, b) = (
+                (t.id.clone(), sign),
+                (t.id.clone(), Item::Remove(s.id.clone())),
+            );
+            out.push(
+                line()
+                    .debug_selector(move || format!("team-signed-{i}"))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_color(c(color::TEXT))
+                            .font_weight(FontWeight::MEDIUM)
+                            .child(say::plain(&s.name)),
+                    )
+                    .child(small(signer(t, &s.by)))
+                    .child(words(say::place(&s.place), color::TEXT).font_family(theme::MONO_FONT))
+                    .child(self.teams_button(
+                        format!("team-unsign-{i}"),
+                        tr!(button, "Remove it for everybody"),
+                        ButtonKind::Ghost,
+                        cx,
+                        move |ws, cx| ws.teams_write_one(&b.0, b.1.clone(), cx),
+                    ))
+                    .child(self.teams_button(
+                        format!("team-sign-{i}"),
+                        tr!(button, "Sign it myself"),
+                        ButtonKind::Ghost,
+                        cx,
+                        move |ws, cx| ws.teams_write_one(&a.0, a.1.clone(), cx),
+                    ))
+                    .into_any_element(),
+            );
+        }
+        out.extend(self.teams_more(more, cx));
         out
     }
 
@@ -1232,7 +1451,7 @@ impl Workspace {
         if t.role().is_some() {
             out.extend(self.team_offers(t, one, cx));
         }
-        out.extend(self.team_people(t, cx));
+        out.extend(self.team_people(t, one, cx));
         out.push(self.team_end(t, cx));
         out
     }
@@ -1259,9 +1478,14 @@ impl Workspace {
                 Some(tr!("The team's list of people was written by a newer MyXterm. Update this one.").into()),
                 false,
             ),
-            Lists::Two => (
-                Some(tr!(safety, "There are two lists of people in the folder that don't follow from each other. Nothing is taken from either; an owner puts one back.").into()),
-                true,
+            // Putting one's own back doesn't take the other file away.
+            Lists::Two(files) => (
+                Some(tr!(
+                    safety,
+                    "There are lists of people in the folder that don't follow from each other: {files}. Nothing is taken from them; an owner deletes the wrong one.",
+                    files = say::files(files)
+                )),
+                false,
             ),
             Lists::OtherTeam(_) => (
                 Some(tr!(safety, "Another team is in this folder now. If your team was made again, join it with the new invitation: your sessions and what you added stay.").into()),
@@ -1270,17 +1494,23 @@ impl Workspace {
             Lists::Ask(o) => {
                 let id = t.id.clone();
                 let hash = o.hash.clone();
-                let people = names(&o.people);
                 let mut row = line()
                     .debug_selector(|| "team-owners".into())
                     .child(words(
                         tr!(
                             safety,
-                            "The owners of this team are to change. Ask an owner you know before you agree. The new list: {people}.",
-                            people = people
+                            "The owners of this team are to change. Ask an owner you know before you agree, and compare the codes: whoever wrote the list chose the names in it."
                         ),
                         color::WARN,
-                    ));
+                    ))
+                    .children(
+                        (o.changes.iter()).map(|x| words(say::owner_change(x), color::WARN)),
+                    )
+                    .child(words(owners_by(o.by.as_ref()), color::TEXT))
+                    .child(small(tr!(
+                        "The new list: {people}.",
+                        people = names(&o.people)
+                    )));
                 if o.split {
                     row = row.child(words(
                         tr!(
@@ -1291,18 +1521,17 @@ impl Workspace {
                     ));
                 }
                 out.push(
-                    row.child(small(tr!("Code of the team: {code}", code = t.code())))
-                        .child(self.teams_button(
-                            "team-agree",
-                            tr!(button, "I asked them. Agree"),
-                            ButtonKind::Secondary,
-                            cx,
-                            move |ws, cx| {
-                                let yes = Some((id.clone(), hash.clone()));
-                                ws.teams_look_with(true, yes, cx);
-                            },
-                        ))
-                        .into_any_element(),
+                    row.child(self.teams_button(
+                        "team-agree",
+                        tr!(button, "I asked them. Agree"),
+                        ButtonKind::Secondary,
+                        cx,
+                        move |ws, cx| {
+                            let yes = Some((id.clone(), hash.clone()));
+                            ws.teams_look_with(true, yes, cx);
+                        },
+                    ))
+                    .into_any_element(),
                 );
                 (None, false)
             }
@@ -1322,6 +1551,35 @@ impl Workspace {
                 ));
             }
             out.push(row.into_any_element());
+        }
+        if !t.found.strays.is_empty() {
+            out.push(
+                line()
+                    .debug_selector(|| "team-strays".into())
+                    .child(words(
+                        tr!(
+                            safety,
+                            "Another list of people is in the folder that doesn't go on from yours. It isn't used; an owner can delete it: {files}.",
+                            files = say::files(&t.found.strays)
+                        ),
+                        color::WARN,
+                    ))
+                    .into_any_element(),
+            );
+        }
+        if owner && t.lists_left() <= FEW_LISTS {
+            out.push(
+                line()
+                    .debug_selector(|| "team-lists-left".into())
+                    .child(words(
+                        tr!(
+                            "The list of people has changed very often: it can change {n} more times, the last ones only to take somebody off. After that the team has to be made again.",
+                            n = t.lists_left()
+                        ),
+                        color::WARN,
+                    ))
+                    .into_any_element(),
+            );
         }
         let mut lines: Vec<String> = (t.found.bad.iter())
             .map(|(why, n)| say::bad_file(*why, *n))
@@ -1506,15 +1764,18 @@ impl Workspace {
             })
         };
         let (shown, more) = self.teams_cut(&one.off);
-        for (i, (id, name, what)) in shown.iter().enumerate() {
+        for (i, o) in shown.iter().enumerate() {
+            let id = &o.id;
             out.push(
                 line()
+                    .debug_selector(move || format!("team-went-off-{i}"))
                     .child(words(
                         tr!(
                             safety,
-                            "\u{201c}{name}\u{201d} leads to a new place, so this went off: {what}.",
-                            name = name,
-                            what = what
+                            "\u{201c}{name}\u{201d} leads to a new place, so this went off: {what}. Put back on, it is for {place}.",
+                            name = o.name,
+                            what = o.what,
+                            place = o.place
                         ),
                         color::TEXT,
                     ))
@@ -1531,25 +1792,42 @@ impl Workspace {
         }
         out.extend(self.teams_more(more, cx));
         let (shown, more) = self.teams_cut(&one.differs);
-        for (i, (id, name, what)) in shown.iter().enumerate() {
+        for (i, d) in shown.iter().enumerate() {
+            let row = line().child(words(
+                tr!(
+                    "\u{201c}{name}\u{201d} differs from the team: {fields}.",
+                    name = d.name,
+                    fields = d.fields
+                ),
+                color::TEXT_SECONDARY,
+            ));
+            let button_id = format!("team-theirs-{i}");
+            let Some(place) = &d.place else {
+                let button = tr!(button, "Use the team's");
+                out.push(
+                    row.child(act(self, button_id, button, &d.id, Choice::Team, cx))
+                        .into_any_element(),
+                );
+                continue;
+            };
+            // It would lead elsewhere, perhaps where the person has refused to go: that is a question (review R2 N5).
+            let entry = d.entry.clone();
+            let selector = button_id.clone();
             out.push(
-                line()
-                    .child(words(
-                        tr!(
-                            "\u{201c}{name}\u{201d} differs from the team: {fields}.",
-                            name = name,
-                            fields = what
-                        ),
-                        color::TEXT_SECONDARY,
-                    ))
-                    .child(act(
-                        self,
-                        format!("team-theirs-{i}"),
-                        tr!(button, "Use the team's"),
-                        id,
-                        Choice::Team,
-                        cx,
-                    ))
+                row.child(small(tr!("The team says {place}.", place = place)))
+                    .child(
+                        Self::button_kind(
+                            gpui::SharedString::from(button_id),
+                            "",
+                            tr!(button, "Use the team's\u{2026}"),
+                            ButtonKind::Ghost,
+                        )
+                        .debug_selector(move || selector)
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.teams_page.notice = None;
+                            ws.team_theirs(&entry, window, cx);
+                        })),
+                    )
                     .into_any_element(),
             );
         }
@@ -1606,7 +1884,7 @@ impl Workspace {
         }
         out.extend(self.teams_more(more, cx));
         let (shown, more) = self.teams_cut(&one.files);
-        for (i, (id, name, standing)) in shown.iter().enumerate() {
+        for (i, (id, name, standing, again)) in shown.iter().enumerate() {
             let Some(text) = say::standing(*standing) else {
                 continue;
             };
@@ -1616,7 +1894,11 @@ impl Workspace {
                     format!("\u{201c}{name}\u{201d}: {text}"),
                     color::WARN,
                 ));
-            if editor {
+            if editor && !again {
+                row = row.child(small(tr!(
+                    "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
+                )));
+            } else if editor {
                 let (team, id) = (t.id.clone(), id.clone());
                 row = row.child(self.teams_button(
                     format!("team-mine-{i}"),
@@ -1737,6 +2019,15 @@ impl Workspace {
                 )));
                 continue;
             }
+            // The label says what is shared: names in the hops of a jump host never are.
+            let hops = entry
+                .and_then(|e| e.jump.as_deref())
+                .is_some_and(|j| j.contains('@'));
+            let label = if tick == Tick::User && hops {
+                tr!("Share the user name too (not those for the jump hosts)")
+            } else {
+                label
+            };
             let key = (o.entry.clone(), tick);
             let on = self.teams_page.ticks.contains(&key);
             row = row.child(
@@ -1784,7 +2075,7 @@ impl Workspace {
         .into_any_element()
     }
 
-    fn team_people(&self, t: &Team, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
+    fn team_people(&self, t: &Team, one: &One, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
         let mut out = Vec::new();
         let owner = t.role() == Some(Role::Owner);
         for n in t.notes.iter().rev().take(3) {
@@ -1812,6 +2103,7 @@ impl Workspace {
             }
             out.push(line().child(small(text.join(" "))).into_any_element());
         }
+        let mut off_rows = Vec::new();
         for (i, p) in t.people.iter().enumerate() {
             let me = t.me == Some(p.key);
             let mut row = line()
@@ -1831,6 +2123,28 @@ impl Workspace {
             let ask = Ask::Off(p.key);
             if owner && !me && self.teams_page.ask.as_ref() == Some(&ask) {
                 let (team, key) = (t.id.clone(), p.key);
+                // First what they have signed, then the removal (review R2 N3).
+                let (mine, rest): (Vec<_>, Vec<_>) =
+                    (one.signed.iter().filter(|s| s.by == p.key)).partition(|s| s.again);
+                if !mine.is_empty() {
+                    row = row.child(small(trn!(
+                        n = mine.len(),
+                        one = "{n} session of theirs that you use will be signed again by you.",
+                        other = "{n} sessions of theirs that you use will be signed again by you."
+                    )));
+                }
+                if !rest.is_empty() {
+                    row = row.child(words(
+                        trn!(
+                            safety,
+                            n = rest.len(),
+                            one = "{n} other session came from them. You have never opened it here, or you go elsewhere with it, so it isn't signed again: decide below.",
+                            other = "{n} other sessions came from them. You have never opened them here, or you go elsewhere with them, so they aren't signed again: decide below, one by one."
+                        ),
+                        color::WARN,
+                    ));
+                    off_rows = self.team_signed_rows(t, &rest, cx);
+                }
                 row = row
                     .child(words(
                         tr!(
@@ -1859,74 +2173,30 @@ impl Workspace {
                 ));
             }
             out.push(row.into_any_element());
+            out.append(&mut off_rows);
         }
         if owner {
-            // Newest first: what came from somebody who has left and nobody here has opened (review S3).
-            let mut left: Vec<(u64, String, String)> = (t.orphans().into_iter())
-                .filter_map(|(id, _)| {
-                    let h = t.sessions.get(&id)?;
-                    Some((h.at, id, say::plain(&h.name)))
-                })
-                .collect();
-            left.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-            let (shown, more) = self.teams_cut(&left);
-            for (i, (_, id, name)) in shown.iter().enumerate() {
-                let (a, b) = (
-                    (t.id.clone(), Item::Again(id.clone())),
-                    (t.id.clone(), Item::Remove(id.clone())),
-                );
+            // Newest first: what came from somebody who has left and this person doesn't use (review S3).
+            let left: Vec<&Signed> = one.signed.iter().filter(|s| !t.has(&s.by)).collect();
+            if !left.is_empty() && !matches!(self.teams_page.ask, Some(Ask::Off(_))) {
                 out.push(
                     line()
+                        .debug_selector(|| "team-left".into())
                         .child(words(
-                            tr!(
+                            trn!(
                                 safety,
-                                "\u{201c}{name}\u{201d} was signed by somebody who isn't in the team any more. Newcomers don't get it.",
-                                name = name
+                                n = left.len(),
+                                one = "{n} session was signed by somebody who isn't in the team any more. Newcomers don't get it.",
+                                other = "{n} sessions were signed by people who aren't in the team any more. Newcomers don't get them."
                             ),
                             color::TEXT,
                         ))
-                        .child(self.teams_button(
-                            format!("team-sign-{i}"),
-                            tr!(button, "Sign it myself"),
-                            ButtonKind::Ghost,
-                            cx,
-                            move |ws, cx| ws.teams_write_one(&a.0, a.1.clone(), cx),
-                        ))
-                        .child(self.teams_button(
-                            format!("team-unsign-{i}"),
-                            tr!(button, "Remove it for everybody"),
-                            ButtonKind::Ghost,
-                            cx,
-                            move |ws, cx| ws.teams_write_one(&b.0, b.1.clone(), cx),
-                        ))
                         .into_any_element(),
                 );
+                out.extend(self.team_signed_rows(t, &left, cx));
             }
-            out.extend(self.teams_more(more, cx));
             let owners = t.people.iter().filter(|p| p.role == Role::Owner).count();
-            let mut row = line()
-                .child(self.teams_field(|i| &i.line))
-                .child(small(tr!(
-                    "To let somebody change the list of servers, paste the line that their MyXterm shows under \u{201c}I want to edit\u{201d}. Compare the code of their key with them."
-                )));
-            for (id, label, role) in [
-                (
-                    "team-add-editor",
-                    tr!(button, "Add as editor"),
-                    Role::Editor,
-                ),
-                ("team-add-owner", tr!(button, "Add as owner"), Role::Owner),
-            ] {
-                let team = t.id.clone();
-                row = row.child(self.teams_button(
-                    id,
-                    label,
-                    ButtonKind::Ghost,
-                    cx,
-                    move |ws, cx| ws.teams_add(&team, role, cx),
-                ));
-            }
-            out.push(row.into_any_element());
+            out.push(self.team_add_row(t, cx));
             if owners == 1 {
                 out.push(
                     line()
@@ -1939,6 +2209,68 @@ impl Workspace {
             }
         }
         out
+    }
+
+    /// Somebody new for the list: the line is pasted, then its name and key are compared, then it is signed (review R2 S6).
+    fn team_add_row(&self, t: &Team, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let Some(Ask::Add(name, key)) = &self.teams_page.ask else {
+            return line()
+                .child(self.teams_field(|i| &i.line))
+                .child(small(tr!(
+                    "To let somebody change the list of servers, paste the line that their MyXterm shows under \u{201c}I want to edit\u{201d}."
+                )))
+                .child(self.teams_button(
+                    "team-add",
+                    tr!(button, "Next"),
+                    ButtonKind::Ghost,
+                    cx,
+                    |ws, cx| ws.teams_add_look(cx),
+                ))
+                .into_any_element();
+        };
+        let mut row = line().debug_selector(|| "team-add-who".into()).child(words(
+            tr!(
+                safety,
+                "\u{201c}{person}\u{201d}, key {code}. They chose this name themselves: ask the person you know for the code of their key and compare it.",
+                person = say::plain(name),
+                code = key.code()
+            ),
+            color::WARN,
+        ));
+        for (id, label, role) in [
+            (
+                "team-add-editor",
+                tr!(button, "Add as editor"),
+                Role::Editor,
+            ),
+            ("team-add-owner", tr!(button, "Add as owner"), Role::Owner),
+        ] {
+            let team = t.id.clone();
+            let p = Person {
+                name: name.clone(),
+                key: *key,
+                role,
+            };
+            row = row.child(self.teams_button(
+                id,
+                label,
+                ButtonKind::Secondary,
+                cx,
+                move |ws, cx| ws.teams_add(&team, p.clone(), cx),
+            ));
+        }
+        row.child(self.teams_button(
+            "team-add-no",
+            tr!(button, ctx = "session tree", "Cancel"),
+            ButtonKind::Ghost,
+            cx,
+            |ws, cx| {
+                ws.teams_page.ask = None;
+                ws.teams_clear_inputs(cx);
+                cx.notify();
+            },
+        ))
+        .into_any_element()
     }
 
     /// Invitation, "I want to edit" and leaving.
@@ -2080,6 +2412,34 @@ impl Workspace {
     }
 }
 
+/// Who has signed a session, by the lists of people this computer has seen.
+fn signer(t: &Team, by: &Key) -> String {
+    match t.person(by) {
+        Some(p) => tr!("Signed by {person}.", person = say::plain(p)),
+        None => tr!(
+            "Signed by somebody who isn't in the team, key {code}.",
+            code = by.code()
+        ),
+    }
+}
+
+/// Who has signed a new list of people.
+fn owners_by(by: Option<&Person>) -> String {
+    match by {
+        Some(p) => tr!(
+            safety,
+            "The new list was signed by {person}, key {code}.",
+            person = say::plain(&p.name),
+            code = p.key.code()
+        ),
+        None => tr!(
+            safety,
+            "The new list was signed by somebody who isn't on the list you have."
+        )
+        .into(),
+    }
+}
+
 fn names(people: &[Person]) -> String {
     let all: Vec<String> = (people.iter())
         .map(|p| format!("{} ({})", say::plain(&p.name), say::role(p.role)))
@@ -2099,6 +2459,10 @@ fn facts_of(state: &State, t: &Team, ctx: &Ctx<'_>) -> One {
         .filter_map(|e| Some((e.team.as_ref().filter(|m| m.team == t.id)?.id.as_str(), e)))
         .collect();
     one.here = here.len();
+    one.signed = t.signed_by(|_| true, ctx.sessions);
+    let again: HashSet<&str> = (one.signed.iter().filter(|s| s.again))
+        .map(|s| s.id.as_str())
+        .collect();
     for (id, h) in &t.sessions {
         let name = say::plain(&h.name);
         if h.gone {
@@ -2114,15 +2478,28 @@ fn facts_of(state: &State, t: &Team, ctx: &Ctx<'_>) -> One {
             let what: Vec<String> = (myxterm_team::plan::goes_off(off).iter())
                 .map(add_text)
                 .collect();
-            one.off.push((id.clone(), name.clone(), what.join(", ")));
+            one.off.push(Off {
+                id: id.clone(),
+                name: name.clone(),
+                what: what.join(", "),
+                place: say::place(&Place::of(e)),
+            });
         }
         let mine: Vec<Field> = t.differs(e, h, ctx.labels);
         if !mine.is_empty() && h.waiting.is_none() {
-            one.differs
-                .push((id.clone(), name.clone(), say::fields(&mine)));
+            let elsewhere = mine.iter().any(|f| f.is_place());
+            let to = elsewhere.then(|| state.theirs(&t.id, id, ctx)).flatten();
+            one.differs.push(Differs {
+                entry: e.id.clone(),
+                id: id.clone(),
+                name: name.clone(),
+                fields: say::fields(&mine),
+                place: to.map(|t| say::place(&t.new)),
+            });
         }
         if h.standing != Standing::Fine {
-            one.files.push((id.clone(), name, h.standing));
+            one.files
+                .push((id.clone(), name, h.standing, again.contains(id.as_str())));
         }
     }
     one

@@ -7,7 +7,8 @@ use crate::auth_card::TYPE_AHEAD_GRACE;
 use crate::teams_config;
 use gpui::EventEmitter;
 use myxterm_sessions::Ask;
-use myxterm_team::plan::Choice;
+use myxterm_sync::item::Add;
+use myxterm_team::plan::{Choice, Reason, Theirs};
 use myxterm_team::state::Place;
 use std::time::Instant;
 
@@ -22,12 +23,16 @@ pub(super) enum Resume {
     Cold(u64),
     /// This web tab loads its page.
     Web(gpui::EntityId),
+    /// Nothing connects: asked from the page.
+    Page,
 }
 
 pub(super) struct Open {
     pub(super) win: strips::WinId,
     pub(super) sheet: Entity<Sheet>,
     resume: Resume,
+    /// What had the keyboard on the page.
+    back: Option<FocusHandle>,
     /// Other sessions of the same tab, answered just before.
     before: HashSet<String>,
     _sub: Subscription,
@@ -41,7 +46,18 @@ pub(super) enum Press {
     New,
     /// This time to where it led.
     Old,
+    /// From now on to where it led; the team's version is refused.
+    Keep,
+    /// More than a place has changed: it is decided on the page.
+    Page,
     Cancel,
+}
+
+impl Press {
+    /// Not before everything is said; the way out is always open.
+    fn connects(self) -> bool {
+        !matches!(self, Press::Page | Press::Cancel)
+    }
 }
 
 pub(super) struct Answer(pub Press);
@@ -145,38 +161,93 @@ pub(super) fn days_ago(then: u64, now: u64) -> String {
     }
 }
 
-impl Sheet {
-    fn new(
-        e: &Entry,
-        team: Option<&myxterm_team::state::Team>,
-        off: &[myxterm_sync::item::Add],
-        now: u64,
-        cx: &mut Context<Self>,
-    ) -> Sheet {
-        let mark = e.team.as_ref();
-        let new = mark.is_none_or(|m| m.ask == Ask::New);
-        let held = team.and_then(|t| t.sessions.get(&mark?.id));
-        let doc = held.and_then(|h| h.waiting.as_ref());
-        let old = Place::of(e);
-        let to = (doc.filter(|_| !new))
-            .and_then(|d| d.body.as_ref())
-            .map(Place::shared);
-        let name = teams_words::plain(&e.name);
+/// What a question is made of.
+#[derive(Default)]
+struct About {
+    team: Option<myxterm_team::state::Team>,
+    /// The version that waits.
+    waits: Option<myxterm_team::plan::Waiting>,
+    /// "Use the team's" was pressed for a session that leads elsewhere here.
+    theirs: Option<Theirs>,
+    /// Tunnels of the Tunnels page that go through it.
+    tunnels: usize,
+    /// Names of the person's other sessions that lead to the same host.
+    others: Vec<String>,
+    now: u64,
+}
+
+/// A team from which nothing came for so long is worth a word: the entry may be out of date.
+const LONG_AGO: u64 = 30 * 86_400;
+
+/// What a person can compare the place with (review R2 S7).
+fn known_as(others: &[String]) -> String {
+    let names: Vec<String> = (others.iter().take(5))
+        .map(|n| format!("\u{201c}{}\u{201d}", teams_words::plain(n)))
+        .collect();
+    match others.len() {
+        0 => tr!(safety, "No other session of yours leads to this host.").into(),
+        n if n > names.len() => tr!(
+            safety,
+            "Your sessions to this host: {names} and {n} more.",
+            names = names.join(", "),
+            n = n - names.len()
+        ),
+        _ => tr!(
+            safety,
+            "Your sessions to this host: {names}.",
+            names = names.join(", ")
+        ),
+    }
+}
+
+impl About {
+    fn is_new(&self, e: &Entry) -> bool {
+        self.theirs.is_none() && e.team.as_ref().is_none_or(|m| m.ask == Ask::New)
+    }
+
+    /// Where the team says it is, when that isn't where it leads.
+    fn to(&self, e: &Entry) -> Option<Place> {
+        match &self.theirs {
+            Some(t) => Some(t.new.clone()),
+            None if self.is_new(e) => None,
+            None => self.waits.as_ref()?.new.clone(),
+        }
+    }
+
+    fn off(&self) -> &[myxterm_sync::item::Add] {
+        match (&self.theirs, &self.waits) {
+            (Some(t), _) => &t.off,
+            (None, Some(w)) => &w.off,
+            (None, None) => &[],
+        }
+    }
+
+    /// The answers that are offered: a new place only when this question shows everything that comes with it (review R2 N2).
+    fn buttons(&self, e: &Entry) -> Vec<Press> {
+        if self.theirs.is_some() {
+            return vec![Press::New, Press::Cancel];
+        }
+        if self.is_new(e) {
+            return vec![Press::Connect, Press::Cancel];
+        }
+        match &self.waits {
+            Some(w) if w.is_place_only() => {
+                vec![Press::New, Press::Old, Press::Keep, Press::Cancel]
+            }
+            _ => vec![Press::Old, Press::Page, Press::Cancel],
+        }
+    }
+
+    fn says(&self, e: &Entry) -> Vec<(bool, String)> {
+        let new = self.is_new(e);
+        let to = self.to(e);
         let mut says = Vec::new();
-        let title = if new {
-            tr!("First connection to \u{201c}{name}\u{201d}", name = name)
-        } else {
-            tr!(
-                safety,
-                "Your team has moved \u{201c}{name}\u{201d}",
-                name = name
-            )
-        };
-        if let Some(t) = team {
-            let by = if new {
-                held.and_then(|h| h.by)
-            } else {
-                doc.map(|d| d.by)
+        if let Some(t) = &self.team {
+            let held = e.team.as_ref().and_then(|m| t.sessions.get(&m.id));
+            let by = match (&self.theirs, &self.waits) {
+                (Some(t), _) => t.by,
+                (None, Some(w)) if !new => Some(w.doc.by),
+                _ => held.and_then(|h| h.by),
             };
             // The name comes from the list of people, never from the file.
             let by = by.and_then(|k| t.person(&k)).map(teams_words::plain);
@@ -197,21 +268,33 @@ impl Sheet {
                     false,
                     tr!(
                         "It came to this computer: {when}.",
-                        when = days_ago(h.at, now)
+                        when = days_ago(h.at, self.now)
                     ),
                 ));
             }
-            says.push((
-                false,
-                tr!(
-                    "Last change from the team: {when}.",
-                    when = days_ago(t.moved, now)
-                ),
-            ));
+            if self.now.saturating_sub(t.moved) >= LONG_AGO {
+                says.push((
+                    false,
+                    tr!(
+                        "Last change from the team: {when}.",
+                        when = days_ago(t.moved, self.now)
+                    ),
+                ));
+            }
             if !t.checked {
                 says.push((
                     true,
                     tr!(safety, "Nobody has compared this team's code on this computer, so the names may be anybody's. Settings > Teams.").into(),
+                ));
+            }
+            if t.notes_of(e).is_some_and(|n| n.changed) {
+                says.push((
+                    true,
+                    tr!(
+                        safety,
+                        "The team has changed its notes since you looked at them last."
+                    )
+                    .into(),
                 ));
             }
         } else {
@@ -224,6 +307,7 @@ impl Sheet {
                 .into(),
             ));
         }
+        let old = Place::of(e);
         if teams_words::open_to_all(to.as_ref().unwrap_or(&old)) {
             says.push((
                 true,
@@ -234,16 +318,53 @@ impl Sheet {
                 .into(),
             ));
         }
+        says.push((false, known_as(&self.others)));
+        let off = self.off();
         if to.is_some() && !off.is_empty() {
             let what: Vec<String> = off.iter().map(sync_page::add_text).collect();
             says.push((
                 false,
                 tr!(
                     safety,
-                    "With the new place this goes off here: {what}. One click in Settings > Teams puts it back.",
+                    "With the new place this goes off here: {what}.",
                     what = what.join(", ")
                 ),
             ));
+            if off.contains(&Add::Credential) {
+                says.push((
+                    false,
+                    tr!(
+                        safety,
+                        "Your saved password won't be used there until you choose it again."
+                    )
+                    .into(),
+                ));
+            }
+        }
+        if !new && self.tunnels > 0 {
+            says.push((
+                false,
+                trn!(
+                    safety,
+                    n = self.tunnels,
+                    one = "{n} tunnel goes through it; it stays at the old place until you take the new one.",
+                    other = "{n} tunnels go through it; they stay at the old place until you take the new one."
+                ),
+            ));
+        }
+        // What this question can't show old and new of is only named, and decided where all of it stands.
+        let more = (self.waits.as_ref()).filter(|w| self.theirs.is_none() && !w.is_place_only());
+        if let Some(w) = more.filter(|_| !new) {
+            says.push((
+                true,
+                tr!(
+                    safety,
+                    "More changes with it than the place, so it is decided in Settings > Teams:"
+                )
+                .into(),
+            ));
+            let other = w.reasons.iter().filter(|r| **r != Reason::Place);
+            says.extend(other.map(|r| (true, teams_words::reason(r))));
         }
         if new {
             says.push((
@@ -260,35 +381,78 @@ impl Sheet {
                 tr!(safety, "Ask the person who changed it if you didn't expect this. A password typed at the wrong host is lost.").into(),
             ));
         }
+        says
+    }
+}
+
+/// What this computer's ssh makes of the names, and whether it has a key of the host.
+fn config_says(asked: Option<&teams_config::Asked>, key: Option<bool>) -> Vec<(bool, String)> {
+    let mut out: Vec<(bool, String)> = match asked {
+        Some(a) => (a.names.iter().map(teams_config::words))
+            .chain(teams_config::adds_words(&a.adds))
+            .map(|t| (true, t))
+            .collect(),
+        None => vec![(
+            true,
+            tr!(safety, "Your ssh config couldn't be asked about this name.").into(),
+        )],
+    };
+    out.extend(key.map(|k| {
+        let text = if k {
+            tr!(safety, "This computer has a host key for it.")
+        } else {
+            tr!(safety, "This computer has no host key for it yet.")
+        };
+        (false, text.to_owned())
+    }));
+    out
+}
+
+impl Sheet {
+    fn new(e: &Entry, about: &About, cx: &mut Context<Self>) -> Sheet {
+        let name = teams_words::plain(&e.name);
+        let title = if about.theirs.is_some() {
+            tr!(
+                safety,
+                "The team leads \u{201c}{name}\u{201d} to another place than you do",
+                name = name
+            )
+        } else if about.is_new(e) {
+            tr!("First connection to \u{201c}{name}\u{201d}", name = name)
+        } else {
+            tr!(
+                safety,
+                "Your team has moved \u{201c}{name}\u{201d}",
+                name = name
+            )
+        };
+        let to = about.to(e);
         let target = to.as_ref().map_or_else(|| e.clone(), |p| moved(e, p));
-        let asked = cx.background_spawn(async move { teams_config::rewritten(&target, None) });
+        let asked = cx.background_spawn(async move {
+            let a = teams_config::asked(&target);
+            let known = crate::keys_view::known_hosts_path();
+            let key = teams_config::has_key(&target, a.as_ref(), known.as_deref());
+            config_says(a.as_ref(), key)
+        });
         let task = cx.spawn(async move |s, cx| {
             let found = asked.await;
             let _ = s.update(cx, |s: &mut Sheet, cx| {
-                s.config = Some(match found {
-                    Some(all) => (all.iter())
-                        .map(|r| (true, teams_config::words(r)))
-                        .collect(),
-                    None => vec![(
-                        true,
-                        tr!(safety, "Your ssh config couldn't be asked about this name.").into(),
-                    )],
-                });
+                s.config = Some(found);
                 cx.notify();
             });
         });
+        let seen = match (&about.theirs, &about.waits) {
+            (Some(t), _) => Some(t.seen.clone()),
+            (None, w) => w.as_ref().map(|w| w.doc.hash.clone()),
+        };
         Sheet {
-            facts: facts(&old, to.as_ref(), e.user.as_deref(), None),
-            buttons: match (new, to.is_some()) {
-                (true, _) => vec![Press::Connect, Press::Cancel],
-                (false, true) => vec![Press::New, Press::Old, Press::Cancel],
-                (false, false) => vec![Press::Old, Press::Cancel],
-            },
-            seen: doc.map(|d| d.hash.clone()),
+            facts: facts(&Place::of(e), to.as_ref(), e.user.as_deref(), None),
+            buttons: about.buttons(e),
+            says: about.says(e),
+            seen,
             env: e.environment.clone(),
             entry: e.clone(),
             title,
-            says,
             config: None,
             at: None,
             shown: cx.background_executor().now(),
@@ -304,7 +468,7 @@ impl Sheet {
         // Not by the click or key that was on its way when the question appeared, and not before everything is said.
         let now = cx.background_executor().now();
         let early = now.saturating_duration_since(self.shown) < TYPE_AHEAD_GRACE;
-        if p != Press::Cancel && (early || self.config.is_none()) {
+        if p.connects() && (early || self.config.is_none()) {
             return;
         }
         cx.emit(Answer(p));
@@ -416,6 +580,16 @@ impl Render for Sheet {
                     tr!(button, "Connect to the old one"),
                     ButtonKind::Secondary,
                 ),
+                Press::Keep => (
+                    "team-ask-keep",
+                    tr!(button, "Keep the old place"),
+                    ButtonKind::Secondary,
+                ),
+                Press::Page => (
+                    "team-ask-page",
+                    tr!(button, "Decide in Settings > Teams"),
+                    ButtonKind::Secondary,
+                ),
                 Press::Cancel => (
                     "team-ask-cancel",
                     tr!(button, ctx = "session tree", "Cancel"),
@@ -425,7 +599,7 @@ impl Render for Sheet {
             buttons = buttons.child(
                 Workspace::button_kind(id, "", label, kind)
                     .debug_selector(move || id.into())
-                    .when(p != Press::Cancel && !ready, |d| d.opacity(0.45))
+                    .when(p.connects() && !ready, |d| d.opacity(0.45))
                     .when(self.at == Some(i), marked)
                     .on_click(cx.listener(move |s, ev: &gpui::ClickEvent, window, cx| {
                         // The keyboard answers through `key_down`, which knows a held key.
@@ -493,6 +667,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
+        if resume == Resume::Page {
+            return self.team_theirs(id, window, cx);
+        }
         let asks = |e: &&Entry| e.team.as_ref().is_some_and(|m| m.ask != Ask::No);
         if self.teams.permit.contains(id) {
             return false;
@@ -502,41 +679,101 @@ impl Workspace {
         };
         // Known before the first look, when somebody is fast; without it the question says that the team isn't known.
         let _ = self.teams_fresh();
-        let off = (self.team_waits(&e)).map_or_else(Vec::new, |w| w.off);
+        let about = self.team_about(&e, false);
+        self.team_open(&e, &about, resume, window, cx);
+        true
+    }
+
+    /// "Use the team's" for a session that leads elsewhere here: it may be the very place the person has refused, so it is
+    /// shown first (review R2 N5). Returns whether there is something to ask.
+    pub(super) fn team_theirs(
+        &mut self,
+        id: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(e) = self.entry_by_id(id).cloned() else {
+            return false;
+        };
+        let about = self.team_about(&e, true);
+        if about.theirs.is_none() {
+            return false;
+        }
+        self.team_open(&e, &about, Resume::Page, window, cx);
+        true
+    }
+
+    fn team_open(
+        &mut self,
+        e: &Entry,
+        about: &About,
+        resume: Resume,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let win = self.strips[self.strip_in(window)].win;
         self.drop_floating_elsewhere(win, cx);
-        let now = crate::file_list::now_secs();
-        let team = self.team_of(&e).cloned();
-        let sheet = cx.new(|cx| Sheet::new(&e, team.as_ref(), &off, now, cx));
+        let sheet = cx.new(|cx| Sheet::new(e, about, cx));
         let sub = self.hub_subscribe(&sheet, cx, |ws, _, a: &Answer, window, cx| {
             ws.team_answered(a.0, window, cx);
         });
+        let back = window.focused(cx).filter(|_| resume == Resume::Page);
         window.focus(&sheet.focus_handle(cx), cx);
         self.teams.ask = Some(Open {
             win,
             sheet,
             resume,
+            back,
             before: self.teams.permit.clone(),
             _sub: sub,
         });
         cx.notify();
-        true
     }
 
-    /// The version that waits for session `e`.
-    fn team_waits(&self, e: &Entry) -> Option<myxterm_team::plan::Waiting> {
-        let m = e.team.as_ref()?;
-        let tunnels = teams_disk::Disk::here().ok()?.tunnels().ok()?;
-        let labels = myxterm_sessions::env_labels::installed();
-        let ctx = myxterm_team::plan::Ctx {
-            sessions: self.saved_entries(),
-            labels: &labels,
-            tunnels: &tunnels,
-            now: 0,
+    /// `theirs`: the person wants the team's place, whatever they have refused before.
+    fn team_about(&self, e: &Entry, theirs: bool) -> About {
+        let host = |p: &Place| match &p.url {
+            Some(u) => myxterm_sessions::web::parse_url(u).map_or(String::new(), |u| u.host),
+            None => p.host.trim().to_lowercase(),
         };
-        (self.teams.state.waiting(&m.team, &ctx))
-            .into_iter()
-            .find(|w| w.id == m.id)
+        let mut about = About {
+            team: self.team_of(e).cloned(),
+            now: crate::file_list::now_secs(),
+            ..About::default()
+        };
+        // Without them nothing is said of what waits, and then no new place is offered either.
+        let tunnels = teams_disk::Disk::here().and_then(|d| d.tunnels());
+        if let (Some(m), Ok(tunnels)) = (&e.team, &tunnels) {
+            let labels = myxterm_sessions::env_labels::installed();
+            let ctx = myxterm_team::plan::Ctx {
+                sessions: self.saved_entries(),
+                labels: &labels,
+                tunnels,
+                now: 0,
+            };
+            about.tunnels = tunnels.get(&e.id).copied().unwrap_or(0);
+            if theirs {
+                about.theirs = self.teams.state.theirs(&m.team, &m.id, &ctx);
+            } else {
+                about.waits = (self.teams.state.waiting(&m.team, &ctx))
+                    .into_iter()
+                    .find(|w| w.id == m.id);
+            }
+        }
+        let at = host(&about.to(e).unwrap_or_else(|| Place::of(e)));
+        about.others = (self.saved_entries().iter())
+            .filter(|o| o.id != e.id && o.team.as_ref().is_none_or(|m| m.ask != Ask::New))
+            .filter(|o| !at.is_empty() && host(&Place::of(o)) == at)
+            .map(|o| o.name.clone())
+            .collect();
+        about
+    }
+
+    fn team_focus_back(&mut self, open: &Open, window: &mut Window, cx: &mut Context<Self>) {
+        match &open.back {
+            Some(h) => window.focus(h, cx),
+            None => self.refocus_active(window, cx),
+        }
     }
 
     fn team_answered(&mut self, p: Press, window: &mut Window, cx: &mut Context<Self>) {
@@ -544,40 +781,55 @@ impl Workspace {
             return;
         };
         cx.notify();
-        if p == Press::Cancel {
-            self.refocus_active(window, cx);
-            return;
-        }
         let (e, seen) = {
             let s = open.sheet.read(cx);
             (s.entry.clone(), s.seen.clone())
         };
+        if matches!(p, Press::Cancel | Press::Page) {
+            self.team_focus_back(&open, window, cx);
+            if p == Press::Page {
+                self.teams_page_of(e.team.as_ref().map(|m| m.team.clone()), cx);
+            }
+            return;
+        }
+        let page = open.resume == Resume::Page;
         let done = match p {
             // Not what was shown any more: it is asked again.
             _ if self.entry_by_id(&e.id) != Some(&e) => Err(teams_run::stale()),
             Press::Connect => self.team_say(&e, Choice::Seen, None, cx),
-            Press::New => self.team_say(&e, Choice::Take, seen, cx),
-            Press::Old | Press::Cancel => Ok(()),
+            Press::New if page => self.team_say(&e, Choice::Team, seen, cx),
+            // Refused when more than the place has come to wait meanwhile.
+            Press::New => self.team_say(&e, Choice::Place, seen, cx),
+            Press::Keep => self.team_say(&e, Choice::Keep, seen, cx),
+            Press::Old | Press::Page | Press::Cancel => Ok(()),
         };
         if let Err(why) = done {
             let resume = open.resume.clone();
-            self.teams.permit = open.before;
+            self.teams.permit.clone_from(&open.before);
+            self.team_focus_back(&open, window, cx);
             let asked = self.team_question(&e.id, resume, window, cx);
             self.teams.permit.clear();
             match self.teams.ask.as_ref().filter(|_| asked) {
                 Some(o) => o.sheet.update(cx, |s, _| s.failed = Some(why)),
-                None => {
-                    self.push_toast(why, cx);
-                    self.refocus_active(window, cx);
-                }
+                None => self.push_toast(why, cx),
             }
             return;
         }
+        self.team_focus_back(&open, window, cx);
         self.teams.permit = open.before;
         self.teams.permit.insert(e.id.clone());
-        self.refocus_active(window, cx);
         self.team_resume(&e.id, open.resume, window, cx);
         self.teams.permit.clear();
+    }
+
+    /// Settings > Teams with `team` open, in the main window: settings are nowhere else.
+    fn teams_page_of(&mut self, team: Option<String>, cx: &mut Context<Self>) {
+        self.in_main(cx, move |ws, window, cx| {
+            ws.teams_page.open_team(team);
+            window.activate_window();
+            ws.open_settings(window, cx);
+            ws.show_settings_section("Teams", cx); // l10n: not-ui key
+        });
     }
 
     /// The answer, as `teams.json` and the sessions have it from now on.
@@ -633,6 +885,7 @@ impl Workspace {
             }
         }
         match resume {
+            Resume::Page => {}
             Resume::Open(id, force_new) => {
                 if let Some(e) = self.entry_by_id(&id).cloned() {
                     self.open_entry(&e, force_new, window, cx);

@@ -103,6 +103,13 @@ fn leads_to(e: &Entry, h: &Held, b: &Shared) -> bool {
     p.is(&Place::shared(b)) || h.alias.as_ref().is_some_and(|a| p.is(a))
 }
 
+impl Held {
+    fn is_followed_by(&self, e: &Entry) -> bool {
+        let seen = mark(e).is_some_and(|m| m.ask == Ask::No);
+        seen && !self.gone && self.base.as_ref().is_some_and(|b| leads_to(e, self, b))
+    }
+}
+
 /// Only the place and the number of changes wait. What the person has changed may be the place too: it is shown.
 fn place_only(all: &[Reason]) -> bool {
     all.contains(&Reason::Place)
@@ -527,16 +534,19 @@ impl Team {
     /// Whether this person has opened session `id` and goes where the team says: only that is ever signed again without
     /// another look. What was refused or never opened would else get an honest signature (review R2 N3).
     pub fn follows(&self, id: &str, sessions: &[Entry]) -> bool {
-        let held = self.sessions.get(id).filter(|h| !h.gone);
-        let base = held.and_then(|h| Some((h, h.base.as_ref()?)));
-        let Some((e, (h, b))) = find(sessions, &self.id, id).zip(base) else {
-            return false;
-        };
-        mark(e).is_some_and(|m| m.ask == Ask::No) && leads_to(e, h, b)
+        let held = self.sessions.get(id);
+        (held.zip(find(sessions, &self.id, id))).is_some_and(|(h, e)| h.is_followed_by(e))
     }
 
     /// Sessions whose last version was signed by one of `who`, the newest first.
     pub fn signed_by(&self, who: impl Fn(&Key) -> bool, sessions: &[Entry]) -> Vec<Signed> {
+        // Of two copies the first, as everywhere.
+        let mut here: HashMap<&str, &Entry> = HashMap::new();
+        for e in sessions {
+            if let Some(m) = mark(e).filter(|m| m.team == self.id) {
+                here.entry(&m.id).or_insert(e);
+            }
+        }
         let mut out: Vec<Signed> = (self.sessions.iter())
             .filter(|(_, h)| !h.gone)
             .filter_map(|(id, h)| {
@@ -547,7 +557,7 @@ impl Team {
                     by: h.by.filter(|k| who(k))?,
                     at: h.at,
                     hash: h.hash.clone(),
-                    again: self.follows(id, sessions),
+                    again: (here.get(id.as_str())).is_some_and(|e| h.is_followed_by(e)),
                 })
             })
             .collect();
@@ -1232,10 +1242,10 @@ impl Team {
         for id in ids {
             let h = &self.sessions[id];
             here += usize::from(h.here);
-            let there = find(list, &self.id, id).is_some();
+            let there = || find(list, &self.id, id).is_some();
             match &h.waiting {
-                Some(d) if d.body.is_some() && !there && !h.hidden => new.push(id),
-                Some(d) if d.body.is_none() && there => gone.push(id),
+                Some(d) if d.body.is_some() && !h.hidden && !there() => new.push(id),
+                Some(d) if d.body.is_none() && there() => gone.push(id),
                 _ => {}
             }
         }

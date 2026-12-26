@@ -144,7 +144,7 @@ pub(super) fn unavailable() -> Option<String> {
     Disk::here().err()
 }
 
-fn busy_text() -> String {
+pub(super) fn busy_text() -> String {
     tr!("MyXterm is writing into a team folder. Try again in a moment.").into()
 }
 
