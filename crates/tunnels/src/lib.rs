@@ -940,6 +940,23 @@ mod tests {
         let asks = [asks];
         assert!(Via::Session("s-1".into()).session(&asks).is_err());
         assert!(Via::Session("s-1".into()).resolve(&asks).is_err());
+        // REG-294: new from a team and never opened here is refused; one that the team has moved goes on to the old place.
+        for (ask, ok) in [
+            (myxterm_sessions::Ask::New, false),
+            (myxterm_sessions::Ask::Changed, true),
+            (myxterm_sessions::Ask::No, true),
+        ] {
+            let mut of_team = e.clone();
+            of_team.team = Some(myxterm_sessions::TeamMark {
+                team: "t".into(),
+                id: "i".into(),
+                ask,
+            });
+            let of_team = [of_team];
+            let via = Via::Session("s-1".into());
+            assert_eq!(via.session(&of_team).is_ok(), ok, "{ask:?}");
+            assert_eq!(via.resolve(&of_team).is_ok(), ok, "{ask:?}");
+        }
         // A carrier with a proxy is refused, never reached directly (SSH_PROXIES_R1 B4).
         let mut p = e.clone();
         p.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];

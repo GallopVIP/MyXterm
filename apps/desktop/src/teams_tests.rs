@@ -329,6 +329,18 @@ fn whatever_resolves_a_session_refuses_one_that_asks() {
     assert!(crate::remote_desktop::target(&new(Kind::Rdp)).is_err());
     assert!(crate::remote_desktop::target(&new(Kind::Vnc)).is_err());
     assert!(crate::web_session::ready(&new(Kind::Web)).is_err());
+    assert!(crate::telnet_via::of(&new(Kind::Telnet), &[]).is_err());
+    // The session it goes through is one of the team that nobody here has opened.
+    let mut via = with(Kind::Telnet, Ask::No);
+    assert!(crate::telnet_via::of(&via, &[]).is_ok());
+    via.desktop.tunnel_via = Some("jump".into());
+    let jump = |ask| {
+        let mut j = with(Kind::Ssh, ask);
+        j.id = "jump".into();
+        [j]
+    };
+    assert!(crate::telnet_via::of(&via, &jump(Ask::New)).is_err());
+    assert!(crate::telnet_via::of(&via, &jump(Ask::No)).is_ok());
     // The editor shows it all the same, and an answered one connects.
     assert!(connect::checked(&new(Kind::Ssh)).is_ok());
     assert!(connect::from_entry(&with(Kind::Ssh, Ask::No)).is_ok());
