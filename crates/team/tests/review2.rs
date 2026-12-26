@@ -75,7 +75,38 @@ fn the_question_takes_a_new_place_only_when_nothing_else_waits_with_it() {
     w.member.say(&id, Choice::Keep);
     b.host = "10.0.0.4".into();
     w.change(&id, &b);
-    assert!(w.member.waiting()[0].is_place_only());
+    let wait = w.member.waiting().remove(0);
+    assert!(wait.is_place_only(), "{:?}", wait.reasons);
+}
+
+/// Where a session led itself is no other session with its name. Any other one with that name still is, and so is its own
+/// former name when it comes back to it.
+#[test]
+fn only_a_session_that_keeps_its_name_may_have_led_elsewhere() {
+    let mut w = world();
+    let id = w.known(&at("10.0.0.1"));
+    for host in ["10.0.0.2", "10.0.0.3"] {
+        w.change(&id, &at(host));
+        assert_eq!(w.member.reasons(&id), [Reason::Place], "{host}");
+        w.member.say(&id, Choice::Place);
+    }
+    // Another session with the name.
+    w.member.list.push(entry("own", "db", "192.0.2.7"));
+    w.change(&id, &at("10.0.0.4"));
+    let all = w.member.reasons(&id);
+    assert!(matches!(all[..], [Reason::Place, Reason::SameName(_)]));
+    w.member.list.retain(|e| e.id != "own");
+    w.member.say(&id, Choice::Keep);
+    // Away from the name and back, with another place.
+    w.change(&id, &at("10.0.0.3"));
+    w.change(&id, &shared("db-old", "10.0.0.3"));
+    assert_eq!(w.member.get(&id).unwrap().name, "db-old");
+    w.change(&id, &at("10.0.0.5"));
+    let all = w.member.reasons(&id);
+    assert!(
+        all.iter().any(|r| matches!(r, Reason::SameName(_))),
+        "{all:?}"
+    );
 }
 
 // --- N3: nothing refused or unseen gets an honest signature ---

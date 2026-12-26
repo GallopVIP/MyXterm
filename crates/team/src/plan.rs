@@ -415,9 +415,19 @@ fn place_fields(p: &Place, q: &Place, add: &mut dyn FnMut(bool, Field)) {
     add(only(&|x| x.url.clone_from(&p.url)), Field::Address);
 }
 
+/// Whose name it is or was.
+enum Whose {
+    /// The session here with this id.
+    Here(String),
+    /// Session `.1` of team `.0`, before.
+    Before(String, String),
+    /// Of a team that was left.
+    Left,
+}
+
 /// Names of sessions, here and before, and what they lead to.
 struct Names {
-    by: HashMap<String, Vec<(Option<String>, Former)>>,
+    by: HashMap<String, Vec<(Whose, Former)>>,
     /// Hosts of PROD sessions, with the session.
     prod: HashMap<String, Vec<String>>,
 }
@@ -435,30 +445,47 @@ impl Names {
             {
                 n.prod.entry(h).or_default().push(e.id.clone());
             }
-            n.add(Some(e.id.clone()), &e.name, place);
+            n.add(Whose::Here(e.id.clone()), &e.name, place);
         }
-        let teams = state.teams.iter().flat_map(|t| &t.former);
-        for f in teams.chain(&state.former) {
-            n.add(None, &f.name, f.place.clone());
+        for t in &state.teams {
+            for f in &t.former {
+                let whose = Whose::Before(t.id.clone(), f.id.clone());
+                n.add(whose, &f.name, f.place.clone());
+            }
+        }
+        for f in &state.former {
+            n.add(Whose::Left, &f.name, f.place.clone());
         }
         n
     }
 
-    fn add(&mut self, id: Option<String>, name: &str, place: Place) {
+    fn add(&mut self, whose: Whose, name: &str, place: Place) {
         let f = Former {
             name: name.to_owned(),
             place,
             id: String::new(),
             kept: false,
         };
-        self.by.entry(fold(name)).or_default().push((id, f));
+        self.by.entry(fold(name)).or_default().push((whose, f));
     }
 
-    /// Another session that has or had this name and leads elsewhere.
-    fn taken(&self, name: &str, place: &Place, own: Option<&str>) -> Option<&Former> {
+    /// Another session that has or had this name and leads elsewhere. `own`: the session here that is asked about. `same`: its
+    /// team and its id there, when its name stays: where it led itself is no other session, and the question shows its place.
+    fn taken(
+        &self,
+        name: &str,
+        place: &Place,
+        own: Option<&str>,
+        same: Option<(&str, &str)>,
+    ) -> Option<&Former> {
         let all = self.by.get(&fold(name))?;
+        let itself = |w: &Whose| match w {
+            Whose::Here(id) => Some(id.as_str()) == own,
+            Whose::Before(team, id) => same == Some((team, id)),
+            Whose::Left => false,
+        };
         (all.iter())
-            .find(|(id, f)| (id.is_none() || id.as_deref() != own) && !f.place.is(place))
+            .find(|(w, f)| !itself(w) && !f.place.is(place))
             .map(|(_, f)| f)
     }
 
@@ -714,7 +741,7 @@ impl Team {
         let class_of =
             |env: Option<String>| class(guarded(env, prod, ctx.labels).as_deref(), ctx.labels);
         let Some(e) = e else {
-            if let Some(f) = names.taken(&b.name, &place, None) {
+            if let Some(f) = names.taken(&b.name, &place, None, None) {
                 out.push(Reason::SameName(f.clone()));
             }
             if b.environment.is_some() && class_of(b.environment.clone()).1 == EnvClass::Lab {
@@ -742,8 +769,9 @@ impl Team {
             out.push(Reason::User);
         }
         let moves = fields.iter().any(|f| f.is_place()) && !there;
+        let same = (fold(&e.name) == fold(&b.name)).then_some((self.id.as_str(), d.id.as_str()));
         if (moves || fields.contains(&Field::Name))
-            && let Some(f) = names.taken(&b.name, &place, own)
+            && let Some(f) = names.taken(&b.name, &place, own, same)
         {
             out.push(Reason::SameName(f.clone()));
         }
@@ -761,6 +789,8 @@ impl Team {
             }
         };
         own.retain(|f| fields.contains(f) || (moves && f.is_place()));
+        // The team has come to where this person goes anyway: there is nothing to ask.
+        own.retain(|f| !(there && f.is_place()));
         if !own.is_empty() {
             out.push(Reason::Mine(own));
         }

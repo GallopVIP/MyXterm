@@ -812,7 +812,7 @@ fn two_lists_stop_it() {
     w.m.put(At::Root, "team.toml", &a);
     w.m.put(At::Root, "team (conflicted copy).toml", &b.to_bytes());
     w.member.pass(&w.m);
-    let both = vec!["team.toml".to_owned(), "team (conflicted copy).toml".into()];
+    let both = ["team.toml".to_owned(), "team (conflicted copy).toml".into()];
     assert!(
         matches!(&w.member.t().found.lists, Lists::Two(f) if f.len() == 2 && f.iter().all(|n| both.contains(n)))
     );
