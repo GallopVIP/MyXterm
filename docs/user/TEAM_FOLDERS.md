@@ -95,8 +95,9 @@ same host, whether your computer has a host key for it, and what your ssh config
 When more has changed than the place, such as the PROD mark or the user name, the question doesn't take it. **Decide in Settings ›
 Teams** leads to the row that shows all of it.
 
-Nothing is chosen beforehand. There is no way around the questions: opening a whole folder, workspaces, running a command on several
-hosts, tunnels and AI agents leave such a session out until you have opened it yourself.
+Nothing is chosen beforehand. Whatever connects without you leaves such a session out until you have opened it yourself: opening a whole
+folder, workspaces, running a command on several hosts, tunnels, checking whether a host answers, external tools and AI agents.
+A copy is your own session, though, and doesn't ask: one that you export and import again, or that comes from a backup.
 
 If you don't expect a change, ask the colleague whose name is shown, not by answering in the folder but by voice or chat.
 

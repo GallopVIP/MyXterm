@@ -16,6 +16,11 @@ pub(super) fn plain(s: &str) -> String {
     myxterm_sync::names::plain(s, 120)
 }
 
+/// A team's folder as people write it: Windows itself answers `\\?\C:\team`, which nobody typed.
+pub(super) fn folder(dir: &str) -> String {
+    plain(&myxterm_files::local::without_verbatim(dir).unwrap_or_else(|| dir.to_owned()))
+}
+
 pub(super) fn role(r: Role) -> &'static str {
     match r {
         Role::Owner => tr!(ctx = "role in a team", "Owner"),

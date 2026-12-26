@@ -4922,11 +4922,6 @@ src = "Start runs one read-only shell command on this host and asks it for its l
 tgt = "“开始”会在此主机上运行一条只读的 shell 命令，并在此标签页位于前面期间每两秒询问一次负载，即使此面板已关闭也是如此：负载会显示在状态栏中。不会安装任何内容；主机可能会在日志中记录该命令。"
 draft = "machine"
 
-[msg.28681a8eac06c5bf]
-src = "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
-tgt = "您未在此打开过它，或您指向了别处，因此您的 MyXterm 不会重新签名。"
-draft = "machine"
-
 [msg.287819046d67449b]
 src = "No password"
 tgt = "无密码"
@@ -7201,6 +7196,11 @@ draft = "machine"
 [msg.3bfaaeb0edabe230]
 src = "This grant or its session no longer exists."
 tgt = "此授权或其会话已不存在。"
+draft = "machine"
+
+[msg.3c1e865615e9834a]
+src = "Your MyXterm doesn't sign it again: you haven't opened it here, you have something of your own in it, or its new notes are unread."
+tgt = "您的 MyXterm 不会重新签名：您尚未在此打开它、其中有您自己的内容，或新备注未读。"
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -17941,6 +17941,11 @@ draft = "machine"
 [msg.9556b2f6ba1b5fae]
 src = "Opens in vncviewer (TigerVNC) or Remmina if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 tgt = "若已安装，将在 vncviewer（TigerVNC）或 Remmina 中打开，除非“打开方式”或“设置 > VNC 客户端”指定为 MyXterm 标签页。查看器会询问密码。"
+draft = "machine"
+
+[msg.955d41cb6988ea47]
+src = "Not checked, because you haven't confirmed yet where your team says they are: {names}."
+tgt = "未检查，因为您尚未确认团队给出的地址：{names}。"
 draft = "machine"
 
 [msg.956beb62f01056e2]

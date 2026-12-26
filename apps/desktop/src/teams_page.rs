@@ -1147,7 +1147,7 @@ impl Workspace {
                             ),
                             color::TEXT,
                         ))
-                        .child(small(tr!(ctx = "team folder", "Folder: {folder}", folder = say::plain(dir))))
+                        .child(small(tr!(ctx = "team folder", "Folder: {folder}", folder = say::folder(dir))))
                         .into_any_element(),
                 );
                 out.push(
@@ -1184,7 +1184,7 @@ impl Workspace {
             Setup::New { dir, there } => {
                 let mut head = line()
                     .child(words(
-                        tr!("A new team in {folder}.", folder = say::plain(dir)),
+                        tr!("A new team in {folder}.", folder = say::folder(dir)),
                         color::TEXT,
                     ))
                     .child(small(tr!(
@@ -1428,7 +1428,7 @@ impl Workspace {
             d.child(small(tr!(
                 ctx = "team folder",
                 "Folder: {folder}",
-                folder = say::plain(&t.folder)
+                folder = say::folder(&t.folder)
             )))
         })
     }
@@ -1950,7 +1950,7 @@ impl Workspace {
                 ));
             if editor && !again {
                 row = row.child(small(tr!(
-                    "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
+                    "Your MyXterm doesn't sign it again: you haven't opened it here, you have something of your own in it, or its new notes are unread."
                 )));
             } else if editor {
                 let (team, id) = (t.id.clone(), id.clone());

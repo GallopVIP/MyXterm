@@ -5032,11 +5032,6 @@ src = "Start runs one read-only shell command on this host and asks it for its l
 tgt = "«Почати» запускає на цьому хості одну команду shell, яка лише читає, і запитує в неї навантаження кожні дві секунди, поки ця вкладка попереду, навіть коли панель закрита: його показує рядок стану. Нічого не встановлюється; хост може записати команду в журнал."
 draft = "machine"
 
-[msg.28681a8eac06c5bf]
-src = "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
-tgt = "Ви його тут не відкривали, або у вас він веде в інше місце, тому ваш MyXterm не підписує його заново."
-draft = "machine"
-
 [msg.287819046d67449b]
 src = "No password"
 tgt = "Без пароля"
@@ -7353,6 +7348,11 @@ draft = "machine"
 [msg.3bfaaeb0edabe230]
 src = "This grant or its session no longer exists."
 tgt = "Цього дозволу або його сеансу більше немає."
+draft = "machine"
+
+[msg.3c1e865615e9834a]
+src = "Your MyXterm doesn't sign it again: you haven't opened it here, you have something of your own in it, or its new notes are unread."
+tgt = "Ваш MyXterm не підписує його заново: ви його тут не відкривали, щось у ньому у вас своє або нові нотатки не прочитано."
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -18297,6 +18297,11 @@ draft = "machine"
 [msg.9556b2f6ba1b5fae]
 src = "Opens in vncviewer (TigerVNC) or Remmina if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 tgt = "Відкривається у vncviewer (TigerVNC) або Remmina, якщо встановлено, якщо тільки «Відкрити в» або «Налаштування» > «Клієнт VNC» не вказують вкладку MyXterm. Засіб перегляду запитує пароль."
+draft = "machine"
+
+[msg.955d41cb6988ea47]
+src = "Not checked, because you haven't confirmed yet where your team says they are: {names}."
+tgt = "Не перевірено, бо ви ще не підтвердили, куди вони ведуть за даними вашої команди: {names}."
 draft = "machine"
 
 [msg.956beb62f01056e2]

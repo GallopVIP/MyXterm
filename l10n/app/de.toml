@@ -4977,11 +4977,6 @@ src = "Start runs one read-only shell command on this host and asks it for its l
 tgt = "Start führt auf diesem Host einen Shell-Befehl aus, der nur liest, und fragt ihn alle zwei Sekunden nach der Auslastung, solange dieser Tab vorne ist, auch bei geschlossenem Panel: Die Statusleiste zeigt sie an. Es wird nichts installiert; der Host protokolliert den Befehl möglicherweise."
 draft = "machine"
 
-[msg.28681a8eac06c5bf]
-src = "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
-tgt = "Sie haben sie hier nicht geöffnet, oder Sie gehen damit woandershin, deshalb signiert Ihr MyXterm sie nicht neu."
-draft = "machine"
-
 [msg.287819046d67449b]
 src = "No password"
 tgt = "Kein Passwort"
@@ -7277,6 +7272,11 @@ draft = "machine"
 [msg.3bfaaeb0edabe230]
 src = "This grant or its session no longer exists."
 tgt = "Diese Freigabe oder ihre Sitzung existiert nicht mehr."
+draft = "machine"
+
+[msg.3c1e865615e9834a]
+src = "Your MyXterm doesn't sign it again: you haven't opened it here, you have something of your own in it, or its new notes are unread."
+tgt = "Ihr MyXterm signiert sie nicht erneut: Sie haben sie hier nicht geöffnet, etwas darin ist bei Ihnen anders, oder die neuen Notizen sind ungelesen."
 draft = "machine"
 
 [msg.3c20302795ef4913]
@@ -18119,6 +18119,11 @@ draft = "machine"
 [msg.9556b2f6ba1b5fae]
 src = "Opens in vncviewer (TigerVNC) or Remmina if installed, unless “Open in” or Settings > VNC client says the MyXterm tab. The viewer asks for the password."
 tgt = "Öffnet sich in vncviewer (TigerVNC) oder Remmina, sofern installiert, außer „Öffnen in“ oder Einstellungen > VNC-Client legen den MyXterm-Tab fest. Der Viewer fragt nach dem Passwort."
+draft = "machine"
+
+[msg.955d41cb6988ea47]
+src = "Not checked, because you haven't confirmed yet where your team says they are: {names}."
+tgt = "Nicht geprüft, weil Sie noch nicht bestätigt haben, wohin sie laut Ihrem Team führen: {names}."
 draft = "machine"
 
 [msg.956beb62f01056e2]

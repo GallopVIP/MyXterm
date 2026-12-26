@@ -108,6 +108,8 @@ impl Held {
         let seen = mark(e).is_some_and(|m| m.ask == Ask::No);
         seen && !self.gone
             && !self.refused
+            // The team's notes come in without a question (review R3 A2): nobody signs what they haven't read.
+            && !self.notes_new
             && self.base.as_ref().is_some_and(|b| leads_to(e, self, b))
     }
 }
@@ -116,7 +118,8 @@ impl Held {
 /// and the session does, they don't agree: a newcomer would get it without that, such as without PROD.
 fn agrees(e: &Entry, b: &Shared, labels: &EnvLabels) -> bool {
     e.name == b.name
-        && e.user == b.user
+        // Mostly the team says none, and everybody has their own (review R3 A1).
+        && (b.user.is_none() || e.user == b.user)
         && e.notes == b.notes
         && e.environment == guarded(b.environment.clone(), b.production, labels)
 }

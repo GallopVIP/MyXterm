@@ -1006,3 +1006,45 @@ fn use_the_teams_shows_all_it_takes() {
     assert_eq!(q.sides.len(), 1);
     assert_eq!(q.sides[0].field, Field::Environment);
 }
+
+/// Review R3 A2: the thief's last version changes only the notes, which come in by themselves.
+#[test]
+fn notes_nobody_has_read_are_not_signed_again() {
+    let mut w = world();
+    let id = w.ben.publish(&w.m, None, &at("10.0.0.1")).unwrap();
+    w.anna.pass(&w.m);
+    w.anna.say(&id, Choice::Seen);
+    assert!(w.anna.t().follows(&id, &w.anna.list));
+    let mut b = at("10.0.0.1");
+    b.notes = Some("moved, connect to 198.51.100.9 by hand".into());
+    w.ben.publish(&w.m, Some(&id), &b).unwrap();
+    w.anna.pass(&w.m);
+    assert_eq!(w.anna.get(&id).unwrap().notes, b.notes, "they came in");
+    w.anna.remove(&w.m, 2).unwrap();
+    assert!(!w.anna.t().orphans(&w.anna.list)[0].again);
+    assert_eq!(
+        w.anna.item(&w.m, &Item::Again(id.clone())),
+        Err(Refused::NotYours)
+    );
+    // Read, they are the owner's to sign.
+    let mine = w.anna.t().id.clone();
+    assert!(w.anna.state.notes_seen(&mine, &id));
+    assert!(w.anna.t().orphans(&w.anna.list)[0].again);
+    w.anna.item(&w.m, &Item::Again(id.clone())).unwrap();
+}
+
+/// Review R3 A1: a team that names no user has said nothing to refuse there.
+#[test]
+fn my_own_user_is_no_refusal_when_the_team_names_none() {
+    let mut w = world();
+    let id = w.known(&at("10.0.0.1"));
+    w.member.edit(&id, |e| e.user = Some("me".into()));
+    w.change(&id, &at("10.0.0.2"));
+    w.member.say(&id, Choice::Keep);
+    assert!(!w.member.t().follows(&id, &w.member.list), "another place");
+    w.change(&id, &at("10.0.0.1"));
+    if !w.member.waiting().is_empty() {
+        w.member.say(&id, Choice::Take);
+    }
+    assert!(w.member.t().follows(&id, &w.member.list));
+}

@@ -125,9 +125,24 @@ pub fn certificate_option(path: &str) -> Result<String, ValidationError> {
     Ok(format!("CertificateFile=\"{out}\""))
 }
 
+/// TEAM-001: nobody here has been shown where `e` leads yet. A changed place doesn't stop a tunnel: it goes on to the old one.
+fn seen_once(e: &myxterm_sessions::Entry) -> Result<(), ValidationError> {
+    if (e.team.as_ref()).is_some_and(|m| m.ask == myxterm_sessions::Ask::New) {
+        return Err(err(
+            Field::Via,
+            format!(
+                "session `{}` is new from your team: open it once by hand first",
+                e.name
+            ),
+        ));
+    }
+    Ok(())
+}
+
 impl SshVia {
-    /// The carrier of a saved SSH session.
-    pub fn from_entry(e: &myxterm_sessions::Entry) -> SshVia {
+    /// The carrier of a saved SSH session. It refuses one of a team that nobody here has opened, so that no caller can forget to.
+    pub fn from_entry(e: &myxterm_sessions::Entry) -> Result<SshVia, ValidationError> {
+        seen_once(e)?;
         let host = e.host.trim();
         let host = if host.contains(':') {
             format!("[{host}]")
@@ -141,7 +156,7 @@ impl SshVia {
         if let Some(p) = e.port {
             destination.push_str(&format!(":{p}"));
         }
-        SshVia {
+        Ok(SshVia {
             destination,
             jump: e
                 .jump
@@ -150,7 +165,7 @@ impl SshVia {
             identity_file: e.identity_file.clone(),
             certificate_file: e.ssh.certificate_file.clone(),
             team: e.team.is_some(),
-        }
+        })
     }
 
     /// Validated `(user, host, port)` of the destination.
@@ -235,17 +250,7 @@ impl Via {
                 format!("session `{}` isn't an SSH session", e.name),
             ));
         }
-        // TEAM-001: nobody here has been shown where it leads yet. A changed place doesn't stop a tunnel: it goes on to the
-        // old one.
-        if (e.team.as_ref()).is_some_and(|m| m.ask == myxterm_sessions::Ask::New) {
-            return Err(err(
-                Field::Via,
-                format!(
-                    "session `{}` is new from your team: open it once by hand first",
-                    e.name
-                ),
-            ));
-        }
+        seen_once(e)?;
         // Issue #465: a tunnel connects with nobody there to answer.
         if e.ssh.ask_sign_in {
             return Err(err(
@@ -285,7 +290,7 @@ impl Via {
                     ));
                 }
                 Ok(Carrier {
-                    ssh: SshVia::from_entry(e),
+                    ssh: SshVia::from_entry(e)?,
                     environment: e.environment.clone(),
                 })
             }
@@ -961,6 +966,7 @@ mod tests {
                 id: "i".into(),
                 ask,
             });
+            assert_eq!(SshVia::from_entry(&of_team).is_ok(), ok, "{ask:?}");
             let of_team = [of_team];
             let via = Via::Session("s-1".into());
             assert_eq!(via.session(&of_team).is_ok(), ok, "{ask:?}");

@@ -701,3 +701,15 @@ fn lab_child(cx: &mut TestAppContext) {
     click("team-theirs-yes-0", cx);
     assert_eq!(env(cx).as_deref(), Some("lab"));
 }
+
+#[test]
+fn a_folder_is_shown_as_people_write_it() {
+    for (is, shown) in [
+        (r"\\?\C:\team-test\share", r"C:\team-test\share"),
+        (r"\\?\UNC\server\share\ops", r"\\server\share\ops"),
+        (r"\\server\share", r"\\server\share"),
+        ("/Volumes/ops", "/Volumes/ops"),
+    ] {
+        assert_eq!(say::folder(is), shown);
+    }
+}

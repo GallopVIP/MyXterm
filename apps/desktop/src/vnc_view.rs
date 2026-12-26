@@ -1083,7 +1083,7 @@ impl VncView {
         if let Some(w) = policy::jump_refused(cfg!(windows), self.portable(), jump) {
             return Err(TunnelEnd::ViaJump(w));
         }
-        Ok(SshVia::from_entry(v))
+        SshVia::from_entry(v).map_err(|_| TunnelEnd::ViaAsks)
     }
 
     /// Spawns ssh, then the helper speaking through it, then the relay between them (review VNC-TUNNEL-R1 M4).

@@ -33,7 +33,7 @@ pub(super) struct Open {
     pub(super) sheet: Entity<Sheet>,
     resume: Resume,
     /// What had the keyboard on the page.
-    back: Option<FocusHandle>,
+    pub(super) back: Option<FocusHandle>,
     /// Other sessions of the same tab, answered just before.
     before: HashSet<String>,
     _sub: Subscription,
