@@ -4280,7 +4280,7 @@ Closing one of the windows does the same. It never disconnects you. Meanwhile th
 2. Under **Show the desktop on** choose **All monitors**, or **Selected monitors** and then the ones you want. The list shows the size of each and which one is the main one.
 3. Save. From now on the monitors open when the session has connected.
 
-They open only if you are looking at that tab at that moment. If you have gone on to something else, nothing covers your work; press **Use monitors** when you are ready. An imported `.rdp` file in which *Use all my monitors* was ticked gets **All monitors** by itself.
+They open only if you are looking at that tab at that moment. If you have gone on to something else, nothing covers your work; press **Use monitors** when you are ready. An import never switches this on. If a `.rdp` file asks for all monitors, the import summary says so.
 
 A choice of monitors is worth having on a Mac: leave one screen for your mail and your terminal, and give the others to Windows. Microsoft's own table of Windows App lists several monitors for macOS, but selected monitors only for other systems [3].
 
