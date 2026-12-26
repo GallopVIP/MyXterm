@@ -17,11 +17,15 @@ Many companies let you reach a computer inside their network only through a gate
 - If something fails, you read whether it was the gateway or the computer, and why.
 - Imports from `.rdp` files, Remote Desktop Connection Manager, mRemoteNG and Remmina fill in the gateway.
 
+![A Windows Server 2022 desktop in a MyXterm tab; the strip above it reads gateway.example.net › anna@app-01.example.net and has the button Use monitors.](/assets/remote/rdp-gateway-strip-1-0.png)
+
 [Step by step, with what to ask your administrator for and the common errors](/articles/rd-gateway-client-mac-windows-linux).
 
 ## One desktop on all your monitors
 
 On a Mac or a Windows PC, press **Use monitors** above a connected desktop. Every monitor gets a full-screen window. The remote Windows sees real monitors, each with its own scale, so a maximized window fills one of them and not all.
+
+![One Windows Server 2022 desktop on two monitors: Notepad on the left one, File Explorer on the right one, each under a MyXterm strip that names the gateway and the computer.](/assets/remote/rdp-two-monitors-1-0.png)
 
 You can choose certain monitors and keep the others for your own programs. **Back to one window**, closing a window or unplugging a monitor never disconnects you.
 
@@ -34,7 +38,7 @@ We read the pages of 16 programs, and of smaller open-source ones, on 26 Decembe
 ## What doesn't work yet
 
 - The gateway has to accept a user name and a password. Microsoft Entra ID, a second factor, a smart card and Kerberos don't work there; use Microsoft's own app for those.
-- We tried one real gateway, Windows Server 2022, from a Mac. Accounts of a domain and other gateways are not tested.
-- Several monitors work on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later.
+- We tried a real gateway, Windows Server 2022, from a Mac and from Windows 11. Accounts of a domain and other gateways are not tested.
+- Several monitors work on macOS and Windows, not on Linux. We tried them on Windows 11, with two monitors through that gateway; on macOS they have automated tests only. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later.
 
 MyXterm 1.0.0 is on the [download page](/download). Your gateway behaves differently? Write in [GitHub Discussions](https://github.com/adramelech/MyXterm/discussions) or [open an issue](https://github.com/adramelech/MyXterm/issues) with the text under Details, without names and addresses. We usually fix in hours to days.
