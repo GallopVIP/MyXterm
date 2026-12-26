@@ -2176,6 +2176,12 @@ impl SessionEditor {
         self.team_notes = Some((text, changed));
     }
 
+    #[cfg(test)]
+    pub(crate) fn show_notes_for_test(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.page = if on { Page::Bookmark } else { Page::Terminal };
+        cx.notify();
+    }
+
     /// The session whose changed notes of a team the person has had in front of them.
     pub fn notes_of_whom(&self) -> Option<String> {
         let changed = self.team_notes.as_ref().is_some_and(|(_, c)| *c);

@@ -310,6 +310,11 @@ fn ticked(mut o: Offer, e: &Entry, on: impl Fn(Tick) -> bool) -> Offer {
 }
 
 impl Workspace {
+    #[cfg(test)]
+    pub(super) fn teams_page_team(&self) -> Option<String> {
+        self.teams_page.team.clone()
+    }
+
     /// Settings were opened.
     pub(super) fn teams_page_init(&mut self, cx: &mut Context<Self>) {
         if self.teams_page.inputs.is_none() {

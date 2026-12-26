@@ -736,3 +736,60 @@ fn a_name_that_means_the_published_address_is_no_difference() {
     w.anna.say(&id, Choice::Keep);
     assert!(!w.anna.t().follows(&id, &w.anna.list));
 }
+
+/// S5: what a full team costs on the interface's thread: the first settling, one that finds nothing new, a clone, and
+/// `teams.json` read and written. Numbers for a person: `cargo test --release -p myxterm-team -- --ignored --nocapture full`.
+#[test]
+#[ignore = "a measurement, run by hand in a release build"]
+fn a_full_team_in_numbers() {
+    let mut w = world();
+    let m = Mem::default();
+    let mut owner = Pc::new(1);
+    owner.found(&m, "Anna");
+    for n in 0..5_000 {
+        let b = Shared {
+            notes: Some("a line or two about the host and who to call".repeat(4)),
+            folder: vec![format!("Site {}", n % 50)],
+            ..shared(
+                &format!("host-{n}"),
+                &format!("10.1.{}.{}", n / 250, n % 250),
+            )
+        };
+        owner.publish(&m, None, &b).unwrap();
+    }
+    let line = owner.t().invite().unwrap();
+    let member = &mut w.member;
+    member.join_only(&m, Some(&line)).unwrap();
+    let time = |what: &str, f: &mut dyn FnMut()| {
+        let at = std::time::Instant::now();
+        f();
+        println!("{what}: {:?}", at.elapsed());
+    };
+    let team = member.team.clone();
+    let mut looked = member.state.clone();
+    let t = looked.teams.iter_mut().find(|t| t.id == team).unwrap();
+    t.look(&m, None, usize::MAX, member.now).unwrap();
+    let mut list = member.list.clone();
+    for what in ["first settle", "settle again"] {
+        time(what, &mut || {
+            let ctx = Ctx {
+                sessions: &list,
+                labels: &member.labels,
+                tunnels: &member.tunnels,
+                now: member.now,
+            };
+            let ch = looked.settle(&team, &ctx);
+            ch.apply(&mut list).unwrap();
+        });
+    }
+    assert!(list.len() >= 5_000);
+    time("clone", &mut || drop(std::hint::black_box(looked.clone())));
+    let bytes = looked.to_bytes();
+    println!("teams.json: {} KB", bytes.len() / 1024);
+    time("write", &mut || {
+        std::hint::black_box(looked.to_bytes());
+    });
+    time("read", &mut || {
+        std::hint::black_box(State::parse(&bytes));
+    });
+}

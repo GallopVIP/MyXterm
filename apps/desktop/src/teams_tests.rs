@@ -22,7 +22,8 @@ fn dir() -> PathBuf {
     let own = std::env::var_os("MYXTERM_TEST_PROFILE").expect("run by in_profile");
     let d = PathBuf::from(own).join("share");
     std::fs::create_dir_all(&d).expect("share");
-    d
+    // As `choose` gives it: on a Mac the folder for temporary files is behind a link.
+    d.canonicalize().expect("share")
 }
 
 struct Anna {
@@ -62,9 +63,12 @@ impl Anna {
     }
 
     fn share(&mut self, id: Option<&str>, e: &Entry) -> String {
+        self.body(id, Shared::of(e, &[], e.is_prod()).expect("fits"))
+    }
+
+    fn body(&mut self, id: Option<&str>, body: Shared) -> String {
         self.now += 10;
         let store = teams_disk::open(&dir().to_string_lossy()).expect("folder");
-        let body = Shared::of(e, &[], e.is_prod()).expect("fits");
         let item = Item::Session {
             id: id.map(str::to_owned),
             body: Box::new(body),
@@ -72,7 +76,7 @@ impl Anna {
         let (key, now) = (&self.key, self.now);
         let t = self.state.teams.iter_mut().find(|t| t.id == self.team);
         t.expect("team")
-            .publish(&store, &item, key, now)
+            .publish(&store, &item, &[], key, now)
             .expect("published")
     }
 
@@ -266,7 +270,10 @@ fn moved_child(cx: &mut TestAppContext) {
     s.read_with(cx, |s, _| {
         let host = s.facts.iter().find(|f| f.now == "192.0.2.10").unwrap();
         assert_eq!(host.then.as_deref(), Some("198.51.100.9"));
-        assert_eq!(s.buttons, [Press::New, Press::Old, Press::Cancel]);
+        assert_eq!(
+            s.buttons,
+            [Press::New, Press::Old, Press::Keep, Press::Cancel]
+        );
         assert_eq!(s.at, None);
     });
     wait(cx);
@@ -315,6 +322,471 @@ fn moved_child(cx: &mut TestAppContext) {
     let open_to = tabs(&ws, cx);
     assert_eq!(open_to.len(), 1, "the tab that waited connects");
     assert!(open_to[0].contains("198.51.100.9"), "{open_to:?}");
+}
+
+fn telnet(name: &str, host: &str) -> Entry {
+    Entry {
+        kind: Kind::Telnet,
+        ..ssh(name, host)
+    }
+}
+
+/// Opens the new session `name` and answers its first question. Its tab is left open.
+fn first(ws: &Entity<Workspace>, name: &str, cx: &mut VisualTestContext) -> Entry {
+    let e = get(ws, name, cx);
+    press(ws, &e, false, cx);
+    wait(cx);
+    click("team-ask-connect", cx);
+    get(ws, name, cx)
+}
+
+fn buttons(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> Vec<Press> {
+    let s = sheet(ws, cx).expect("a question");
+    s.read_with(cx, |s, _| s.buttons.clone())
+}
+
+/// Everything the question says.
+fn says(ws: &Entity<Workspace>, cx: &mut VisualTestContext) -> String {
+    let s = sheet(ws, cx).expect("a question");
+    s.read_with(cx, |s, _| {
+        let all: Vec<&str> = s.says.iter().map(|(_, t)| t.as_str()).collect();
+        all.join("\n")
+    })
+}
+
+/// REG-295, review R2 N2: with a new place comes the loss of PROD, another user or a known name. The question that shows a
+/// place gives no yes to that.
+#[test]
+fn the_question_takes_no_more_than_it_shows() {
+    in_profile(&format!("{CHILD}shows_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by the_question_takes_no_more_than_it_shows"]
+fn shows_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let prod = Entry {
+        environment: Some("prod".into()),
+        ..telnet("db", "192.0.2.11")
+    };
+    let db = anna.share(None, &prod);
+    let web = anna.put(None, "web", "192.0.2.20");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let e = first(&ws, "db", cx);
+    first(&ws, "web", cx);
+    let open_tabs = tabs(&ws, cx).len();
+
+    // One digit, and no PROD any more.
+    let lab = Entry {
+        environment: Some("lab".into()),
+        ..telnet("db", "192.0.2.111")
+    };
+    anna.share(Some(&db), &lab);
+    look(&ws, cx);
+    press(&ws, &e, true, cx);
+    assert_eq!(buttons(&ws, cx), [Press::Old, Press::Page, Press::Cancel]);
+    let text = says(&ws, cx);
+    let looser = teams_words::reason(&Reason::Looser);
+    assert!(text.contains(&looser), "{text}");
+    assert!(cx.debug_bounds("team-ask-new").is_none());
+    // Also when somebody presses it all the same.
+    let s = sheet(&ws, cx).unwrap();
+    wait(cx);
+    s.update(cx, |_, cx| cx.emit(Answer(Press::New)));
+    cx.run_until_parked();
+    let now = get(&ws, "db", cx);
+    assert_eq!(now.host, "192.0.2.11");
+    assert_eq!(now.environment.as_deref(), Some("prod"));
+    assert_eq!(tabs(&ws, cx).len(), open_tabs);
+    // The way to the page is open at once, and nothing connects.
+    click("team-ask-page", cx);
+    ws.read_with(cx, |ws, _| {
+        assert!(ws.teams.ask.is_none());
+        assert_eq!(ws.teams_page_team(), Some(anna.team.clone()));
+    });
+    assert_eq!(tabs(&ws, cx).len(), open_tabs);
+    assert_eq!(ask(&get(&ws, "db", cx)), Some(Ask::Changed));
+
+    // Another user with the place.
+    let mut body = Shared::of(&telnet("web", "192.0.2.21"), &[], false).unwrap();
+    body.user = Some("root".into());
+    anna.body(Some(&web), body);
+    look(&ws, cx);
+    let e = get(&ws, "web", cx);
+    press(&ws, &e, true, cx);
+    assert!(!buttons(&ws, cx).contains(&Press::New));
+    assert!(says(&ws, cx).contains(&teams_words::reason(&Reason::User)));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+
+    // And a new place under a name that led elsewhere.
+    anna.put(Some(&web), "db", "192.0.2.22");
+    look(&ws, cx);
+    press(&ws, &e, true, cx);
+    assert!(!buttons(&ws, cx).contains(&Press::New));
+}
+
+/// REG-294, review R2 N5 and section 4: "Keep the old place" ends the question; "Use the team's" later is one again, never a
+/// move. What is said of tunnels and of the saved password (S8, S11).
+#[test]
+fn a_refused_place_is_never_taken_unseen() {
+    in_profile(&format!("{CHILD}refused_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_refused_place_is_never_taken_unseen"]
+fn refused_child(cx: &mut TestAppContext) {
+    use myxterm_tunnels::{Tunnel, TunnelStore, Via};
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let id = anna.put(None, "core-sw", "192.0.2.10");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let mut e = first(&ws, "core-sw", cx);
+    e.credential = Some("c-1".into());
+    ws.update(cx, |ws, cx| {
+        ws.store.as_mut().unwrap().update(e.clone()).unwrap();
+        cx.notify();
+    });
+    let path = TunnelStore::default_path().expect("path");
+    let mut store = TunnelStore::load(path).expect("tunnels");
+    let via = Via::Session(e.id.clone());
+    let kind = myxterm_tunnels::Kind::Dynamic;
+    store.add(Tunnel::new("web", kind, 18_092, via)).unwrap();
+
+    anna.put(Some(&id), "core-sw", "198.51.100.9");
+    look(&ws, cx);
+    press(&ws, &e, true, cx);
+    let text = says(&ws, cx);
+    for part in [
+        "1 tunnel goes through it",
+        "Your saved password won't be used there",
+        "No other session of yours",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    assert!(!text.contains("puts it back"), "{text}");
+    wait(cx);
+    let before = tabs(&ws, cx).len();
+    click("team-ask-keep", cx);
+    let e = get(&ws, "core-sw", cx);
+    assert_eq!((e.host.as_str(), ask(&e)), ("192.0.2.10", Some(Ask::No)));
+    let open_to = tabs(&ws, cx);
+    assert_eq!(open_to.len(), before + 1, "it connects to the old one");
+    assert!(open_to.iter().all(|t| t.contains("192.0.2.10")));
+    press(&ws, &e, true, cx);
+    assert!(sheet(&ws, cx).is_none(), "settled");
+
+    // A week later, on the page.
+    cx.simulate_resize(gpui::size(px(1100.0), px(3000.0)));
+    ws.update_in(cx, |ws, window, cx| {
+        ws.open_settings(window, cx);
+        ws.show_settings_section("Teams", cx);
+    });
+    cx.run_until_parked();
+    let before = tabs(&ws, cx).len();
+    click("team-theirs-0", cx);
+    assert_eq!(get(&ws, "core-sw", cx).host, "192.0.2.10");
+    let s = sheet(&ws, cx).expect("a question, not a move");
+    s.read_with(cx, |s, _| {
+        let host = s.facts.iter().find(|f| f.now == "192.0.2.10").unwrap();
+        assert_eq!(host.then.as_deref(), Some("198.51.100.9"));
+        assert_eq!(s.buttons, [Press::New, Press::Cancel]);
+    });
+    click("team-ask-cancel", cx);
+    assert!(sheet(&ws, cx).is_none());
+    assert_eq!(get(&ws, "core-sw", cx).host, "192.0.2.10");
+    // The team says something else meanwhile: the answer was for another version.
+    click("team-theirs-0", cx);
+    wait(cx);
+    ws.update(cx, |ws, _| {
+        let t = &mut ws.teams.state.teams[0];
+        t.sessions.get_mut(&id).unwrap().hash = "0".repeat(64);
+    });
+    click("team-ask-new", cx);
+    assert_eq!(get(&ws, "core-sw", cx).host, "192.0.2.10");
+    let s = sheet(&ws, cx).expect("asked again");
+    s.read_with(cx, |s, _| assert!(s.failed.is_some()));
+    wait(cx);
+    click("team-ask-new", cx);
+    let e = get(&ws, "core-sw", cx);
+    assert_eq!((e.host.as_str(), ask(&e)), ("198.51.100.9", Some(Ask::No)));
+    assert_eq!(e.credential, None);
+    assert_eq!(
+        tabs(&ws, cx).len(),
+        before,
+        "nothing connects from the page"
+    );
+    ws.read_with(cx, |ws, _| assert!(ws.teams.ask.is_none()));
+}
+
+/// REG-294, review R2 test 13: a copy of a tab, and a tab of a session that nobody has opened, ask like any other way.
+#[test]
+fn a_copy_of_a_tab_asks_too() {
+    in_profile(&format!("{CHILD}copy_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_copy_of_a_tab_asks_too"]
+fn copy_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let id = anna.put(None, "core-sw", "192.0.2.10");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let new = get(&ws, "core-sw", cx);
+    // No copy of a session whose question is open: the copy would ask nothing.
+    ws.update(cx, |ws, cx| ws.duplicate_session(&new.id, cx));
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.saved_entries().len(), 1);
+        assert!(ws.banner.is_some());
+    });
+    first(&ws, "core-sw", cx);
+    anna.put(Some(&id), "core-sw", "198.51.100.9");
+    look(&ws, cx);
+    ws.update_in(cx, |ws, window, cx| {
+        let i = (ws.tabs.iter())
+            .position(|t| matches!(t, Tab::Terminal(_)))
+            .expect("the tab");
+        ws.duplicate_tab(i, window, cx);
+    });
+    cx.run_until_parked();
+    assert_eq!(tabs(&ws, cx).len(), 1);
+    assert!(buttons(&ws, cx).contains(&Press::New));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    ws.update(cx, |ws, cx| ws.duplicate_session(&new.id, cx));
+    ws.read_with(cx, |ws, _| assert_eq!(ws.saved_entries().len(), 1));
+}
+
+/// REG-298, review R2 S5: `teams.json` that can't be read or is too large is said, and never written over.
+#[test]
+fn a_state_that_cant_be_read_is_kept() {
+    in_profile(&format!("{CHILD}unreadable_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_state_that_cant_be_read_is_kept"]
+fn unreadable_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let id = anna.put(None, "core-sw", "192.0.2.10");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let file = myxterm_sessions::data_dir().unwrap().join("teams.json");
+    let good = std::fs::read(&file).unwrap();
+    let sheet_of = |cx: &mut VisualTestContext| {
+        cx.simulate_resize(gpui::size(px(1100.0), px(2000.0)));
+        ws.update_in(cx, |ws, window, cx| {
+            ws.open_settings(window, cx);
+            ws.show_settings_section("Teams", cx);
+        });
+        cx.run_until_parked();
+    };
+    let large = 257u64 << 20;
+    for what in ["damaged", "too large"] {
+        if what == "damaged" {
+            std::fs::write(&file, "{ no json").unwrap();
+        } else {
+            // Holes: nothing of this size is written.
+            let f = std::fs::File::options().write(true).open(&file).unwrap();
+            f.set_len(large).unwrap();
+        }
+        let len = std::fs::metadata(&file).unwrap().len();
+        ws.update(cx, |ws, cx| {
+            assert!(ws.teams_fresh().is_err(), "{what}");
+            ws.teams_look(true, cx);
+            let what = [(anna.team.clone(), id.clone(), Choice::Seen, None)];
+            assert!(ws.teams_decide(&what, cx).is_err());
+        });
+        let invite = anna.line();
+        ws.update(cx, |ws, cx| {
+            ws.teams_job(
+                cx,
+                move |b| {
+                    let me = Me {
+                        folder: dir().to_string_lossy().into_owned(),
+                        ..Me::default()
+                    };
+                    let store = teams_run::folder(&me.folder)?;
+                    b.state.join(&store, Some(&invite), &me, &[])
+                },
+                |_, done, _| assert!(done.is_err()),
+            );
+        });
+        cx.run_until_parked();
+        assert_eq!(std::fs::metadata(&file).unwrap().len(), len, "{what}");
+        sheet_of(cx);
+        assert!(cx.debug_bounds("teams-broken").is_some(), "{what}");
+        assert!(cx.debug_bounds("teams-new").is_none());
+        // The mark in the session holds without it.
+        assert_eq!(ask(&get(&ws, "core-sw", cx)), Some(Ask::New));
+    }
+    // Put back, it is there again without a restart.
+    std::fs::write(&file, good).unwrap();
+    ws.update(cx, |ws, cx| {
+        assert!(ws.teams_fresh().is_ok());
+        assert_eq!(ws.teams.state.teams.len(), 1);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("teams-broken").is_none());
+}
+
+/// REG-298, review R2 S9: the folder was swapped for a link. Nothing is read or written there.
+#[cfg(unix)]
+#[test]
+fn a_folder_that_became_a_link_is_left_alone() {
+    in_profile(&format!("{CHILD}link_child"));
+}
+
+#[cfg(unix)]
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_folder_that_became_a_link_is_left_alone"]
+fn link_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    anna.put(None, "core-sw", "192.0.2.10");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let (share, other) = (dir(), dir().with_file_name("other"));
+    std::fs::rename(&share, &other).unwrap();
+    std::os::unix::fs::symlink(&other, &share).unwrap();
+    ws.update(cx, |ws, cx| ws.teams_look(true, cx));
+    cx.run_until_parked();
+    ws.read_with(cx, |ws, _| {
+        let said = &ws.teams.trouble[&anna.team];
+        let moved = teams_words::bad_folder(&myxterm_team::folder::BadFolder::Moved);
+        assert_eq!(*said, moved);
+        assert_eq!(ws.saved_entries().len(), 1, "the sessions are untouched");
+    });
+}
+
+/// Review R2 S12: notes are the team's until the person writes their own, and a change is marked until it was seen. L7: a
+/// session that the team has removed and an older file has brought back is marked too.
+#[test]
+fn notes_and_removed_sessions_are_marked() {
+    in_profile(&format!("{CHILD}notes_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by notes_and_removed_sessions_are_marked"]
+fn notes_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    let body = |notes: &str| Shared {
+        notes: Some(notes.into()),
+        ..Shared::of(&telnet("core-sw", "192.0.2.10"), &[], false).unwrap()
+    };
+    let id = anna.body(None, body("rack 4"));
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let e = first(&ws, "core-sw", cx);
+    let text = |cx: &mut VisualTestContext| {
+        let e = get(&ws, "core-sw", cx);
+        ws.read_with(cx, |ws, _| ws.team_notes_text(&e))
+    };
+    let (said, changed) = text(cx).expect("the team's");
+    assert!(said.contains("Anna") && !changed, "{said}");
+    anna.body(Some(&id), body("it has moved, connect to 198.51.100.9"));
+    look(&ws, cx);
+    let (_, changed) = text(cx).unwrap();
+    assert!(changed);
+    let marked = |cx: &mut VisualTestContext| {
+        let e = get(&ws, "core-sw", cx);
+        ws.read_with(cx, |ws, _| ws.team_mark(&e).is_some())
+    };
+    assert!(marked(cx));
+    // Opening it says so in no question, so the editor is where it is seen: only on the page with the notes.
+    let edit = |notes: bool, cx: &mut VisualTestContext| {
+        ws.update_in(cx, |ws, window, cx| {
+            ws.open_editor(Some(e.id.clone()), Vec::new(), window, cx);
+            let ed = ws.editor.clone().expect("the editor");
+            ed.update(cx, |ed, cx| ed.show_notes_for_test(notes, cx));
+        });
+        cx.run_until_parked();
+        let shown = cx.debug_bounds("editor-team-notes").is_some();
+        ws.update_in(cx, |ws, window, cx| ws.close_editor(window, cx));
+        cx.run_until_parked();
+        shown
+    };
+    assert!(!edit(false, cx));
+    assert!(marked(cx));
+    assert!(edit(true, cx));
+    assert!(!marked(cx));
+
+    let old = get(&ws, "core-sw", cx);
+    let store = teams_disk::open(&dir().to_string_lossy()).unwrap();
+    let t = &mut anna.state.teams[0];
+    t.publish(&store, &Item::Remove(id), &[], &anna.key, 2_000)
+        .unwrap();
+    look(&ws, cx);
+    ws.update(cx, |ws, cx| {
+        assert!(ws.saved_entries().is_empty(), "nothing of mine was in it");
+        let s = ws.store.as_mut().unwrap();
+        s.rewrite(|list, _, _| list.push(old.clone())).unwrap();
+        cx.notify();
+    });
+    look(&ws, cx);
+    let e = get(&ws, "core-sw", cx);
+    ws.read_with(cx, |ws, _| {
+        assert!(ws.team_removed(&e));
+        assert!(ws.team_mark(&e).is_some());
+    });
+}
+
+/// L9, gap 4: Undo gives the team's folder its old name back, for new sessions too.
+#[test]
+fn undo_of_a_rename_is_the_teams_too() {
+    in_profile(&format!("{CHILD}undo_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by undo_of_a_rename_is_the_teams_too"]
+fn undo_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let mut anna = Anna::new();
+    anna.put(None, "core-sw", "192.0.2.10");
+    join(&ws, &anna, true, cx);
+    look(&ws, cx);
+    let root =
+        |cx: &mut VisualTestContext| ws.read_with(cx, |ws, _| ws.teams.state.teams[0].root.clone());
+    let from = vec!["Net ops".to_owned()];
+    ws.update(cx, |ws, cx| {
+        let op = myxterm_sessions::Op::RenameFolder {
+            path: from.clone(),
+            name: "Work".into(),
+        };
+        ws.tree_apply(op, String::new(), cx).unwrap();
+        ws.teams_folder_renamed(&from, "Work");
+    });
+    assert_eq!(root(cx), "Work");
+    ws.update(cx, |ws, cx| ws.tree_undo(None, cx));
+    assert_eq!(root(cx), "Net ops");
+    anna.put(None, "edge", "192.0.2.11");
+    look(&ws, cx);
+    assert_eq!(get(&ws, "edge", cx).folder, ["Net ops"]);
+    assert_eq!(get(&ws, "core-sw", cx).folder, ["Net ops"]);
+}
+
+/// Review R2 S7: what the person can compare a place with.
+#[test]
+fn the_question_says_what_is_known_of_the_host() {
+    let names = |n: usize| (0..n).map(|i| format!("s{i}")).collect::<Vec<_>>();
+    assert!(known_as(&[]).starts_with("No other session"));
+    assert!(known_as(&names(2)).ends_with("\u{201c}s0\u{201d}, \u{201c}s1\u{201d}."));
+    assert!(known_as(&names(7)).contains("and 2 more"));
+    let asked = teams_config::Asked {
+        adds: vec![("db1".into(), "RemoteCommand tmux".into())],
+        ..Default::default()
+    };
+    let said = config_says(Some(&asked), Some(false));
+    assert_eq!(said.len(), 2);
+    assert!(said[0].0 && said[0].1.contains("RemoteCommand tmux"));
+    assert!(!said[1].0 && said[1].1.contains("no host key"));
+    assert_eq!(config_says(None, None).len(), 1, "unknown isn't silence");
 }
 
 /// REG-294: what connects without a tab refuses by itself, also when somebody forgets the question.

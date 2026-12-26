@@ -14,7 +14,8 @@ fn dir() -> PathBuf {
     let own = std::env::var_os("MYXTERM_TEST_PROFILE").expect("run by in_profile");
     let d = PathBuf::from(own).join("share");
     std::fs::create_dir_all(&d).expect("share");
-    d
+    // As `choose` gives it: on a Mac the folder for temporary files is behind a link.
+    d.canonicalize().expect("share")
 }
 
 fn click(id: &'static str, cx: &mut VisualTestContext) {
@@ -180,9 +181,17 @@ fn people_child(cx: &mut TestAppContext) {
     let team = found(&ws, cx);
     let ben = Private::new().expect("key");
     put(&ws, |i| &i.line, "myxterm-editor:1:broken", cx);
-    click("team-add-editor", cx);
+    click("team-add", cx);
     assert!(said(&ws, cx).1);
     put(&ws, |i| &i.line, &editor_line("Ben", &ben.key()), cx);
+    assert!(cx.debug_bounds("team-add-editor").is_none());
+    click("team-add", cx);
+    // Review R2 S6: the name and the key are looked at before anything is signed.
+    assert!(cx.debug_bounds("team-add-who").is_some());
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.teams.state.teams[0].people.len(), 1);
+        assert!(ws.teams_page.ask == Some(Ask::Add("Ben".into(), ben.key())));
+    });
     click("team-add-editor", cx);
     assert!(!said(&ws, cx).1, "{:?}", said(&ws, cx));
     assert!(cx.debug_bounds("team-person-1").is_some());
@@ -212,13 +221,19 @@ fn people_child(cx: &mut TestAppContext) {
         body: Box::new(body(host)),
     };
     let id = t
-        .publish(&store, &item(None, "192.0.2.10"), &ben, 30)
+        .publish(&store, &item(None, "192.0.2.10"), &[], &ben, 30)
         .unwrap();
     click("team-look", cx);
     let what = [(team.clone(), id.clone(), Choice::Seen, None)];
     ws.update(cx, |ws, cx| ws.teams_answer(&what, cx));
-    t.publish(&store, &item(Some(id.clone()), "198.51.100.9"), &ben, 40)
-        .unwrap();
+    t.publish(
+        &store,
+        &item(Some(id.clone()), "198.51.100.9"),
+        &[],
+        &ben,
+        40,
+    )
+    .unwrap();
     click("team-look", cx);
     assert!(cx.debug_bounds("team-wait-0").is_some());
     assert!(cx.debug_bounds("teams-indicator").is_some());
@@ -235,9 +250,14 @@ fn people_child(cx: &mut TestAppContext) {
     ws.read_with(cx, |ws, _| {
         let t = &ws.teams.state.teams[0];
         assert_eq!(t.people.len(), 1);
-        assert_eq!(t.orphans().len(), 0, "{:?}", ws.teams_page.notice);
+        assert_eq!(
+            t.orphans(ws.saved_entries()).len(),
+            0,
+            "{:?}",
+            ws.teams_page.notice
+        );
     });
-    let _ = t.publish(&store, &item(Some(id), "203.0.113.5"), &ben, 50);
+    let _ = t.publish(&store, &item(Some(id), "203.0.113.5"), &[], &ben, 50);
     click("team-look", cx);
     assert_eq!(host(cx), "198.51.100.9");
     ws.read_with(cx, |ws, _| assert_eq!(ws.teams_waiting(), 0));
@@ -310,7 +330,7 @@ fn policy_child(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(px(640.0), px(3000.0)));
     cx.run_until_parked();
     let card = cx.debug_bounds("teams-card").expect("card");
-    for id in ["team-head", "team-person-0", "team-leave", "team-add-owner"] {
+    for id in ["team-head", "team-person-0", "team-leave", "team-add"] {
         let b = cx.debug_bounds(id).expect(id);
         assert!(
             b.left() >= card.left() && b.right() <= card.right(),
@@ -331,6 +351,254 @@ fn policy_child(cx: &mut TestAppContext) {
     TEST_POLICY.with(|p| *p.borrow_mut() = None);
 }
 
+/// Another computer, with a state of its own.
+struct Other {
+    state: State,
+    key: Private,
+    now: u64,
+}
+
+impl Other {
+    fn new() -> Other {
+        Other {
+            state: State::default(),
+            key: Private::new().expect("key"),
+            now: 100,
+        }
+    }
+
+    fn me(name: &str) -> Me {
+        Me {
+            name: name.into(),
+            now: 10,
+            ..Me::default()
+        }
+    }
+
+    fn store(&self) -> myxterm_team::folder::Folder {
+        teams_disk::open(&dir().to_string_lossy()).expect("folder")
+    }
+
+    fn team(&mut self) -> &mut Team {
+        self.state.teams.last_mut().expect("a team")
+    }
+
+    /// Joins with `invite` as somebody who edits.
+    fn join(&mut self, invite: &str) {
+        let line = Invite::parse(invite).expect("line");
+        let store = self.store();
+        let me = Other::me("Ben");
+        (self.state.join(&store, Some(&line), &me, &[])).expect("joined");
+        let key = self.key.key();
+        self.team().me = Some(key);
+        self.team().look(&store, None, BUDGET, 20).expect("look");
+    }
+
+    fn found(&mut self) -> String {
+        let store = self.store();
+        let me = Other::me("Anna");
+        (self.state.found(&store, "Net ops", &me, &self.key, "")).expect("a team")
+    }
+
+    fn put(&mut self, id: Option<&str>, name: &str, host: &str) -> String {
+        self.now += 10;
+        let item = Item::Session {
+            id: id.map(str::to_owned),
+            body: Box::new(Shared {
+                name: name.into(),
+                host: host.into(),
+                kind: Kind::Telnet,
+                ..Shared::default()
+            }),
+        };
+        let (store, now) = (self.store(), self.now);
+        let t = self.state.teams.last_mut().expect("a team");
+        (t.publish(&store, &item, &[], &self.key, now)).expect("published")
+    }
+}
+
+#[test]
+fn nothing_is_signed_that_i_have_refused_or_never_opened() {
+    in_profile(&format!("{CHILD}signed_child"));
+}
+
+/// REG-296, review R2 N3: the thief's place and his new session get no signature of the owner's: not by taking him off the
+/// list, and not by making the team again.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by nothing_is_signed_that_i_have_refused_or_never_opened"]
+fn signed_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    page(&ws, cx);
+    let team = found(&ws, cx);
+    let mut ben = Other::new();
+    put(&ws, |i| &i.line, &editor_line("Ben", &ben.key.key()), cx);
+    click("team-add", cx);
+    click("team-add-editor", cx);
+    let invite = ws.read_with(cx, |ws, _| ws.teams.state.teams[0].invite().unwrap());
+    ben.join(&invite);
+    let used = ben.put(None, "used", "192.0.2.10");
+    let refused = ben.put(None, "refused", "192.0.2.11");
+    let planted = ben.put(None, "planted", "203.0.113.66");
+    click("team-look", cx);
+    let answer = |id: &str, choice, seen, cx: &mut VisualTestContext| {
+        let what = [(team.clone(), id.to_owned(), choice, seen)];
+        ws.update(cx, |ws, cx| ws.teams_answer(&what, cx));
+        assert_eq!(said(&ws, cx), Default::default());
+    };
+    answer(&used, Choice::Seen, None, cx);
+    answer(&refused, Choice::Seen, None, cx);
+    ben.put(Some(&refused), "refused", "203.0.113.67");
+    click("team-look", cx);
+    let hash = ws.read_with(cx, |ws, _| {
+        let h = &ws.teams.state.teams[0].sessions[&refused];
+        h.waiting.as_ref().unwrap().hash.clone()
+    });
+    answer(&refused, Choice::Keep, Some(hash), cx);
+
+    // The list comes before the removal: with the place, and nothing is signed yet.
+    click("team-off-1", cx);
+    for id in ["team-signed-0", "team-signed-1"] {
+        assert!(cx.debug_bounds(id).is_some(), "{id}");
+    }
+    assert!(cx.debug_bounds("team-signed-2").is_none());
+    let signer = |id: &str, cx: &mut VisualTestContext| {
+        ws.read_with(cx, |ws, _| ws.teams.state.teams[0].sessions[id].by.unwrap())
+    };
+    let ben_key = ben.key.key();
+    assert_eq!(signer(&used, cx), ben_key);
+    click("team-off-yes", cx);
+    assert_ne!(signer(&used, cx), ben_key);
+    assert_eq!(signer(&refused, cx), ben_key);
+    assert_eq!(signer(&planted, cx), ben_key);
+    // The same in the files: only the used one carries the owner's key.
+    let mine: Vec<String> = (files().into_iter())
+        .filter(|f| !f.contains(&ben_key.to_string()))
+        .collect();
+    assert_eq!(mine.len(), 1);
+    assert!(mine[0].contains("192.0.2.10"), "{}", mine[0]);
+    // The person looks at them one by one afterwards; the newest is the first.
+    assert!(cx.debug_bounds("team-left").is_some());
+    click("team-unsign-0", cx);
+    assert!(cx.debug_bounds("team-signed-1").is_none());
+
+    // Made again: what is still theirs stays out unless it is ticked.
+    pick(&ws, Pick::New, cx);
+    assert!(cx.debug_bounds("teams-old-rest").is_some());
+    put(&ws, |i| &i.name, "Net ops", cx);
+    put(&ws, |i| &i.mine, "Anna", cx);
+    click("teams-make", cx);
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.teams.state.teams.len(), 1, "{:?}", ws.teams_page.notice);
+        let t = &ws.teams.state.teams[0];
+        assert_ne!(t.id, team);
+        assert_eq!(t.sessions.keys().collect::<Vec<_>>(), [&used]);
+    });
+    let new = ws.read_with(cx, |ws, _| ws.teams.state.teams[0].id.clone());
+    let of_new: Vec<String> = files().into_iter().filter(|f| f.contains(&new)).collect();
+    assert_eq!(of_new.len(), 1, "{of_new:?}");
+}
+
+#[test]
+fn a_team_put_in_the_place_of_mine_gets_nothing_without_its_code() {
+    in_profile(&format!("{CHILD}replaced_child"));
+}
+
+/// REG-293, review R2 S2 and L1: joined without the line, the new team is a team of its own; with the code it takes over.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_team_put_in_the_place_of_mine_gets_nothing_without_its_code"]
+fn replaced_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    page(&ws, cx);
+    let old = found(&ws, cx);
+    let e = Entry {
+        name: "core-sw".into(),
+        host: "192.0.2.10".into(),
+        kind: Kind::Telnet,
+        folder: vec!["Net ops".into()],
+        ..Entry::default()
+    };
+    let id = add(&ws, e, cx);
+    click("team-publish-0", cx);
+    let mut anna = Other::new();
+    let new = anna.found();
+    let code = anna.team().code();
+    let of = |cx: &mut VisualTestContext| {
+        ws.read_with(cx, |ws, _| {
+            let m = ws.entry_by_id(&id).unwrap().team.clone();
+            m.expect("a team's").team
+        })
+    };
+    pick(&ws, Pick::Join, cx);
+    // The code that is in the folder isn't shown: whoever is asked for it must have it from an owner.
+    assert!(cx.debug_bounds("teams-found").is_some());
+    click("teams-join-now", cx);
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.teams.state.teams.len(), 2, "{:?}", ws.teams_page.notice);
+        assert!(!ws.teams.state.team(&new).unwrap().checked);
+    });
+    assert_eq!(of(cx), old);
+    // A wrong code changes nothing, the right one hands the sessions over.
+    put(&ws, |i| &i.line, "AAAA-BBBB-CCCC", cx);
+    click("team-check", cx);
+    assert!(said(&ws, cx).1);
+    assert_eq!(of(cx), old);
+    put(&ws, |i| &i.line, &code, cx);
+    click("team-check", cx);
+    assert!(!said(&ws, cx).1, "{:?}", said(&ws, cx));
+    assert_eq!(of(cx), new);
+    ws.read_with(cx, |ws, _| assert_eq!(ws.teams.state.teams.len(), 1));
+}
+
+#[test]
+fn new_owners_are_shown_key_by_key() {
+    in_profile(&format!("{CHILD}owners_child"));
+}
+
+/// REG-292, review R2 N4: with a stolen owner's key another "Anna" comes on the list. The question says that it is another key.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by new_owners_are_shown_key_by_key"]
+fn owners_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    page(&ws, cx);
+    let mut thief = Other::new();
+    thief.found();
+    let old = thief.key.key();
+    let invite = thief.team().invite().expect("a line");
+    pick(&ws, Pick::Join, cx);
+    put(&ws, |i| &i.line, &invite, cx);
+    click("teams-join-now", cx);
+    ws.read_with(cx, |ws, _| assert!(ws.teams.state.teams[0].checked));
+
+    let new = Private::new().expect("key").key();
+    let chain = myxterm_team::list::Chain::parse(thief.team().chain.as_bytes()).unwrap();
+    let anna = Person {
+        name: "Anna".into(),
+        key: new,
+        role: Role::Owner,
+    };
+    let next = chain.with(vec![anna.clone()], &thief.key, 200).unwrap();
+    std::fs::write(dir().join("team.toml"), next.to_bytes()).unwrap();
+    click("team-look", cx);
+    assert!(cx.debug_bounds("team-owners").is_some());
+    ws.read_with(cx, |ws, _| {
+        let t = &ws.teams.state.teams[0];
+        assert_eq!(t.people[0].key, old, "nothing before a yes");
+        let Lists::Ask(o) = &t.found.lists else {
+            panic!("{:?}", t.found.lists);
+        };
+        let text: Vec<String> = o.changes.iter().map(say::owner_change).collect();
+        let text = text.join(" ");
+        for part in ["another key", "Anna", &new.code(), &old.code()] {
+            assert!(text.contains(part), "{part}: {text}");
+        }
+        assert!(owners_by(o.by.as_ref()).contains(&old.code()));
+    });
+    click("team-agree", cx);
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.teams.state.teams[0].people, [anna]);
+    });
+}
+
 /// Review M5: a name that only this ssh config knows is replaced by what it stands for, on every hop.
 #[test]
 fn the_real_address_replaces_a_name_of_the_ssh_config() {
@@ -341,6 +609,7 @@ fn the_real_address_replaces_a_name_of_the_ssh_config() {
             port: port.into(),
             user: String::new(),
             through: through.map(str::to_owned),
+            adds: Vec::new(),
         },
         host: true,
         port: port != "22",
