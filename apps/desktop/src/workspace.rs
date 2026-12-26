@@ -155,6 +155,14 @@ mod port_lines;
 mod saved_search;
 #[path = "tailnet_view.rs"]
 mod tailnet_view;
+#[path = "teams_ask.rs"]
+mod teams_ask;
+#[path = "teams_page.rs"]
+mod teams_page;
+#[path = "teams_run.rs"]
+mod teams_run;
+#[path = "teams_words.rs"]
+mod teams_words;
 #[path = "tmux_tabs.rs"]
 mod tmux_tabs;
 #[path = "tmux_view.rs"]
@@ -940,6 +948,8 @@ pub struct Workspace {
     pub(super) backups: backup_page::Backups,
     /// Sync through a folder (SYNC-001).
     pub(super) syncs: sync_run::SyncState,
+    pub(super) teams: teams_run::Teams,
+    pub(super) teams_page: teams_page::Page,
     pub(super) reach: reach_view::Reach,
     pub(super) last: last_view::LastUse,
     pub(super) removed: removed_page::Removed,
@@ -1489,6 +1499,10 @@ fn target_of(e: &Entry) -> Result<SshTarget, String> {
 /// fallback would connect directly, so a proxy session that fails validation doesn't open (SSH_PROXIES_R1 B2).
 pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
     connect::from_entry(e).or_else(|m| {
+        // TEAM-001: a session that must ask first, and one whose place somebody else chose, never opens around its checks.
+        if e.team.is_some() {
+            return Err(m);
+        }
         if e.ssh.proxy.is_some() || !e.ssh.proxy_command.is_empty() {
             return Err(tr!(
                 "{why}. This session uses a proxy, so it isn't opened without it: edit the session.",
@@ -1505,6 +1519,7 @@ pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
             // An invalid hand-edited terminal type is never sent: the default applies (TERM-126).
             term: None,
             container: None,
+            team: false,
         })
     })
 }
@@ -1610,6 +1625,8 @@ impl Workspace {
             pending_quit: false,
             backups: backup_page::Backups::default(),
             syncs: sync_run::SyncState::default(),
+            teams: teams_run::Teams::default(),
+            teams_page: teams_page::Page::default(),
             reach: reach_view::Reach::default(),
             last: last_view::LastUse::new(),
             removed: removed_page::Removed::default(),
@@ -1919,6 +1936,7 @@ impl Workspace {
                 // Issue #327 (Fable code review 3): a wake is noticed when the window comes back too.
                 ws.auto_observe_sleep(cx);
                 ws.sync_activated(cx);
+                ws.teams_activated(cx);
             }
         });
         ws._subs.push(sub);
@@ -1963,6 +1981,7 @@ impl Workspace {
         }
         ws.backups_at_start(window, cx);
         ws.sync_at_start(window, cx);
+        ws.teams_at_start(window, cx);
         // Before any local shell starts (discussion #473).
         ws.sync_tab_history(cx);
         ws.sync_suggestions(cx);
@@ -2144,6 +2163,17 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // TEAM-001: the first connection to a session of the team, and one whose place the team has changed, is a question.
+        if (force_new || !self.is_open_live(&entry.id, cx))
+            && self.team_question(
+                &entry.id,
+                teams_ask::Resume::Open(entry.id.clone(), force_new),
+                window,
+                cx,
+            )
+        {
+            return;
+        }
         if !entry.id.is_empty() {
             crate::app_settings::push_recent(&mut self.recent, &entry.id);
             self.save_settings();
@@ -3125,8 +3155,38 @@ impl Workspace {
         let view = cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx));
         let last = self.watch_last(&view, &entry.id, crate::vnc_view::VncView::link_now, cx);
         self._subs.push(last);
+        self.vnc_ids.insert(view.entity_id(), entry.id.clone());
+        self.wire_vnc(&view, cx);
+        Ok(view)
+    }
+
+    /// The screen of a virtual machine (VIRT-001) in a tab. No saved session belongs to it: nothing opens it again at
+    /// the next start.
+    fn open_screen_tab(
+        &mut self,
+        entry: &Entry,
+        screen: crate::vnc_console::Screen,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = cx.new(|cx| {
+            crate::vnc_view::VncView::screen(
+                entry,
+                screen,
+                #[cfg(test)]
+                None,
+                window,
+                cx,
+            )
+        });
+        self.wire_vnc(&view, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Vnc(view));
+        self.activate(i, window, cx);
+    }
+
+    fn wire_vnc(&mut self, view: &Entity<crate::vnc_view::VncView>, cx: &mut Context<Self>) {
         let sub = self.hub_subscribe(
-            &view,
+            view,
             cx,
             |ws, v, ev: &crate::vnc_view::VncEvent, window, cx| match ev {
                 crate::vnc_view::VncEvent::OpenInSystemClient(e) => {
@@ -3153,8 +3213,6 @@ impl Workspace {
             },
         );
         self._subs.push(sub);
-        self.vnc_ids.insert(view.entity_id(), entry.id.clone());
-        Ok(view)
     }
 
     /// The built-in RDP view of `entry`, wired to the workspace; the caller places it in a tab. Creating it moves
@@ -6312,6 +6370,21 @@ impl Workspace {
         self.activate(i, window, cx);
     }
 
+    fn duplicate_session(&mut self, id: &str, cx: &mut Context<Self>) {
+        // TEAM-001: the copy is the person's own and asks nothing, so there is none before the question was answered.
+        let done = match self.entry_by_id(id).map(connect::team_settled) {
+            Some(Err(why)) => Err(why),
+            _ => (self.store.as_mut())
+                .map_or(Ok(None), |s| s.duplicate(id).map_err(|e| e.to_string())),
+        };
+        match done {
+            Ok(Some(new)) => self.selected = Some(new),
+            Ok(None) => {}
+            Err(e) => self.banner = Some(tr!("Couldn't duplicate: {e}", e = e)),
+        }
+        cx.notify();
+    }
+
     fn save_target(&mut self, t: &SshTarget) -> Result<String, String> {
         let store = self
             .store
@@ -6430,6 +6503,18 @@ impl Workspace {
         );
         let y = paged_offset(f32::from(offset.y), f32::from(max.y), f32::from(page), down);
         handle.set_offset(gpui::point(offset.x, px(y)));
+    }
+
+    /// Whether session `id` has a tab that isn't waiting to be connected: opening it shows that tab, or reconnects it to
+    /// where it was.
+    fn is_open_live(&self, id: &str, cx: &App) -> bool {
+        let open = self.sync_open_tabs();
+        open.iter().any(|(view, of)| {
+            of == id
+                && !self.tabs.iter().any(
+                    |t| matches!(t, Tab::Web(v) if v.entity_id() == *view && !v.read(cx).is_live()),
+                )
+        })
     }
 
     fn is_open(&self, id: &str) -> bool {
@@ -8058,6 +8143,7 @@ impl Workspace {
             // Figures take what is left over themselves.
             .when(!figures, |d| d.child(div().flex_1()))
             .children(self.sync_indicator(cx))
+            .children(self.teams_indicator(cx))
             .children(update)
             .children(self.notices_button(cx))
             .when(self.main_width(window, cx) >= 760.0, |d| {
@@ -8605,15 +8691,8 @@ impl Workspace {
                 }
             }))
             .on_action(cx.listener(|ws, _: &DuplicateSession, _, cx| {
-                if let Some(id) = ws.selected.clone()
-                    && let Some(store) = ws.store.as_mut()
-                {
-                    match store.duplicate(&id) {
-                        Ok(Some(new)) => ws.selected = Some(new),
-                        Ok(None) => {}
-                        Err(e) => ws.banner = Some(tr!("Couldn't duplicate: {e}", e = e)),
-                    }
-                    cx.notify();
+                if let Some(id) = ws.selected.clone() {
+                    ws.duplicate_session(&id, cx);
                 }
             }))
             .on_action(cx.listener(|ws, _: &SessionActions, window, cx| {
@@ -8767,6 +8846,10 @@ impl Render for Workspace {
         );
         overlays.extend(
             self.containers_box(main, window)
+                .map(IntoElement::into_any_element),
+        );
+        overlays.extend(
+            self.team_question_box(main, window)
                 .map(IntoElement::into_any_element),
         );
         overlays.extend(
@@ -10726,6 +10809,7 @@ impl Workspace {
         let consent = self.forward_consent.clone();
         let agents_on = self.agents_enabled;
         let update_checks = self.upd.checks_by_itself();
+        let team_notes = entry.as_ref().and_then(|e| self.team_notes_text(e));
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
@@ -10736,6 +10820,9 @@ impl Workspace {
             ed.set_agent_notes_allowed(cfg!(feature = "agents") && agents_on);
             ed.set_forward_consent(&consent);
             ed.set_update_checks(update_checks);
+            if let Some((text, changed)) = team_notes {
+                ed.set_team_notes(text, changed);
+            }
             if entry.as_ref().is_some_and(|e| e.id.is_empty()) {
                 ed.mark_new();
             }
@@ -10805,7 +10892,10 @@ impl Workspace {
     }
 
     fn close_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.editor = None;
+        let read = (self.editor.take()).and_then(|e| e.read(cx).notes_of_whom());
+        if let Some(id) = read {
+            self.teams_notes_seen(&id, cx);
+        }
         self.activate(self.active_in(window), window, cx);
     }
 
@@ -12285,17 +12375,7 @@ impl Workspace {
                             .on_click(cx.listener(
                                 move |ws, _, _, cx| {
                                     ws.menu = None;
-                                    if let Some(store) = ws.store.as_mut() {
-                                        match store.duplicate(&id1) {
-                                            Ok(Some(new)) => ws.selected = Some(new),
-                                            Ok(None) => {}
-                                            Err(e) => {
-                                                ws.banner =
-                                                    Some(tr!("Couldn't duplicate: {err}", err = e))
-                                            }
-                                        }
-                                    }
-                                    cx.notify();
+                                    ws.duplicate_session(&id1, cx);
                                 },
                             )),
                         )

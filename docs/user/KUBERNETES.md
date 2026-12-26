@@ -42,7 +42,8 @@ goes back to the clusters and then closes.
 
 ## Where am I?
 
-A tab says `cluster › namespace/pod › container` in its title, with a K8S mark in the bar over the terminal.
+The title of its tab begins with the pod: `pod › container › namespace › cluster › host`. The bar over the terminal has a K8S mark and
+says the whole way from the host on: `host › cluster › namespace/pod › container`.
 
 - A cluster whose name contains `prod` or `production` as a word is PROD, also when the SSH host isn't. For another one press
   **Mark as PROD** in the list of clusters; taking the mark off asks first. In a PROD cluster the pod's name is typed before it is deleted.

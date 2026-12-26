@@ -121,6 +121,11 @@ impl TerminalView {
     }
 
     #[cfg(test)]
+    pub(crate) fn write_for_test(&self, bytes: &[u8]) {
+        self.session.write(bytes.to_vec());
+    }
+
+    #[cfg(test)]
     pub(crate) fn forget_bounds_for_test(&mut self) {
         self.bounds = None;
     }

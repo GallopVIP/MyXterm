@@ -869,10 +869,16 @@ fn ask_unmark(v: &mut View, c: Cluster, window: &mut Window, cx: &mut Context<Vi
             "Take the PROD mark off \u{201c}{name}\u{201d}?",
             name = c.as_str()
         ),
-        text: vec![tr!(
-            "{name} will no longer count as production: its pods are deleted without typing a name, and new tabs aren't PROD. Tabs that are open stay PROD.",
-            name = c.as_str()
-        )],
+        text: vec![
+            tr!(
+                "{name} will no longer count as production: its pods are deleted without typing a name, and new tabs aren't PROD. Tabs that are open stay PROD.",
+                name = c.as_str()
+            ),
+            tr!(
+                "The mark belongs to the name: every cluster with this name loses it, on whichever host you see it."
+            )
+            .into(),
+        ],
         go: tr!(button, "Take the mark off").into(),
         name: String::new(),
         act: Act::Unmark(c),

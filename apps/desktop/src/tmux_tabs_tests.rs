@@ -306,13 +306,16 @@ impl Host {
 }
 
 fn target() -> SshTarget {
+    target_of(&myxterm_tmux::Target::Name("work".to_owned()))
+}
+
+fn target_of(session: &myxterm_tmux::Target) -> SshTarget {
     let mut t = SshTarget {
         host: "web.example.test".into(),
         user: Some("ops".into()),
         ..Default::default()
     };
-    t.options.remote_command =
-        myxterm_tmux::control(&myxterm_tmux::Target::Name("work".to_owned()));
+    t.options.remote_command = myxterm_tmux::control(session);
     t
 }
 
@@ -330,7 +333,17 @@ fn open_with(
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) {
-    let target = target();
+    open_to(ws, target(), spec, session, window, cx)
+}
+
+fn open_to(
+    ws: &mut Workspace,
+    target: SshTarget,
+    spec: StreamSpec,
+    session: Option<String>,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+) {
     let client = (ws.tmux_opening(&target, session.clone(), cx)).expect("control mode");
     let gate = client.gateway(spec);
     let view = TerminalView::open_stream(gate, Identity::Ssh(target), cx).expect("view");
@@ -916,7 +929,14 @@ fn openings_child(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let host = Host::new(&[&[1, 2], &[3]]);
     for n in 0..25 {
-        opened_and_closed(&ws, host.spec(), n % 2 == 0, has("[1* 2] | 3"), cx);
+        opened_and_closed(
+            &ws,
+            target(),
+            host.spec(),
+            n % 2 == 0,
+            has("[1* 2] | 3"),
+            cx,
+        );
     }
 }
 
@@ -924,13 +944,14 @@ fn openings_child(cx: &mut TestAppContext) {
 /// window looks all the time, as it does in the program: it may see every state in between.
 fn opened_and_closed(
     ws: &Entity<Workspace>,
+    target: SshTarget,
     spec: StreamSpec,
     at_once: bool,
     whole: impl Fn(&Workspace, &App) -> bool,
     cx: &mut VisualTestContext,
 ) {
     ws.update_in(cx, |ws, window, cx| {
-        open_with(ws, spec, None, window, cx);
+        open_to(ws, target, spec, None, window, cx);
         // Every other time with a question over the window.
         ws.pending_quit = !at_once;
         if ws.pending_quit {
@@ -1097,6 +1118,37 @@ fn other_session_child(cx: &mut TestAppContext) {
     assert!(why(&ws, cx).contains("gone over to another session"));
     assert!(!host.told().join("\n").contains("kill"));
 
+    // One that ended before this window could look: nothing typed gets into the other, not even at once. The pane says
+    // that it isn't there yet.
+    ws.update_in(cx, |ws, window, cx| {
+        open_with(ws, host.spec(), None, window, cx)
+    });
+    // The connection goes on by itself; the window looks only when its turn comes, below.
+    let mut ready = 0;
+    for _ in 0..500 {
+        ws.update(cx, |ws, cx| {
+            let v = ws.term_tab(3).expect("tab").pane().view.read(cx);
+            assert_eq!(v.trust(cx), crate::strip_trust::Trust::Connecting);
+            // As the program would, whatever the view thinks of it.
+            v.write_for_test(b"rm\r");
+            ready += usize::from(ws.tmux[1].client.model().ready);
+        });
+        if ready > 50 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(
+        ready > 50,
+        "typed while tmux was there and nobody had looked"
+    );
+    until(&ws, cx, "that one ended", |ws, _| {
+        (ws.tmux[1].client.model().end.as_ref())
+            .is_some_and(|e| e.text.contains("gone over to another session"))
+    });
+    assert!(!host.told().join("\n").contains("send-keys"));
+    act(&ws, cx, |ws, window, cx| ws.close_now(vec![3], window, cx));
+
     // tmux was started anew, and number 3 is somebody else's session now.
     *host.session.lock().unwrap() = (3, "private");
     *host.server.lock().unwrap() = 8;
@@ -1110,7 +1162,7 @@ fn other_session_child(cx: &mut TestAppContext) {
     until(&ws, cx, "ended again", |ws, _| {
         ws.tmux[0].client.model().end.is_some()
     });
-    until(&ws, cx, "all say so", has("[-!] | 2!"));
+    until(&ws, cx, "all say so", has("-! | [2!]"));
     assert!(why(&ws, cx).contains("started anew"));
 }
 
@@ -1285,6 +1337,10 @@ mod live {
     /// The running connections, to cut them.
     type Pids = Arc<Mutex<Vec<u32>>>;
 
+    fn live_target() -> SshTarget {
+        target_of(&myxterm_tmux::Target::Name("mxapp".into()))
+    }
+
     fn spec(pids: &Pids) -> StreamSpec {
         spec_of(pids, myxterm_tmux::Target::Name("mxapp".into()))
     }
@@ -1439,7 +1495,7 @@ mod live {
                 };
                 Some(s.entries().iter().find(wanted)?.id.clone())
             });
-            open_with(ws, first, session, window, cx);
+            open_to(ws, live_target(), first, session, window, cx);
         });
         s.until("two windows", shape(&[3, 1]));
         s.until("the scrollback", says(1, 0, "line 3\n"));
@@ -1615,7 +1671,7 @@ mod live {
         let pids = Pids::default();
         let first = spec(&pids);
         act(&ws, cx, |ws, window, cx| {
-            open_with(ws, first, None, window, cx)
+            open_to(ws, live_target(), first, None, window, cx)
         });
         wait(&ws, cx, "two tabs", |ws, _| ws.tabs.len() == 3);
         act(&ws, cx, |ws, window, cx| {
@@ -1736,7 +1792,7 @@ mod live {
         let pids = Pids::default();
         let first = spec(&pids);
         act(&ws, cx, |ws, window, cx| {
-            open_with(ws, first, None, window, cx)
+            open_to(ws, live_target(), first, None, window, cx)
         });
         wait(&ws, cx, "two tabs", |ws, _| ws.tabs.len() == 3);
 
@@ -1774,7 +1830,14 @@ mod live {
         let by_number = || spec_of(&pids, myxterm_tmux::Target::Id(0));
         let first = by_number();
         act(&ws, cx, |ws, window, cx| {
-            open_with(ws, first, None, window, cx)
+            open_to(
+                ws,
+                target_of(&myxterm_tmux::Target::Id(0)),
+                first,
+                None,
+                window,
+                cx,
+            )
         });
         wait(&ws, cx, "by its number", says(1, 0, "it-is-42-mine"));
         groups(&ws, cx, "there");
@@ -1800,7 +1863,7 @@ mod live {
         });
         let first = spec(&pids);
         act(&ws, cx, |ws, window, cx| {
-            open_with(ws, first, None, window, cx)
+            open_to(ws, live_target(), first, None, window, cx)
         });
         wait(&ws, cx, "it", says(1, 0, "it-is-42-mine"));
         pass(cx, 200);
@@ -1846,7 +1909,7 @@ mod live {
                 ws.tabs.len() == 3 && panes(1) == 2 && panes(2) == 1 && live(1) && live(2)
             };
             let one = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                opened_and_closed(&ws, spec, n % 2 == 0, whole, cx);
+                opened_and_closed(&ws, live_target(), spec, n % 2 == 0, whole, cx);
             }));
             if let Err(e) = one {
                 bad += 1;

@@ -53,7 +53,7 @@ fn is_node(n: &str) -> bool {
 }
 
 impl GuestId {
-    fn path(&self) -> String {
+    pub(crate) fn path(&self) -> String {
         let form = match self.form {
             Form::Machine => "qemu",
             Form::Container => "lxc",
@@ -83,7 +83,7 @@ fn words(a: &Answer) -> String {
     }
 }
 
-fn data<T: DeserializeOwned>(a: &Answer) -> Result<Option<T>, Trouble> {
+pub(crate) fn data<T: DeserializeOwned>(a: &Answer) -> Result<Option<T>, Trouble> {
     match a.status {
         StatusCode::OK => serde_json::from_slice::<Data<T>>(&a.body)
             .map(|d| d.data)
@@ -124,7 +124,7 @@ struct Resource {
 }
 
 /// A number that some versions write as text.
-fn whole(v: &serde_json::Value) -> Option<u64> {
+pub(crate) fn whole(v: &serde_json::Value) -> Option<u64> {
     let digits = |s: &&str| s.bytes().all(|b| b.is_ascii_digit());
     (v.as_u64()).or_else(|| v.as_str().filter(digits)?.parse().ok())
 }
@@ -334,6 +334,27 @@ async fn one_address(link: &mut Link<'_>, g: &GuestId) -> Result<Vec<Address>, T
     }))
 }
 
+/// How the guest does now, if its number still belongs to the one named `name`.
+pub(crate) async fn same(link: &mut Link<'_>, g: &GuestId, name: &str) -> Result<State, Trouble> {
+    #[derive(Deserialize)]
+    struct Now {
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        vmid: serde_json::Value,
+        #[serde(default)]
+        status: Option<String>,
+    }
+    let now = link.get(&format!("{}/status/current", g.path())).await?;
+    // Gone, on another node, or its node is silent: refused in the server's own words, and nothing was done.
+    let now: Now = data(&now)?.ok_or(Trouble::NotUnderstood)?;
+    let other = whole(&now.vmid).is_some_and(|n| n != u64::from(g.number));
+    if other || shown(now.name.as_deref().unwrap_or_default(), 100) != name {
+        return Err(Trouble::NotTheSame);
+    }
+    Ok(state(now.status.as_deref().unwrap_or_default()))
+}
+
 pub(crate) fn act(
     at: &At,
     token: &Token,
@@ -342,13 +363,6 @@ pub(crate) fn act(
     act: Act,
 ) -> Result<Done, Trouble> {
     #[derive(Deserialize)]
-    struct Now {
-        #[serde(default)]
-        name: Option<String>,
-        #[serde(default)]
-        vmid: serde_json::Value,
-    }
-    #[derive(Deserialize)]
     struct Task {
         status: String,
         #[serde(default)]
@@ -356,13 +370,7 @@ pub(crate) fn act(
     }
     block(async {
         let mut link = Link::new(at, token);
-        let now = link.get(&format!("{}/status/current", g.path())).await?;
-        // Gone, on another node, or its node is silent: refused in the server's own words, and nothing was done.
-        let now: Now = data(&now)?.ok_or(Trouble::NotUnderstood)?;
-        let other = whole(&now.vmid).is_some_and(|n| n != u64::from(g.number));
-        if other || shown(now.name.as_deref().unwrap_or_default(), 100) != name {
-            return Err(Trouble::NotTheSame);
-        }
+        same(&mut link, g, name).await?;
         let word = match act {
             Act::Start => "start",
             Act::Shutdown => "shutdown",
