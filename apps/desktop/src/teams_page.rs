@@ -2041,6 +2041,7 @@ impl Workspace {
                     on,
                     label,
                 )
+                .debug_selector(move || format!("team-tick-{id}-{i}"))
                 .on_click(cx.listener(move |ws, _, _, cx| {
                     let t = &mut ws.teams_page.ticks;
                     if !t.remove(&key) {

@@ -1011,8 +1011,11 @@ fn agents_child(cx: &mut TestAppContext) {
     };
     #[cfg(feature = "agents")]
     {
-        assert!(!live(&e), "new");
         let mut seen = e.clone();
+        // The only engine agents have: what is refused below is refused for the team's question.
+        seen.ssh.engine = myxterm_sessions::Engine::Builtin;
+        assert_eq!(ask(&seen), Some(Ask::New));
+        assert!(!live(&seen), "new");
         seen.team.as_mut().unwrap().ask = Ask::Changed;
         assert!(!live(&seen), "moved");
         seen.team.as_mut().unwrap().ask = Ask::No;
