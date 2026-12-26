@@ -43,6 +43,9 @@ pub(crate) use pane_bell::REST as BELL_REST;
 mod copy_view;
 #[path = "pane_title.rs"]
 mod pane_title;
+#[path = "tmux_pane.rs"]
+mod tmux_pane;
+pub(crate) use tmux_pane::SignIn as TmuxSignIn;
 #[path = "watch_only.rs"]
 mod watch_only;
 #[path = "watch_words.rs"]
@@ -350,6 +353,10 @@ pub enum Identity {
         label: String,
         launch: Command,
     },
+    /// A container of a pod, or its log, through this computer's own `kubectl` (CONT-001).
+    Pod {
+        place: Box<myxterm_containers::Place>,
+    },
 }
 
 impl Identity {
@@ -363,6 +370,7 @@ impl Identity {
             }
             Identity::Telnet { host, port, .. } => format!("telnet {host}:{port}"),
             Identity::Mosh { label, .. } => label.clone(),
+            Identity::Pod { place } => crate::connect::container_words(place),
         }
     }
 
@@ -370,6 +378,7 @@ impl Identity {
     pub fn container(&self) -> Option<&myxterm_containers::Place> {
         match self {
             Identity::Ssh(t) => t.container.as_deref(),
+            Identity::Pod { place } => Some(place),
             _ => None,
         }
     }
@@ -530,6 +539,8 @@ pub enum Launch {
 
 pub struct TerminalView {
     session: Session,
+    /// TERM-113: this terminal shows a pane of a tmux session.
+    tmux: Option<tmux_pane::Seat>,
     focus: FocusHandle,
     /// When you last typed in this pane (not input mirrored from another pane): a remote program's clipboard write
     /// (OSC 52) is applied only right after (TERM-020).
@@ -1130,16 +1141,39 @@ fn command_note(identity: &Identity, prod: bool) -> Option<Note> {
 
 /// A pane in a container says so, and never whose shell it is as the host sees it: the user inside is the container's.
 fn container_note(identity: &Identity, prod: bool) -> Option<Note> {
+    let p = identity.container()?;
+    let level = if prod {
+        NoteLevel::Warn
+    } else {
+        NoteLevel::Info
+    };
+    if let Some(pod) = p.pod() {
+        let (container, context) = (pod.container.as_str(), pod.context.as_str());
+        let name = format!("{}/{}", pod.namespace.as_str(), pod.pod.as_str());
+        return Some(Note {
+            level,
+            text: match p.what {
+                myxterm_containers::What::Shell => myxterm_l10n::tr!(
+                    "This tab is inside the container \u{201c}{container}\u{201d} of the pod {name}, in the cluster of the context \u{201c}{context}\u{201d}. Commands run as the container's own user, often root.",
+                    container = container,
+                    name = name,
+                    context = context
+                ),
+                myxterm_containers::What::Logs => myxterm_l10n::tr!(
+                    "This tab shows the log of the container \u{201c}{container}\u{201d} of the pod {name}, in the cluster of the context \u{201c}{context}\u{201d}, as it grows. Ctrl+C ends it.",
+                    container = container,
+                    name = name,
+                    context = context
+                ),
+            },
+            action: None,
+        });
+    }
     let Identity::Ssh(t) = identity else {
         return None;
     };
-    let p = t.container.as_deref()?;
     Some(Note {
-        level: if prod {
-            NoteLevel::Warn
-        } else {
-            NoteLevel::Info
-        },
+        level,
         text: match p.what {
             myxterm_containers::What::Shell => myxterm_l10n::tr!(
                 "This tab is inside the container \u{201c}{name}\u{201d} on {host}, not on the host itself. Commands run as the container's own user, often root.",
@@ -1160,7 +1194,8 @@ fn container_note(identity: &Identity, prod: bool) -> Option<Note> {
 /// file never starts one unseen (BUILTIN_REMOTE_CMD_R1 M2). A warning on PROD (UI_SPEC §5).
 fn remote_command_note(identity: &Identity, prod: bool) -> Option<Note> {
     const SHOWN: usize = 120;
-    let cmd = remote_command(identity).filter(|_| identity.container().is_none())?;
+    let cmd = remote_command(identity)
+        .filter(|c| identity.container().is_none() && !myxterm_tmux::is_control(c))?;
     let mut shown: String = cmd
         .chars()
         .filter(|c| !c.is_control())
@@ -1399,6 +1434,7 @@ impl TerminalView {
         let notes = initial_notes(&identity);
         let mut view = TerminalView {
             session,
+            tmux: None,
             focus: cx.focus_handle(),
             typed_at: None,
             palette: crate::theme::terminal_palette(),
@@ -3007,7 +3043,7 @@ impl TerminalView {
         }
         match &self.identity {
             Identity::Local { .. } => SignIn::Done,
-            Identity::Ssh(_) if self.auth.as_ref().is_some_and(|a| a.read(cx).signed_in()) => {
+            Identity::Ssh(_) if self.vouching().is_some_and(|a| a.read(cx).signed_in()) => {
                 SignIn::Done
             }
             _ => SignIn::InTerminal,
@@ -3190,6 +3226,9 @@ impl TerminalView {
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
         self.bar_guard.typed(std::time::Instant::now());
+        if self.tmux_holds() {
+            return;
+        }
         if self.auto.holds_input() || self.unattended {
             // Issue #327 (Fable M1): around an automatic reconnect keys are dropped, never kept for the new shell.
             // Enter acknowledges a pane that came back by itself, after a second of quiet (Fable code review S9);
@@ -3534,9 +3573,15 @@ impl TerminalView {
         if self.metrics_hold.is_some() {
             return None;
         }
+        if self.tmux.is_some()
+            && let Some(l) = &self.log
+        {
+            l.logger.set_columns(self.session.size().cols);
+        }
         if new == self.session.size() || self.resize_held {
             return None;
         }
+        // A pane of tmux has its size from there, and keeps it here (TERM-113).
         self.session.resize(new);
         if let Some(l) = &self.log {
             l.logger.set_columns(self.session.size().cols);
@@ -3883,6 +3928,7 @@ impl TerminalView {
     fn mouse_down(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let was_focused = self.mouse_focused(window, cx);
         window.focus(&self.focus, cx);
+        self.tmux_free();
         self.suggest_close_list();
         // A press always starts afresh: a thumb drag whose release was never seen ends here.
         self.sb.drag = None;
@@ -4480,8 +4526,7 @@ impl TerminalView {
         let link = match &self.identity {
             Identity::Ssh(t) if t.is_builtin() => {
                 let last = self
-                    .auth
-                    .as_ref()
+                    .vouching()
                     .and_then(|a| a.read(cx).connected().and_then(|c| c.hops.last()));
                 match last {
                     Some(h) if h.certificate_hold.is_some() => Link::CertificateHold,
@@ -4524,6 +4569,11 @@ impl TerminalView {
                 None => t.place(),
             },
             Identity::Mosh { label, .. } => label.clone(),
+            Identity::Pod { place } => format!(
+                "{}  ·  kubectl, {}",
+                crate::connect::container_words(place),
+                crate::platform::local_label()
+            ),
             Identity::Serial { port, settings, .. } => format!("{port}  {settings}"),
             Identity::Telnet { host, port, via } => {
                 let at = if *port == myxterm_sessions::TELNET_PORT {
@@ -4561,9 +4611,13 @@ impl TerminalView {
             }
             Identity::Ssh(t) => {
                 if let Some(p) = &t.container {
-                    plate(p.engine.plate());
+                    plate(p.plate());
                 }
                 Some("SSH")
+            }
+            Identity::Pod { place } => {
+                plate(place.plate());
+                None
             }
             Identity::Mosh { .. } => Some("MOSH"),
             Identity::Serial { .. } => Some("SERIAL"),
@@ -5661,6 +5715,12 @@ impl TerminalView {
         let Some(text) = text else {
             return;
         };
+        if mouse {
+            self.tmux_free();
+        }
+        if self.tmux_holds() {
+            return;
+        }
         // Nothing reaches the shell while a link card or the link list has the keyboard (R2 S3), and a paste
         // waiting on its card is never replaced or overtaken by another (issue #302 M4).
         if self.exited
@@ -5924,7 +5984,7 @@ impl TerminalView {
             ),
             Identity::Ssh(t) => {
                 let via = t.jump.as_deref().map(via_words).unwrap_or_default();
-                let used = self.auth.as_ref().and_then(|a| {
+                let used = self.vouching().and_then(|a| {
                     a.read(cx)
                         .connected()
                         .and_then(|c| c.hops.last())
@@ -5936,6 +5996,8 @@ impl TerminalView {
                 ("", t.label())
             }
             Identity::Mosh { label, .. } => ("", label.clone()),
+            // The plate and the pod come from the container the pane is in.
+            Identity::Pod { .. } => ("", format!("kubectl · {}", crate::platform::local_label())),
             Identity::Serial { port, settings, .. } => ("SERIAL", format!("{port}  {settings}")),
             Identity::Telnet { host, port, via } => {
                 via_text = via
@@ -6039,7 +6101,7 @@ impl TerminalView {
                 env: env_text.as_deref(),
                 local: kind == "LOCAL",
                 admin,
-                container: container.map(|p| p.engine.plate()),
+                container: container.map(|p| p.plate()),
                 locked: watch.as_deref(),
                 text: &text,
                 user: Some(user_text.as_str()).filter(|u| !u.is_empty()),
@@ -6186,15 +6248,14 @@ impl TerminalView {
                                 .flex_none()
                                 .tooltip(crate::files_panel::tip(
                                     format!(
-                                        "{}\n{} {}",
+                                        "{}\n{}",
                                         self.identity.default_title(),
-                                        p.engine.program(),
-                                        p.id.as_str()
+                                        p.whole_id()
                                     ),
                                     &[],
                                 ))
                                 .child(crate::workspace::plate(
-                                    p.engine.plate().into(),
+                                    p.plate().into(),
                                     color::ACCENT,
                                     false,
                                 )),
@@ -10375,8 +10436,10 @@ mod strip_ui_tests {
         let mut target = crate::connect::parse(who).expect("target");
         target.container = (!container.is_empty()).then(|| {
             Box::new(myxterm_containers::Place {
-                engine: myxterm_containers::Engine::Podman,
-                id: myxterm_containers::Id::new(&"3f".repeat(32)).expect("an ID"),
+                inside: myxterm_containers::Inside::Engine(
+                    myxterm_containers::Engine::Podman,
+                    myxterm_containers::Id::new(&"3f".repeat(32)).expect("an ID"),
+                ),
                 name: container.into(),
                 what: myxterm_containers::What::Shell,
             })
@@ -11883,8 +11946,10 @@ mod scrollbar_tests {
             let mut target = crate::connect::parse("ops@web-1").expect("target");
             target.container = inside.then(|| {
                 Box::new(myxterm_containers::Place {
-                    engine: myxterm_containers::Engine::Docker,
-                    id: myxterm_containers::Id::new(&"3f".repeat(32)).expect("an ID"),
+                    inside: myxterm_containers::Inside::Engine(
+                        myxterm_containers::Engine::Docker,
+                        myxterm_containers::Id::new(&"3f".repeat(32)).expect("an ID"),
+                    ),
                     name: "nginx".into(),
                     what: myxterm_containers::What::Shell,
                 })

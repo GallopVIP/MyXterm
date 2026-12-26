@@ -71,6 +71,8 @@ mod monitor;
 mod multi_input;
 #[cfg(test)]
 mod multi_input_tests;
+mod nettools_capture;
+mod nettools_scan;
 mod nettools_serve;
 mod nettools_view;
 mod offline;
@@ -239,10 +241,15 @@ actions!(
         DuplicateTab,
         DuplicateTabNewSignIn,
         TmuxSessions,
+        TmuxZoom,
+        TmuxEndWindow,
         PasteHistory,
         ComposeText,
         SerialLines,
         HostContainers,
+        KubePods,
+        TailnetDevices,
+        VirtualMachines,
         ConnectionDetails,
         TerminalColours,
         FocusNextControl,

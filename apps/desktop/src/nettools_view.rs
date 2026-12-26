@@ -7,6 +7,9 @@
 //! Idle cost is zero: no timers, no animation; the RTT bars and the sparkline are static shapes.
 
 use crate::assets::icon;
+use crate::keys_view::TargetSource;
+use crate::nettools_capture::CaptureView;
+use crate::nettools_scan::{ScanOpen, ScanView};
 use crate::nettools_serve::{ServeChanged, ServeView};
 use crate::text_input::TextInput;
 use crate::theme::{self, c, color, size};
@@ -34,12 +37,14 @@ enum Tool {
     Trace,
     Wol,
     Sockets,
+    Scan,
+    Capture,
     Serve,
 }
 
 /// Each tool: its name (a function, so it is looked up in the language shown when it is drawn) and its icon.
 type ToolName = fn() -> &'static str;
-const TOOLS: [(Tool, ToolName, &str); 7] = [
+const TOOLS: [(Tool, ToolName, &str); 9] = [
     (Tool::Ping, || tr!(ctx = "network tool", "Ping"), "clock"),
     (
         Tool::Ports,
@@ -63,6 +68,16 @@ const TOOLS: [(Tool, ToolName, &str); 7] = [
         "list",
     ),
     (
+        Tool::Scan,
+        || tr!(ctx = "network tool", "Network scan"),
+        "search",
+    ),
+    (
+        Tool::Capture,
+        || tr!(ctx = "network tool", "Packet capture"),
+        "pulse",
+    ),
+    (
         Tool::Serve,
         || tr!(ctx = "network tool", "File server"),
         "folder",
@@ -80,7 +95,7 @@ impl Tool {
 
     /// The tool has a view of its own.
     fn own_page(self) -> bool {
-        matches!(self, Tool::Serve)
+        matches!(self, Tool::Scan | Tool::Capture | Tool::Serve)
     }
 }
 
@@ -139,7 +154,9 @@ pub struct NettoolsView {
     /// The page's scroll position and scrollbar (BUG-110).
     pub(crate) scroll: crate::page_scroll::PageScroll,
     tool: Tool,
-    states: [ToolState; 7],
+    states: [ToolState; 9],
+    scan: Entity<ScanView>,
+    capture: Entity<CaptureView>,
     serve: Entity<ServeView>,
     target: Entity<TextInput>,
     count: Entity<TextInput>,
@@ -161,6 +178,8 @@ pub struct NettoolsView {
 pub enum NettoolsEvent {
     /// A server started or stopped.
     Serving,
+    /// A found port is to be opened as a session.
+    Open(ScanOpen),
 }
 
 impl EventEmitter<NettoolsEvent> for NettoolsView {}
@@ -182,8 +201,13 @@ fn fmt_ms(v: f64) -> String {
 }
 
 impl NettoolsView {
-    /// `prefill`: a host to put in the target field (the selected session's host). Nothing runs.
-    pub fn new(prefill: Option<String>, cx: &mut Context<Self>) -> NettoolsView {
+    /// `prefill`: a host to put in the target field (the selected session's host). `hosts`: those with an SSH tab, where
+    /// packets can be captured too. Nothing runs.
+    pub fn new(
+        prefill: Option<String>,
+        hosts: TargetSource,
+        cx: &mut Context<Self>,
+    ) -> NettoolsView {
         let field = |placeholder: &str, value: &str, max: usize, cx: &mut Context<Self>| {
             let (p, v) = (placeholder.to_string(), value.to_string());
             cx.new(move |cx| {
@@ -200,10 +224,21 @@ impl NettoolsView {
             cx.notify();
         })
         .detach();
+        let scan = cx.new(ScanView::new);
+        cx.subscribe(&scan, |_, _, e: &ScanOpen, cx| {
+            cx.emit(NettoolsEvent::Open(*e));
+        })
+        .detach();
+        // The dot of a running scan is on this page.
+        cx.observe(&scan, |_, _, cx| cx.notify()).detach();
+        let capture = cx.new(|cx| CaptureView::new(hosts, cx));
+        cx.observe(&capture, |_, _, cx| cx.notify()).detach();
         NettoolsView {
             scroll: crate::page_scroll::PageScroll::new(),
             tool: Tool::Ping,
             states: Default::default(),
+            scan,
+            capture,
             serve,
             target: field(
                 tr!("host name or IP, e.g. 192.0.2.10 or switch01.lab.example"),
@@ -238,6 +273,33 @@ impl NettoolsView {
     /// Shows the page of the servers.
     pub fn show_servers(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.select(Tool::Serve, window, cx);
+    }
+
+    #[cfg(all(test, target_os = "macos"))]
+    pub(crate) fn scan_for_test(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<ScanView> {
+        self.select(Tool::Scan, window, cx);
+        self.scan.clone()
+    }
+
+    #[cfg(all(test, target_os = "macos"))]
+    pub(crate) fn capture_for_test(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<CaptureView> {
+        self.select(Tool::Capture, window, cx);
+        self.capture.clone()
+    }
+
+    /// The tab is in front again: other tabs may have connected or gone meanwhile.
+    pub fn came_up(&mut self, cx: &mut Context<Self>) {
+        if self.tool == Tool::Capture {
+            self.capture.update(cx, |v, cx| v.shown(cx));
+        }
     }
 
     #[cfg(test)]
@@ -281,6 +343,18 @@ impl NettoolsView {
             Tool::Wol => &self.mac,
             Tool::Sockets => &self.holder,
             Tool::Ping | Tool::Ports | Tool::Dns | Tool::Trace => &self.target,
+            Tool::Scan => {
+                self.scan.update(cx, |v, cx| v.shown(cx));
+                window.focus(&self.focus, cx);
+                cx.notify();
+                return;
+            }
+            Tool::Capture => {
+                self.capture.update(cx, |v, cx| v.shown(cx));
+                window.focus(&self.focus, cx);
+                cx.notify();
+                return;
+            }
             Tool::Serve => {
                 self.serve.update(cx, |v, cx| v.shown(cx));
                 window.focus(&self.focus, cx);
@@ -328,7 +402,7 @@ impl NettoolsView {
             Tool::Trace => nt::traceroute(&target, self.resolve_names, notify),
             Tool::Wol => nt::wake_on_lan(&text(&self.mac, cx), &text(&self.broadcast, cx), notify),
             Tool::Sockets => nt::list_sockets(&text(&self.holder, cx), self.connections, notify),
-            Tool::Serve => return,
+            Tool::Scan | Tool::Capture | Tool::Serve => return,
         };
         match started {
             Err(e) => self.error = Some(e),
@@ -402,8 +476,8 @@ impl NettoolsView {
                     st.push(Row::Port { port, state: None });
                 }
             }
-            // Another tool's (`reach_view`).
-            Event::Host { .. } => {}
+            // Those of `reach_view` and of the pages of the scan and the capture.
+            Event::Host { .. } | Event::Scan(_) | Event::Capture(_) => {}
             Event::Port(r) => {
                 if let Some(Row::Port { state, .. }) = st
                     .rows
@@ -506,7 +580,7 @@ impl NettoolsView {
     fn form(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let row = form_row;
         let mut d = form_card();
-        if !matches!(self.tool, Tool::Wol | Tool::Sockets | Tool::Serve) {
+        if !matches!(self.tool, Tool::Wol | Tool::Sockets) {
             d = d.child(row(
                 tr!(ctx = "network tools form", "Target"),
                 self.target.clone().into_any_element(),
@@ -631,7 +705,7 @@ impl NettoolsView {
                             .into_any_element(),
                     ));
             }
-            Tool::Serve => {}
+            Tool::Scan | Tool::Capture | Tool::Serve => {}
         }
         let running = self.state().run.is_some();
         let has_rows = !self.state().rows.is_empty();
@@ -1206,13 +1280,19 @@ impl Render for NettoolsView {
                         .text_color(c(color::TEXT))
                         .child(tr!(ctx = "network tools page", "Network tools")),
                 )
-                .child(
-                    div()
-                        .text_size(px(size::UI_SECONDARY))
-                        .text_color(c(color::TEXT_TERTIARY))
-                        .child(tr!(
-                            "Runs on this computer. Nothing is sent until you press Run."
-                        )),
+                // The others say on their own page what they do, and where: a capture may run on a host.
+                .when(
+                    !matches!(self.tool, Tool::Scan | Tool::Capture | Tool::Serve),
+                    |d| {
+                        d.child(
+                            div()
+                                .text_size(px(size::UI_SECONDARY))
+                                .text_color(c(color::TEXT_TERTIARY))
+                                .child(tr!(
+                                    "Runs on this computer. Nothing is sent until you press Run."
+                                )),
+                        )
+                    },
                 ),
         );
         // DES-007 §5.12: the tool picker is one segmented control.
@@ -1230,6 +1310,8 @@ impl Render for NettoolsView {
         for (i, (tool, label, icon_name)) in TOOLS.iter().copied().enumerate() {
             let on = self.tool == tool;
             let busy = match tool {
+                Tool::Scan => self.scan.read(cx).running(),
+                Tool::Capture => self.capture.read(cx).running(),
                 Tool::Serve => self.serve.read(cx).running(),
                 _ => self.states[i].run.is_some(),
             };
@@ -1297,6 +1379,8 @@ impl Render for NettoolsView {
                     .child(header)
                     .child(segments)
                     .map(|d| match self.tool {
+                        Tool::Scan => d.child(self.scan.clone()),
+                        Tool::Capture => d.child(self.capture.clone()),
                         Tool::Serve => d.child(self.serve.clone()),
                         _ => d.child(self.form(cx)).child(self.results()),
                     }),
@@ -1394,7 +1478,8 @@ mod tests {
     /// BUG-256: at the smallest width, beside the sessions, a label or an explanation was a column of single letters.
     #[gpui::test]
     fn a_narrow_form_keeps_its_texts_readable(cx: &mut gpui::TestAppContext) {
-        let (v, cx) = cx.add_window_view(|_, cx| NettoolsView::new(None, cx));
+        let (v, cx) = cx
+            .add_window_view(|_, cx| NettoolsView::new(None, std::rc::Rc::new(|_| Vec::new()), cx));
         cx.simulate_resize(gpui::size(px(280.0), px(600.0)));
         for (tool, _, name) in TOOLS {
             v.update(cx, |v, cx| {

@@ -523,6 +523,7 @@ impl Workspace {
         }
         self.menu = None;
         self.pending_disconnect = false;
+        self.pending_tmux_kill = false;
         self.pending_quit = false;
         self.pending_pane = None;
         self.pending_close = Some(keys);
@@ -600,6 +601,7 @@ impl Workspace {
     pub(super) fn claim_sheet(&mut self, window: &Window) {
         self.sheet_win = self.strips[self.strip_in(window)].win;
         self.pending_window = None;
+        self.pending_tmux_kill = false;
         self.close_on_move = false;
     }
 
