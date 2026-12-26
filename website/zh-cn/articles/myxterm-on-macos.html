@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "macOS 上的 MyXterm", "item": "https://myxterm.org/zh-cn/articles/myxterm-on-macos"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "在 Mac 上设置 MyXterm：安装、首个会话、SSH、钥匙串和 Homebrew", "description": "如何安装和设置 MyXterm，一款适用于 Mac 的免费 SSH 和 SFTP 客户端：Homebrew 或经过公证的 .dmg、首次运行、~/.ssh/config、钥匙串、已知限制。", "datePublished": "2026-12-06", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "在 Mac 上设置 MyXterm：安装、首个会话、SSH、钥匙串和 Homebrew", "description": "如何安装和设置 MyXterm，一款适用于 Mac 的免费 SSH 和 SFTP 客户端：Homebrew 或经过公证的 .dmg、首次运行、~/.ssh/config、钥匙串、已知限制。", "datePublished": "2026-12-06", "dateModified": "2026-12-27", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "MyXterm 经过 Apple 公证了吗？", "acceptedAnswer": {"@type": "Answer", "text": "是的。自 2026年12月3日起的构建已用 Developer ID 签名并经公证，因此 macOS 只会询问一次是否打开从互联网下载的应用。"}}, {"@type": "Question", "name": "可以用 Homebrew 安装 MyXterm 吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以：brew install --cask adramelech/tap/myxterm，更新用 brew upgrade --cask myxterm。"}}, {"@type": "Question", "name": "MyXterm 会读取我的 ~/.ssh/config 吗？", "acceptedAnswer": {"@type": "Answer", "text": "会。使用默认的系统 OpenSSH 引擎时，你的配置、代理和密钥与在“终端”中一样可用，其中的主机会列在侧边栏中。"}}, {"@type": "Question", "name": "MyXterm 能在 Intel Mac 上运行吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，使用单独的安装包：选 x86_64（Intel），而不是 arm64（Apple 芯片）。它在 CI 中的 Intel Mac 上构建并启动，但目前还没有人手动试过：请反馈哪些可用、哪些不可用。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>
@@ -135,7 +135,7 @@
       <h2 id="limits">macOS 上的已知限制</h2>
       <ul data-i18n="fact">
         <li>Intel 安装包只在 CI 中启动过，没有手动试过，并且 MyXterm 没有在 macOS 26 之前的版本上测试过。</li>
-        <li>RDP 标签页不支持远程桌面网关，目前还无法连接到 GNOME Remote Desktop。</li>
+        <li>RDP 标签页目前还无法连接到 GNOME Remote Desktop。</li>
         <li>终端缩放（<kbd>⌘+</kbd>、<kbd>⌘−</kbd>）在重启后不会保留。</li>
         <li>如果 Shell 提示符比窗格还宽，调整大小后会重绘错乱，这与其他会重排行的终端一样；使用更短的提示符或更宽的窗格会有帮助。</li>
         <li>在应用内更新已安装的副本，尚未在真实安装的副本上测试过。</li>
@@ -150,7 +150,7 @@
         <li><a href="/zh-cn/articles/myxterm-on-linux">Linux 上的 MyXterm</a></li>
         <li><a href="/zh-cn/articles/mobaxterm-for-mac">MobaXterm Mac 版替代品对比</a></li>
         <li><a href="/zh-cn/mobaxterm-alternative">MyXterm 与 MobaXterm 的对比</a></li>
-        <li><a href="/zh-cn/articles/free-rdp-client-mac">支持声音和共享文件夹的免费 Mac RDP 客户端</a></li>
+        <li><a href="/zh-cn/articles/free-rdp-client-mac">免费的 Mac RDP 客户端</a>、<a href="/zh-cn/articles/rd-gateway-client-mac-windows-linux">通过网关使用 RDP</a> 以及<a href="/zh-cn/articles/rdp-multiple-monitors-mac-windows">在多台显示器上使用</a></li>
         <li><a href="/zh-cn/alternatives">MyXterm 与其他 SSH 客户端的对比</a></li>
       </ul>
       <h2 id="faq">常见问题</h2>
@@ -178,7 +178,7 @@
         <li>MyXterm 功能列表，含已验证的内容：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a></li>
         <li>数据位置与便携模式：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/DATA_LOCATIONS.md">docs/user/DATA_LOCATIONS.md</a></li>
       </ol>
-      <p class="updated">最后更新于 <time datetime="2026-12-26">2026-12-26</time></p>
+      <p class="updated">最后更新于 <time datetime="2026-12-27">2026-12-27</time></p>
       </article>
     </div>
   </main>
@@ -229,7 +229,7 @@
       <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
       <p>PuTTY、KiTTY、Termius、SecureCRT、Xshell、Royal TS、Royal TSX、Remote Desktop Manager、Tabby、mRemoteNG、Remmina、WindTerm、electerm、Ásbrú Connection Manager、1Password、Bitwarden 和 KeePassXC 是其各自所有者的商标；MyXterm 与它们均无关联，也未获得其认可或赞助。文中提及它们，只是为了说明兼容性和差异。</p>
       <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
-      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-26">2026-12-26</time></p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-27">2026-12-27</time></p>
     </div>
   </footer>
 </body>

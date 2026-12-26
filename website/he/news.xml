@@ -5,17 +5,48 @@
   <id>tag:myxterm.org,2026:news-he</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/he/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/he/news"/>
-  <updated>2026-12-26T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
-    <title>MyXterm 1.0.0: מה חדש</title>
-    <id>tag:myxterm.org,2026-12-26:he/news/myxterm-1-0-0</id>
+    <title>Remote Desktop Gateway וכמה מסכים ב־MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:he/news/rd-gateway-and-several-monitors</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/he/news/rd-gateway-and-several-monitors"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 מגיע לשולחנות עבודה של Windows דרך Remote Desktop Gateway ופורס אחד מהם על כל המסכים שלכם, חינמי ובקוד פתוח.</summary>
+    <content type="html">&lt;p&gt;שתי יכולות שמי שעובדים על שולחנות עבודה של Windows מבקשים ראשונות נמצאות ב־&lt;a href=&quot;https://myxterm.org/he/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;: RDP דרך &lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;, ו&lt;strong&gt;שולחן עבודה מרוחק אחד על כמה מסכים&lt;/strong&gt;. שתיהן חינמיות, כמו כל דבר ב־MyXterm.&lt;/p&gt;
+&lt;h2 id=&quot;דרך-gateway-בלי-vpn&quot;&gt;דרך gateway, בלי VPN&lt;/h2&gt;
+&lt;p&gt;חברות רבות מאפשרות להגיע למחשב בתוך הרשת שלהן רק דרך gateway בפורט 443. ערכו את ה־session של RDP, סמנו &lt;strong&gt;Through a Remote Desktop Gateway&lt;/strong&gt; והקלידו את הכתובת שלו. שולחן העבודה נפתח בלשונית לצד ה־sessions של SSH, ב־macOS, ב־Windows וב־Linux.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;התחברות אחת ל־gateway ולמחשב, או אחת לכל אחד. סיסמה נשלחת רק אחרי שנבדקה התעודה של המקום שאליו היא מיועדת.&lt;/li&gt;
+&lt;li&gt;הפס שמעל שולחן העבודה מציין את הדרך, gateway › מחשב, ואומר מה ה־gateway אוסר.&lt;/li&gt;
+&lt;li&gt;אם משהו נכשל, אתם קוראים אם זה היה ה־gateway או המחשב, ולמה.&lt;/li&gt;
+&lt;li&gt;ייבוא מקובצי &lt;code&gt;.rdp&lt;/code&gt;, Remote Desktop Connection Manager, mRemoteNG ו־Remmina ממלא את ה־gateway.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/he/articles/rd-gateway-client-mac-windows-linux&quot;&gt;צעד אחר צעד, כולל מה לבקש ממנהל המערכת והשגיאות הנפוצות&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;שולחן-עבודה-אחד-על-כל-המסכים&quot;&gt;שולחן עבודה אחד על כל המסכים&lt;/h2&gt;
+&lt;p&gt;ב־Mac או ב־PC עם Windows לחצו &lt;strong&gt;Use monitors&lt;/strong&gt; מעל שולחן עבודה מחובר. כל מסך מקבל חלון במסך מלא. ה־Windows המרוחק רואה מסכים אמיתיים, כל אחד עם קנה מידה משלו, כך שחלון מוגדל ממלא אחד מהם ולא את כולם.&lt;/p&gt;
+&lt;p&gt;אפשר לבחור מסכים מסוימים ולהשאיר את האחרים לתוכנות שלכם. &lt;strong&gt;Back to one window&lt;/strong&gt;, סגירה של חלון או ניתוק של מסך אף פעם לא מנתקים אתכם.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/he/articles/rdp-multiple-monitors-mac-windows&quot;&gt;איך משתמשים בזה, כולל קנה מידה ומגבלות&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;אצל-מי-עוד-יש-את-שניהם&quot;&gt;אצל מי עוד יש את שניהם&lt;/h2&gt;
+&lt;p&gt;קראנו את הדפים של 16 תוכנות, ושל תוכנות קוד פתוח קטנות יותר, ב־26 בדצמבר 2026. ב־MobaXterm יש את שניהם, ב־Windows. ב־Royal TS וב־Remote Desktop Manager יש את שניהם והם לא בקוד פתוח. ב־Remmina יש את שניהם ב־Linux. MyXterm היא התוכנה החינמית בקוד פתוח היחידה שמצאנו שעושה את שני הדברים בעצמה, בחלונות שלה, גם ב־macOS וגם ב־Windows, לצד SSH, SFTP ו־VNC. &lt;a href=&quot;https://myxterm.org/he/articles/rd-gateway-client-mac-windows-linux#compare&quot;&gt;הטבלה עם מקור לכל שורה&lt;/a&gt; מראה למי יש מה. אם פספסנו תוכנה, ספרו לנו ונוסיף אותה.&lt;/p&gt;
+&lt;h2 id=&quot;מה-עדיין-לא-עובד&quot;&gt;מה עדיין לא עובד&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;ה־gateway חייב לקבל שם משתמש וסיסמה. Microsoft Entra ID, גורם אימות שני, כרטיס חכם ו־Kerberos לא עובדים שם; בשביל אלה השתמשו באפליקציה של Microsoft.&lt;/li&gt;
+&lt;li&gt;ניסינו gateway אמיתי אחד, Windows Server 2022, מ־Mac. חשבונות דומיין ו־gateways אחרים לא נבדקו.&lt;/li&gt;
+&lt;li&gt;כמה מסכים עובדים ב־macOS וב־Windows, לא ב־Linux. המחשב המרוחק חייב להיות Windows 8.1, Windows Server 2012 R2 או מאוחר יותר.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;MyXterm 1.0.0 נמצא ב&lt;a href=&quot;https://myxterm.org/he/download&quot;&gt;דף ההורדה&lt;/a&gt;. ה־gateway שלכם מתנהג אחרת? כתבו ב־&lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; או &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;פתחו issue&lt;/a&gt; עם הטקסט שתחת Details, בלי שמות וכתובות. אנחנו בדרך כלל מתקנים בתוך שעות עד ימים.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>MyXterm 1.0.0 יצא</title>
+    <id>tag:myxterm.org,2026-12-27:he/news/myxterm-1-0-0</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/he/news/myxterm-1-0-0"/>
-    <published>2026-12-26T00:00:00Z</published>
-    <updated>2026-12-26T00:00:00Z</updated>
-    <summary>MyXterm 1.0.0 מוסיף צג host, קטעי פקודות, קודים חד־פעמיים, FTP ו־S3, תור העברות, תעודות SSH, שמע ב־RDP וייבוא מתוכנות נוספות.</summary>
-    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/he/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; ל־macOS, ל־Windows ול־Linux יציב ושלם לעבודה היומיומית. הכרזנו עליו בתור 0.1.6. תוכנה אחת, חינמית ובקוד פתוח, פותחת sessions של SSH, SFTP, FTP, S3, RDP, VNC, Telnet ופורט טורי, ומציגה קונטיינרים, sessions של tmux ואת העומס על host. אין מהדורה בתשלום ואין צורך בחשבון. &lt;a href=&quot;https://myxterm.org/he/features&quot;&gt;כל היכולות&lt;/a&gt;.&lt;/p&gt;
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0.0 מוסיף RDP דרך gateway ועל כמה מסכים, צג host, קטעי פקודות, קודים חד־פעמיים, FTP ו־S3, תעודות SSH וייבוא נוסף.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v1.0.0&quot;&gt;MyXterm v1.0.0&lt;/a&gt; יצא ל־macOS, ל־Windows ול־Linux, יציב ושלם לעבודה היומיומית. הכרזנו עליו בתור 0.1.6. תוכנה אחת, חינמית ובקוד פתוח, פותחת sessions של SSH, SFTP, FTP, S3, RDP, VNC, Telnet ופורט טורי, ומציגה קונטיינרים, sessions של tmux ואת העומס על host. אין מהדורה בתשלום ואין צורך בחשבון. &lt;a href=&quot;https://myxterm.org/he/features&quot;&gt;כל היכולות&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 id=&quot;נוסף&quot;&gt;נוסף&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;צג שרת&lt;/strong&gt;: CPU, זיכרון, דיסק ורשת של השרת שעליו אתם עובדים, תמיד לנגד העיניים בתחתית החלון. לחיצה פותחת את הפאנל עם העומס, כל הדיסקים והתהליכים העמוסים ביותר.&lt;/li&gt;
@@ -26,8 +57,10 @@
 &lt;li&gt;&lt;strong&gt;FTP, FTPS ואחסון S3&lt;/strong&gt; ב־Commander בעל שתי החלוניות (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;על host של SSH&lt;/strong&gt;: תצוגה מקדימה של קבצים, השוואה בין שתי תיקיות וקבצים בתור root.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;תעודות SSH&lt;/strong&gt;, קונטיינרים של docker ו־podman, ו־sessions של tmux ב־host.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;: הגעה לשולחנות עבודה של Windows בתוך רשת של חברה (&lt;a href=&quot;https://myxterm.org/he/articles/rd-gateway-client-mac-windows-linux&quot;&gt;איך עושים&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;שולחן עבודה מרוחק אחד על כמה מסכים&lt;/strong&gt; של ה־Mac או ה־PC עם Windows, לכל אחד קנה מידה משלו (&lt;a href=&quot;https://myxterm.org/he/articles/rdp-multiple-monitors-mac-windows&quot;&gt;איך עושים&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Remote Desktop&lt;/strong&gt;: שמע ותיקיות משותפות, שניהם כבויים עד שתאשרו אותם, מקש Windows ב־Windows (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/462&quot;&gt;#462&lt;/a&gt;), חשבונות ללא סיסמה (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/471&quot;&gt;#471&lt;/a&gt;) ו־Reconnect בזמן שמחוברים (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/475&quot;&gt;#475&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;שרת X ל־Windows&lt;/strong&gt;, ניסיוני וכבוי עד שתפעילו אותו עבור session. לא קיים בגרסה מה־Microsoft Store.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;שרת X ל־Windows&lt;/strong&gt;, ניסיוני וכבוי עד שתפעילו אותו עבור session.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;מראה משלכם&lt;/strong&gt;: תמונת רקע לכל המסופים או ל־session אחד, אף פעם לא מאחורי PROD, קיצורי מקלדת משלכם (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;), מילים מודגשות משלכם.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot; width=&quot;1120&quot; height=&quot;733&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;מסוף SSH עם ציור אנימה עמום מאחורי הטקסט: איש מערכות ליד חלון בלילה, ארון שרתים וחתול ישן.&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
@@ -46,6 +79,7 @@
 &lt;ul&gt;
 &lt;li&gt;רוב הדברים נוסו ב־Windows 11, והפונקציות העיקריות ב־Linux. ב־macOS לחלק גדול יש רק בדיקות אוטומטיות (&lt;a href=&quot;https://myxterm.org/he/docs/changelog#v1.0.0-limitations&quot;&gt;הערות הגרסה&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;שרת ה־X ל־Windows נוסה רק עם תוכנות קטנות, ושמע ותיקיות משותפות ב־Remote Desktop עם מחשב אחד.&lt;/li&gt;
+&lt;li&gt;ה־gateway נוסה עם Windows Server 2022 אחד, מ־Mac. כמה מסכים: לא ב־Linux.&lt;/li&gt;
 &lt;li&gt;הסנכרון לא נוסה עם תוכנות ענן אמיתיות, וגם לא בין שני מחשבים אמיתיים.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;עדכון&quot;&gt;עדכון&lt;/h2&gt;

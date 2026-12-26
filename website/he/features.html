@@ -78,7 +78,7 @@
       <h1>מה <bdi dir="ltr">MyXterm</bdi> יודע לעשות</h1>
 
       <p data-i18n="fact" class="lede"><bdi dir="ltr">MyXterm 1.0</bdi> הוא תוכנה אחת, חינמית ובקוד פתוח, ל־<bdi dir="ltr">macOS</bdi>, <bdi dir="ltr">Windows</bdi> ו־<bdi dir="ltr">Linux</bdi>. הוא יציב ושלם לעבודה יומיומית. הוא פותח מסופי <bdi dir="ltr">SSH</bdi>, <bdi dir="ltr">Telnet</bdi>, <bdi dir="ltr">mosh</bdi> ופורט טורי, קבצים ב־<bdi dir="ltr">SFTP</bdi>, <bdi dir="ltr">FTP</bdi> ו־<bdi dir="ltr">S3</bdi> ושולחנות עבודה ב־<bdi dir="ltr">RDP</bdi> וב־<bdi dir="ltr">VNC</bdi>, כל אחד בלשונית. יש בו גם <bdi dir="ltr">tunnels</bdi>, <bdi dir="ltr">containers</bdi>, <bdi dir="ltr">tmux</bdi>, <bdi dir="ltr">host monitor</bdi>, <bdi dir="ltr">snippets</bdi>, קודים חד־פעמיים ושרת <bdi dir="ltr">MCP</bdi> ל־<bdi dir="ltr">AI agents</bdi>. יש מהדורה אחת, שהכול נמצא בה, ואין חשבון.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.5">0.1.5</data> <span><strong><data class="rel" value="v0.1.5">v0.1.5</data> היא הגרסה היציבה הנוכחית. גרסאות <bdi dir="ltr">macOS</bdi> חתומות ומאושרות <bdi dir="ltr">(notarized)</bdi>; גרסאות <bdi dir="ltr">Windows</bdi> ו־<bdi dir="ltr">Linux</bdi> עדיין לא חתומות דיגיטלית.</strong></span> <span><a href="/he/docs/changelog#v1.0.0-limitations">מגבלות ידועות</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> היא הגרסה היציבה הנוכחית. גרסאות <bdi dir="ltr">macOS</bdi> חתומות ומאושרות <bdi dir="ltr">(notarized)</bdi>; גרסאות <bdi dir="ltr">Windows</bdi> ו־<bdi dir="ltr">Linux</bdi> עדיין לא חתומות דיגיטלית.</strong></span> <span><a href="/he/docs/changelog#v1.0.0-limitations">מגבלות ידועות</a></span></p>
 
       <h2 id="glance">במבט מהיר</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm במבט מהיר" tabindex="0">
@@ -129,7 +129,7 @@
         <dt>חיבור מחדש</dt><dd><bdi dir="ltr">R</bdi> מתחבר מחדש באותה חלונית ושומר את הפלט שמעל. התחברות מחדש אוטומטית כבויה כברירת מחדל, דורשת את מנוע ה־<bdi dir="ltr">SSH</bdi> המובנה ואף פעם לא נוגעת ב־<bdi dir="ltr">sessions</bdi> של <bdi dir="ltr">PROD</bdi>. “<bdi dir="ltr">Reconnect all dropped tabs</bdi>” עוזר אחרי שינוי <bdi dir="ltr">VPN</bdi>.</dd>
         <dt>מכשירים ישנים</dt><dd>אפשר לאפשר <bdi dir="ltr">SHA-1 key exchange</bdi>, מפתחות <bdi dir="ltr">host</bdi> מסוג <bdi dir="ltr">ssh-rsa</bdi> ו־<bdi dir="ltr">ciphers</bdi> של <bdi dir="ltr">CBC</bdi> ל־<bdi dir="ltr">session</bdi> אחד, מחלקה אחת בכל פעם. לשרתים עדכניים המנוע המובנה מציע קודם החלפת מפתחות פוסט־קוונטית.</dd>
         <dt>תוכניות <bdi dir="ltr">X11</bdi></dt><dd>הפניית <bdi dir="ltr">X11</bdi> מציגה כאן כחלונות תוכניות גרפיות של שרת. נדרש שרת <bdi dir="ltr">X: XQuartz</bdi> ב־<bdi dir="ltr">Mac</bdi>, זה של שולחן העבודה שלכם ב־<bdi dir="ltr">Linux</bdi>, <bdi dir="ltr">VcXsrv</bdi> או <bdi dir="ltr">X410</bdi> ב־<bdi dir="ltr">Windows</bdi>.</dd>
-        <dt>שרת <bdi dir="ltr">X</bdi> ל־<bdi dir="ltr">Windows</bdi> <span class="plate plate-warn">ניסיוני</span> <span class="plate plate-muted">כבוי כברירת מחדל</span></dt><dd>שרת <bdi dir="ltr">X</bdi> של <bdi dir="ltr">MyXterm</bdi> עצמו, כך שאין צורך ב־<bdi dir="ltr">VcXsrv</bdi>. מפעילים אותו לכל <bdi dir="ltr">session</bdi> תחת <bdi dir="ltr">Advanced</bdi>, <bdi dir="ltr">X11 forwarding</bdi>, ורק לשרתים שאתם סומכים עליהם: תוכנית שם יכולה אז לראות את המסך שלכם. הוא כלול ב־<bdi dir="ltr">.zip</bdi> וב־<bdi dir="ltr">.msi</bdi>, לא בגרסה של <bdi dir="ltr">Microsoft Store</bdi>, ודורש את מנוע ה־<bdi dir="ltr">SSH</bdi> המובנה.</dd>
+        <dt>שרת <bdi dir="ltr">X</bdi> ל־<bdi dir="ltr">Windows</bdi> <span class="plate plate-warn">ניסיוני</span> <span class="plate plate-muted">כבוי כברירת מחדל</span></dt><dd>שרת <bdi dir="ltr">X</bdi> של <bdi dir="ltr">MyXterm</bdi> עצמו, כך שאין צורך ב־<bdi dir="ltr">VcXsrv</bdi>. מפעילים אותו לכל <bdi dir="ltr">session</bdi> תחת <bdi dir="ltr">Advanced</bdi>, <bdi dir="ltr">X11 forwarding</bdi>, ורק לשרתים שאתם סומכים עליהם: תוכנה שם יכולה אז לראות את המסך שלכם. הוא דורש את מנוע ה־<bdi dir="ltr">SSH</bdi> המובנה.</dd>
         <dt>מפתחות ו־<bdi dir="ltr">known hosts</bdi></dt><dd><bdi dir="ltr">Tools</bdi>, <bdi dir="ltr">SSH keys and known hosts</bdi>: ליצור מפתחות <bdi dir="ltr">Ed25519</bdi>, <bdi dir="ltr">ECDSA</bdi> או <bdi dir="ltr">RSA</bdi>, לראות מה ה־<bdi dir="ltr">agent</bdi> מחזיק, לשים מפתח ציבורי על שרת ולהסיר <bdi dir="ltr">host keys</bdi> ישנים.</dd>
       </dl>
 
@@ -152,8 +152,11 @@
 
       <h2 id="desktop">פתיחת שולחן עבודה מרוחק</h2>
       <p data-i18n="fact"><bdi dir="ltr">sessions</bdi> של <bdi dir="ltr">RDP</bdi> ו־<bdi dir="ltr">VNC</bdi> נפתחים בלשונית של <bdi dir="ltr">MyXterm</bdi> לצד המסופים שלכם. אם אתם מעדיפים את התוכנה של המערכת, בחרו בה תחת <bdi dir="ltr">Settings</bdi>, <bdi dir="ltr">Remote desktop</bdi>, או לכל <bdi dir="ltr">session</bdi>.</p>
+      <p data-i18n="fact"><bdi dir="ltr">Remote Desktop Gateway</bdi> ושולחן עבודה אחד על כמה מסכים: <bdi dir="ltr">MyXterm</bdi> היא התוכנה החינמית בקוד פתוח היחידה שמצאנו שעושה את שני הדברים בעצמה, בחלונות שלה, גם ב־<bdi dir="ltr">macOS</bdi> וגם ב־<bdi dir="ltr">Windows</bdi>, לצד <bdi dir="ltr">SSH</bdi>, <bdi dir="ltr">SFTP</bdi> ו־<bdi dir="ltr">VNC</bdi>. נבדק ב־26 בדצמבר 2026, <a href="/he/articles/rd-gateway-client-mac-windows-linux#compare">טבלה ומקורות</a>.</p>
       <dl data-i18n="fact" class="facts tour">
         <dt><bdi dir="ltr">RDP</bdi> בלשונית</dt><dd><bdi dir="ltr">Network Level Authentication</bdi>, בדיקת תעודה, והעתקה והדבקה של טקסט וקבצים. התמונה חדה במסכים עם קנה מידה ומתאימה את עצמה לגודל הלשונית.</dd>
+        <dt><bdi dir="ltr">Remote Desktop Gateway</bdi></dt><dd>הגיעו לשולחן עבודה ברשת החברה דרך ה־<bdi dir="ltr">gateway</bdi> שלה, בפורט 443 ובלי <bdi dir="ltr">VPN</bdi>. סמנו ”<bdi dir="ltr">Through a Remote Desktop Gateway</bdi>” ב־<bdi dir="ltr">session</bdi>; ה־<bdi dir="ltr">gateway</bdi> מקבל את אותה התחברות כמו המחשב או התחברות משלו. הפס מציג <bdi dir="ltr">gateway</bdi> › מחשב ומה ה־<bdi dir="ltr">gateway</bdi> אוסר. <a href="/he/articles/rd-gateway-client-mac-windows-linux">איך מגדירים את זה</a></dd>
+        <dt>כמה מסכים</dt><dd>”<bdi dir="ltr">Use monitors</bdi>” מעל שולחן העבודה ממלא כל מסך של ה־<bdi dir="ltr">Mac</bdi> או ה־<bdi dir="ltr">PC</bdi> עם <bdi dir="ltr">Windows</bdi>. ה־<bdi dir="ltr">Windows</bdi> המרוחק רואה מסכים אמיתיים, כל אחד עם קנה מידה משלו. סגירה של אחד החלונות אף פעם לא מנתקת. <a href="/he/articles/rdp-multiple-monitors-mac-windows">איך משתמשים בזה</a></dd>
         <dt>צליל <span class="plate plate-muted">כבוי כברירת מחדל</span></dt><dd>הפעילו אותו לכל <bdi dir="ltr">session</bdi>. הלשונית מציגה אז <bdi dir="ltr">Sound on</bdi> ו־<bdi dir="ltr">Mute</bdi>. המיקרופון שלכם אף פעם לא מוצע.</dd>
         <dt>תיקיות משותפות <span class="plate plate-muted">כבוי כברירת מחדל</span></dt><dd>בחרו תיקיות במחשב הזה ששולחן העבודה המרוחק מציג ככוננים. כל אחת לקריאה בלבד עד שתאפשרו שינויים.</dd>
         <dt>מקש <bdi dir="ltr">Windows</bdi> <span class="plate plate-muted"><bdi dir="ltr">Windows</bdi> בלבד</span></dt><dd>מקש <bdi dir="ltr">Windows</bdi>, <bdi dir="ltr">Win+R</bdi> ו־<bdi dir="ltr">Win+E</bdi> עוברים לשולחן העבודה המרוחק כל עוד המקלדת אצלו. <bdi dir="ltr">Win+L</bdi> עדיין נועל את המחשב שלכם.</dd>
@@ -249,6 +252,7 @@
       <ul data-i18n="fact">
         <li><strong>רק ב־<bdi dir="ltr">macOS</bdi>:</strong> דפי אינטרנט של מכשירים בלשונית, וגרירת קבצים מחלונית <bdi dir="ltr">Files</bdi> אל <bdi dir="ltr">Finder</bdi>.</li>
         <li><strong>רק ב־<bdi dir="ltr">Windows</bdi>:</strong> שרת ה־<bdi dir="ltr">X</bdi> הניסיוני, מקש <bdi dir="ltr">Windows</bdi> בשולחן עבודה מרוחק, ו־<bdi dir="ltr">shells</bdi> של מנהל מערכת.</li>
+        <li><strong>רק ב־<bdi dir="ltr">macOS</bdi> וב־<bdi dir="ltr">Windows</bdi>:</strong> שולחן עבודה מרוחק אחד על כמה מסכים. ב־<bdi dir="ltr">Linux</bdi> הוא נשאר בלשונית שלו.</li>
         <li><strong>רק ב־<bdi dir="ltr">macOS</bdi> וב־<bdi dir="ltr">Linux</bdi>:</strong> שרת <bdi dir="ltr">MCP</bdi> ל־<bdi dir="ltr">AI agents</bdi>, ו־<bdi dir="ltr">ZMODEM</bdi> בלשוניות מקומיות.</li>
         <li><strong><bdi dir="ltr">SSH</bdi>:</strong> <bdi dir="ltr">Windows</bdi> מתחיל עם המנוע המובנה, <bdi dir="ltr">macOS</bdi> ו־<bdi dir="ltr">Linux</bdi> עם <bdi dir="ltr">OpenSSH</bdi> של המערכת. אפשר לשנות לכל <bdi dir="ltr">session</bdi>.</li>
         <li><strong>מקשים:</strong> <kbd>&#8984;</kbd> ב־<bdi dir="ltr">Mac</bdi> הוא ברוב המקרים <kbd>Ctrl+Shift</kbd> ב־<bdi dir="ltr">Windows</bdi> וב־<bdi dir="ltr">Linux</bdi>.</li>
@@ -258,8 +262,6 @@
       <h2 id="not-yet">מה עדיין אין</h2>
       <p data-i18n="fact">אלה לא נמצאים בתוכנית היום. הסדר לא אומר כלום על תאריכים.</p>
       <ul data-i18n="fact" id="missing">
-        <li data-status-of="PROTO-105=planned">כמה מסכים ל־<bdi dir="ltr">session</bdi> אחד של <bdi dir="ltr">RDP</bdi></li>
-        <li data-status-of="PROTO-106=planned"><bdi dir="ltr">Remote Desktop Gateway</bdi></li>
         <li data-status-of="PROTO-103=planned">כניסה עם <bdi dir="ltr">Microsoft Entra</bdi> ו־<bdi dir="ltr">Azure Virtual Desktop</bdi></li>
         <li data-status-of="PROTO-004=in_progress">לוח העתקה והעברת קבצים ב־<bdi dir="ltr">VNC</bdi></li>
         <li data-status-of="VAULT-102=partial">סיסמאות מ־<bdi dir="ltr">1Password</bdi>, <bdi dir="ltr">Bitwarden</bdi> או <bdi dir="ltr">KeePassXC</bdi> בכניסה (אפשר להגדיר ולבדוק אותם, לא יותר)</li>
@@ -295,7 +297,7 @@
       </ul>
       </div>
       </div>
-      <p data-i18n="fact" class="updated">עודכן לאחרונה <time datetime="2026-12-26">26.12.2026</time></p>
+      <p data-i18n="fact" class="updated">עודכן לאחרונה <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -344,7 +346,7 @@
       <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> הוא פרויקט עצמאי ואינו קשור ל־<bdi dir="ltr">Mobatek</bdi> או ל־<bdi dir="ltr">MobaXterm. MobaXterm</bdi> הוא סימן מסחרי של <bdi dir="ltr">Mobatek</bdi>. האתר משתמש ב־<bdi dir="ltr">Google Analytics</bdi>, ששומר <bdi dir="ltr">cookies</bdi>, כדי לספור ביקורים (<a href="/he/privacy#analytics">פרטיות ואי־הצטרפות</a>); דפי ההורדה וה־<bdi dir="ltr">releases</bdi> פונים גם ל־<bdi dir="ltr">GitHub API</bdi> הציבורי כדי לקבל את רשימת הגרסאות.</p>
       <p><bdi dir="ltr">MobaXterm</bdi> ושאר המוצרים שמוזכרים כאן הם סימנים מסחריים של בעליהם; <bdi dir="ltr">MyXterm</bdi> לא קשור לאף אחד מהם, לא מאושר על ידם ולא בחסותם. הם מוזכרים רק לתיאור תאימות.</p>
       <p><bdi dir="ltr">Apple</bdi> ו־<bdi dir="ltr">macOS</bdi> הם סימנים מסחריים של <bdi dir="ltr">Apple Inc. Windows</bdi> הוא סימן מסחרי של <bdi dir="ltr">Microsoft Corporation. Linux</bdi> הוא סימן מסחרי רשום של <bdi dir="ltr">Linus Torvalds</bdi>. סמלי <bdi dir="ltr">Apple</bdi> ו־<bdi dir="ltr">Linux</bdi> מתוך <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>; סמל <bdi dir="ltr">Windows</bdi> הוא חלון כללי שצויר עבור האתר.</p>
-      <p class="updated footer-updated">עודכן לאחרונה <time datetime="2026-12-26">26.12.2026</time></p>
+      <p class="updated footer-updated">עודכן לאחרונה <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

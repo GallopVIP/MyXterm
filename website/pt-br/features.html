@@ -78,7 +78,7 @@
       <h1>O que o MyXterm faz</h1>
 
       <p data-i18n="fact" class="lede">O MyXterm 1.0 é um único programa grátis e de código aberto para macOS, Windows e Linux. Ele é estável e completo para o trabalho diário. Abre terminais SSH, Telnet, mosh e seriais, arquivos SFTP, FTP e S3 e áreas de trabalho RDP e VNC, cada um em uma aba. Também tem túneis, contêineres, tmux, um monitor de hosts, snippets, códigos de uso único e um servidor MCP para agentes de IA. Há uma só edição, com tudo incluído, e nenhuma conta.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.5">0.1.5</data> <span><strong><data class="rel" value="v0.1.5">v0.1.5</data> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong></span> <span><a href="/pt-br/docs/changelog#v1.0.0-limitations">Limitações conhecidas</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> é o release estável atual. Os builds para macOS são assinados e notarizados; os builds para Windows e Linux ainda não têm assinatura de código.</strong></span> <span><a href="/pt-br/docs/changelog#v1.0.0-limitations">Limitações conhecidas</a></span></p>
 
       <h2 id="glance">Visão geral</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="Visão geral do MyXterm" tabindex="0">
@@ -129,7 +129,7 @@
         <dt>Reconexão</dt><dd>R reconecta no mesmo painel e mantém a saída acima. A reconexão automática é desativada por padrão, precisa do motor SSH integrado e nunca mexe em sessões PROD. “Reconnect all dropped tabs” ajuda depois de uma troca de VPN.</dd>
         <dt>Equipamentos antigos</dt><dd>Troca de chaves SHA-1, chaves de host ssh-rsa e cifras CBC podem ser permitidas para uma sessão, uma classe de cada vez. Para servidores atuais, o motor integrado oferece primeiro a troca de chaves pós-quântica.</dd>
         <dt>Programas X11</dt><dd>O redirecionamento X11 mostra programas gráficos de um servidor como janelas aqui. Você precisa de um servidor X: XQuartz no Mac, o do próprio desktop no Linux, VcXsrv ou X410 no Windows.</dd>
-        <dt>Servidor X para Windows <span class="plate plate-warn">experimental</span> <span class="plate plate-muted">desativado por padrão</span></dt><dd>O servidor X próprio do MyXterm, então o VcXsrv não é necessário. Ative-o por sessão em Advanced, X11 forwarding, e só para servidores em que você confia: um programa lá passa a poder ver a sua tela. Ele está no .zip e no .msi, não na versão da Microsoft Store, e precisa do motor SSH integrado.</dd>
+        <dt>Servidor X para Windows <span class="plate plate-warn">experimental</span> <span class="plate plate-muted">desativado por padrão</span></dt><dd>O servidor X próprio do MyXterm, então o VcXsrv não é necessário. Ative-o por sessão em Avançado, Encaminhamento de X11, e só para servidores em que você confia: um programa lá passa a poder ver a sua tela. Precisa do motor SSH integrado.</dd>
         <dt>Chaves e hosts conhecidos</dt><dd>Tools, SSH keys and known hosts: crie chaves Ed25519, ECDSA ou RSA, veja o que o agente guarda, coloque uma chave pública em um servidor e remova chaves de host antigas.</dd>
       </dl>
 
@@ -152,8 +152,11 @@
 
       <h2 id="desktop">Abrir uma área de trabalho remota</h2>
       <p data-i18n="fact">As sessões RDP e VNC abrem em uma aba do MyXterm, ao lado dos seus terminais. Se preferir o programa do seu sistema, escolha-o em Settings, Remote desktop, ou por sessão.</p>
+      <p data-i18n="fact">Um Gateway de Área de Trabalho Remota e uma área de trabalho em vários monitores: o MyXterm é o único programa grátis e de código aberto que encontramos que faz as duas coisas por conta própria, em suas próprias janelas, no macOS e no Windows, ao lado de SSH, SFTP e VNC. Verificado em 26 de dezembro de 2026, <a href="/pt-br/articles/rd-gateway-client-mac-windows-linux#compare">tabela e fontes</a>.</p>
       <dl data-i18n="fact" class="facts tour">
         <dt>RDP em uma aba</dt><dd>Network Level Authentication, verificação de certificado e cópia e colagem de texto e arquivos. A imagem é nítida em telas com escala e acompanha o tamanho da aba.</dd>
+        <dt>Remote Desktop Gateway</dt><dd>Alcance uma área de trabalho na rede da sua empresa pelo gateway, na porta 443 e sem VPN. Marque “Por um Gateway de Área de Trabalho Remota” na sessão; o gateway usa o mesmo login do computador ou um próprio. A faixa mostra gateway › computador e o que o gateway proíbe. <a href="/pt-br/articles/rd-gateway-client-mac-windows-linux">Como configurar</a></dd>
+        <dt>Vários monitores</dt><dd>“Usar monitores”, acima da área de trabalho, ocupa todos os monitores do seu Mac ou PC com Windows. O Windows remoto vê monitores de verdade, cada um com a própria escala. Fechar uma das janelas nunca desconecta. <a href="/pt-br/articles/rdp-multiple-monitors-mac-windows">Como usar</a></dd>
         <dt>Som <span class="plate plate-muted">desativado por padrão</span></dt><dd>Ative por sessão. A aba passa a mostrar Sound on e Mute. O seu microfone nunca é oferecido.</dd>
         <dt>Pastas compartilhadas <span class="plate plate-muted">desativado por padrão</span></dt><dd>Escolha pastas deste computador que a área de trabalho remota mostra como unidades. Cada uma é somente leitura até você permitir alterações.</dd>
         <dt>Tecla Windows <span class="plate plate-muted">somente no Windows</span></dt><dd>A tecla Windows, Win+R e Win+E vão para a área de trabalho remota enquanto ela tem o teclado. Win+L continua bloqueando o seu próprio computador.</dd>
@@ -249,6 +252,7 @@
       <ul data-i18n="fact">
         <li><strong>Somente no macOS:</strong> páginas web de equipamentos em uma aba e arrastar arquivos do painel Files para o Finder.</li>
         <li><strong>Somente no Windows:</strong> o servidor X experimental, a tecla Windows em uma área de trabalho remota e os shells de administrador.</li>
+        <li><strong>Somente no macOS e no Windows:</strong> uma área de trabalho remota em vários monitores. No Linux ela fica na aba.</li>
         <li><strong>Somente no macOS e no Linux:</strong> o servidor MCP para agentes de IA e o ZMODEM em abas locais.</li>
         <li><strong>SSH:</strong> o Windows começa com o motor integrado, o macOS e o Linux com o OpenSSH do sistema. Você pode mudar isso por sessão.</li>
         <li><strong>Teclas:</strong> <kbd>&#8984;</kbd> no Mac corresponde, na maioria dos casos, a <kbd>Ctrl+Shift</kbd> no Windows e no Linux.</li>
@@ -258,8 +262,6 @@
       <h2 id="not-yet">O que ainda não existe</h2>
       <p data-i18n="fact">Estas funções não estão no programa hoje. A ordem não diz nada sobre datas.</p>
       <ul data-i18n="fact" id="missing">
-        <li data-status-of="PROTO-105=planned">Vários monitores para uma sessão RDP</li>
-        <li data-status-of="PROTO-106=planned">Remote Desktop Gateway</li>
         <li data-status-of="PROTO-103=planned">Login com Microsoft Entra e Azure Virtual Desktop</li>
         <li data-status-of="PROTO-004=in_progress">Área de transferência e transferência de arquivos no VNC</li>
         <li data-status-of="VAULT-102=partial">Senhas do 1Password, Bitwarden ou KeePassXC no login (você pode configurá-las e testá-las, nada mais)</li>
@@ -295,7 +297,7 @@
       </ul>
       </div>
       </div>
-      <p data-i18n="fact" class="updated">Última atualização: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p data-i18n="fact" class="updated">Última atualização: <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -344,7 +346,7 @@
       <p data-i18n="fact">O MyXterm é um projeto independente e não tem vínculo com a Mobatek nem com o MobaXterm. MobaXterm é uma marca registrada da Mobatek. Este site usa o Google Analytics, que define cookies, para contar visitas (<a href="/pt-br/privacy#analytics">privacidade e desativação</a>); as páginas de download e de releases também consultam a API pública do GitHub para obter a lista de releases.</p>
       <p>MobaXterm e os demais produtos citados aqui são marcas registradas dos respectivos donos; o MyXterm não é afiliado, endossado nem patrocinado por nenhum deles. Eles são citados apenas para descrever compatibilidade.</p>
       <p>Apple e macOS são marcas registradas da Apple Inc. Windows é uma marca registrada da Microsoft Corporation. Linux é uma marca registrada de Linus Torvalds. Ícones da Apple e do Linux do <a href="https://simpleicons.org/">Simple Icons</a> (CC0); o ícone do Windows é uma janela genérica desenhada para este site.</p>
-      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </footer>
 </body>

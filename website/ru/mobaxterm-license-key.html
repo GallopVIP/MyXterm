@@ -109,8 +109,8 @@
             <tr><th scope="row">Терминальные сессии</th><td data-label="MobaXterm (по данным Mobatek)">SSH, Telnet, Rlogin, Mosh, последовательный порт и другие <a class="src" href="#s-moba-doc">[4]</a></td><td data-label="MyXterm сегодня">SSH (встроенный движок или системный OpenSSH), Telnet, serial с BREAK и пресетами производителей, mosh; вкладки, разделение на панели и вкладки в отдельных окнах</td></tr>
             <tr><th scope="row">SFTP</th><td data-label="MobaXterm (по данным Mobatek)">Автоматический SFTP-браузер, который может следовать за текущей папкой терминала <a class="src" href="#s-moba-doc">[4]</a></td><td data-label="MyXterm сегодня">Панель SFTP на собственном подключении SSH-вкладки и Commander с двумя панелями, с паузой, продолжением и предпросмотром; FTP, FTPS и S3</td></tr>
             <tr><th scope="row">SSH-туннели</th><td data-label="MobaXterm (по данным Mobatek)">SSH-туннели; в Home Edition&nbsp;— не более 2 <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">Локальные, удалённые и SOCKS-пробросы, без ограничений</td></tr>
-            <tr><th scope="row">X11</th><td data-label="MobaXterm (по данным Mobatek)">Полноценный X-сервер и проброс X11 <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">Проброс X11 на X-сервер вашей системы, например XQuartz. Собственный X-сервер MyXterm для Windows экспериментальный, по умолчанию выключен и отсутствует в версии из Microsoft Store</td></tr>
-            <tr><th scope="row">Удалённый рабочий стол</th><td data-label="MobaXterm (по данным Mobatek)">RDP, VNC и XDMCP <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">RDP и VNC во вкладке или в программе вашей системы. У RDP есть буфер обмена, а звук и общие папки, когда вы их включаете; у VNC пока нет ни буфера обмена, ни передачи файлов</td></tr>
+            <tr><th scope="row">X11</th><td data-label="MobaXterm (по данным Mobatek)">Полноценный X-сервер и проброс X11 <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">Проброс X11 на X-сервер вашей системы, например XQuartz. Собственный X-сервер MyXterm для Windows экспериментальный и по умолчанию выключен</td></tr>
+            <tr><th scope="row">Удалённый рабочий стол</th><td data-label="MobaXterm (по данным Mobatek)">RDP, VNC и XDMCP <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">RDP и VNC во вкладке или в программе вашей системы. RDP работает через шлюз удалённых рабочих столов, а на macOS и Windows и на нескольких мониторах; у него есть буфер обмена, а звук и общие папки, когда вы их включаете; у VNC пока нет ни буфера обмена, ни передачи файлов</td></tr>
             <tr><th scope="row">Макросы и несколько терминалов</th><td data-label="MobaXterm (по данным Mobatek)">Макросы (в Home Edition&nbsp;— 4) <a class="src" href="#s-moba-dl">[1]</a>; MultiExec вводит текст во все терминалы сразу <a class="src" href="#s-moba-doc">[4]</a></td><td data-label="MyXterm сегодня">Скриптов и записываемых макросов нет. Сниппеты с полями, начальная команда для каждой сессии, одна команда на многих хостах с предпросмотром и сначала на одном хосте; ввод во все панели вкладки</td></tr>
             <tr><th scope="row">Сохранённые пароли</th><td data-label="MobaXterm (по данным Mobatek)">Защищены мастер-паролем <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">Только в хранилище ключей ОС: Связка ключей macOS, Диспетчер учётных данных Windows, Secret Service в Linux</td></tr>
             <tr><th scope="row">Плагины и сетевые серверы</th><td data-label="MobaXterm (по данным Mobatek)">Плагины; среди сетевых демонов&nbsp;— TFTP, NFS и Cron <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm сегодня">Нет</td></tr>
@@ -137,7 +137,7 @@
       <p data-i18n="fact">Пошагово, с тем, что переносится, а что нет: <a href="/ru/articles/move-mobaxterm-sessions-to-mac-linux">Как экспортировать сессии MobaXterm и перенести их на Mac или Linux</a>.</p>
 
       <h2 id="download">Скачать MyXterm</h2>
-      <p data-i18n="fact"><data class="rel" value="v0.1.5">v0.1.5</data> работает в Windows, macOS и Linux; чего он пока не умеет, указано в <a href="/ru/docs/changelog#v1.0.0-limitations">примечаниях к релизу</a>.</p>
+      <p data-i18n="fact"><data class="rel" value="v1.0.0">v1.0.0</data> работает в Windows, macOS и Linux; чего он пока не умеет, указано в <a href="/ru/docs/changelog#v1.0.0-limitations">примечаниях к релизу</a>.</p>
       <p class="actions"><a class="btn btn-primary" href="/ru/download">Скачать MyXterm бесплатно</a></p>
 
       <h2 id="faq">Вопросы и ответы</h2>
@@ -171,7 +171,7 @@
         <li><a href="/ru/mobaxterm-alternative">Аналог MobaXterm: полное сравнение</a> и <a href="/ru/articles/mobaxterm-for-mac">Есть ли MobaXterm для Mac?</a></li>
         <li><a href="/ru/articles/mobaxterm-professional-license-key">Как работает лицензия MobaXterm Professional</a> и <a href="/ru/articles/is-mobaxterm-free-for-work">Бесплатен ли MobaXterm для работы?</a></li>
       </ul>
-      <p data-i18n="fact" class="updated">Обновлено <time datetime="2026-12-26">26.12.2026</time></p>
+      <p data-i18n="fact" class="updated">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -220,7 +220,7 @@
       <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
       
       <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
-      <p class="updated footer-updated">Обновлено <time datetime="2026-12-26">26.12.2026</time></p>
+      <p class="updated footer-updated">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

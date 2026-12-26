@@ -3,7 +3,7 @@ title: RDP وVNC: علامة تبويب RDP مدمجة افتراضيًا، وا
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: تُفتح جلسات RDP افتراضيًا في علامة تبويب مدمجة في MyXterm مع الحافظة وتثبيت الشهادات. أما VNC، وRDP إن فضّلت، فيُفتحان في عميل النظام.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 نادرًا ما يدير من يتولون الخوادم أنظمة Linux وحدها. يخزّن MyXterm جلسات RDP وVNC إلى جانب جلسات SSH. ومنذ 2 ديسمبر 2026 تُفتح جلسة RDP **داخل علامة تبويب في MyXterm** افتراضيًا، فلا يحتاج Mac إلى تطبيق من Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). ويبقى عميل النظام على بُعد إعداد واحد. يصف هذا المنشور الحالة عند RC1 في 3 ديسمبر 2026، مع الإصلاحات التي تلته.
@@ -19,7 +19,7 @@ source: 48e5c561b919
 - النصوص والملفات تنتقل في الاتجاهين عبر الحافظة ([#74](https://github.com/adramelech/MyXterm/pull/74))؛ ومنذ RC1 تعرض الملفات الكبيرة التقدم أو تذكر سبب الفشل ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - جلستان إلى مضيف واحد بمنفذين مختلفين تحصلان على علامتي تبويب منفصلتين ([#100](https://github.com/adramelech/MyXterm/pull/100)). وبعد RC1 صار سطح المكتب يُعاد رسمه بعد تغيير الحجم ([#97](https://github.com/adramelech/MyXterm/pull/97))، وتعمل أسماء المستخدمين التي تحتوي على مسافات ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-جُرّب يدويًا من macOS على Windows Server 2022، وفي CI على xrdp، بما في ذلك تغيير الحجم. غير متوفر بعد: مشاركة الأقراص والطابعات، والصوت، وتعدد الشاشات، وRD Gateway، وإعادة الاتصال التلقائي.
+جُرّب يدويًا من macOS على Windows Server 2022، وفي CI على xrdp، بما في ذلك تغيير الحجم. ومنذ ذلك الحين أُضيف الصوت والمجلدات المشتركة و[Remote Desktop Gateway](/articles/rd-gateway-client-mac-windows-linux) و[عدة شاشات](/articles/rdp-multiple-monitors-mac-windows). غير متوفر بعد: الطابعات وإعادة الاتصال التلقائي.
 
 ## عميل النظام، عند اختيارك له
 

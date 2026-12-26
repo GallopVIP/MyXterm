@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://myxterm.org/ar/"}, {"@type": "ListItem", "position": 2, "name": "المقالات", "item": "https://myxterm.org/ar/articles/"}, {"@type": "ListItem", "position": 3, "name": "MyXterm على macOS", "item": "https://myxterm.org/ar/articles/myxterm-on-macos"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "إعداد MyXterm على جهاز Mac: التثبيت وأول جلسة وSSH وسلسلة المفاتيح وHomebrew", "description": "تثبيت MyXterm، عميل SSH وSFTP مجاني لـ Mac: Homebrew أو ملف .dmg الموثّق من Apple، والتشغيل الأول، و~/.ssh/config، والحدود المعروفة.", "datePublished": "2026-12-06", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "إعداد MyXterm على جهاز Mac: التثبيت وأول جلسة وSSH وسلسلة المفاتيح وHomebrew", "description": "تثبيت MyXterm، عميل SSH وSFTP مجاني لـ Mac: Homebrew أو ملف .dmg الموثّق من Apple، والتشغيل الأول، و~/.ssh/config، والحدود المعروفة.", "datePublished": "2026-12-06", "dateModified": "2026-12-27", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/ar/"}, "mainEntityOfPage": "https://myxterm.org/ar/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل MyXterm موثّق من Apple؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. البنيات الصادرة منذ 3 ديسمبر 2026 موقّعة بـ Developer ID وموثّقة، فلا يسألك macOS إلا مرة واحدة عمّا إذا كنت تريد فتح تطبيق نُزِّل من الإنترنت."}}, {"@type": "Question", "name": "هل يمكنني تثبيت MyXterm عبر Homebrew؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم: brew install --cask adramelech/tap/myxterm، وbrew upgrade --cask myxterm للتحديث."}}, {"@type": "Question", "name": "هل يقرأ MyXterm الملف ~/.ssh/config؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. مع محرك OpenSSH الافتراضي الموجود في النظام تعمل إعداداتك ووكيلك (agent) ومفاتيحك كما في Terminal، وتُعرض المضيفات المعرّفة فيه في الشريط الجانبي."}}, {"@type": "Question", "name": "هل يعمل MyXterm على أجهزة Mac بمعالج Intel؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، بحزمة خاصة به: اختر x86_64 (Intel) بدلًا من arm64 (Apple silicon). يُبنى ويُشغَّل في CI على جهاز Mac بمعالج Intel، لكن لم يجرّبه أحد يدويًا بعد: يُرجى إبلاغنا بما يعمل وما لا يعمل."}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics مفعّل في هذا المتصفح.", "analytics_off": "لقد انسحبت: Google Analytics متوقف في هذا المتصفح.", "analytics_gpc": "يرسل متصفحك إشارة Global Privacy Control، ولذلك فإن Google Analytics متوقف.", "analytics_opt_out": "إلغاء الاشتراك في التحليلات", "analytics_opt_in": "تفعيل التحليلات مجددًا"}</script>
 </head>
@@ -135,7 +135,7 @@
       <h2 id="limits">القيود المعروفة على <bdi dir="ltr">macOS</bdi></h2>
       <ul data-i18n="fact">
         <li>لم تُشغَّل حزمة <bdi dir="ltr">Intel</bdi> إلا في <bdi dir="ltr">CI</bdi> ولم تُجرَّب يدويًا، ولم يُختبر <bdi dir="ltr">MyXterm</bdi> على إصدارات <bdi dir="ltr">macOS</bdi> السابقة للإصدار 26.</li>
-        <li>ليس في علامة تبويب <bdi dir="ltr">RDP</bdi> دعم لـ <bdi dir="ltr">Remote Desktop Gateway</bdi>، ولا تستطيع بعد الاتصال بـ <bdi dir="ltr">GNOME Remote Desktop</bdi>.</li>
+        <li>لا تستطيع علامة تبويب <bdi dir="ltr">RDP</bdi> بعد الاتصال بـ <bdi dir="ltr">GNOME Remote Desktop</bdi>.</li>
         <li>لا يُحفظ تكبير الطرفية (<kbd>⌘+</kbd> و<kbd>⌘−</kbd>) بعد إعادة التشغيل.</li>
         <li>يُعاد رسم موجّه الصدفة الأعرض من جزئه رسمًا سيئًا بعد تغيير الحجم، كما في الطرفيات الأخرى التي تعيد التفاف الأسطر؛ ويساعد موجّه أقصر أو أجزاء أعرض.</li>
         <li>لم يُختبر بعد تحديث نسخة مثبّتة من داخل التطبيق على نسخة مثبّتة حقيقية.</li>
@@ -150,7 +150,7 @@
         <li><a href="/ar/articles/myxterm-on-linux"><bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">Linux</bdi></a></li>
         <li><a href="/ar/articles/mobaxterm-for-mac"><bdi dir="ltr">MobaXterm</bdi> للماك: مقارنة البدائل</a></li>
         <li><a href="/ar/mobaxterm-alternative">مقارنة <bdi dir="ltr">MyXterm</bdi> بـ <bdi dir="ltr">MobaXterm</bdi></a></li>
-        <li><a href="/ar/articles/free-rdp-client-mac">عميل <bdi dir="ltr">RDP</bdi> مجاني للماك مع الصوت والمجلدات المشتركة</a></li>
+        <li><a href="/ar/articles/free-rdp-client-mac">عميل <bdi dir="ltr">RDP</bdi> مجاني للماك</a>، و<a href="/ar/articles/rd-gateway-client-mac-windows-linux"><bdi dir="ltr">RDP</bdi> عبر بوابة</a> و<a href="/ar/articles/rdp-multiple-monitors-mac-windows">على عدة شاشات</a></li>
         <li><a href="/ar/alternatives">مقارنة <bdi dir="ltr">MyXterm</bdi> بعملاء <bdi dir="ltr">SSH</bdi> الأخرى</a></li>
       </ul>
       <h2 id="faq">الأسئلة الشائعة</h2>
@@ -178,7 +178,7 @@
         <li>قائمة ميزات <bdi dir="ltr">MyXterm</bdi>، مع ما جرى التحقق منه: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml"><bdi dir="ltr">docs/features.toml</bdi></a></li>
         <li>مواقع البيانات والوضع المحمول: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/DATA_LOCATIONS.md"><bdi dir="ltr">docs/user/DATA_LOCATIONS.md</bdi></a></li>
       </ol>
-      <p class="updated">آخر تحديث <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated">آخر تحديث <time datetime="2026-12-27">27/12/2026</time></p>
       </article>
     </div>
   </main>
@@ -229,7 +229,7 @@
       <p data-i18n="fact"><bdi dir="ltr">MyXterm</bdi> مشروع مستقل وليس تابعًا لـ <bdi dir="ltr">Mobatek</bdi> أو <bdi dir="ltr">MobaXterm. MobaXterm</bdi> علامة تجارية لشركة <bdi dir="ltr">Mobatek</bdi>. يستخدم هذا الموقع <bdi dir="ltr">Google Analytics</bdi>، الذي يضع ملفات تعريف الارتباط، لإحصاء الزيارات (<a href="/ar/privacy#analytics">الخصوصية وكيفية الانسحاب</a>)؛ كما تطلب صفحتا التنزيل والإصدارات قائمة الإصدارات من واجهة <bdi dir="ltr">GitHub API</bdi> العامة.</p>
       <p><bdi dir="ltr">PuTTY</bdi> و<bdi dir="ltr">KiTTY</bdi> و<bdi dir="ltr">Termius</bdi> و<bdi dir="ltr">SecureCRT</bdi> و<bdi dir="ltr">Xshell</bdi> و<bdi dir="ltr">Royal TS</bdi> و<bdi dir="ltr">Royal TSX</bdi> و<bdi dir="ltr">Remote Desktop Manager</bdi> و<bdi dir="ltr">Tabby</bdi> و<bdi dir="ltr">mRemoteNG</bdi> و<bdi dir="ltr">Remmina</bdi> و<bdi dir="ltr">WindTerm</bdi> و<bdi dir="ltr">electerm</bdi> وÁ<bdi dir="ltr">sbr</bdi>ú <bdi dir="ltr">Connection Manager</bdi> و<bdi dir="ltr">1Password</bdi> و<bdi dir="ltr">Bitwarden</bdi> و<bdi dir="ltr">KeePassXC</bdi> علامات تجارية لأصحابها؛ ولا ترتبط <bdi dir="ltr">MyXterm</bdi> بأي منها، ولا تحظى بتأييدها أو رعايتها. وردت أسماؤها فقط لوصف التوافق والاختلافات.</p>
       <p><bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">macOS</bdi> علامتان تجاريتان لشركة <bdi dir="ltr">Apple Inc</bdi>. و<bdi dir="ltr">Windows</bdi> علامة تجارية لشركة <bdi dir="ltr">Microsoft Corporation</bdi>. و<bdi dir="ltr">Linux</bdi> علامة تجارية مسجلة لـ <bdi dir="ltr">Linus Torvalds</bdi>. أيقونتا <bdi dir="ltr">Apple</bdi> و<bdi dir="ltr">Linux</bdi> من <a href="https://simpleicons.org/"><bdi dir="ltr">Simple Icons</bdi></a> <bdi dir="ltr">(CC0)</bdi>؛ أما أيقونة <bdi dir="ltr">Windows</bdi> فهي نافذة عامة رُسمت لهذا الموقع.</p>
-      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated footer-updated">آخر تحديث <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </footer>
 </body>

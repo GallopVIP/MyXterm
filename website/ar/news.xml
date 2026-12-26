@@ -5,17 +5,48 @@
   <id>tag:myxterm.org,2026:news-ar</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ar/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news"/>
-  <updated>2026-12-26T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
-    <title>MyXterm 1.0.0: ما الجديد</title>
-    <id>tag:myxterm.org,2026-12-26:ar/news/myxterm-1-0-0</id>
+    <title>Remote Desktop Gateway وعدة شاشات في MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:ar/news/rd-gateway-and-several-monitors</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/rd-gateway-and-several-monitors"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>يصل MyXterm 1.0 إلى أسطح مكتب Windows عبر Remote Desktop Gateway ويبسط أحدها على كل شاشاتك، مجانًا ومفتوح المصدر.</summary>
+    <content type="html">&lt;p&gt;وظيفتان يطلبهما أولًا من يعملون على أسطح مكتب Windows صارتا في &lt;a href=&quot;https://myxterm.org/ar/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;: اتصال RDP عبر &lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;، و&lt;strong&gt;سطح مكتب بعيد واحد على عدة شاشات&lt;/strong&gt;. وكلتاهما مجانية، مثل كل ما في MyXterm.&lt;/p&gt;
+&lt;h2 id=&quot;عبر-بوابة-من-دون-vpn&quot;&gt;عبر بوابة، من دون VPN&lt;/h2&gt;
+&lt;p&gt;لا تتيح كثير من الشركات الوصول إلى حاسوب داخل شبكتها إلا عبر بوابة على المنفذ 443. حرّر جلسة RDP، وعلّم &lt;strong&gt;Through a Remote Desktop Gateway&lt;/strong&gt; واكتب عنوانها. يُفتح سطح المكتب في علامة تبويب إلى جانب جلسات SSH، على macOS وWindows وLinux.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;تسجيل دخول واحد للبوابة والحاسوب، أو واحد لكل منهما. ولا تُرسل كلمة المرور إلا بعد فحص شهادة الجهة المقصودة بها.&lt;/li&gt;
+&lt;li&gt;يسمّي الشريط فوق سطح المكتب الطريق، البوابة › الحاسوب، ويذكر ما تمنعه البوابة.&lt;/li&gt;
+&lt;li&gt;إذا فشل شيء، تقرأ هل كانت البوابة أم الحاسوب، ولماذا.&lt;/li&gt;
+&lt;li&gt;يملأ الاستيراد من ملفات &lt;code&gt;.rdp&lt;/code&gt; وRemote Desktop Connection Manager وmRemoteNG وRemmina بيانات البوابة.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ar/articles/rd-gateway-client-mac-windows-linux&quot;&gt;خطوة بخطوة، مع ما تطلبه من المسؤول والأخطاء الشائعة&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;سطح-مكتب-واحد-على-كل-شاشاتك&quot;&gt;سطح مكتب واحد على كل شاشاتك&lt;/h2&gt;
+&lt;p&gt;على Mac أو Windows PC، اضغط &lt;strong&gt;Use monitors&lt;/strong&gt; فوق سطح مكتب متصل. تحصل كل شاشة على نافذة بملء الشاشة. ويرى Windows البعيد شاشات حقيقية، لكل منها تحجيمها، فتملأ النافذة المكبّرة واحدة منها لا كلها.&lt;/p&gt;
+&lt;p&gt;يمكنك اختيار شاشات معيّنة وإبقاء الأخريات لبرامجك. و&lt;strong&gt;Back to one window&lt;/strong&gt; وإغلاق نافذة وفصل شاشة لا تقطع اتصالك أبدًا.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ar/articles/rdp-multiple-monitors-mac-windows&quot;&gt;كيف تستخدمه، مع التحجيم والحدود&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;من-لديه-الأمران-أيض-ا&quot;&gt;من لديه الأمران أيضًا&lt;/h2&gt;
+&lt;p&gt;قرأنا في 26 ديسمبر 2026 صفحات 16 برنامجًا، وصفحات برامج أصغر مفتوحة المصدر. في MobaXterm الأمران، على Windows. وفي Royal TS وRemote Desktop Manager الأمران وهما ليسا مفتوحَي المصدر. وفي Remmina الأمران على Linux. MyXterm هو البرنامج المجاني المفتوح المصدر الوحيد الذي وجدناه يقوم بالأمرين بنفسه، في نوافذه الخاصة، على macOS وعلى Windows، إلى جانب SSH وSFTP وVNC. ويبيّن &lt;a href=&quot;https://myxterm.org/ar/articles/rd-gateway-client-mac-windows-linux#compare&quot;&gt;الجدول مع مصدر لكل سطر&lt;/a&gt; من يملك ماذا. وإن فاتنا برنامج، فأخبرنا لنضيفه.&lt;/p&gt;
+&lt;h2 id=&quot;ما-الذي-لا-يعمل-بعد&quot;&gt;ما الذي لا يعمل بعد&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;يجب أن تقبل البوابة اسم مستخدم وكلمة مرور. أما Microsoft Entra ID وعامل ثانٍ والبطاقة الذكية وKerberos فلا تعمل هناك؛ استخدم تطبيق Microsoft لها.&lt;/li&gt;
+&lt;li&gt;جرّبنا بوابة حقيقية واحدة، Windows Server 2022، من Mac. ولم تُختبر حسابات النطاق ولا بوابات أخرى.&lt;/li&gt;
+&lt;li&gt;تعمل عدة شاشات على macOS وWindows، لا على Linux. ويجب أن يكون الحاسوب البعيد Windows 8.1 أو Windows Server 2012 R2 أو أحدث.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;MyXterm 1.0.0 متاح في &lt;a href=&quot;https://myxterm.org/ar/download&quot;&gt;صفحة التنزيل&lt;/a&gt;. هل تتصرف بوابتك بشكل مختلف؟ اكتب في &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; أو &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;افتح issue&lt;/a&gt; مع النص الموجود تحت Details، من دون أسماء وعناوين. ونصلح الأمور عادةً خلال ساعات إلى أيام.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>صدر MyXterm 1.0.0</title>
+    <id>tag:myxterm.org,2026-12-27:ar/news/myxterm-1-0-0</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/myxterm-1-0-0"/>
-    <published>2026-12-26T00:00:00Z</published>
-    <updated>2026-12-26T00:00:00Z</updated>
-    <summary>يضيف MyXterm 1.0.0 مراقب المضيف وقصاصات الأوامر والرموز أحادية الاستخدام وFTP وS3 وقائمة انتظار للنقل وشهادات SSH وصوت RDP واستيرادًا من برامج أكثر.</summary>
-    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ar/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; لأنظمة macOS وWindows وLinux مستقر ومكتمل للعمل اليومي. وكنا قد أعلنّا عنه باسم 0.1.6. برنامج واحد مجاني ومفتوح المصدر يفتح جلسات SSH وSFTP وFTP وS3 وRDP وVNC وTelnet والمنفذ التسلسلي، ويعرض الحاويات وجلسات tmux وحِمل المضيف. لا إصدار مدفوع ولا حساب. &lt;a href=&quot;https://myxterm.org/ar/features&quot;&gt;جميع الوظائف&lt;/a&gt;.&lt;/p&gt;
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>يضيف MyXterm 1.0.0 اتصال RDP عبر بوابة وعلى عدة شاشات، ومراقب المضيف، وقصاصات الأوامر، والرموز أحادية الاستخدام، وFTP وS3، وشهادات SSH، واستيرادًا أوسع.</summary>
+    <content type="html">&lt;p&gt;صدر &lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v1.0.0&quot;&gt;MyXterm v1.0.0&lt;/a&gt; لأنظمة macOS وWindows وLinux، وهو مستقر ومكتمل للعمل اليومي. وكنا قد أعلنّا عنه باسم 0.1.6. برنامج واحد مجاني ومفتوح المصدر يفتح جلسات SSH وSFTP وFTP وS3 وRDP وVNC وTelnet والمنفذ التسلسلي، ويعرض الحاويات وجلسات tmux وحِمل المضيف. لا إصدار مدفوع ولا حساب. &lt;a href=&quot;https://myxterm.org/ar/features&quot;&gt;جميع الوظائف&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 id=&quot;الإضافات&quot;&gt;الإضافات&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;مراقب الخادم&lt;/strong&gt;: المعالج والذاكرة والقرص والشبكة للخادم الذي تعمل عليه، ظاهرة دائمًا أسفل النافذة. وتفتح نقرة واحدة اللوحة التي تعرض الحِمل وكل الأقراص وأكثر العمليات استهلاكًا.&lt;/li&gt;
@@ -26,8 +57,10 @@
 &lt;li&gt;&lt;strong&gt;FTP وFTPS وتخزين S3&lt;/strong&gt; في Commander ذي اللوحتين (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;على مضيف SSH&lt;/strong&gt;: معاينة الملفات، ومقارنة مجلدين، والتعامل مع الملفات بصفة root.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;شهادات SSH&lt;/strong&gt;، وحاويات docker وpodman، وجلسات tmux على المضيف.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;: الوصول إلى أسطح مكتب Windows داخل شبكة الشركة (&lt;a href=&quot;https://myxterm.org/ar/articles/rd-gateway-client-mac-windows-linux&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;سطح مكتب بعيد واحد على عدة شاشات&lt;/strong&gt; في Mac أو Windows PC، لكل منها تحجيمها (&lt;a href=&quot;https://myxterm.org/ar/articles/rdp-multiple-monitors-mac-windows&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Remote Desktop&lt;/strong&gt;: الصوت والمجلدات المشتركة، وكلاهما متوقف إلى أن تسمح به، ومفتاح Windows على Windows (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/462&quot;&gt;#462&lt;/a&gt;)، والحسابات دون كلمة مرور (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/471&quot;&gt;#471&lt;/a&gt;)، وReconnect أثناء الاتصال (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/475&quot;&gt;#475&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;خادم X لنظام Windows&lt;/strong&gt;، تجريبي ومتوقف إلى أن تشغّله لجلسة. وهو غير موجود في نسخة Microsoft Store.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;خادم X لنظام Windows&lt;/strong&gt;، تجريبي ومتوقف إلى أن تشغّله لجلسة.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;مظهر خاص بك&lt;/strong&gt;: صورة خلفية لكل الطرفيات أو لجلسة واحدة، ولا تظهر أبدًا خلف PROD، واختصارات لوحة مفاتيح خاصة بك (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;)، وكلمات مميَّزة تختارها.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot; width=&quot;1120&quot; height=&quot;733&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;طرفية SSH خلف نصها رسم أنمي خافت: مسؤول نظام عند نافذة في الليل، وخزانة خوادم، وقط نائم.&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
@@ -46,6 +79,7 @@
 &lt;ul&gt;
 &lt;li&gt;جُرِّب معظم ذلك على Windows 11، والوظائف الرئيسية على Linux. أما على macOS فكثير منه له اختبارات آلية فقط (&lt;a href=&quot;https://myxterm.org/ar/docs/changelog#v1.0.0-limitations&quot;&gt;ملاحظات الإصدار&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;جُرِّب خادم X لنظام Windows ببرامج صغيرة فقط، وصوت Remote Desktop ومجلداته المشتركة مع حاسوب واحد.&lt;/li&gt;
+&lt;li&gt;جُرِّبت البوابة مع Windows Server 2022 واحد، من Mac. عدة شاشات: ليست على Linux.&lt;/li&gt;
 &lt;li&gt;لم تُجرَّب المزامنة مع برامج سحابية حقيقية، ولا بين حاسوبين حقيقيين.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;التحديث&quot;&gt;التحديث&lt;/h2&gt;

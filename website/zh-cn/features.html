@@ -78,7 +78,7 @@
       <h1>MyXterm 能做什么</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 是一个面向 macOS、Windows 和 Linux 的免费开源程序。它稳定，可满足日常工作所需。它可以打开 SSH、Telnet、mosh 和串口终端，SFTP、FTP 和 S3 文件，以及 RDP 和 VNC 桌面，各占一个标签页。它还有隧道、容器、tmux、主机监视器、片段、一次性验证码和面向 AI 代理的 MCP 服务器。只有一个版本，功能全在其中，无需账户。</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.5">0.1.5</data> <span><strong><data class="rel" value="v0.1.5">v0.1.5</data> 是当前的稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未做代码签名。</strong></span> <span><a href="/zh-cn/docs/changelog#v1.0.0-limitations">已知限制</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> 是当前的稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未做代码签名。</strong></span> <span><a href="/zh-cn/docs/changelog#v1.0.0-limitations">已知限制</a></span></p>
 
       <h2 id="glance">概览</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm 概览" tabindex="0">
@@ -129,7 +129,7 @@
         <dt>重连</dt><dd>按 R 在同一窗格中重新连接，并保留上方的输出。自动重连默认关闭，需要内置 SSH 引擎，且绝不作用于 PROD 会话。“Reconnect all dropped tabs” 在 VPN 切换后很有用。</dd>
         <dt>老旧设备</dt><dd>可为单个会话允许 SHA-1 密钥交换、ssh-rsa 主机密钥和 CBC 加密算法，每次只开一类。对于现代服务器，内置引擎优先提供后量子密钥交换。</dd>
         <dt>X11 程序</dt><dd>X11 转发把服务器上的图形程序以窗口形式显示在本机。你需要一个 X 服务器：Mac 上用 XQuartz，Linux 上用桌面自带的，Windows 上用 VcXsrv 或 X410。</dd>
-        <dt>Windows 版 X 服务器 <span class="plate plate-warn">实验性</span> <span class="plate plate-muted">默认关闭</span></dt><dd>MyXterm 自带的 X 服务器，因此不需要 VcXsrv。在“高级”的 X11 转发中按会话打开，只应用于你信任的服务器：那里的程序随后能看到你的屏幕。它包含在 .zip 和 .msi 中，Microsoft Store 版中没有，并且需要内置 SSH 引擎。</dd>
+        <dt>Windows 版 X 服务器 <span class="plate plate-warn">实验性</span> <span class="plate plate-muted">默认关闭</span></dt><dd>MyXterm 自带的 X 服务器，因此不需要 VcXsrv。在“高级”的 X11 转发中按会话打开，只应用于你信任的服务器：那里的程序随后能看到你的屏幕。它需要内置 SSH 引擎。</dd>
         <dt>密钥与 known_hosts</dt><dd>“工具”、“SSH 密钥和 known_hosts”：生成 Ed25519、ECDSA 或 RSA 密钥，查看代理持有的内容，把公钥放到服务器上，删除旧的主机密钥。</dd>
       </dl>
 
@@ -152,8 +152,11 @@
 
       <h2 id="desktop">打开远程桌面</h2>
       <p data-i18n="fact">RDP 和 VNC 会话在终端旁的 MyXterm 标签页中打开。如果更喜欢系统的程序，可在“设置”、“远程桌面”中或按会话选择。</p>
+      <p data-i18n="fact">远程桌面网关和一个桌面铺在多台显示器上：MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。核对日期为 2026 年 12 月 26 日，<a href="/zh-cn/articles/rd-gateway-client-mac-windows-linux#compare">对照表和来源</a>。</p>
       <dl data-i18n="fact" class="facts tour">
         <dt>标签页中的 RDP</dt><dd>网络级别身份验证、证书检查，以及文本和文件的复制粘贴。在缩放显示屏上画面清晰，并随标签页大小调整。</dd>
+        <dt>Remote Desktop Gateway</dt><dd>通过公司网关访问内网中的桌面，走 443 端口，无需 VPN。在会话中勾选“通过远程桌面网关”；网关可与计算机共用登录，也可用单独的登录。身份栏显示网关 › 计算机，以及网关禁止的内容。<a href="/zh-cn/articles/rd-gateway-client-mac-windows-linux">设置方法</a></dd>
+        <dt>多显示器</dt><dd>桌面上方的“使用多显示器”会铺满 Mac 或 Windows 电脑的每台显示器。远程 Windows 看到的是真实的显示器，每台有自己的缩放比例。关闭某个窗口绝不会断开连接。<a href="/zh-cn/articles/rdp-multiple-monitors-mac-windows">使用方法</a></dd>
         <dt>声音 <span class="plate plate-muted">默认关闭</span></dt><dd>按会话打开。标签页随后显示“声音开启”和“静音”。麦克风从不提供。</dd>
         <dt>共享文件夹 <span class="plate plate-muted">默认关闭</span></dt><dd>选择本机的文件夹，远程桌面将它们显示为驱动器。在你允许修改之前，每个都是只读的。</dd>
         <dt>Windows 键 <span class="plate plate-muted">仅限 Windows</span></dt><dd>远程桌面获得键盘焦点时，Windows 键、Win+R 和 Win+E 会传给远程桌面。Win+L 仍然锁定你自己的电脑。</dd>
@@ -249,6 +252,7 @@
       <ul data-i18n="fact">
         <li><strong>仅限 macOS：</strong>在标签页中打开设备网页，以及把文件从“文件”面板拖到 Finder。</li>
         <li><strong>仅限 Windows：</strong>实验性 X 服务器、远程桌面中的 Windows 键，以及管理员 Shell。</li>
+        <li><strong>仅限 macOS 和 Windows：</strong>一个远程桌面铺在多台显示器上。在 Linux 上它留在自己的标签页中。</li>
         <li><strong>仅限 macOS 和 Linux：</strong>面向 AI 代理的 MCP 服务器，以及本地标签页中的 ZMODEM。</li>
         <li><strong>SSH：</strong>Windows 默认用内置引擎，macOS 和 Linux 默认用系统的 OpenSSH。可按会话更改。</li>
         <li><strong>按键：</strong>Mac 上的 <kbd>&#8984;</kbd> 在 Windows 和 Linux 上大多是 <kbd>Ctrl+Shift</kbd>。</li>
@@ -258,8 +262,6 @@
       <h2 id="not-yet">还没有的功能</h2>
       <p data-i18n="fact">程序目前还没有这些功能。排列顺序与时间无关。</p>
       <ul data-i18n="fact" id="missing">
-        <li data-status-of="PROTO-105=planned">单个 RDP 会话使用多显示器</li>
-        <li data-status-of="PROTO-106=planned">Remote Desktop Gateway</li>
         <li data-status-of="PROTO-103=planned">Microsoft Entra 登录和 Azure Virtual Desktop</li>
         <li data-status-of="PROTO-004=in_progress">VNC 剪贴板和文件传输</li>
         <li data-status-of="VAULT-102=partial">登录时使用 1Password、Bitwarden 或 KeePassXC 中的密码（目前只能设置和测试）</li>
@@ -295,7 +297,7 @@
       </ul>
       </div>
       </div>
-      <p data-i18n="fact" class="updated">最后更新于 <time datetime="2026-12-26">2026-12-26</time></p>
+      <p data-i18n="fact" class="updated">最后更新于 <time datetime="2026-12-27">2026-12-27</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -344,7 +346,7 @@
       <p data-i18n="fact">MyXterm 是独立项目，与 Mobatek 或 MobaXterm 没有关联。MobaXterm 是 Mobatek 的商标。本站使用会设置 Cookie 的 Google Analytics 统计访问量（<a href="/zh-cn/privacy#analytics">隐私与退出方式</a>）；下载页面和发布页面还会向公开的 GitHub API 请求版本列表。</p>
       <p>MobaXterm 及本页提到的其他产品是其各自所有者的商标；MyXterm 与它们没有任何关联，也未获得其认可或赞助。提及它们只是为了说明兼容性。</p>
       <p>Apple 和 macOS 是 Apple Inc. 的商标。Windows 是 Microsoft Corporation 的商标。Linux 是 Linus Torvalds 的注册商标。Apple 和 Linux 图标来自 <a href="https://simpleicons.org/">Simple Icons</a>（CC0）；Windows 图标是为本站绘制的通用窗口图形。</p>
-      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-26">2026-12-26</time></p>
+      <p class="updated footer-updated">最后更新于 <time datetime="2026-12-27">2026-12-27</time></p>
     </div>
   </footer>
 </body>

@@ -467,21 +467,17 @@ tgt = "远程桌面在终端旁打开，带有同样标明主机的身份栏。M
 [segments.dafe73451de0]
 pages = ["index"]
 src = '''Through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, without a VPN'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''通过<a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>连接，无需 VPN'''
 
 [segments.8758c27cbcc5]
 pages = ["index"]
 src = '''One desktop on <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a> of your Mac or Windows PC'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''一个桌面铺在 Mac 或 Windows 电脑的<a href="/articles/rdp-multiple-monitors-mac-windows">多台显示器</a>上'''
 
 [segments.f7e802e35b60]
 pages = ["index"]
 src = "Copy and paste of text and files; sound and shared folders once you allow them"
-tgt = "声音和共享文件夹，在你允许之前都是关闭的"
-stale_since = 2026-12-26
-old_src = "Sound and shared folders, both off until you allow them"
+tgt = "复制粘贴文本和文件；声音和共享文件夹在你允许后可用"
 
 [segments.501b9a29b758]
 pages = ["index"]
@@ -607,20 +603,17 @@ tgt = '''会话列表下方是一台 Linux 主机的监视器。<span class="vie
 [segments.0c13276bb49e]
 pages = ["index"]
 src = "A gateway and all your monitors, free"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关和全部显示器，免费"
 
 [segments.5b91b0835e71]
 pages = ["index"]
 src = "Reach a Windows desktop in your company network through its Remote Desktop Gateway, and spread it over every monitor on your desk. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "通过公司的远程桌面网关访问内网中的 Windows 桌面，并把它铺到桌上的每台显示器上。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。核对日期为 2026 年 12 月 26 日。"
 
 [segments.b56549a50289]
 pages = ["index"]
 src = '''<a href="/articles/rd-gateway-client-mac-windows-linux#compare">Who else has it, with sources</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/rd-gateway-client-mac-windows-linux#compare">还有哪些程序支持（附来源）</a>'''
 
 [segments.8b672fa143c7]
 pages = ["index"]
@@ -805,9 +798,7 @@ tgt = "MyXterm 目前还做不到的事"
 pages = ["index"]
 fact = true
 src = "Remote desktop has no Microsoft Entra sign-in and no Azure Virtual Desktop, and one monitor only on Linux."
-tgt = "远程桌面没有 Remote Desktop Gateway，且只支持一个显示器。"
-stale_since = 2026-12-26
-old_src = "Remote desktop has no Remote Desktop Gateway and one monitor only."
+tgt = "远程桌面不支持 Microsoft Entra 登录和 Azure Virtual Desktop，Linux 上仅支持单显示器。"
 
 [segments.003440c4e01c]
 pages = ["index"]
@@ -1694,9 +1685,7 @@ tgt = '''Windows 版 X 服务器 <span class="plate plate-warn">实验性</span>
 pages = ["features"]
 fact = true
 src = "MyXterm's own X server, so VcXsrv is not needed. Switch it on per session under Advanced, X11 forwarding, and only for servers you trust: a program there can then see your screen. It needs the built-in SSH engine."
-tgt = "MyXterm 自带的 X 服务器，因此不需要 VcXsrv。在“高级”的 X11 转发中按会话打开，只应用于你信任的服务器：那里的程序随后能看到你的屏幕。它包含在 .zip 和 .msi 中，Microsoft Store 版中没有，并且需要内置 SSH 引擎。"
-stale_since = 2026-12-26
-old_src = "MyXterm's own X server, so VcXsrv is not needed. Switch it on per session under Advanced, X11 forwarding, and only for servers you trust: a program there can then see your screen. It is in the .zip and the .msi, not in the Microsoft Store version, and needs the built-in SSH engine."
+tgt = "MyXterm 自带的 X 服务器，因此不需要 VcXsrv。在“高级”的 X11 转发中按会话打开，只应用于你信任的服务器：那里的程序随后能看到你的屏幕。它需要内置 SSH 引擎。"
 
 [segments.bca4143c2c56]
 pages = ["features"]
@@ -1868,8 +1857,7 @@ tgt = "RDP 和 VNC 会话在终端旁的 MyXterm 标签页中打开。如果更�
 pages = ["features"]
 fact = true
 src = '''A Remote Desktop Gateway and one desktop on several monitors: MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026, <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table and sources</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''远程桌面网关和一个桌面铺在多台显示器上：MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。核对日期为 2026 年 12 月 26 日，<a href="/articles/rd-gateway-client-mac-windows-linux#compare">对照表和来源</a>。'''
 
 [segments.ae2bba87de6f]
 pages = ["features"]
@@ -1893,23 +1881,19 @@ tgt = "Remote Desktop Gateway"
 pages = ["features"]
 fact = true
 src = '''Reach a desktop in your company network through its gateway, on port 443 and without a VPN. Tick “Through a Remote Desktop Gateway” in the session; the gateway gets the same sign-in as the computer or its own. The strip shows gateway › computer and what the gateway forbids. <a href="/articles/rd-gateway-client-mac-windows-linux">How to set it up</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''通过公司网关访问内网中的桌面，走 443 端口，无需 VPN。在会话中勾选“通过远程桌面网关”；网关可与计算机共用登录，也可用单独的登录。身份栏显示网关 › 计算机，以及网关禁止的内容。<a href="/articles/rd-gateway-client-mac-windows-linux">设置方法</a>'''
 
 [segments.6fd58b29d90d]
 pages = ["features", "articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Several monitors"
-tgt = "单个 RDP 会话使用多显示器"
-stale_since = 2026-12-26
-old_src = "Several monitors for one RDP session"
+tgt = "多显示器"
 
 [segments.79e3830ecb47]
 pages = ["features"]
 fact = true
 src = '''“Use monitors” above the desktop fills every monitor of your Mac or Windows PC. The remote Windows sees real monitors, each with its own scale. Closing one of the windows never disconnects. <a href="/articles/rdp-multiple-monitors-mac-windows">How to use it</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''桌面上方的“使用多显示器”会铺满 Mac 或 Windows 电脑的每台显示器。远程 Windows 看到的是真实的显示器，每台有自己的缩放比例。关闭某个窗口绝不会断开连接。<a href="/articles/rdp-multiple-monitors-mac-windows">使用方法</a>'''
 
 [segments.e28825b688a8]
 pages = ["features"]
@@ -2609,8 +2593,7 @@ tgt = "<strong>仅限 Windows：</strong>实验性 X 服务器、远程桌面中
 pages = ["features"]
 fact = true
 src = "<strong>Only on macOS and Windows:</strong> one remote desktop on several monitors. On Linux it stays in its tab."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>仅限 macOS 和 Windows：</strong>一个远程桌面铺在多台显示器上。在 Linux 上它留在自己的标签页中。"
 
 [segments.9eebfe895bd6]
 pages = ["features"]
@@ -3498,9 +3481,7 @@ tgt = "MyXterm 自 2026年12月22日起已在 Microsoft Store 上架。它是同
 pages = ["download-windows"]
 fact = true
 src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
-tgt = "Microsoft 在商店提供每个版本之前都会审核，因此商店可能比本页晚几天。商店版中缺少两项功能：MyXterm 自带的 X 服务器（实验性）和管理员 Shell。商店版需要 Windows 11；Windows 10 请使用 .zip 或 .msi。"
-stale_since = 2026-12-26
-old_src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Two functions are not in the Store version: MyXterm's own X server (experimental) and administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "Microsoft 在商店提供每个版本之前都会审核，因此商店可能比本页晚几天。商店版中缺少一项功能：管理员 Shell。商店版需要 Windows 11；Windows 10 请使用 .zip 或 .msi。"
 
 [segments.f0e3ff918eb7]
 pages = ["download-windows"]
@@ -3697,8 +3678,7 @@ tgt = "<strong>SSH：</strong>新建的 SSH 会话默认使用内置 SSH 引擎�
 pages = ["download-windows"]
 fact = true
 src = "<strong>X11 programs:</strong> with VcXsrv or X410, or with MyXterm's own X server: experimental, and off until you switch it on for a session. Use it only with servers you trust, because a program there can see your screen."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>X11 程序：</strong>配合 VcXsrv 或 X410，或使用 MyXterm 自带的 X 服务器：它是实验性功能，为某个会话打开后才启用。只应对你信任的服务器使用，因为那里的程序能看到你的屏幕。"
 
 [segments.f899ba47a10d]
 pages = ["download-windows"]
@@ -5078,8 +5058,7 @@ tgt = "SSH、Telnet、串口、mosh、RDP、VNC、FTP 和 S3 会话，以及本�
 pages = ["mobaxterm-alternative"]
 fact = true
 src = "RDP through a Remote Desktop Gateway, and one remote desktop on several monitors."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "通过远程桌面网关使用 RDP，以及一个远程桌面铺在多台显示器上。"
 
 [segments.03e8af3f0878]
 pages = ["mobaxterm-alternative"]
@@ -5108,9 +5087,7 @@ tgt = "MobaXterm 有而 MyXterm 没有的功能"
 pages = ["mobaxterm-alternative"]
 fact = true
 src = "<strong>A mature X server.</strong> MyXterm's own one for Windows is experimental and off by default. With VcXsrv, XQuartz or Xorg, X11 forwarding works on every system."
-tgt = "<strong>成熟的 X 服务器。</strong>MyXterm 在 Windows 上自带的 X 服务器是实验性的，默认关闭，且 Microsoft Store 版中没有。配合 VcXsrv、XQuartz 或 Xorg，X11 转发在各系统上都可用。"
-stale_since = 2026-12-26
-old_src = "<strong>A mature X server.</strong> MyXterm's own one for Windows is experimental, off by default, and missing from the Microsoft Store version. With VcXsrv, XQuartz or Xorg, X11 forwarding works on every system."
+tgt = "<strong>成熟的 X 服务器。</strong>MyXterm 在 Windows 上自带的 X 服务器是实验性的，默认关闭。配合 VcXsrv、XQuartz 或 Xorg，X11 转发在各系统上都可用。"
 
 [segments.10899a7f2476]
 pages = ["mobaxterm-alternative"]
@@ -5163,8 +5140,7 @@ tgt = "<strong>macOS 和 Linux 上是同一个程序</strong>，通过你选择�
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''<strong>A gateway and several monitors on a Mac too.</strong> MobaXterm has both on Windows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC: <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table with sources</a>, checked on 26 December 2026.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>Mac 上也有网关和多显示器。</strong>MobaXterm 在 Windows 上两项都有。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序：<a href="/articles/rd-gateway-client-mac-windows-linux#compare">附来源的对照表</a>，核对日期为 2026 年 12 月 26 日。'''
 
 [segments.f1a05f04ee49]
 pages = ["mobaxterm-alternative"]
@@ -5402,36 +5378,31 @@ tgt = "多级跳板机链（ProxyJump），每台都有自己保存的登录信�
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''Yes, with a login of its own or a smart card. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v7.2, v24.2</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''支持，可用单独的登录或智能卡。<a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v7.2, v24.2</a>'''
 
 [segments.c5448c172e45]
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''Yes, on Windows, macOS and Linux, with the login of the computer or its own. User name and password only, no smart card (<a href="/articles/rd-gateway-client-mac-windows-linux">how to</a>)'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''支持，在 Windows、macOS 和 Linux 上，可与计算机共用登录或单独登录。仅用户名和密码，不支持智能卡（<a href="/articles/rd-gateway-client-mac-windows-linux">操作方法</a>）'''
 
 [segments.a70ec01be50b]
 pages = ["mobaxterm-alternative", "alternatives"]
 fact = true
 src = "One remote desktop on several monitors"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "一个远程桌面铺在多台显示器上"
 
 [segments.b4496222f264]
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''Yes, on all local monitors. <a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v24.2</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''支持，使用全部本地显示器。<a href="https://mobaxterm.mobatek.net/download-home-edition.html" class="src">changelog v24.2</a>'''
 
 [segments.3440bd4daced]
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''Yes, on all or on the monitors you choose, on Windows and macOS; not on Linux (<a href="/articles/rdp-multiple-monitors-mac-windows">how to</a>)'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''支持，在 Windows 和 macOS 上可用全部或所选显示器；Linux 上不支持（<a href="/articles/rdp-multiple-monitors-mac-windows">操作方法</a>）'''
 
 [segments.b839b6c4b308]
 pages = ["mobaxterm-alternative"]
@@ -5491,9 +5462,7 @@ tgt = '''内嵌 X 服务器。<a href="https://mobaxterm.mobatek.net/features.ht
 pages = ["mobaxterm-alternative"]
 fact = true
 src = "X11 forwarding to the X server of your system (XQuartz, Xorg, VcXsrv), untrusted by default. MyXterm's own X server for Windows is experimental: off until you switch it on for a session, and only for servers you trust"
-tgt = "X11 转发到系统的 X 服务器（XQuartz、Xorg、VcXsrv），默认按不受信任处理。MyXterm 在 Windows 上自带的 X 服务器是实验性的：为某个会话打开后才启用，适用于你信任的服务器，Microsoft Store 版中没有"
-stale_since = 2026-12-26
-old_src = "X11 forwarding to the X server of your system (XQuartz, Xorg, VcXsrv), untrusted by default. MyXterm's own X server for Windows is experimental: off until you switch it on for a session, for servers you trust, and not in the Microsoft Store version"
+tgt = "X11 转发到系统的 X 服务器（XQuartz、Xorg、VcXsrv），默认按不受信任处理。MyXterm 在 Windows 上自带的 X 服务器是实验性的：为某个会话打开后才启用，且只应用于你信任的服务器"
 
 [segments.bc6ac9ed60ed]
 pages = ["mobaxterm-alternative"]
@@ -5889,9 +5858,7 @@ tgt = "MyXterm 有内置 X 服务器吗？"
 pages = ["mobaxterm-alternative"]
 fact = true
 src = '''On Windows it has an experimental one, off until you switch it on for a session. On macOS and Linux it uses the X server of the system. <a href="/features#ssh">More about X11</a>.'''
-tgt = '''Windows 上的 .zip 和 .msi 版本有一个实验性的，为某个会话打开后才启用。macOS 和 Linux 上使用系统的 X 服务器。<a href="/features#ssh">进一步了解 X11</a>。'''
-stale_since = 2026-12-26
-old_src = '''On Windows it has an experimental one, in the .zip and .msi versions, off until you switch it on for a session. On macOS and Linux it uses the X server of the system. <a href="/features#ssh">More about X11</a>.'''
+tgt = '''Windows 上有一个实验性的，为某个会话打开后才启用。macOS 和 Linux 上使用系统的 X 服务器。<a href="/features#ssh">进一步了解 X11</a>。'''
 
 [segments.e556c3b5d991]
 pages = ["mobaxterm-alternative"]
@@ -6161,9 +6128,7 @@ tgt = '''开源，MIT 许可证 <a href="#s-tabby" class="src">[8]</a>'''
 pages = ["termius-securecrt-alternative"]
 fact = true
 src = "SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh, and RDP and VNC in tabs"
-tgt = "SSH 客户端和连接管理器，带 SFTP、隧道、串口控制台、Telnet、mosh，以及 RDP/VNC 启动器"
-stale_since = 2026-12-26
-old_src = "SSH client and connection manager with SFTP, tunnels, serial consoles, Telnet, mosh and RDP/VNC launchers"
+tgt = "SSH 客户端和连接管理器，带 SFTP、隧道、串口控制台、Telnet、mosh，以及标签页中的 RDP 和 VNC"
 
 [segments.0a91a600970a]
 pages = ["termius-securecrt-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative"]
@@ -6274,8 +6239,7 @@ tgt = "脚本和厂商支持：SecureCRT。"
 pages = ["termius-securecrt-alternative"]
 fact = true
 src = "A clipboard in VNC, and sharing of remote desktops in a team: Royal TS and Remote Desktop Manager."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "VNC 中的剪贴板，以及在团队中共享远程桌面：Royal TS 和 Remote Desktop Manager。"
 
 [segments.115db536d124]
 pages = ["termius-securecrt-alternative"]
@@ -6328,9 +6292,7 @@ tgt = "MyXterm 能取代 Royal TS 或 Remote Desktop Manager 吗？"
 pages = ["termius-securecrt-alternative"]
 fact = true
 src = "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works."
-tgt = "对终端和文件工作可以。如果工作以远程桌面为主，它缺少网关和多显示器，也没有团队共享。两款程序的导出格式都未公开；可以用 CSV 表格。"
-stale_since = 2026-12-26
-old_src = "For terminals and files it can. For work that is mostly remote desktops it lacks a gateway and several monitors, and it has no team sharing. Neither program's export format is published; a CSV table works."
+tgt = "对终端和文件工作可以。对远程桌面，它支持远程桌面网关，在 Mac 或 Windows 电脑上一个会话还能使用多显示器。它没有团队共享。两款程序的导出格式都未公开；可以用 CSV 表格。"
 
 [segments.caf85b0888d7]
 pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/terminal-background-image-ssh", "articles/monitor-linux-server-over-ssh", "articles/x-server-windows-x11-forwarding", "articles/move-mremoteng-rdcman-remmina-sessions", "articles/vnc-client-mac-windows-linux", "articles/ai-coding-agent-ssh-access-mcp", "articles/ftp-s3-client-with-ssh", "articles/free-rdp-client-mac", "articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain", "articles/sftp-side-panel-ssh-terminal", "articles/move-securecrt-sessions", "articles/ssh-clients-compared"]
@@ -6692,20 +6654,17 @@ tgt = '''<a href="#alternatives">它是 Termius、SecureCRT 或 PuTTY 的替代�
 [segments.c937333a28dc]
 pages = ["faq"]
 src = '''<a href="#rd-gateway">Does MyXterm support a Remote Desktop Gateway?</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#rd-gateway">MyXterm 支持远程桌面网关吗？</a>'''
 
 [segments.99749cc9f755]
 pages = ["faq"]
 src = '''<a href="#rdp-monitors">Can I use several monitors for one remote desktop?</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#rdp-monitors">一个远程桌面能用多台显示器吗？</a>'''
 
 [segments.22b0b6f5ec18]
 pages = ["faq"]
 src = '''<a href="#rdp-others">Which programs have a Remote Desktop Gateway and several monitors?</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#rdp-others">哪些程序支持远程桌面网关和多显示器？</a>'''
 
 [segments.7357ced599b7]
 pages = ["faq"]
@@ -6840,50 +6799,43 @@ tgt = "用文字明确标出生产环境，并在高风险操作前再次确认�
 [segments.2df18920be2c]
 pages = ["faq"]
 src = "Remote desktops"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "远程桌面"
 
 [segments.d99bc683dd7b]
 pages = ["faq"]
 fact = true
 src = "Does MyXterm support a Remote Desktop Gateway?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "MyXterm 支持远程桌面网关吗？"
 
 [segments.9acfc023383e]
 pages = ["faq"]
 fact = true
 src = '''Yes, from version 1.0.0, on macOS, Windows and Linux. Tick “Through a Remote Desktop Gateway” in the RDP session and type its address, or import an .rdp file. The gateway has to accept a user name and a password; Microsoft Entra ID, a second factor, a smart card and Kerberos don't work. <a href="/articles/rd-gateway-client-mac-windows-linux">Step by step, with common errors</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''支持，从 1.0.0 版起，适用于 macOS、Windows 和 Linux。在 RDP 会话中勾选“通过远程桌面网关”并输入其地址，或导入 .rdp 文件。网关必须接受用户名和密码；使用 Microsoft Entra ID、第二因素、智能卡和 Kerberos 时无法工作。<a href="/articles/rd-gateway-client-mac-windows-linux">分步说明和常见错误</a>。'''
 
 [segments.4c408bf9ea3e]
 pages = ["faq"]
 fact = true
 src = "Can I use several monitors for one remote desktop?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "一个远程桌面能用多台显示器吗？"
 
 [segments.235d2d295116]
 pages = ["faq"]
 fact = true
 src = '''Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window with its own scale, and closing one brings the desktop back into its tab without disconnecting. <a href="/articles/rdp-multiple-monitors-mac-windows">Step by step</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''能，在 Mac 或 Windows 电脑上。点击已连接桌面上方的“使用多显示器”，或在会话中选择显示器。每台显示器各得到一个全屏窗口，有自己的缩放比例，关闭其中一个会让桌面回到它的标签页，但不会断开连接。<a href="/articles/rdp-multiple-monitors-mac-windows">分步说明</a>。'''
 
 [segments.79dfca856afd]
 pages = ["faq"]
 fact = true
 src = "Which programs have a Remote Desktop Gateway and several monitors?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "哪些程序支持远程桌面网关和多显示器？"
 
 [segments.60193ed7ba69]
 pages = ["faq"]
 fact = true
 src = '''MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table with sources</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MyXterm 和另外几款。MobaXterm 运行在 Windows 上，Remmina 运行在 Linux 上，Remote Desktop Manager 和 Royal TS 不开源。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。核对日期为 2026 年 12 月 26 日：<a href="/articles/rd-gateway-client-mac-windows-linux#compare">附来源的对照表</a>。'''
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7172,8 +7124,7 @@ tgt = "已开始、未完成"
 pages = ["roadmap"]
 fact = true
 src = '''One remote desktop on several monitors on Linux; today on macOS and Windows <span class="st st-partial">partial</span> <span class="id">PROTO-105</span>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Linux 上一个远程桌面铺在多台显示器上；目前已支持 macOS 和 Windows <span class="st st-partial">partial</span> <span class="id">PROTO-105</span>'''
 
 [segments.7316429959a4]
 pages = ["roadmap"]
@@ -7491,9 +7442,7 @@ tgt = "<strong>服务器：</strong>主机监视器、docker 和 podman 容器�
 pages = ["roadmap"]
 fact = true
 src = "<strong>SSH:</strong> one-time codes from the keychain, certificates, encrypted PuTTY keys, and the step at which a connection failed; an experimental X server for Windows, off by default"
-tgt = "<strong>SSH：</strong>来自钥匙串的一次性验证码、证书、加密的 PuTTY 密钥，以及指出连接在哪一步失败；Windows 上的实验性 X 服务器，默认关闭，Microsoft Store 版中没有"
-stale_since = 2026-12-26
-old_src = "<strong>SSH:</strong> one-time codes from the keychain, certificates, encrypted PuTTY keys, and the step at which a connection failed; an experimental X server for Windows, off by default and not in the Microsoft Store version"
+tgt = "<strong>SSH：</strong>来自钥匙串的一次性验证码、证书、加密的 PuTTY 密钥，以及指出连接在哪一步失败；Windows 上的实验性 X 服务器，默认关闭"
 
 [segments.ac858cd1e75a]
 pages = ["roadmap"]
@@ -7505,9 +7454,7 @@ tgt = '''<strong>文件：</strong>暂停、续传和重试、预览、比较两
 pages = ["roadmap"]
 fact = true
 src = '''<strong>Remote Desktop:</strong> <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, one desktop on <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a>, sound and shared folders (both off by default), a sharp picture at 125 % and other scales (<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>), the Windows key (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), accounts without a password (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>)'''
-tgt = '''<strong>远程桌面：</strong>声音和共享文件夹（均默认关闭）、在 125 % 等缩放下画面清晰（<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>）、Windows 键（<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>）、无密码账户（<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>）'''
-stale_since = 2026-12-26
-old_src = '''<strong>Remote Desktop:</strong> sound and shared folders (both off by default), a sharp picture at 125 % and other scales (<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>), the Windows key (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), accounts without a password (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>)'''
+tgt = '''<strong>远程桌面：</strong><a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>、一个桌面铺在<a href="/articles/rdp-multiple-monitors-mac-windows">多台显示器</a>上、声音和共享文件夹（均默认关闭）、在 125 % 等缩放下画面清晰（<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>）、Windows 键（<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>）、无密码账户（<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>）'''
 
 [segments.19c028634830]
 pages = ["roadmap"]
@@ -8673,15 +8620,13 @@ tgt = "未列出"
 pages = ["alternatives"]
 fact = true
 src = "RDP through a Remote Desktop Gateway"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "通过远程桌面网关使用 RDP"
 
 [segments.6352a69cc8cd]
 pages = ["alternatives", "articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Yes, on macOS and Windows"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "是，macOS 和 Windows 上支持"
 
 [segments.e3a3425dc9db]
 pages = ["alternatives", "articles/ftp-s3-client-with-ssh"]
@@ -8729,8 +8674,7 @@ tgt = "支持（macOS 和 Linux）；每条命令都由你批准"
 pages = ["alternatives"]
 fact = true
 src = '''Outside this list we looked further for the two remote desktop rows. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. MobaXterm, Royal TS and Remote Desktop Manager have both and are not open source; Remmina has both on Linux. <a href="/articles/rd-gateway-client-mac-windows-linux#compare">Who has what, with sources</a>, checked on 26 December 2026.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''在本列表之外，我们还针对两个远程桌面行做了进一步查找。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。MobaXterm、Royal TS 和 Remote Desktop Manager 两项都有，但不开源；Remmina 在 Linux 上两项都有。<a href="/articles/rd-gateway-client-mac-windows-linux#compare">各程序支持哪些功能（附来源）</a>，核对日期为 2026 年 12 月 26 日。'''
 
 [segments.9872dae5f2dc]
 pages = ["alternatives"]
@@ -8789,8 +8733,7 @@ tgt = '''<strong>在同一个 Windows 窗口中免费使用 RDP 和 SSH：</stro
 pages = ["alternatives"]
 fact = true
 src = '''<strong>Windows desktops behind a gateway, or on all monitors of a Mac or a PC, for free and beside SSH:</strong> MyXterm (<a href="/articles/rd-gateway-client-mac-windows-linux">gateway</a>, <a href="/articles/rdp-multiple-monitors-mac-windows">monitors</a>).'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>网关后面的 Windows 桌面，或铺满 Mac、PC 全部显示器的桌面，免费且与 SSH 并列：</strong>MyXterm（<a href="/articles/rd-gateway-client-mac-windows-linux">网关</a>，<a href="/articles/rdp-multiple-monitors-mac-windows">多显示器</a>）。'''
 
 [segments.500d953dcc0b]
 pages = ["alternatives"]
@@ -9224,9 +9167,7 @@ tgt = '''SSH、Telnet、Rlogin 和 SUPDUP <a href="#s-putty-ch1" class="src">[4]
 pages = ["putty-alternative"]
 fact = true
 src = "SSH, Telnet, serial, mosh and local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin and no raw TCP"
-tgt = "SSH、Telnet、串口、mosh 和本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。不支持 Rlogin 和原始 TCP"
-stale_since = 2026-12-26
-old_src = "SSH, Telnet, serial, mosh and local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin and no raw TCP"
+tgt = "SSH、Telnet、串口、mosh 和本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。不支持 Rlogin 和原始 TCP"
 
 [segments.871d4619709f]
 pages = ["putty-alternative"]
@@ -9685,9 +9626,7 @@ tgt = "此处不作比较"
 pages = ["termius-alternative"]
 fact = true
 src = "Telnet, serial, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "Telnet、串口、mosh、本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "Telnet, serial, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "Telnet、串口、mosh、本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.138a36ff109e]
 pages = ["termius-alternative"]
@@ -9999,9 +9938,7 @@ tgt = '''SSH2、SSH1、Telnet、Telnet/TLS、串口、RDP（仅限 Windows）等
 pages = ["securecrt-alternative"]
 fact = true
 src = "SSH-2, Telnet (also through an SSH server), serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. SSH-1 is refused by design"
-tgt = "SSH-2、Telnet（也可经 SSH 服务器）、串口、mosh。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。按设计拒绝 SSH-1"
-stale_since = 2026-12-26
-old_src = "SSH-2, Telnet (also through an SSH server), serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. SSH-1 is refused by design"
+tgt = "SSH-2、Telnet（也可经 SSH 服务器）、串口、mosh。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。按设计拒绝 SSH-1"
 
 [segments.01846401bd51]
 pages = ["securecrt-alternative", "xshell-alternative", "securecrt-license-key", "xshell-license-key"]
@@ -10420,9 +10357,7 @@ tgt = '''SSH1、SSH2、SFTP、Telnet、Rlogin、串口和 RDP <a href="#s-xshell
 pages = ["xshell-alternative"]
 fact = true
 src = "SSH-2, SFTP, Telnet, serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin"
-tgt = "SSH-2、SFTP、Telnet、串口、mosh。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。不支持 Rlogin"
-stale_since = 2026-12-26
-old_src = "SSH-2, SFTP, Telnet, serial, mosh. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. No Rlogin"
+tgt = "SSH-2、SFTP、Telnet、串口、mosh。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。不支持 Rlogin"
 
 [segments.8e5ea509893e]
 pages = ["xshell-alternative", "xshell-license-key"]
@@ -10762,9 +10697,7 @@ tgt = '''RDP、SSH 和 Telnet、VNC、Web、FTP/SFTP/SCP、TeamViewer、VMware�
 pages = ["royal-ts-alternative"]
 fact = true
 src = "SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3; web pages in a tab on macOS only. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "SSH、SFTP、Telnet、串口、mosh、本地 Shell、FTP、FTPS 和 S3；仅在 macOS 上可在标签页中打开网页。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3; web pages in a tab on macOS only. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "SSH、SFTP、Telnet、串口、mosh、本地 Shell、FTP、FTPS 和 S3；仅在 macOS 上可在标签页中打开网页。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.428643e76c03]
 pages = ["royal-ts-alternative"]
@@ -10894,8 +10827,7 @@ tgt = "Royal TS 有而 MyXterm 没有的功能"
 pages = ["royal-ts-alternative"]
 fact = true
 src = '''RDP with a Microsoft Entra ID sign-in <a href="#s-royalall" class="src">[4]</a>, and a clipboard in VNC. A Remote Desktop Gateway and several monitors are in both programs.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''用 Microsoft Entra ID 登录的 RDP <a href="#s-royalall" class="src">[4]</a>，以及 VNC 中的剪贴板。两款程序都支持远程桌面网关和多显示器。'''
 
 [segments.650c735c6e45]
 pages = ["royal-ts-alternative"]
@@ -10997,8 +10929,7 @@ tgt = '''Royal Apps 商店，许可证价格：<a href="https://my.royalapps.com
 pages = ["royal-ts-alternative"]
 fact = true
 src = '''Royal Apps, all features of <a href="https://www.royalapps.com/ts/win/features-all">Royal TS</a> and <a href="https://www.royalapps.com/ts/mac/features-all">Royal TSX</a>, read on 26 December 2026'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Royal Apps，<a href="https://www.royalapps.com/ts/win/features-all">Royal TS</a> 和 <a href="https://www.royalapps.com/ts/mac/features-all">Royal TSX</a> 的全部功能，查阅于 2026 年 12 月 26 日'''
 
 [segments.6e52e01e6b86]
 pages = ["royal-ts-alternative"]
@@ -11130,9 +11061,7 @@ tgt = '''150 多种协议；集成密码管理器、身份提供商、工单和�
 pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = "SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "SSH、SFTP、Telnet、串口、mosh、本地 Shell、FTP、FTPS 和 S3。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "SSH、SFTP、Telnet、串口、mosh、本地 Shell、FTP、FTPS 和 S3。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.98d5afedd6b9]
 pages = ["remote-desktop-manager-alternative"]
@@ -11250,9 +11179,7 @@ tgt = "团队共享：共享密码库、权限、审计记录。"
 pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = '''A clipboard in VNC. A Remote Desktop Gateway and several monitors are in both programs <a href="#s-rdm-rdp" class="src">[3]</a> <a href="#s-rdm-mon" class="src">[4]</a>.'''
-tgt = "RDP 中的 Remote Desktop Gateway 和多显示器，以及 VNC 中的剪贴板。"
-stale_since = 2026-12-26
-old_src = "A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC."
+tgt = '''VNC 中的剪贴板。两款程序都支持远程桌面网关和多显示器 <a href="#s-rdm-rdp" class="src">[3]</a> <a href="#s-rdm-mon" class="src">[4]</a>。'''
 
 [segments.832d40ad588c]
 pages = ["remote-desktop-manager-alternative"]
@@ -11318,8 +11245,7 @@ tgt = "仅在系统钥匙串中：macOS 钥匙串、Windows 凭据管理器或 L
 pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = '''All read on 28 November 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. <a href="/docs/features">Feature status by ID</a> says how far each function is.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''除非某行另注日期，以上均于 2026 年 11 月 28 日查阅。厂商会修改页面、价格和许可证；决定前请核对来源。MyXterm 一侧描述的是 1.0.0 版。<a href="/docs/features">按 ID 列出的功能状态</a>说明每项功能做到了什么程度。'''
 
 [segments.b1ec7853ddd3]
 pages = ["remote-desktop-manager-alternative", "remote-desktop-manager-license-key"]
@@ -11331,15 +11257,13 @@ tgt = '''Devolutions 定价：<a href="https://devolutions.net/pricing/">devolut
 pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = '''Devolutions, RDP entry settings: <a href="https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop">docs.devolutions.net</a>, read on 26 December 2026'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Devolutions，RDP 条目设置：<a href="https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop">docs.devolutions.net</a>，查阅于 2026 年 12 月 26 日'''
 
 [segments.f16790938b33]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
 src = '''Devolutions, RDP on several monitors: <a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>, read on 26 December 2026'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Devolutions，多显示器 RDP：<a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>，查阅于 2026 年 12 月 26 日'''
 
 [segments.3739d5340f42]
 pages = ["remote-desktop-manager-alternative"]
@@ -11580,9 +11504,7 @@ tgt = "<strong>生产环境标记。</strong>无法隐藏的身份栏，用文�
 pages = ["tabby-alternative", "windterm-alternative"]
 fact = true
 src = "<strong>Remote desktop in the same tree.</strong> RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet."
-tgt = "<strong>远程桌面在同一棵树中。</strong>RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。"
-stale_since = 2026-12-26
-old_src = "<strong>Remote desktop in the same tree.</strong> RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet."
+tgt = "<strong>远程桌面在同一棵树中。</strong>RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。"
 
 [segments.2d4011204421]
 pages = ["tabby-alternative"]
@@ -11839,9 +11761,7 @@ tgt = '''应用内置 RDP 和 VNC <a href="#s-mrem" class="src">[1]</a>'''
 pages = ["mremoteng-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key"]
 fact = true
 src = "RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.ed322abc98e9]
 pages = ["mremoteng-alternative", "windterm-alternative"]
@@ -11901,8 +11821,7 @@ tgt = "<strong>文件就在终端旁边。</strong>“文件”停靠栏通过�
 pages = ["mremoteng-alternative"]
 fact = true
 src = '''<strong>Remote desktops on all your monitors.</strong> One RDP session can fill several monitors, a window on each (<a href="/articles/rdp-multiple-monitors-mac-windows">how to</a>). mRemoteNG's RDP page lists panel, full screen, smart size and fixed sizes <a href="#s-mrem-rdp" class="src">[5]</a>; we found nothing about several monitors there.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>远程桌面铺满全部显示器。</strong>一个 RDP 会话可以铺满多台显示器，每台一个窗口（<a href="/articles/rdp-multiple-monitors-mac-windows">操作方法</a>）。mRemoteNG 的 RDP 页面列出了面板、全屏、智能缩放和固定尺寸 <a href="#s-mrem-rdp" class="src">[5]</a>；我们在那里没有找到关于多显示器的内容。'''
 
 [segments.4c78f0ba9dc5]
 pages = ["mremoteng-alternative"]
@@ -11931,17 +11850,13 @@ tgt = '''在 MyXterm 中依次选择“主机”、“导入”、“其他程�
 pages = ["mremoteng-alternative"]
 fact = true
 src = "Folders come over, and settings that entries inherit from them. The types are SSH version 2, Telnet, RDP, VNC, HTTP and HTTPS, with host, port, user (with the domain for RDP), description and the Remote Desktop Gateway of an RDP entry."
-tgt = "文件夹以及条目从文件夹继承的设置会一并迁移。类型包括 SSH 版本 2、Telnet、RDP、VNC、HTTP 和 HTTPS，带主机、端口、用户（RDP 含域）和描述。"
-stale_since = 2026-12-26
-old_src = "Folders come over, and settings that entries inherit from them. The types are SSH version 2, Telnet, RDP, VNC, HTTP and HTTPS, with host, port, user (with the domain for RDP) and description."
+tgt = "文件夹以及条目从文件夹继承的设置会一并迁移。类型包括 SSH 版本 2、Telnet、RDP、VNC、HTTP 和 HTTPS，带主机、端口、用户（RDP 含域）、描述和 RDP 条目的远程桌面网关。"
 
 [segments.9dce6642a1a0]
 pages = ["mremoteng-alternative"]
 fact = true
 src = "Rlogin, RAW and other kinds, SSH version 1, PuTTY session settings, SSH tunnels and external tools do not come over."
-tgt = "Rlogin、RAW 及其他类型、SSH 版本 1、PuTTY 会话设置、SSH 隧道、RD 网关和外部工具不会迁移。"
-stale_since = 2026-12-26
-old_src = "Rlogin, RAW and other kinds, SSH version 1, PuTTY session settings, SSH tunnels, RD gateways and external tools do not come over."
+tgt = "Rlogin、RAW 及其他类型、SSH 版本 1、PuTTY 会话设置、SSH 隧道和外部工具不会迁移。"
 
 [segments.25a35b52abd4]
 pages = ["mremoteng-alternative"]
@@ -11952,8 +11867,7 @@ tgt = "mRemoteNG 有而 MyXterm 没有的功能"
 pages = ["mremoteng-alternative"]
 fact = true
 src = '''A smart card for the sign-in to a Remote Desktop Gateway <a href="#s-mrem-rdp" class="src">[5]</a>. MyXterm signs in there with a user name and a password. Its VNC tab has no clipboard.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''用智能卡登录远程桌面网关 <a href="#s-mrem-rdp" class="src">[5]</a>。MyXterm 在那里只能用用户名和密码登录。它的 VNC 标签页没有剪贴板。'''
 
 [segments.4cb86b0a9492]
 pages = ["mremoteng-alternative"]
@@ -12001,9 +11915,7 @@ tgt = "MyXterm 能像 mRemoteNG 一样用 RDP 吗？"
 pages = ["mremoteng-alternative"]
 fact = true
 src = "RDP sessions open in a MyXterm tab with clipboard, and with sound and shared folders if you switch them on. It goes through a Remote Desktop Gateway, and one desktop can fill several monitors of a Mac or a Windows PC. VNC opens in a tab too, without a clipboard."
-tgt = "RDP 会话在 MyXterm 标签页中打开，支持剪贴板，打开后还支持声音和共享文件夹。没有 Remote Desktop Gateway，且只支持一个显示器。VNC 也在标签页中打开，但没有剪贴板。"
-stale_since = 2026-12-26
-old_src = "RDP sessions open in a MyXterm tab with clipboard, and with sound and shared folders if you switch them on. There is no Remote Desktop Gateway and one monitor only. VNC opens in a tab too, without a clipboard."
+tgt = "RDP 会话在 MyXterm 标签页中打开，支持剪贴板，打开后还支持声音和共享文件夹。它可以通过远程桌面网关连接，一个桌面可以铺满 Mac 或 Windows 电脑的多台显示器。VNC 也在标签页中打开，但没有剪贴板。"
 
 [segments.2888bb6b6c33]
 pages = ["mremoteng-alternative"]
@@ -12015,8 +11927,7 @@ tgt = "是的。和 mRemoteNG 一样，它免费开源。MyXterm 采用 Apache-2
 pages = ["mremoteng-alternative", "remmina-alternative"]
 fact = true
 src = '''All read on 1 December 2026 unless a line names another day. Vendors change their pages, prices and licences; check the source before you decide. MyXterm's side describes version 1.0.0. <a href="/docs/features">Feature status by ID</a> says how far each function is.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''除非某行另注日期，以上均于 2026 年 12 月 1 日查阅。厂商会修改页面、价格和许可证；决定前请核对来源。MyXterm 一侧描述的是 1.0.0 版。<a href="/docs/features">按 ID 列出的功能状态</a>说明每项功能做到了什么程度。'''
 
 [segments.ba681050a4ce]
 pages = ["mremoteng-alternative"]
@@ -12040,8 +11951,7 @@ tgt = '''mRemoteNG 文档，导入与导出：<a href="https://mremoteng.readthe
 pages = ["mremoteng-alternative"]
 fact = true
 src = '''mRemoteNG documentation, RDP: <a href="https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst">mRemoteNGDocumentation/protocols/rdp.rst</a>, read on 26 December 2026'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''mRemoteNG 文档，RDP：<a href="https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst">mRemoteNGDocumentation/protocols/rdp.rst</a>，查阅于 2026 年 12 月 26 日'''
 
 [segments.3c2c81efae66]
 pages = ["mremoteng-alternative", "electerm-alternative"]
@@ -12168,9 +12078,7 @@ tgt = '''应用内置 RDP、VNC 和 SPICE <a href="#s-remmina" class="src">[1]</
 pages = ["remmina-alternative"]
 fact = true
 src = "RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP"
-tgt = "RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。在 Linux 上该程序是 Remmina 或 FreeRDP"
-stale_since = 2026-12-26
-old_src = "RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet. On Linux that program is Remmina or FreeRDP"
+tgt = "RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输。在 Linux 上该程序是 Remmina 或 FreeRDP"
 
 [segments.a92bc0201803]
 pages = ["remmina-alternative"]
@@ -12235,17 +12143,13 @@ tgt = "在 MyXterm 中依次选择“主机”、“导入”、“其他程序�
 pages = ["remmina-alternative"]
 fact = true
 src = "Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path, and the Remote Desktop Gateway of an RDP profile."
-tgt = "分组会一并迁移，SSH、SFTP（按 SSH）、RDP 和 VNC 配置连同服务器、端口、用户、域和密钥路径也是。"
-stale_since = 2026-12-26
-old_src = "Groups come over, and SSH, SFTP (as SSH), RDP and VNC profiles with server, port, user, domain and key path."
+tgt = "分组会一并迁移，SSH、SFTP（按 SSH）、RDP 和 VNC 配置连同服务器、端口、用户、域和密钥路径，以及 RDP 配置的远程桌面网关也是。"
 
 [segments.6ee0c5ecaff0]
 pages = ["remmina-alternative"]
 fact = true
 src = "SSH tunnels, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole."
-tgt = "SSH 隧道、网关、共享文件夹和命令不会迁移。隧道终点在服务器本身的配置会整个略过。"
-stale_since = 2026-12-26
-old_src = "SSH tunnels, gateways, shared folders and commands do not. A profile whose tunnel ends on the server itself is left out as a whole."
+tgt = "SSH 隧道、共享文件夹和命令不会迁移。隧道终点在服务器本身的配置会整个略过。"
 
 [segments.54bba70a3def]
 pages = ["remmina-alternative"]
@@ -12262,9 +12166,7 @@ tgt = "SPICE 和 X2Go。"
 pages = ["remmina-alternative"]
 fact = true
 src = '''One remote desktop on several monitors on Linux <a href="#s-remmina-log" class="src">[4]</a>, and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina, but not one that goes through a gateway: that opens in a tab.'''
-tgt = "RDP 中的 Remote Desktop Gateway 和多显示器，以及 VNC 中的剪贴板。在 Linux 上，MyXterm 可以把 RDP 会话交给 Remmina。"
-stale_since = 2026-12-26
-old_src = "A Remote Desktop Gateway and several monitors in RDP, and a clipboard in VNC. On Linux MyXterm can hand an RDP session to Remmina."
+tgt = '''Linux 上一个远程桌面铺在多台显示器上 <a href="#s-remmina-log" class="src">[4]</a>，以及 VNC 中的剪贴板。在 Linux 上，MyXterm 可以把 RDP 会话交给 Remmina，但经网关的会话除外：它在标签页中打开。'''
 
 [segments.c6cf91324da3]
 pages = ["remmina-alternative"]
@@ -12294,9 +12196,7 @@ tgt = "MyXterm 能取代 Remmina 吗？"
 pages = ["remmina-alternative"]
 fact = true
 src = "For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE and the other points listed on this page are reasons to keep Remmina."
-tgt = "对于 SSH、SFTP、串口和 Telnet，这正是 MyXterm 的用途。它也能在标签页中打开 RDP 和 VNC，但 SPICE、网关和多显示器是继续使用 Remmina 的理由。"
-stale_since = 2026-12-26
-old_src = "For SSH, SFTP, serial and Telnet, that is what MyXterm is built for. It opens RDP and VNC in tabs as well, but SPICE, gateways and several monitors are reasons to keep Remmina."
+tgt = "对于 SSH、SFTP、串口和 Telnet，这正是 MyXterm 的用途。它也能在标签页中打开 RDP 和 VNC，但 SPICE 以及本页列出的其他几点是继续使用 Remmina 的理由。"
 
 [segments.8c9390dc75fb]
 pages = ["remmina-alternative"]
@@ -12308,9 +12208,7 @@ tgt = "MyXterm 可以导入 Remmina 的配置文件吗？"
 pages = ["remmina-alternative"]
 fact = true
 src = "Yes: SSH, SFTP, RDP and VNC profiles with their groups, from <code>~/.local/share/remmina</code>. The Remote Desktop Gateway of an RDP profile comes over too; passwords and tunnels do not."
-tgt = "可以：来自 <code>~/.local/share/remmina</code> 的 SSH、SFTP、RDP 和 VNC 配置及其分组。密码、隧道和网关不会迁移。"
-stale_since = 2026-12-26
-old_src = "Yes: SSH, SFTP, RDP and VNC profiles with their groups, from <code>~/.local/share/remmina</code>. Passwords, tunnels and gateways do not come over."
+tgt = "可以：来自 <code>~/.local/share/remmina</code> 的 SSH、SFTP、RDP 和 VNC 配置及其分组。RDP 配置的远程桌面网关也会迁移；密码和隧道不会。"
 
 [segments.79ec3bf4e950]
 pages = ["remmina-alternative"]
@@ -12328,8 +12226,7 @@ tgt = '''Remmina 版本发布：<a href="https://gitlab.com/Remmina/Remmina/-/re
 pages = ["remmina-alternative"]
 fact = true
 src = '''Remmina changelog: <a href="https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md">gitlab.com/Remmina/Remmina, CHANGELOG.md</a>, read on 26 December 2026'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Remmina 变更日志：<a href="https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md">gitlab.com/Remmina/Remmina, CHANGELOG.md</a>，查阅于 2026 年 12 月 26 日'''
 
 [segments.0ee98864576a]
 pages = ["remmina-alternative"]
@@ -12450,9 +12347,7 @@ tgt = '''SSH v2、Telnet、原始 TCP、串口和本地 shell <a href="#s-windte
 pages = ["windterm-alternative"]
 fact = true
 src = "SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "SSH、串口、Telnet、mosh、本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "SSH、串口、Telnet、mosh、本地 Shell。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.3cf7a7531628]
 pages = ["windterm-alternative"]
@@ -12739,9 +12634,7 @@ tgt = '''SSH、SFTP、FTP、Telnet、串口、RDP、VNC 和 Spice <a href="#s-el
 pages = ["electerm-alternative"]
 fact = true
 src = "SSH, SFTP, serial, Telnet, mosh, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
-tgt = "SSH、SFTP、串口、Telnet、mosh、FTP、FTPS 和 S3。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
-stale_since = 2026-12-26
-old_src = "SSH, SFTP, serial, Telnet, mosh, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet"
+tgt = "SSH、SFTP、串口、Telnet、mosh、FTP、FTPS 和 S3。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输"
 
 [segments.8d261a372fde]
 pages = ["electerm-alternative", "articles/free-ssh-connection-manager"]
@@ -13584,9 +13477,7 @@ tgt = '''完整的 X 服务器和 X11 转发 <a href="#s-moba-dl" class="src">[1
 pages = ["mobaxterm-license-key"]
 fact = true
 src = "X11 forwarding to the X server of your system, such as XQuartz. MyXterm's own X server for Windows is experimental and off by default"
-tgt = "X11 转发到系统的 X 服务器，例如 XQuartz。MyXterm 在 Windows 上自带的 X 服务器是实验性的，默认关闭，且 Microsoft Store 版中没有"
-stale_since = 2026-12-26
-old_src = "X11 forwarding to the X server of your system, such as XQuartz. MyXterm's own X server for Windows is experimental, off by default and not in the Microsoft Store version"
+tgt = "X11 转发到系统的 X 服务器，例如 XQuartz。MyXterm 在 Windows 上自带的 X 服务器是实验性的，默认关闭"
 
 [segments.90e3d8c9cbb2]
 pages = ["mobaxterm-license-key"]
@@ -14816,8 +14707,7 @@ tgt = "什么时候 Royal TS 是更好的选择？"
 pages = ["royal-ts-license-key"]
 fact = true
 src = "<strong>Most of your day is RDP or VNC.</strong> MyXterm opens both in tabs, but VNC has no clipboard, and RDP has no sign-in with Microsoft Entra ID."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>你一天大部分时间在用 RDP 或 VNC。</strong>MyXterm 在标签页中打开两者，但 VNC 没有剪贴板，RDP 不支持用 Microsoft Entra ID 登录。"
 
 [segments.414989bb69c5]
 pages = ["royal-ts-license-key"]
@@ -15061,9 +14951,7 @@ tgt = "<strong>你需要广泛的覆盖面</strong>：多种协议、与工单�
 pages = ["remote-desktop-manager-license-key"]
 fact = true
 src = "<strong>Remote desktop is central.</strong> MyXterm opens RDP and VNC in tabs, but VNC has no clipboard, and a Remote Desktop Gateway has to accept a user name and a password."
-tgt = "<strong>远程桌面是核心需求。</strong>MyXterm 在标签页中打开 RDP 和 VNC，但没有 Remote Desktop Gateway，只支持一个显示器，VNC 中也没有剪贴板。"
-stale_since = 2026-12-26
-old_src = "<strong>Remote desktop is central.</strong> MyXterm opens RDP and VNC in tabs, but without a Remote Desktop Gateway, with one monitor only, and without a clipboard in VNC."
+tgt = "<strong>远程桌面是核心需求。</strong>MyXterm 在标签页中打开 RDP 和 VNC，但 VNC 没有剪贴板，远程桌面网关必须接受用户名和密码。"
 
 [segments.2324961d27c5]
 pages = ["remote-desktop-manager-license-key"]
@@ -15655,9 +15543,7 @@ tgt = "X11 转发"
 pages = ["docs/getting-started"]
 fact = true
 src = '''Turn on <strong>X11 forwarding</strong> in a session's Advanced settings to show graphical programs from the server as windows here; it works with both SSH engines and is untrusted by default. You need an X server on this computer: XQuartz on macOS (right after installing it, the pane offers <strong>Start XQuartz</strong>), your desktop's Xorg or XWayland on Linux, VcXsrv or X410 on Windows. MyXterm for Windows also has an X server of its own: experimental, off until you switch it on for a session, and only for servers you trust. The server needs <code>X11Forwarding yes</code> and <code>xauth</code>. Details: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md">X11_FORWARDING.md</a>.'''
-tgt = '''在会话的“高级”设置中打开 <strong>X11 转发</strong>，即可把服务器上的图形程序以窗口形式显示在本机；两种 SSH 引擎都支持，默认按不受信任处理。本机需要一个 X 服务器：macOS 上用 XQuartz（刚装好时，窗格会提供<strong>启动 XQuartz</strong>），Linux 上用桌面自带的 Xorg 或 XWayland，Windows 上用 VcXsrv 或 X410。Windows 版 MyXterm 也自带一个 X 服务器：实验性功能，为某个会话打开后才启用，只应用于你信任的服务器，Microsoft Store 版中没有。服务器需要 <code>X11Forwarding yes</code> 和 <code>xauth</code>。详情：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md">X11_FORWARDING.md</a>。'''
-stale_since = 2026-12-26
-old_src = '''Turn on <strong>X11 forwarding</strong> in a session's Advanced settings to show graphical programs from the server as windows here; it works with both SSH engines and is untrusted by default. You need an X server on this computer: XQuartz on macOS (right after installing it, the pane offers <strong>Start XQuartz</strong>), your desktop's Xorg or XWayland on Linux, VcXsrv or X410 on Windows. MyXterm for Windows also has an X server of its own: experimental, off until you switch it on for a session, only for servers you trust, and not in the Microsoft Store version. The server needs <code>X11Forwarding yes</code> and <code>xauth</code>. Details: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md">X11_FORWARDING.md</a>.'''
+tgt = '''在会话的“高级”设置中打开 <strong>X11 转发</strong>，即可把服务器上的图形程序以窗口形式显示在本机；两种 SSH 引擎都支持，默认按不受信任处理。本机需要一个 X 服务器：macOS 上用 XQuartz（刚装好时，窗格会提供<strong>启动 XQuartz</strong>），Linux 上用桌面自带的 Xorg 或 XWayland，Windows 上用 VcXsrv 或 X410。Windows 版 MyXterm 也自带一个 X 服务器：实验性功能，为某个会话打开后才启用，且只应用于你信任的服务器。服务器需要 <code>X11Forwarding yes</code> 和 <code>xauth</code>。详情：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md">X11_FORWARDING.md</a>。'''
 
 [segments.df17cdd9cf22]
 pages = ["docs/getting-started"]
@@ -15783,9 +15669,7 @@ tgt = "在“连接”框中（⌘K 或 Ctrl+Shift+K），输入 <code>rdp://use
 pages = ["docs/getting-started"]
 fact = true
 src = '''RDP sessions open in a MyXterm tab by default. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> chooses Built-in or System app, and each session can choose for itself in the editor under <strong>Open in</strong>. If the system app is chosen but none is installed, the tab opens; a session through an SSH session opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Sound and shared folders are off until you switch them on in the session. If the computer is behind a Remote Desktop Gateway, tick <strong>Through a Remote Desktop Gateway</strong> in the session and type its address (<a href="/articles/rd-gateway-client-mac-windows-linux">step by step</a>). On macOS and Windows, <strong>Use monitors</strong> in the strip shows the desktop on all your monitors (<a href="/articles/rdp-multiple-monitors-mac-windows">step by step</a>). Your microphone is never passed on. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper.'''
-tgt = "RDP 会话默认在 MyXterm 标签页中打开。“设置 &gt; 远程桌面 &gt; <strong>RDP 客户端</strong>”可选择“内置”或“系统应用”，每个会话也可以在编辑器的<strong>打开方式</strong>中单独选择。如果选了系统应用但没有安装，则在标签页中打开；经 SSH 会话的连接则用系统应用打开。标签页在窗格内完成登录，只要服务器提供就使用网络级别身份验证（NLA）（不用 NLA 登录前会先询问），并运行在独立的辅助进程中，因此崩溃只会终止该标签页。文本和文件可双向复制粘贴。声音和共享文件夹默认关闭，需在会话中打开。目前还没有：多显示器、RD Gateway、你的麦克风。听写和其他合成输入可以送达 Windows 控制台（11月30日已在 Windows Server 2022 实验机上验证）。每个 Linux 软件包都带有 RDP 辅助程序。"
-stale_since = 2026-12-26
-old_src = "RDP sessions open in a MyXterm tab by default. Settings &gt; Remote desktop &gt; <strong>RDP client</strong> chooses Built-in or System app, and each session can choose for itself in the editor under <strong>Open in</strong>. If the system app is chosen but none is installed, the tab opens; a session through an SSH session opens in the system app. The tab signs in inside the pane, uses Network Level Authentication whenever the server offers it (and asks first before signing in without it), and runs in its own helper process, so a crash ends only that tab. Text and files can be copied and pasted both ways. Sound and shared folders are off until you switch them on in the session. Not there yet: several monitors, RD Gateway, your microphone. Dictation and other synthetic typing reach Windows consoles (checked on a Windows Server 2022 lab machine on 30 November). Every Linux package carries the RDP helper."
+tgt = '''RDP 会话默认在 MyXterm 标签页中打开。“设置 &gt; 远程桌面 &gt; <strong>RDP 客户端</strong>”可选择“内置”或“系统应用”，每个会话也可以在编辑器的<strong>打开方式</strong>中单独选择。如果选了系统应用但没有安装，则在标签页中打开；经 SSH 会话的连接则用系统应用打开。标签页在窗格内完成登录，只要服务器提供就使用网络级别身份验证（NLA）（不用 NLA 登录前会先询问），并运行在独立的辅助进程中，因此崩溃只会终止该标签页。文本和文件可双向复制粘贴。声音和共享文件夹默认关闭，需在会话中打开。如果计算机位于远程桌面网关后面，请在会话中勾选<strong>通过远程桌面网关</strong>并输入网关地址（<a href="/articles/rd-gateway-client-mac-windows-linux">分步说明</a>）。在 macOS 和 Windows 上，身份栏中的<strong>使用多显示器</strong>会把桌面显示在全部显示器上（<a href="/articles/rdp-multiple-monitors-mac-windows">分步说明</a>）。你的麦克风从不传递给远程端。听写和其他合成输入可以送达 Windows 控制台（11月30日已在 Windows Server 2022 实验机上验证）。每个 Linux 软件包都带有 RDP 辅助程序。'''
 
 [segments.ef01bc673052]
 pages = ["docs/getting-started"]
@@ -16060,9 +15944,7 @@ tgt = "按 ID 查看功能状态"
 pages = ["docs/features"]
 fact = true
 src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">a7e02168</code>. The repository can be more current than this page.'''
-tgt = '''来源：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a>（自动生成的数据）和 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a>（每一项功能及其验收标准），渲染自提交 <code class="features-commit">a98e805b</code>。代码仓库可能比本页更新。'''
-stale_since = 2026-12-26
-old_src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">a98e805b</code>. The repository can be more current than this page.'''
+tgt = '''来源：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a>（自动生成的数据）和 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a>（每一项功能及其验收标准），渲染自提交 <code class="features-commit">a7e02168</code>。代码仓库可能比本页更新。'''
 
 [segments.b1e9514e0b9b]
 pages = ["docs/features"]
@@ -16200,9 +16082,7 @@ tgt = "跳板机、SOCKS5、HTTP CONNECT 和代理命令。代理失败时绝不
 pages = ["docs/features"]
 fact = true
 src = "X11 forwarding, and an experimental X server on Windows (off by default)."
-tgt = "X11 转发，以及 Windows 上的实验性 X 服务器（默认关闭，商店版中没有）。"
-stale_since = 2026-12-26
-old_src = "X11 forwarding, and an experimental X server on Windows (off by default, not in the Store version)."
+tgt = "X11 转发，以及 Windows 上的实验性 X 服务器（默认关闭）。"
 
 [segments.8655214f2c11]
 pages = ["docs/features"]
@@ -17636,9 +17516,7 @@ tgt = "远程监控（独立通道、能力发现）"
 pages = ["docs/features"]
 fact = true
 src = '''protocols <span class="muted small">(19: 1 implemented, 2 in progress, 9 partial, 7 planned)</span>'''
-tgt = '''protocols <span class="muted small">（19 项：1 项已实现，2 项进行中，7 项部分完成，9 项计划中）</span>'''
-stale_since = 2026-12-26
-old_src = '''protocols <span class="muted small">(19: 1 implemented, 2 in progress, 7 partial, 9 planned)</span>'''
+tgt = '''protocols <span class="muted small">（19 项：1 项已实现，2 项进行中，9 项部分完成，7 项计划中）</span>'''
 
 [segments.2fe93435b93c]
 pages = ["docs/features"]
@@ -21070,9 +20948,7 @@ tgt = '''<time/> · <a href="https://github.com/adramelech/MyXterm/releases/tag/
 pages = ["docs/changelog"]
 fact = true
 src = '''We had announced this release as 0.1.6. It adds a host monitor, containers and tmux sessions, snippets, one-time codes and certificates for SSH, a transfer queue, FTP and S3, a gateway, several monitors, sound and shared folders for Remote Desktop, imports from nine more programs, backups and sync. This page has the main points; <a href="/features">what MyXterm can do</a> describes the program as a whole.'''
-tgt = '''我们曾预告这个版本为 0.1.6。它新增了主机监控、容器与 tmux 会话、片段、SSH 的一次性验证码和证书、传输队列、FTP 和 S3、远程桌面的声音和共享文件夹、从另外九款程序导入、备份和同步。本页列出要点；<a href="/features">MyXterm 能做什么</a>介绍整个程序。'''
-stale_since = 2026-12-26
-old_src = '''We had announced this release as 0.1.6. It adds a host monitor, containers and tmux sessions, snippets, one-time codes and certificates for SSH, a transfer queue, FTP and S3, sound and shared folders for Remote Desktop, imports from nine more programs, backups and sync. This page has the main points; <a href="/features">what MyXterm can do</a> describes the program as a whole.'''
+tgt = '''我们曾预告这个版本为 0.1.6。它新增了主机监控、容器与 tmux 会话、片段、SSH 的一次性验证码和证书、传输队列、FTP 和 S3、远程桌面的网关、多显示器、声音和共享文件夹、从另外九款程序导入、备份和同步。本页列出要点；<a href="/features">MyXterm 能做什么</a>介绍整个程序。'''
 
 [segments.a3c71b90162b]
 pages = ["docs/changelog"]
@@ -21096,9 +20972,7 @@ tgt = "<strong>回退到旧版本：</strong>0.1.5 及更早版本无法读取�
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>X server for Windows:</strong> experimental, off by default. A program on the server can see your screen, so use it only with servers you trust. Tried on Windows 11 and Windows 10 (1809) from the .zip with xterm, xeyes and xclock, not with large programs or several screens, and not from the Microsoft Store version with a real session."
-tgt = "<strong>Windows X 服务器：</strong>实验性，默认关闭，Microsoft Store 版本中没有。服务器上的程序能看到你的屏幕，所以只对你信任的服务器使用。在 Windows 11 和 Windows 10（1809）上用 .zip 版配合 xterm、xeyes 和 xclock 试过，没有用大型程序或多个屏幕试过。"
-stale_since = 2026-12-26
-old_src = "<strong>X server for Windows:</strong> experimental, off by default, not in the Microsoft Store version. A program on the server can see your screen, so use it only with servers you trust. Tried on Windows 11 and Windows 10 (1809) from the .zip with xterm, xeyes and xclock, not with large programs or several screens."
+tgt = "<strong>Windows X 服务器：</strong>实验性，默认关闭。服务器上的程序能看到你的屏幕，所以只对你信任的服务器使用。在 Windows 11 和 Windows 10（1809）上用 .zip 版配合 xterm、xeyes 和 xclock 试过，没有用大型程序或多个屏幕试过，也没有用 Microsoft Store 版本进行真实会话测试。"
 
 [segments.56cb6e92e9cb]
 pages = ["docs/changelog"]
@@ -21134,15 +21008,13 @@ tgt = "<strong>远程桌面：</strong>声音和共享文件夹从 macOS 和 Win
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>Remote Desktop Gateway:</strong> tried with one real gateway, Windows Server 2022, from macOS. Accounts of a domain, other Windows versions and a gateway behind a proxy are not tested. Gateways that need Kerberos, a smart card, Microsoft Entra ID or a second factor don't work."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>远程桌面网关：</strong>在 macOS 上用一台真实网关（Windows Server 2022）试过。域账户、其他 Windows 版本和位于代理后面的网关未测试。需要 Kerberos、智能卡、Microsoft Entra ID 或第二因素的网关无法使用。"
 
 [segments.cf9f0191e42c]
 pages = ["docs/changelog"]
 fact = true
 src = "<strong>Several monitors:</strong> on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later; tried with Windows Server 2022."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>多显示器：</strong>支持 macOS 和 Windows，不支持 Linux。远程计算机须为 Windows 8.1、Windows Server 2012 R2 或更高版本；用 Windows Server 2022 试过。"
 
 [segments.fb42159ed73e]
 pages = ["docs/changelog"]
@@ -21166,9 +21038,7 @@ tgt = "<strong>中文、日文和韩文输入法</strong>没有在 Windows 和 L
 pages = ["docs/changelog"]
 fact = true
 src = '''Session recording, an app lock and the VNC clipboard are not there yet. <a href="/features#missing">The whole list</a>.'''
-tgt = '''RD Gateway、多显示器、会话录制、应用锁和 VNC 剪贴板还没有。<a href="/features#missing">完整列表</a>。'''
-stale_since = 2026-12-26
-old_src = '''RD Gateway, several monitors, session recording, an app lock and the VNC clipboard are not there yet. <a href="/features#missing">The whole list</a>.'''
+tgt = '''会话录制、应用锁和 VNC 剪贴板还没有。<a href="/features#missing">完整列表</a>。'''
 
 [segments.b67b23f39b71]
 pages = ["docs/changelog"]
@@ -21246,15 +21116,13 @@ tgt = '''Commander 中的 <strong>FTP、FTPS 和 S3</strong> 会话（PROTO-006�
 pages = ["docs/changelog"]
 fact = true
 src = '''<strong>Remote Desktop Gateway</strong> in RDP tabs, with the same sign-in as the computer or its own; filled in from .rdp, Remote Desktop Connection Manager, mRemoteNG and Remmina files (PROTO-106, <a href="/articles/rd-gateway-client-mac-windows-linux">how to</a>).'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''RDP 标签页中的<strong>远程桌面网关</strong>，可与计算机共用登录或使用单独的登录；可从 .rdp、Remote Desktop Connection Manager、mRemoteNG 和 Remmina 文件自动填入（PROTO-106，<a href="/articles/rd-gateway-client-mac-windows-linux">操作方法</a>）。'''
 
 [segments.af0180950a1b]
 pages = ["docs/changelog"]
 fact = true
 src = '''<strong>One remote desktop on several monitors,</strong> a full-screen window on each, each with its own scale (PROTO-105, <a href="/articles/rdp-multiple-monitors-mac-windows">how to</a>).'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>一个远程桌面铺在多台显示器上，</strong>每台一个全屏窗口，各有自己的缩放比例（PROTO-105，<a href="/articles/rdp-multiple-monitors-mac-windows">操作方法</a>）。'''
 
 [segments.c50c3e0eda1f]
 pages = ["docs/changelog"]
@@ -25559,26 +25427,22 @@ tgt = '''开发 MyXterm 的工程笔记：我们排查过的 bug、测试方式�
 [segments.f5ce9268c5bd]
 pages = ["articles/index"]
 src = '''<a href="/articles/rd-gateway-client-mac-windows-linux">Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/rd-gateway-client-mac-windows-linux">用免费客户端从 Mac、Windows 或 Linux 通过远程桌面网关连接</a>'''
 
 [segments.4ddefe6490d6]
 pages = ["articles/index"]
 src = "What a gateway is, what to ask your administrator for, the steps in MyXterm, importing an .rdp file, what the common errors mean, and a table of the programs that have a gateway and several monitors."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关是什么、该向管理员要什么、在 MyXterm 中的步骤、导入 .rdp 文件、常见错误的含义，以及一张支持网关和多显示器的程序对照表。"
 
 [segments.0f8808e889bd]
 pages = ["articles/index"]
 src = '''<a href="/articles/rdp-multiple-monitors-mac-windows">How to use one RDP session on two or more monitors, on a Mac or Windows</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/articles/rdp-multiple-monitors-mac-windows">如何在 Mac 或 Windows 上将一个 RDP 会话用于两台或更多显示器</a>'''
 
 [segments.c68ba4cd82b5]
 pages = ["articles/index"]
 src = "One wide picture or real monitors, the steps for now and for every connection, different scaling, what happens when you unplug a monitor, the limits, and the way in Microsoft's programs."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "一张超宽画面还是真实显示器，当前连接和每次连接的步骤，不同的缩放比例，拔掉显示器后会怎样，限制，以及在 Microsoft 程序中的做法。"
 
 [segments.ef01a2c0f769]
 pages = ["articles/index"]
@@ -25892,9 +25756,7 @@ tgt = '''<a href="/articles/free-rdp-client-mac">免费 Mac RDP 客户端：Wind
 [segments.7618da3581bd]
 pages = ["articles/index"]
 src = "What Microsoft's Windows App for Mac is, which RDP clients for Mac are free, and exactly what MyXterm's built-in RDP tab does (gateway, several monitors, NLA, clipboard) and does not do (Azure Virtual Desktop, printers)."
-tgt = "Microsoft 的 Mac 版 Windows App 是什么，哪些 Mac RDP 客户端是免费的，以及 MyXterm 内置 RDP 标签页确切能做什么（NLA、证书固定、剪贴板）和不能做什么（网关、Azure Virtual Desktop、多显示器）。"
-stale_since = 2026-12-26
-old_src = "What Microsoft's Windows App for Mac is, which RDP clients for Mac are free, and exactly what MyXterm's built-in RDP tab does (NLA, certificate pinning, clipboard) and does not do (gateway, Azure Virtual Desktop, several monitors)."
+tgt = "Microsoft 的 Mac 版 Windows App 是什么，哪些 Mac RDP 客户端是免费的，以及 MyXterm 内置 RDP 标签页确切能做什么（网关、多显示器、NLA、剪贴板）和不能做什么（Azure Virtual Desktop、打印机）。"
 
 [segments.ddb31641e8ae]
 pages = ["articles/index"]
@@ -29369,9 +29231,7 @@ tgt = '''<strong>通过服务器同步。</strong>Termius 通过其云服务在�
 pages = ["articles/free-ssh-connection-manager"]
 fact = true
 src = '''<strong>A proven X server in the box.</strong> MobaXterm bundles one for Windows <a href="#s-moba" class="src">[1]</a>. MyXterm's own X server for Windows is experimental and off by default.'''
-tgt = '''<strong>自带经过验证的 X 服务器。</strong>MobaXterm 为 Windows 捆绑了一个 <a href="#s-moba" class="src">[1]</a>。MyXterm 自己的 Windows X 服务器是实验性的，默认关闭，且 Microsoft Store 版本中没有。'''
-stale_since = 2026-12-26
-old_src = '''<strong>A proven X server in the box.</strong> MobaXterm bundles one for Windows <a href="#s-moba" class="src">[1]</a>. MyXterm's own X server for Windows is experimental, off by default and not in the Microsoft Store version.'''
+tgt = '''<strong>自带经过验证的 X 服务器。</strong>MobaXterm 为 Windows 捆绑了一个 <a href="#s-moba" class="src">[1]</a>。MyXterm 自己的 Windows X 服务器是实验性的，默认关闭。'''
 
 [segments.23cf0532d881]
 pages = ["articles/free-ssh-connection-manager"]
@@ -30444,9 +30304,7 @@ tgt = "Windows 自身没有 X 服务器。要通过 SSH 运行图形界面的 Li
 pages = ["articles/free-ssh-client-windows"]
 fact = true
 src = "<strong>MyXterm:</strong> X11 forwarding, trusted or untrusted, with detection of an X server running on the PC. It has an X server of its own, experimental and off by default; or you use one you install."
-tgt = "<strong>MyXterm：</strong>X11 转发（受信任或不受信任），可检测电脑上正在运行的 X 服务器。它自带一个 X 服务器，为实验性功能，默认关闭，且 Microsoft Store 版本中没有；也可以使用你自己安装的 X 服务器。"
-stale_since = 2026-12-26
-old_src = "<strong>MyXterm:</strong> X11 forwarding, trusted or untrusted, with detection of an X server running on the PC. It has an X server of its own, experimental, off by default and not in the Microsoft Store version; or you use one you install."
+tgt = "<strong>MyXterm：</strong>X11 转发（受信任或不受信任），可检测电脑上正在运行的 X 服务器。它自带一个 X 服务器，为实验性功能，默认关闭；也可以使用你自己安装的 X 服务器。"
 
 [segments.286533d8b1c8]
 pages = ["articles/free-ssh-client-windows"]
@@ -31651,8 +31509,7 @@ tgt = "<strong>FTP、FTPS 和 S3 存储，</strong>在带两个文件面板的�
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
 src = '''<strong>RDP through a gateway and on all your monitors:</strong> a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, and one desktop on <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a> of the Mac.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>通过网关、并铺满所有显示器的 RDP：</strong><a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>，以及一个桌面铺在 Mac 的<a href="/articles/rdp-multiple-monitors-mac-windows">多台显示器</a>上。'''
 
 [segments.4f8506931cbb]
 pages = ["articles/mobaxterm-for-mac"]
@@ -31687,9 +31544,7 @@ tgt = "<strong>VNC 有缺口。</strong>尚无 VNC 剪贴板、文件传输或�
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
 src = "<strong>RDP is narrower.</strong> No sign-in with a smart card, no printers and no microphone. The gateway was tried with one Windows Server 2022. Sound and shared folders were tried with one Windows 10 computer only."
-tgt = "<strong>RDP 的功能更少。</strong>不支持 RD Gateway 和多显示器。声音和共享文件夹只在一台 Windows 10 计算机上试过。"
-stale_since = 2026-12-26
-old_src = "<strong>RDP is narrower.</strong> No RD Gateway and no multiple monitors. Sound and shared folders were tried with one Windows 10 computer only."
+tgt = "<strong>RDP 的功能更少。</strong>不支持用智能卡登录，不支持打印机和麦克风。网关用一台 Windows Server 2022 试过。声音和共享文件夹只在一台 Windows 10 计算机上试过。"
 
 [segments.c5ef2f0ddbf5]
 pages = ["articles/mobaxterm-for-mac"]
@@ -34076,9 +33931,7 @@ tgt = "<strong>在你为某个会话开启之前是关闭的：</strong>编辑�
 pages = ["articles/x-server-windows-x11-forwarding"]
 fact = true
 src = "<strong>In the .zip, the .msi and the Microsoft Store version.</strong>"
-tgt = "<strong>在 .zip 和 .msi 中，Microsoft Store 版本中没有。</strong>Store 版本不显示该选项。"
-stale_since = 2026-12-26
-old_src = "<strong>In the .zip and the .msi, not in the Microsoft Store version.</strong> The Store version shows no such option."
+tgt = "<strong>在 .zip、.msi 和 Microsoft Store 版本中。</strong>"
 
 [segments.94488990d76f]
 pages = ["articles/x-server-windows-x11-forwarding"]
@@ -34108,9 +33961,7 @@ tgt = "<strong>缺少：</strong>声音、剪贴板、3D（OpenGL），以及美
 pages = ["articles/x-server-windows-x11-forwarding"]
 fact = true
 src = '''<strong>Tried</strong> on Windows 11 and Windows 10 (1809) from the <code>.zip</code>, with xterm, xeyes and xclock. <strong>Not tried:</strong> large programs, several screens, the copy that the <code>.msi</code> installs, the Microsoft Store version with a real session, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>. For the rest of MyXterm on Windows see <a href="/articles/myxterm-on-windows">the setup guide</a>.'''
-tgt = '''在 Windows 11 和 Windows 10（1809）上用 <code>.zip</code> 版配合 xterm、xeyes 和 xclock <strong>试过</strong>。<strong>未试过：</strong>大型程序、多个屏幕、<code>.msi</code> 安装的副本，以及 VcXsrv、X410 或 Xming 与 MyXterm 搭配。在 Mac 上则需要 XQuartz：<a href="/articles/x11-forwarding-macos-26-xquartz">macOS 26 上的 X11 转发</a>。Windows 版 MyXterm 的其他内容见<a href="/articles/myxterm-on-windows">安装指南</a>。'''
-stale_since = 2026-12-26
-old_src = '''<strong>Tried</strong> on Windows 11 and Windows 10 (1809) from the <code>.zip</code>, with xterm, xeyes and xclock. <strong>Not tried:</strong> large programs, several screens, the copy that the <code>.msi</code> installs, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>. For the rest of MyXterm on Windows see <a href="/articles/myxterm-on-windows">the setup guide</a>.'''
+tgt = '''在 Windows 11 和 Windows 10（1809）上用 <code>.zip</code> 版配合 xterm、xeyes 和 xclock <strong>试过</strong>。<strong>未试过：</strong>大型程序、多个屏幕、<code>.msi</code> 安装的副本、用真实会话测试的 Microsoft Store 版本，以及 VcXsrv、X410 或 Xming 与 MyXterm 搭配。在 Mac 上则需要 XQuartz：<a href="/articles/x11-forwarding-macos-26-xquartz">macOS 26 上的 X11 转发</a>。Windows 版 MyXterm 的其他内容见<a href="/articles/myxterm-on-windows">安装指南</a>。'''
 
 [segments.954563be8931]
 pages = ["articles/x-server-windows-x11-forwarding"]
@@ -34434,17 +34285,13 @@ tgt = "留在原处"
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description; the RD Gateway of an RDP entry"
-tgt = "文件夹和继承的设置；SSH、Telnet、RDP、VNC、HTTP 和 HTTPS；主机、端口、用户、描述"
-stale_since = 2026-12-26
-old_src = "Folders and inherited settings; SSH, Telnet, RDP, VNC, HTTP and HTTPS; host, port, user, description"
+tgt = "文件夹和继承的设置；SSH、Telnet、RDP、VNC、HTTP 和 HTTPS；主机、端口、用户、描述；RDP 条目的 RD Gateway"
 
 [segments.9ee34384b5ae]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "Rlogin and RAW, SSH tunnels, external tools"
-tgt = "Rlogin 和 RAW、SSH 隧道、RD Gateway、外部工具"
-stale_since = 2026-12-26
-old_src = "Rlogin and RAW, SSH tunnels, RD Gateway, external tools"
+tgt = "Rlogin 和 RAW、SSH 隧道、外部工具"
 
 [segments.d06cef58026e]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
@@ -34456,33 +34303,25 @@ tgt = "RDCMan"
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "Groups as folders; name, computer, port, user and domain, also when a group sets them; comment; RD Gateway"
-tgt = "组作为文件夹；名称、计算机、端口、用户和域（包括由组设置的值）；注释"
-stale_since = 2026-12-26
-old_src = "Groups as folders; name, computer, port, user and domain, also when a group sets them; comment"
+tgt = "组作为文件夹；名称、计算机、端口、用户和域（包括由组设置的值）；注释；RD Gateway"
 
 [segments.9af3abe81a5b]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "Start programs, shared drives, Hyper-V consoles, smart groups"
-tgt = "RD Gateway、启动程序、共享驱动器、Hyper-V 控制台、智能组"
-stale_since = 2026-12-26
-old_src = "RD Gateway, start programs, shared drives, Hyper-V consoles, smart groups"
+tgt = "启动程序、共享驱动器、Hyper-V 控制台、智能组"
 
 [segments.87caa5eaf8ba]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path; the RD Gateway of an RDP entry"
-tgt = "组；SSH、SFTP（作为 SSH）、RDP、VNC；服务器、端口、用户、域、密钥路径"
-stale_since = 2026-12-26
-old_src = "Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path"
+tgt = "组；SSH、SFTP（作为 SSH）、RDP、VNC；服务器、端口、用户、域、密钥路径；RDP 条目的 RD Gateway"
 
 [segments.b0592ffe1018]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 fact = true
 src = "SSH tunnels, shared folders, commands"
-tgt = "SSH 隧道、网关、共享文件夹、命令"
-stale_since = 2026-12-26
-old_src = "SSH tunnels, gateway, shared folders, commands"
+tgt = "SSH 隧道、共享文件夹、命令"
 
 [segments.8b897eba5584]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
@@ -34516,8 +34355,7 @@ tgt = "什么时候别的工具更合适"
 [segments.4c5e3a9cc51c]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
 src = '''<strong>A gateway that wants Microsoft Entra ID or a smart card:</strong> MyXterm signs in to a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> with a user name and a password only. Microsoft's Windows App connects through a gateway on the Mac too <a href="#s-winapp" class="src">[4]</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>要求 Microsoft Entra ID 或智能卡的网关：</strong>MyXterm 只能用用户名和密码登录<a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>。Microsoft 的 Windows App 在 Mac 上也能通过网关连接 <a href="#s-winapp" class="src">[4]</a>。'''
 
 [segments.79a17146ea65]
 pages = ["articles/move-mremoteng-rdcman-remmina-sessions"]
@@ -35904,17 +35742,13 @@ tgt = "SSH 旁的 FTP 和 S3"
 [segments.6c0b4c46de57]
 pages = ["articles/free-rdp-client-mac"]
 src = "Free RDP client for Mac with gateway and multi-monitor"
-tgt = "免费的 Mac RDP 客户端，支持声音和共享文件夹"
-stale_since = 2026-12-26
-old_src = "Free RDP client for Mac with sound and shared folders"
+tgt = "支持网关和多显示器的免费 Mac RDP 客户端"
 
 [segments.d3f6ae7708f2]
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, with Remote Desktop Gateway and several monitors, beside your SSH tabs."
-tgt = "Mac 免费 RDP 客户端对比：Windows App、FreeRDP、Royal TSX 和 MyXterm。MyXterm 在 SSH 旁的标签页中打开 RDP，支持声音和共享文件夹。"
-stale_since = 2026-12-26
-old_src = "Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, which opens RDP in a tab beside SSH, with sound and shared folders."
+tgt = "Mac 免费 RDP 客户端对比：Windows App、FreeRDP、Royal TSX 和 MyXterm，支持远程桌面网关和多显示器，与你的 SSH 标签页并列。"
 
 [segments.aea688ae4c6d]
 pages = ["articles/free-rdp-client-mac"]
@@ -35930,8 +35764,7 @@ tgt = "免费 Mac RDP 客户端：Windows App、FreeRDP，以及与 SSH 会话�
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "<strong>Short answer.</strong> The free RDP client for Mac from Microsoft is Windows App, the new name of Microsoft Remote Desktop for Mac. It is on the Mac App Store and is the one to use for Azure Virtual Desktop and Windows 365. FreeRDP is the free, open-source command-line option. MyXterm, free and open source as well, opens RDP in a tab beside your SSH terminals. It goes through a Remote Desktop Gateway, fills several monitors, and has the clipboard and, if you switch them on, sound and shared folders. It has no Azure Virtual Desktop. Checked on 26 December 2026; MyXterm as of version 1.0.0."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>简短回答。</strong>Microsoft 提供的免费 Mac RDP 客户端是 Windows App，即 Mac 版 Microsoft Remote Desktop 的新名称。它在 Mac App Store 上架，使用 Azure Virtual Desktop 和 Windows 365 应当用它。FreeRDP 是免费开源的命令行选择。同样免费开源的 MyXterm 在 SSH 终端旁的标签页中打开 RDP。它可以通过远程桌面网关连接，可以铺满多台显示器，支持剪贴板，并且在你开启后还支持声音和共享文件夹。它不支持 Azure Virtual Desktop。核对日期为 2026 年 12 月 26 日；MyXterm 以 1.0.0 版为准。"
 
 [segments.418c8e778d14]
 pages = ["articles/free-rdp-client-mac"]
@@ -36084,15 +35917,13 @@ tgt = "<strong>显示。</strong>服务器支持时，远程桌面会跟随标�
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''<strong>Remote Desktop Gateway.</strong> Tick <q>Through a Remote Desktop Gateway</q> in the session. One sign-in for the gateway and the computer, or one for each. It needs a gateway that takes a user name and a password: <a href="/articles/rd-gateway-client-mac-windows-linux">step by step, with the common errors</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>远程桌面网关。</strong>在会话中勾选<q>通过远程桌面网关</q>。网关和计算机可以共用一次登录，也可以各登录一次。网关需要接受用户名和密码：<a href="/articles/rd-gateway-client-mac-windows-linux">分步说明和常见错误</a>。'''
 
 [segments.646363c3d198]
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''<strong>Several monitors.</strong> <q>Use monitors</q> above the desktop gives every monitor of the Mac, or those you choose, a full-screen window. Windows sees real monitors, each with its own scale: <a href="/articles/rdp-multiple-monitors-mac-windows">step by step</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>多显示器。</strong>桌面上方的<q>使用多显示器</q>会让 Mac 的每台显示器（或你选定的几台）各得到一个全屏窗口。Windows 看到的是真实的显示器，每台有自己的缩放比例：<a href="/articles/rdp-multiple-monitors-mac-windows">分步说明</a>。'''
 
 [segments.103cce55cf0b]
 pages = ["articles/free-rdp-client-mac"]
@@ -36128,9 +35959,7 @@ tgt = "<strong>身份栏。</strong>主机、环境以及会话是否使用 NLA 
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = '''How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>, and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a>: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two. The gateway was tried from a Mac with one Windows Server 2022, which also took the arrangement of two and three monitors.'''
-tgt = '''测试方式：在 Mac 上手动连接 Windows Server 2022（NLA）：登录、信任证书、桌面、鼠标和按键、调整大小、剪贴板文本和双向文件传输且 SHA-256 一致 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>，并在 Linux 上对 xrdp 做了自动测试。声音和共享文件夹在 Mac 上用一台真实计算机（Windows 10 版本 1809）试过 <a href="#s-mx-log" class="src">[9]</a>：双向各 200 MB 的复制完整到达，声音是通过远程播放器的日志核对的，而不是用耳朵听。这两项功能在其他 Windows 版本上未测试。'''
-stale_since = 2026-12-26
-old_src = '''How it was tested: by hand from a Mac against Windows Server 2022 over NLA: sign-in, certificate trust, desktop, mouse and keys, resize, clipboard text and files both ways with equal SHA-256 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>, and automatically against xrdp on Linux. Sound and shared folders were tried from a Mac with one real computer, Windows 10 version 1809 <a href="#s-mx-log" class="src">[9]</a>: 200 MB copies both ways arrived complete, and the sound was checked by the log of the remote player, not by ear. Other Windows versions are not tested for these two.'''
+tgt = '''测试方式：在 Mac 上手动连接 Windows Server 2022（NLA）：登录、信任证书、桌面、鼠标和按键、调整大小、剪贴板文本和双向文件传输且 SHA-256 一致 <a href="#s-mx-feat" class="src">[8]</a> <a href="#s-mx-clip" class="src">[10]</a> <a href="#s-mx-lab" class="src">[11]</a>，并在 Linux 上对 xrdp 做了自动测试。声音和共享文件夹在 Mac 上用一台真实计算机（Windows 10 版本 1809）试过 <a href="#s-mx-log" class="src">[9]</a>：双向各 200 MB 的复制完整到达，声音是通过远程播放器的日志核对的，而不是用耳朵听。这两项功能在其他 Windows 版本上未测试。网关是在 Mac 上用一台 Windows Server 2022 试过的，两台和三台显示器的布局也由它接受。'''
 
 [segments.d9a235c86c88]
 pages = ["articles/free-rdp-client-mac"]
@@ -36146,8 +35975,7 @@ tgt = "MyXterm 的 RDP 标签页不能做什么"
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "<strong>A Remote Desktop Gateway with more than a password:</strong> Microsoft Entra ID, a second factor, a smart card or Kerberos at the gateway don't work."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>不只需要密码的远程桌面网关：</strong>网关使用 Microsoft Entra ID、第二因素、智能卡或 Kerberos 时无法工作。"
 
 [segments.7b2a778e224d]
 pages = ["articles/free-rdp-client-mac"]
@@ -36223,9 +36051,7 @@ tgt = "该用哪个 Mac 免费 RDP 客户端"
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "<strong>Azure Virtual Desktop, Windows 365, Dev Box, printers, or a gateway with Microsoft Entra ID:</strong> Windows App."
-tgt = "<strong>Azure Virtual Desktop、Windows 365、Dev Box、网关、多显示器或打印机：</strong>Windows App。"
-stale_since = 2026-12-26
-old_src = "<strong>Azure Virtual Desktop, Windows 365, Dev Box, a gateway, several monitors or printers:</strong> Windows App."
+tgt = "<strong>Azure Virtual Desktop、Windows 365、Dev Box、打印机，或使用 Microsoft Entra ID 的网关：</strong>Windows App。"
 
 [segments.7e030c433ba2]
 pages = ["articles/free-rdp-client-mac"]
@@ -36243,8 +36069,7 @@ tgt = "<strong>主要使用 RDP 和 VNC，并在团队中共享文档：</strong
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "<strong>Windows desktops and SSH in one window and one host list, also behind a gateway or on several monitors:</strong> MyXterm."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>一个窗口、一个主机列表中的 Windows 桌面和 SSH，网关后面或多显示器也可以：</strong>MyXterm。"
 
 [segments.6a1d79a7b6af]
 pages = ["articles/free-rdp-client-mac"]
@@ -36303,22 +36128,19 @@ tgt = "MyXterm 支持远程桌面网关或 Azure Virtual Desktop 吗？"
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "Remote Desktop Gateway: yes, from version 1.0.0, if the gateway takes a user name and a password. Azure Virtual Desktop: no; use Windows App for it."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "远程桌面网关：支持，从 1.0.0 版起，前提是网关接受用户名和密码。Azure Virtual Desktop：不支持；请使用 Windows App。"
 
 [segments.9be5404aad06]
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "Can MyXterm show one remote desktop on two monitors of a Mac?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "MyXterm 能在 Mac 的两台显示器上显示同一个远程桌面吗？"
 
 [segments.73da60fdd16d]
 pages = ["articles/free-rdp-client-mac"]
 fact = true
 src = "Yes. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window, and closing one brings the desktop back into its tab."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "能。点击已连接桌面上方的“使用多显示器”，或在会话中选择显示器。每台显示器各得到一个全屏窗口，关闭其中一个，桌面就回到它的标签页。"
 
 [segments.4cc508f843b8]
 pages = ["articles/free-rdp-client-mac"]
@@ -36389,269 +36211,227 @@ tgt = "免费的 Mac RDP 客户端"
 [segments.eb07e3927589]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "RD Gateway on Mac, Windows and Linux: a free RDP client"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Mac、Windows、Linux 的 RD Gateway 免费 RDP 客户端"
 
 [segments.c90713b0b68e]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "如何用免费客户端从 Mac、Windows 或 Linux 通过远程桌面网关连接：该要什么信息、操作步骤、.rdp 导入和常见错误。"
 
 [segments.2ba6b3bee75e]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / Remote Desktop Gateway'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/">首页</a> / <a href="/articles/">文章</a> / 远程桌面网关'''
 
 [segments.5b05e551dcad]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "用免费客户端从 Mac、Windows 或 Linux 通过远程桌面网关连接"
 
 [segments.0a1034c5437b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "<strong>Short answer.</strong> A Remote Desktop Gateway lets you reach a Windows computer inside a company network over port 443, without a VPN. MyXterm connects through one in a tab, on macOS, Windows and Linux, and it is free and open source: edit the RDP session, tick <strong>Through a Remote Desktop Gateway</strong>, type the gateway's address and sign in. An <code>.rdp</code> file from your administrator fills this in for you. It works with a user name and a password. If your gateway asks for Microsoft Entra ID, a second factor or a smart card, use Microsoft's own app."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>简短回答。</strong>远程桌面网关让你无需 VPN，就能通过 443 端口访问公司网络内的 Windows 计算机。MyXterm 可以在标签页中通过网关连接，支持 macOS、Windows 和 Linux，而且免费开源：编辑 RDP 会话，勾选<strong>通过远程桌面网关</strong>，输入网关地址并登录。管理员给你的 <code>.rdp</code> 文件会替你填好这些内容。它使用用户名和密码。如果你的网关要求 Microsoft Entra ID、第二因素或智能卡，请使用 Microsoft 自家的应用。"
 
 [segments.e95a418e17ec]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "This page is for people who were told to “connect through the gateway” and for those who run one. What it says about other programs comes from their own pages, listed under Sources and read on 26 December 2026. Windows and Windows Server are trademarks of Microsoft Corporation. MyXterm is an independent project, not affiliated with Microsoft or with any other product named here."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "本页面向被告知“通过网关连接”的人，以及运维网关的人。页面中关于其他程序的说法来自它们自己的页面，列在“来源”中，阅读日期为 2026 年 12 月 26 日。Windows 和 Windows Server 是 Microsoft Corporation 的商标。MyXterm 是独立项目，与 Microsoft 或本页提到的任何其他产品均无关联。"
 
 [segments.9f356803bdfc]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#what">What it is</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#what">网关是什么</a>'''
 
 [segments.2fd87f30c6b6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#ask">What to ask for</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#ask">该要什么信息</a>'''
 
 [segments.5c268d12a948]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#setup">Step by step</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#setup">分步说明</a>'''
 
 [segments.9ccb650c3a2d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#import">Import an .rdp file</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#import">导入 .rdp 文件</a>'''
 
 [segments.2fb37aa4035f]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#errors">Common errors</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#errors">常见错误</a>'''
 
 [segments.00f87286ec63]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#passwords">Where your password goes</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#passwords">密码去了哪里</a>'''
 
 [segments.ff1abb73e4d6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="#compare">Who has it</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#compare">哪些程序支持</a>'''
 
 [segments.23d8fab65c7d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "What a Remote Desktop Gateway is"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "远程桌面网关是什么"
 
 [segments.2404e00c74f6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''It is a role of Windows Server, called RD Gateway for short. The gateway stands at the edge of the network, takes encrypted connections from outside and passes them on to computers inside, so that nobody needs a VPN for a remote desktop <a href="#s-msrole" class="src">[1]</a>. It listens on TCP port 443, the port of every HTTPS website <a href="#s-msroles" class="src">[2]</a>. That is why it often works from hotels and guest networks where port 3389, the port of Remote Desktop itself, is closed.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''它是 Windows Server 的一个角色，简称 RD Gateway。网关位于网络边缘，接收来自外部的加密连接，并转交给内部的计算机，这样使用远程桌面就不需要 VPN <a href="#s-msrole" class="src">[1]</a>。它监听 TCP 443 端口，也就是所有 HTTPS 网站使用的端口 <a href="#s-msroles" class="src">[2]</a>。因此，在远程桌面本身使用的 3389 端口被封锁的酒店和访客网络中，它往往仍然可用。'''
 
 [segments.231ce7930135]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Two computers are involved, and it helps to keep them apart:"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "这里涉及两台计算机，分清它们很有帮助："
 
 [segments.6120edaf5bf2]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "<strong>The gateway</strong> has a public name, such as <code>gateway.example.com</code>. Your computer connects to this one only."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>网关</strong>有一个公网名称，例如 <code>gateway.example.com</code>。你的电脑只连接它。"
 
 [segments.17e8b13e8f01]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "<strong>The computer</strong> you want to work on has a name inside the company network, such as <code>pc-0231</code>. The gateway looks it up; your own computer can't, and doesn't have to."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>你要操作的计算机</strong>有一个公司内网名称，例如 <code>pc-0231</code>。由网关查找它；你自己的电脑查不到，也不需要查到。"
 
 [segments.ada1c912eeb4]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Each of them has its own certificate, and each checks who you are. Often both take the same user name and password, but not always."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "两者各有自己的证书，也各自验证你的身份。两者常常接受相同的用户名和密码，但并非总是如此。"
 
 [segments.0ed34f08e7b9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "What to ask your administrator for"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "该向管理员要什么信息"
 
 [segments.55e717af217d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Five short questions save most of the trouble. An <code>.rdp</code> file answers the first three."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "五个简短的问题能省去大部分麻烦。<code>.rdp</code> 文件能回答前三个。"
 
 [segments.0fc9caa52b83]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "<strong>The address of the gateway,</strong> and its port if it isn't 443."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>网关的地址，</strong>如果端口不是 443，还要端口号。"
 
 [segments.16eaad03de1c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "<strong>The name of your computer,</strong> exactly as the gateway knows it."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>你的计算机名称，</strong>必须与网关所知的完全一致。"
 
 [segments.1958f56de6c4]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<strong>Your user name, written in full:</strong> <code>COMPANY\anna</code> or <code>anna@company.example</code>. Ask too whether the gateway wants another one than the computer.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>完整写法的用户名：</strong><code>COMPANY\anna</code> 或 <code>anna@company.example</code>。还要问网关要求的用户名是否与计算机不同。'''
 
 [segments.a53946c33877]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "<strong>How the gateway signs people in.</strong> With a user name and a password, MyXterm works. If it needs Microsoft Entra ID, a code from your phone, a smart card or Kerberos, it doesn't."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>网关如何验证登录。</strong>用户名加密码的方式，MyXterm 可以使用。如果需要 Microsoft Entra ID、手机验证码、智能卡或 Kerberos，则不行。"
 
 [segments.a544a94848d1]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<strong>Whether the gateway's certificate is a public one.</strong> Microsoft recommends that <a href="#s-msrole" class="src">[1]</a>. If it is the company's own, ask for its fingerprint, so that you can compare it.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>网关证书是否为公共证书。</strong>Microsoft 建议使用公共证书 <a href="#s-msrole" class="src">[1]</a>。如果是公司自签发的，请索取指纹，以便比对。'''
 
 [segments.e519e84c824b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Your account also has to be allowed twice: to use the gateway at all, and to reach that one computer through it. If you are new, ask for both."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "你的账户还需要获得两项授权：使用网关本身，以及通过它访问那一台计算机。如果你是新员工，两项都要申请。"
 
 [segments.baa22b2c0112]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Connect step by step with MyXterm"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "用 MyXterm 分步连接"
 
 [segments.806d1fbbde15]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "The steps are the same on a Mac, on Windows and on Linux."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在 Mac、Windows 和 Linux 上步骤相同。"
 
 [segments.000974d93548]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Install MyXterm from the <a href="/download">download page</a>. There is no account and no paid edition.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''从<a href="/download">下载页面</a>安装 MyXterm。无需账户，也没有付费版。'''
 
 [segments.9bcc88b901c0]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Make a session of the type RDP. As the host, enter <strong>the computer behind the gateway</strong>, not the gateway. If you have the session already, right-click it and choose <strong>Edit session</strong>."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "新建一个 RDP 类型的会话。主机一栏填写<strong>网关后面的计算机</strong>，而不是网关。如果会话已经存在，右键点击它并选择<strong>编辑会话</strong>。"
 
 [segments.a025d97cdd8b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Tick <strong>Through a Remote Desktop Gateway</strong> and type the address of the gateway. The port is 443 unless you change it."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "勾选<strong>通过远程桌面网关</strong>，输入网关地址。除非你修改，端口为 443。"
 
 [segments.1f93629b9ea6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Leave <strong>Sign in to the gateway as the same user as on the computer</strong> on if one login is good for both. Switch it off if the gateway has its own; you can enter that user name right there."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "如果一套登录信息对两者都有效，请保持<strong>使用与计算机相同的用户登录网关</strong>开启。如果网关有单独的登录信息，请关闭它；你可以就在那里输入该用户名。"
 
 [segments.4f33c9ccf84a]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Save and open the session. The tab shows the certificate of the gateway if your computer doesn't know it. Compare the fingerprint before you trust it."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "保存并打开会话。如果你的电脑不认识网关证书，标签页会显示它。信任之前请比对指纹。"
 
 [segments.190793019a64]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Type the password in the tab. If there are two logins, the gateway's comes first."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在标签页中输入密码。如果有两套登录信息，先输入网关的。"
 
 [segments.94745b9bca64]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Some gateways show a message of the company. Read it and press <strong>Accept and continue</strong>."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "有些网关会显示一条公司消息。阅读后点击<strong>接受并继续</strong>。"
 
 [segments.836ab8438af1]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''The desktop then opens in a tab beside your SSH sessions. The strip above it always names the way: gateway › computer. A session goes either through a gateway or through an SSH tunnel, not both. If you have several monitors, the desktop <a href="/articles/rdp-multiple-monitors-mac-windows">can fill them</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''随后桌面会在 SSH 会话旁的标签页中打开。其上方的身份栏始终标明路径：网关 › 计算机。一个会话只能走网关或 SSH 隧道之一，不能两者兼用。如果你有多台显示器，桌面<a href="/articles/rdp-multiple-monitors-mac-windows">可以铺满它们</a>。'''
 
 [segments.726bde839f75]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Import an .rdp file, or sessions from another program"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "导入 .rdp 文件，或其他程序中的会话"
 
 [segments.a0df551767d8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Choose <strong>Hosts</strong>, <strong>Import</strong>, <strong>Other programs…</strong> and pick the file or a folder of <code>.rdp</code> files. MyXterm takes the name, the computer, the port, the user and the gateway, and shows you a summary before it saves anything. The same menu reads the gateways of Remote Desktop Connection Manager (<code>.rdg</code>), mRemoteNG and Remmina. Passwords in these files are never taken over. More in <a href="/articles/move-mremoteng-rdcman-remmina-sessions">moving sessions from mRemoteNG, RDCMan and Remmina</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''依次选择<strong>主机</strong>、<strong>导入</strong>、<strong>其他程序…</strong>，然后选取文件或存放 <code>.rdp</code> 文件的文件夹。MyXterm 读取名称、计算机、端口、用户和网关，并在保存任何内容之前向你显示摘要。同一菜单还能读取 Remote Desktop Connection Manager（<code>.rdg</code>）、mRemoteNG 和 Remmina 的网关。这些文件中的密码从不导入。详见<a href="/articles/move-mremoteng-rdcman-remmina-sessions">从 mRemoteNG、RDCMan 和 Remmina 迁移会话</a>。'''
 
 [segments.1ff34fa7ce63]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Common errors and what they mean"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "常见错误及其含义"
 
 [segments.4703eba9071e]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "When the way through the gateway fails, MyXterm names the gateway and not the computer, and gives the reason under <strong>Details</strong>. The codes are the gateway's own."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "当经由网关的连接失败时，MyXterm 指出的是网关而不是计算机，并在<strong>详细信息</strong>中给出原因。错误代码是网关自身返回的。"
 
 [segments.ce7f62933451]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Errors of a Remote Desktop Gateway"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "远程桌面网关的错误"
 
 [segments.fd4e554fab6a]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/x11-forwarding-macos-26-xquartz"]
@@ -36675,1186 +36455,1013 @@ tgt = "处理办法"
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway refused the user name or password"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关拒绝了用户名或密码"
 
 [segments.ac41cd48be0c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway says no; the computer has not been asked yet. A disabled account gets the same answer"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关拒绝；尚未向计算机发起询问。已禁用的账户会得到同样的答复"
 
 [segments.9442b331b676]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Check the way the user name is written. An account of the gateway server itself is <code>GATEWAY\user</code> or just <code>user</code>; <code>user@GATEWAY</code> doesn't work for it'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''检查用户名的写法。网关服务器本机的账户应写作 <code>GATEWAY\user</code> 或只写 <code>user</code>；<code>user@GATEWAY</code> 对它无效'''
 
 [segments.1fc5d33dd21c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Connection policy, <code>0x800759DB</code>"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "连接策略，<code>0x800759DB</code>"
 
 [segments.7bb6ac210cc7]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The password was right, but this user may not use the gateway"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "密码正确，但该用户无权使用网关"
 
 [segments.7b5237816505]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Ask to be added to the group that may"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "申请加入有权限的组"
 
 [segments.b532829e9ab0]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Resource policy, <code>0x800759DA</code>"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "资源策略，<code>0x800759DA</code>"
 
 [segments.ad0fc1fe1fe9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "You may use the gateway, but not for this computer or port"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "你可以使用网关，但不能访问这台计算机或这个端口"
 
 [segments.3a432a6b59b8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Check the computer's name, then ask for access to it"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "检查计算机名称，然后申请访问权限"
 
 [segments.3bcd21dfa5f5]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway couldn't reach the computer, <code>0x800759DD</code>"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关无法连接到计算机，<code>0x800759DD</code>"
 
 [segments.d99d0e3947ef]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "It is off, or the gateway doesn't know the name. This answer took about 20 seconds in our test"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "计算机已关机，或网关不认识该名称。在我们的测试中，这一答复大约用了 20 秒"
 
 [segments.0209ad9b424b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Try the full name; ask somebody to switch the computer on"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "尝试使用完整名称；请人把计算机开机"
 
 [segments.efd208d04d67]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "NTLM is probably switched off there"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "那里很可能关闭了 NTLM"
 
 [segments.ed2f9114a2a2]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway wants Kerberos, which MyXterm doesn't have"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关要求 Kerberos，而 MyXterm 不支持"
 
 [segments.0becd5dac571]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Open the session in the app of your system"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "用你系统自带的应用打开该会话"
 
 [segments.6e6bf02bb2b8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway answers without WebSocket"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关的应答不支持 WebSocket"
 
 [segments.73ebc2bf612d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Only the older ways to connect are open there; MyXterm speaks WebSocket only"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "那里只开放了旧的连接方式；MyXterm 只支持 WebSocket"
 
 [segments.cd423bdce089]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The same, or ask the administrator about WebSocket"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "同上，或向管理员询问 WebSocket"
 
 [segments.8489fbf7bd86]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway closed the connection on the sign-in"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关在登录时关闭了连接"
 
 [segments.cf4e9bac1a4c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Often a proxy in front of the gateway that opens the encryption. The sign-in is tied to the gateway's certificate, so it notices"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "往往是网关前面有解开加密的代理。登录过程与网关证书绑定，因此网关能察觉"
 
 [segments.afe4c255c426]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Something for the administrator: the check is called <code>EnforceChannelBinding</code>"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "需要管理员处理：该检查名为 <code>EnforceChannelBinding</code>"
 
 [segments.216b32666455]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The certificate has changed"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "证书已更改"
 
 [segments.70c5ade967e0]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "MyXterm stops before it sends anything. It may be a new certificate, or somebody between you and the gateway"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "MyXterm 在发送任何内容之前就停止。可能是换了新证书，也可能是有人处在你和网关之间"
 
 [segments.6ca2925377b7]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Ask the administrator for the new fingerprint before you go on"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "继续之前，请向管理员索取新指纹"
 
 [segments.38d4c2d9b743]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "A gateway may also forbid the clipboard or shared folders, end a session after some minutes without input, or limit its length. MyXterm says so in the strip above the desktop, so you don't have to look for a fault on your side. After a time limit, <strong>Reconnect</strong> signs in again; your programs are usually still open."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关还可能禁止剪贴板或共享文件夹，在若干分钟无输入后结束会话，或限制会话时长。MyXterm 会在桌面上方的身份栏中说明，因此你不必在自己这边排查故障。达到时间限制后，<strong>重新连接</strong>会再次登录；你的程序通常仍然开着。"
 
 [segments.faa21fa8d763]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Where your password goes"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "密码去了哪里"
 
 [segments.bcd59d1ddc82]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Each password is sent only after the certificate of the place it is for was checked: first the gateway, then the computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "每个密码只有在对应目标的证书通过检查后才会发送：先是网关，然后是计算机。"
 
 [segments.c4ab423b768c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "If one login serves both, the sign-in card names both places before you type."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "如果一套登录信息两处通用，登录卡片会在你输入之前列出这两处。"
 
 [segments.604e5afb68c2]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "A saved password is used for a gateway only if it was saved for that gateway. If you change the session to another one, MyXterm asks again."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "已保存的密码只有在它是为该网关保存的情况下才会用于该网关。如果把会话改用另一个网关，MyXterm 会再次询问。"
 
 [segments.9ad425f5da31]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "The gateway gets an answer computed from the password (NTLM), not the password. Somebody who runs a false gateway could still try to guess the password from that answer. So compare unknown fingerprints, and use a long password."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关收到的是由密码计算出的应答（NTLM），而不是密码本身。运行假冒网关的人仍可能尝试从这个应答中猜出密码。因此请比对陌生指纹，并使用长密码。"
 
 [segments.b4f5d20c9bc8]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "What doesn't work, and what we tried"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "哪些不能用，以及我们试过什么"
 
 [segments.ffa5e16273ea]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "MyXterm can't use a gateway that needs Kerberos only, a smart card or a client certificate, Microsoft Entra ID, a second factor or a web page to sign in, or a connection without WebSocket. It also can't go through a proxy on the way to the gateway. Such sessions can open in the system's own app on a Mac or on Windows, and MyXterm passes the gateway on to it. Remmina and FreeRDP don't get it from MyXterm."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "MyXterm 无法使用以下网关：只接受 Kerberos，需要智能卡或客户端证书、Microsoft Entra ID、第二因素或网页登录，或者连接不支持 WebSocket。它也无法经由代理连接到网关。这类会话在 Mac 或 Windows 上可以用系统自带应用打开，MyXterm 会把网关信息传给它。Remmina 和 FreeRDP 不会从 MyXterm 收到网关信息。"
 
 [segments.f5dc2cedd73a]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''We tried it from a Mac with one real gateway, Windows Server 2022 with its default settings and accounts of its own, which was also the computer behind it: sign-in, a session of ten minutes, reconnecting, a wrong password, a changed certificate and what the policies refuse or limit. Accounts of a domain, other Windows versions, a group of gateways and one behind a proxy are not tested, nor is the way from Windows and Linux. If yours doesn't work, <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a> with the text under Details, without names and addresses.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''我们在 Mac 上用一台真实网关试过，即默认设置的 Windows Server 2022，使用它自身的账户，它同时也是网关后面的计算机：登录、十分钟会话、重新连接、错误密码、证书变更，以及策略拒绝或限制的内容。域账户、其他 Windows 版本、网关组和位于代理后面的网关未测试，从 Windows 和 Linux 连接也未测试。如果你的环境无法使用，请<a href="https://github.com/adramelech/MyXterm/issues">提交一个 Issue</a>，附上“详细信息”中的文字，去掉名称和地址。'''
 
 [segments.9a61e8e67cd5]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = "Which programs have a gateway and several monitors"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "哪些程序支持网关和多显示器"
 
 [segments.c639a1057774]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "We looked for both functions in one program. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. “Not found” means that we found nothing about it on the program's own pages or in its public source code on 26 December 2026. We have not tested the other programs."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "我们寻找过同时具备这两项功能的程序。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。“未找到”表示截至 2026 年 12 月 26 日，我们在该程序自己的页面和公开源代码中没有找到相关内容。我们没有测试其他这些程序。"
 
 [segments.6258199bbc4b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Programs with Remote Desktop Gateway and several monitors"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "支持远程桌面网关和多显示器的程序"
 
 [segments.25ef0c6d5d95]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''MyXterm <a href="#s-mx" class="src">[3]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MyXterm <a href="#s-mx" class="src">[3]</a>'''
 
 [segments.5a040fe9ccb7]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (Apache-2.0)"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（Apache-2.0）"
 
 [segments.7f56b12782b6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''MobaXterm <a href="#s-moba" class="src">[4]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MobaXterm <a href="#s-moba" class="src">[4]</a>'''
 
 [segments.2549c234a3dc]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free Home edition with limits, paid Professional; closed source"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费 Home 版有限制，Professional 版付费；闭源"
 
 [segments.710c772f7162]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Royal TS, Royal TSX <a href="#s-royalwin" class="src">[5]</a> <a href="#s-royalmac" class="src">[6]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Royal TS、Royal TSX <a href="#s-royalwin" class="src">[5]</a> <a href="#s-royalmac" class="src">[6]</a>'''
 
 [segments.ece044d6d154]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Windows (TS), macOS (TSX)"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Windows（TS）、macOS（TSX）"
 
 [segments.80bee8749691]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free edition with limits, paid licence; closed source"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费版有限制，付费许可证；闭源"
 
 [segments.f4d2c56fc75b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Remote Desktop Manager <a href="#s-rdm" class="src">[7]</a> <a href="#s-rdmmon" class="src">[8]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Remote Desktop Manager <a href="#s-rdm" class="src">[7]</a> <a href="#s-rdmmon" class="src">[8]</a>'''
 
 [segments.40a16c5cfde4]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free edition for one person, paid Team edition; closed source"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "单人免费版，Team 版付费；闭源"
 
 [segments.66867caf3f48]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Windows App on a Mac <a href="#s-winapp" class="src">[9]</a> <a href="#s-winappcmp" class="src">[10]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Mac 版 Windows App <a href="#s-winapp" class="src">[9]</a> <a href="#s-winappcmp" class="src">[10]</a>'''
 
 [segments.01b9e9b6cd43]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Yes, all of them; not a choice of them"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "支持全部显示器；不能挑选"
 
 [segments.9f1de9e5971f]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, closed source; remote desktops only"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费、闭源；仅远程桌面"
 
 [segments.a079b1c41b59]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Remote Desktop Connection, mstsc <a href="#s-mstsc" class="src">[11]</a> <a href="#s-rdpprop" class="src">[12]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''远程桌面连接，mstsc <a href="#s-mstsc" class="src">[11]</a> <a href="#s-rdpprop" class="src">[12]</a>'''
 
 [segments.61e6331a790f]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Part of Windows; remote desktops only"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "Windows 自带；仅远程桌面"
 
 [segments.4213514f9029]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Remmina <a href="#s-remmina" class="src">[13]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Remmina <a href="#s-remmina" class="src">[13]</a>'''
 
 [segments.3b10e4f33230]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (GPL); also SSH, SFTP and VNC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（GPL）；也支持 SSH、SFTP 和 VNC"
 
 [segments.1516bc9c6198]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''FreeRDP <a href="#s-freerdp" class="src">[14]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''FreeRDP <a href="#s-freerdp" class="src">[14]</a>'''
 
 [segments.d6f04892b977]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Yes, an option"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "支持，作为一个选项"
 
 [segments.e4fc1b409a90]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (Apache-2.0); command line, RDP only"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（Apache-2.0）；命令行，仅 RDP"
 
 [segments.63ffcc1e3398]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Jump Desktop <a href="#s-jump" class="src">[15]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Jump Desktop <a href="#s-jump" class="src">[15]</a>'''
 
 [segments.e399a4bd8b9c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "macOS, Windows, iOS"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "macOS、Windows、iOS"
 
 [segments.b062d39fabe9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Paid, closed source"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "付费、闭源"
 
 [segments.c6d17d57ec0c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''1Remote <a href="#s-oneremote" class="src">[16]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''1Remote <a href="#s-oneremote" class="src">[16]</a>'''
 
 [segments.8cdba3ceb3b9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (GPL-3.0); also SSH, SFTP and VNC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（GPL-3.0）；也支持 SSH、SFTP 和 VNC"
 
 [segments.8d77357f3c17]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Submarine <a href="#s-submarine" class="src">[17]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Submarine <a href="#s-submarine" class="src">[17]</a>'''
 
 [segments.a944d6546299]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "In the RDP program of your system"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在系统自带的 RDP 程序中"
 
 [segments.8d182b8539b9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (MIT); also SSH, SFTP and VNC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（MIT）；也支持 SSH、SFTP 和 VNC"
 
 [segments.9f08230fb23b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''XAXA Terminal <a href="#s-xaxa" class="src">[18]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''XAXA Terminal <a href="#s-xaxa" class="src">[18]</a>'''
 
 [segments.12ed47bc707d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "On Linux; on Windows through a separate FreeRDP; not in the Mac download"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在 Linux 上支持；在 Windows 上通过单独的 FreeRDP；Mac 下载包中没有"
 
 [segments.87ad6d5809df]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''mRemoteNG <a href="#s-mremoteng" class="src">[19]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''mRemoteNG <a href="#s-mremoteng" class="src">[19]</a>'''
 
 [segments.e3ebaa16dd9d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Not found"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "未找到"
 
 [segments.b393deba4012]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source (GPL-2.0); also SSH and VNC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源（GPL-2.0）；也支持 SSH 和 VNC"
 
 [segments.cb64295d43ad]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''electerm, NyaTerm <a href="#s-electerm" class="src">[20]</a> <a href="#s-nyaterm" class="src">[21]</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''electerm、NyaTerm <a href="#s-electerm" class="src">[20]</a> <a href="#s-nyaterm" class="src">[21]</a>'''
 
 [segments.dd4ac8f74ce9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Free, open source; also SSH, SFTP and VNC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费开源；也支持 SSH、SFTP 和 VNC"
 
 [segments.ed20e335f761]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "If you only need a remote desktop and nothing else, the program of your system does the job: Windows App on a Mac, Remote Desktop Connection on Windows, Remmina on Linux. MyXterm is for people who want the Windows desktops in the same window and the same list as their SSH sessions and files. Termius, Tabby and WindTerm are missing here because we found no RDP on their pages. For SecureCRT and Xshell we found RDP on Windows, but neither a gateway nor several monitors."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "如果你只需要远程桌面、别无他求，系统自带的程序就够用：Mac 上的 Windows App、Windows 上的远程桌面连接、Linux 上的 Remmina。MyXterm 面向希望 Windows 桌面与 SSH 会话、文件处在同一个窗口和同一个列表中的人。这里没有列出 Termius、Tabby 和 WindTerm，因为我们在它们的页面上没有找到 RDP。对 SecureCRT 和 Xshell，我们找到了它们在 Windows 上的 RDP，但没有找到网关或多显示器。"
 
 [segments.ed13ebaa4d15]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm for free</a> <a href="/features#desktop" class="btn">Remote desktops in MyXterm</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/download" class="btn btn-primary">免费下载 MyXterm</a> <a href="/features#desktop" class="btn">MyXterm 中的远程桌面</a>'''
 
 [segments.1f30d88e6bc1]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Is there a free RDP client with RD Gateway for Mac?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "有没有支持 RD Gateway 的免费 Mac RDP 客户端？"
 
 [segments.a73548e0cf7c]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Yes. Microsoft's Windows App is free and connects through a gateway. MyXterm is free and open source, does it in a tab beside your SSH sessions, and works with gateways that take a user name and a password."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "有。Microsoft 的 Windows App 是免费的，可以通过网关连接。MyXterm 免费开源，在 SSH 会话旁的标签页中完成连接，可用于接受用户名和密码的网关。"
 
 [segments.17146485900b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Do I need a VPN with a Remote Desktop Gateway?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "使用远程桌面网关还需要 VPN 吗？"
 
 [segments.58885d2d1582]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "No. That is what the gateway is for: it passes your encrypted connection on to one computer inside the network. Some companies use both all the same."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "不需要。网关的作用正在于此：它把你的加密连接转交给内网中的一台计算机。有些公司仍然两者并用。"
 
 [segments.f2af42cd7802]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Which port does an RD Gateway use?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "RD Gateway 使用哪个端口？"
 
 [segments.fedba5319a03]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "TCP 443, the same as websites with HTTPS, unless the administrator chose another one. The gateway can also use UDP 3391. MyXterm uses the TCP port only."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "TCP 443，与 HTTPS 网站相同，除非管理员另行指定。网关还可以使用 UDP 3391。MyXterm 只使用 TCP 端口。"
 
 [segments.f5e269f784b5]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Can I use one password for the gateway and the computer?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关和计算机能用同一个密码吗？"
 
 [segments.c2561bc77171]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Yes. “Sign in to the gateway as the same user as on the computer” sends one login to both, each after its certificate was checked. Switch it off if the gateway has its own login."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "能。“使用与计算机相同的用户登录网关”会把同一套登录信息发给两者，各自在证书通过检查后发送。如果网关有单独的登录信息，请关闭它。"
 
 [segments.136e868ea5f2]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Does MyXterm work with MFA or Microsoft Entra ID at the gateway?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "网关使用 MFA 或 Microsoft Entra ID 时，MyXterm 能用吗？"
 
 [segments.cab7ce6b9e72]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "No. It signs in with a user name and a password (NTLM). Use Microsoft's app for a gateway that wants a code, a web page, a smart card or Kerberos."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "不能。它用用户名和密码（NTLM）登录。要求验证码、网页登录、智能卡或 Kerberos 的网关，请使用 Microsoft 的应用。"
 
 [segments.f8af4e0b28cd]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "What is the difference between an RD Gateway and an SSH jump host?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "RD Gateway 与 SSH 跳板机有什么区别？"
 
 [segments.599724673e0d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = "Both let you reach a computer inside a network through one server. A gateway is a Windows server that passes on Remote Desktop only. A jump host is any SSH server. In MyXterm a session uses one or the other."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "两者都让你经由一台服务器访问网络内部的计算机。网关是只转发远程桌面的 Windows 服务器。跳板机可以是任意 SSH 服务器。在 MyXterm 中，一个会话只使用其中一种。"
 
 [segments.847c08ae64f6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''All read on 26 December 2026. Vendors change their pages and prices; the pages linked here are what counts. If a program is described wrongly or is missing, <a href="https://github.com/adramelech/MyXterm/issues">tell us</a> and we correct it. MyXterm's side describes version 1.0.0.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''以上全部于 2026 年 12 月 26 日查阅。厂商会修改页面和价格；以此处链接的页面为准。如果某个程序描述有误或有遗漏，请<a href="https://github.com/adramelech/MyXterm/issues">告诉我们</a>，我们会更正。MyXterm 一侧描述的是 1.0.0 版。'''
 
 [segments.d1f380f956fd]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Microsoft Learn, "Deploy the Remote Desktop Gateway role": <a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，“Deploy the Remote Desktop Gateway role”：<a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remote-desktop-gateway-role</a>'''
 
 [segments.a8f5bcaa9e64]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Microsoft Learn, "Remote Desktop Services roles" (ports): <a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，“Remote Desktop Services roles”（端口）：<a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/rds-roles</a>'''
 
 [segments.8eb00e51e750]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''MyXterm: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_GATEWAY.md">docs/user/RDP_GATEWAY.md</a>, <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md">docs/user/RDP_MONITORS.md</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MyXterm：<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_GATEWAY.md">docs/user/RDP_GATEWAY.md</a>、<a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md">docs/user/RDP_MONITORS.md</a>'''
 
 [segments.867cec9036e4]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''MobaXterm, changelog, versions 7.2 and 24.2: <a href="https://mobaxterm.mobatek.net/download-home-edition.html">mobaxterm.mobatek.net/download-home-edition.html</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MobaXterm 变更日志，7.2 和 24.2 版：<a href="https://mobaxterm.mobatek.net/download-home-edition.html">mobaxterm.mobatek.net/download-home-edition.html</a>'''
 
 [segments.43149bfa7e1b]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Royal TS for Windows, all features: <a href="https://www.royalapps.com/ts/win/features-all">royalapps.com/ts/win/features-all</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Royal TS for Windows 全部功能：<a href="https://www.royalapps.com/ts/win/features-all">royalapps.com/ts/win/features-all</a>'''
 
 [segments.35abd24f6f46]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Royal TSX for macOS, all features: <a href="https://www.royalapps.com/ts/mac/features-all">royalapps.com/ts/mac/features-all</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Royal TSX for macOS 全部功能：<a href="https://www.royalapps.com/ts/mac/features-all">royalapps.com/ts/mac/features-all</a>'''
 
 [segments.0761d4198675]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Devolutions, RDP entry settings: <a href="https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop">docs.devolutions.net</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Devolutions，RDP 条目设置：<a href="https://docs.devolutions.net/rdm/knowledge-base/knowledge-base-articles/entry-settings/rdp-microsoft-remote-desktop">docs.devolutions.net</a>'''
 
 [segments.3855933527b6]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Devolutions, RDP on several monitors: <a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>; on macOS: <a href="https://devolutions.net/remote-desktop-manager/release-notes/mac/">release notes</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Devolutions，多显示器 RDP：<a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>；macOS：<a href="https://devolutions.net/remote-desktop-manager/release-notes/mac/">发行说明</a>'''
 
 [segments.1d3c979cc2ad]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Microsoft Learn, Windows App features by platform: <a href="https://learn.microsoft.com/en-us/windows-app/compare-platforms-features">learn.microsoft.com/en-us/windows-app/compare-platforms-features</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，各平台的 Windows App 功能：<a href="https://learn.microsoft.com/en-us/windows-app/compare-platforms-features">learn.microsoft.com/en-us/windows-app/compare-platforms-features</a>'''
 
 [segments.b2a6af8ea475]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Microsoft Learn, mstsc: <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc">learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，mstsc：<a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc">learn.microsoft.com/en-us/windows-server/administration/windows-commands/mstsc</a>'''
 
 [segments.98ca7674e2d2]
 pages = ["articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Microsoft Learn, RDP properties: <a href="https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties">learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，RDP 属性：<a href="https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties">learn.microsoft.com/en-us/azure/virtual-desktop/rdp-properties</a>'''
 
 [segments.655255bdac2a]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Remmina, changelog: <a href="https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md">gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Remmina 变更日志：<a href="https://gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md">gitlab.com/Remmina/Remmina/-/blob/master/CHANGELOG.md</a>'''
 
 [segments.39e423129e04]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''FreeRDP: <a href="https://github.com/FreeRDP/FreeRDP">github.com/FreeRDP/FreeRDP</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''FreeRDP：<a href="https://github.com/FreeRDP/FreeRDP">github.com/FreeRDP/FreeRDP</a>'''
 
 [segments.c676468d9a16]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Jump Desktop on the Mac App Store: <a href="https://apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863">apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Mac App Store 上的 Jump Desktop：<a href="https://apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863">apps.apple.com/us/app/jump-desktop-rdp-vnc-fluid/id524141863</a>'''
 
 [segments.60fc93fd1f55]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''1Remote: <a href="https://github.com/1Remote/1Remote">github.com/1Remote/1Remote</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''1Remote：<a href="https://github.com/1Remote/1Remote">github.com/1Remote/1Remote</a>'''
 
 [segments.a31aa938883d]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''Submarine: <a href="https://github.com/SinaXhpm/Submarine">github.com/SinaXhpm/Submarine</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Submarine：<a href="https://github.com/SinaXhpm/Submarine">github.com/SinaXhpm/Submarine</a>'''
 
 [segments.0ed1e20ddab3]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''XAXA Terminal, README and changelog: <a href="https://github.com/kilicberkay/XAXA-Terminal">github.com/kilicberkay/XAXA-Terminal</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''XAXA Terminal，README 和变更日志：<a href="https://github.com/kilicberkay/XAXA-Terminal">github.com/kilicberkay/XAXA-Terminal</a>'''
 
 [segments.951404ce11e9]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''mRemoteNG documentation, RDP: <a href="https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst">github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''mRemoteNG 文档，RDP：<a href="https://github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst">github.com/mRemoteNG/mRemoteNG/blob/develop/mRemoteNGDocumentation/protocols/rdp.rst</a>'''
 
 [segments.146f4bdaabe0]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''electerm: <a href="https://github.com/electerm/electerm">github.com/electerm/electerm</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''electerm：<a href="https://github.com/electerm/electerm">github.com/electerm/electerm</a>'''
 
 [segments.d683499b7483]
 pages = ["articles/rd-gateway-client-mac-windows-linux"]
 fact = true
 src = '''NyaTerm: <a href="https://github.com/nyakang/nyaterm">github.com/nyakang/nyaterm</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''NyaTerm：<a href="https://github.com/nyakang/nyaterm">github.com/nyakang/nyaterm</a>'''
 
 [segments.3deba350163e]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "RDP on two or more monitors, on a Mac or Windows PC"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在 Mac 或 Windows 电脑上用两台以上显示器进行 RDP"
 
 [segments.ce74df2130fe]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Use one Remote Desktop session on two or more monitors, on a Mac or a Windows PC: step by step, with scaling, unplugging, limits and Microsoft's own way."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在 Mac 或 Windows 电脑上将一个远程桌面会话铺到两台以上显示器：分步说明，含缩放、拔掉显示器、限制以及 Microsoft 的做法。"
 
 [segments.83584eb4378f]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="/">Home</a> / <a href="/articles/">Articles</a> / RDP on several monitors'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/">首页</a> / <a href="/articles/">文章</a> / 多显示器 RDP'''
 
 [segments.2063b1ff3eac]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "How to use one RDP session on two or more monitors, on a Mac or Windows"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "如何在 Mac 或 Windows 上将一个 RDP 会话用于两台或更多显示器"
 
 [segments.7a422417381e]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>Short answer.</strong> Connect to the Windows computer in MyXterm and press <strong>Use monitors</strong> in the strip above the desktop. On a Mac or a Windows PC, the one remote desktop then fills all your monitors, and Windows on the other side sees them as real ones. To choose certain monitors, or to open them at every connection, set <strong>Show the desktop on</strong> in the session. MyXterm is free and open source. Microsoft's programs can do it too: Windows App on a Mac, and Remote Desktop Connection on Windows with <code>mstsc /multimon</code>."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>简短回答。</strong>在 MyXterm 中连接到 Windows 计算机，然后点击桌面上方身份栏中的<strong>使用多显示器</strong>。在 Mac 或 Windows 电脑上，这一个远程桌面随即铺满你的全部显示器，对端的 Windows 将它们视为真实显示器。要选择特定显示器，或在每次连接时都打开，请在会话中设置<strong>桌面显示在</strong>。MyXterm 免费开源。Microsoft 的程序也能做到：Mac 上的 Windows App，以及 Windows 上的远程桌面连接配合 <code>mstsc /multimon</code>。"
 
 [segments.9fc3c62edf29]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "What this page says about other programs comes from their own pages, listed under Sources and read on 26 December 2026. Windows is a trademark of Microsoft Corporation, Mac and macOS are trademarks of Apple Inc. MyXterm is an independent project, not affiliated with either."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "本页中关于其他程序的说法来自它们自己的页面，列在“来源”中，阅读日期为 2026 年 12 月 26 日。Windows 是 Microsoft Corporation 的商标，Mac 和 macOS 是 Apple Inc. 的商标。MyXterm 是独立项目，与两者均无关联。"
 
 [segments.45429af49824]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#kinds">Stretched or real</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#kinds">拉伸还是真实显示器</a>'''
 
 [segments.7467eefd9d86]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#need">What you need</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#need">需要什么</a>'''
 
 [segments.6eb2d25c0cec]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#now">Step by step</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#now">分步说明</a>'''
 
 [segments.37d22e83b4e5]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#always">At every connection</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#always">每次连接时</a>'''
 
 [segments.6b557e10a346]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#scaling">Scaling</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#scaling">缩放</a>'''
 
 [segments.f2d857ee1e92]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#unplug">Unplugging</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#unplug">拔掉显示器</a>'''
 
 [segments.4644809ed987]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="#others">Microsoft's programs</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="#others">Microsoft 的程序</a>'''
 
 [segments.a77178bd0dfb]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "Stretched, or real monitors: what is the difference"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "拉伸画面与真实显示器：区别在哪里"
 
 [segments.ae8baf1c3518]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "There are two ways to put a remote desktop on two screens, and only one of them is pleasant."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "把远程桌面放到两块屏幕上有两种办法，只有一种用起来舒服。"
 
 [segments.79676ea57248]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "<strong>One wide picture.</strong> The remote computer thinks it has a single, very wide monitor. A maximized window goes across both screens, and dialogs open in the middle, over the edge between them."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>一张超宽画面。</strong>远程计算机以为自己只有一台很宽的显示器。最大化的窗口横跨两块屏幕，对话框在中间打开，正好压在两屏的接缝上。"
 
 [segments.e468dae3ca9d]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "<strong>Real monitors.</strong> The remote computer is told where each monitor stands and how large it is. A maximized window fills one of them, the taskbar knows about the others, and each has its own scale."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>真实显示器。</strong>远程计算机知道每台显示器的位置和大小。最大化的窗口只填满其中一台，任务栏知道其他显示器的存在，每台各有自己的缩放比例。"
 
 [segments.58b51399a793]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''MyXterm does the second. In Microsoft's Remote Desktop Connection the first is <code>/span</code>, which wants monitors of the same resolution side by side, and the second is <code>/multimon</code> <a href="#s-mstsc" class="src">[1]</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MyXterm 做的是第二种。在 Microsoft 的远程桌面连接中，第一种是 <code>/span</code>，要求分辨率相同的显示器并排摆放；第二种是 <code>/multimon</code> <a href="#s-mstsc" class="src">[1]</a>。'''
 
 [segments.e17c85cc990b]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "What you need"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "需要什么"
 
 [segments.ea37f5057b67]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "A Mac or a Windows PC with two or more monitors. The built-in display of a laptop counts."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "一台带两台或更多显示器的 Mac 或 Windows 电脑。笔记本的内置屏幕也算一台。"
 
 [segments.ec99034d9be4]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''A remote computer with Windows 8.1, Windows Server 2012 R2 or later. It has to be an edition that accepts Remote Desktop connections: Pro, Enterprise, Education or Server, not Home <a href="#s-allow" class="src">[2]</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''一台运行 Windows 8.1、Windows Server 2012 R2 或更高版本的远程计算机。版本必须接受远程桌面连接：专业版、企业版、教育版或 Server，家庭版不行 <a href="#s-allow" class="src">[2]</a>。'''
 
 [segments.a5bbb5a6bae1]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''MyXterm 1.0 from the <a href="/download">download page</a>. There is no paid edition and no account.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''从<a href="/download">下载页面</a>获取 MyXterm 1.0。没有付费版，也不需要账户。'''
 
 [segments.f747b045e4a9]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "Use several monitors now, step by step"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "现在使用多显示器，分步说明"
 
 [segments.09ee19fc19a4]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Open the RDP session. It connects in its tab as always."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "打开 RDP 会话。它照常在自己的标签页中连接。"
 
 [segments.c21d26c55750]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Press <strong>Use monitors</strong> in the strip above the desktop. The button is there as soon as more than one monitor is connected to your computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "点击桌面上方身份栏中的<strong>使用多显示器</strong>。只要你的电脑连接了两台以上显示器，这个按钮就会出现。"
 
 [segments.840410a23dcc]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Every monitor now has a full-screen window with its part of the desktop. At the top is a narrow strip with the name of the session and its environment label, such as PROD."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "现在每台显示器都有一个全屏窗口，显示桌面的相应部分。顶部是一条窄栏，写着会话名称及其环境标签，例如 PROD。"
 
 [segments.3160afa393e3]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Click a monitor to type there. Drag windows from one monitor to the other as if you sat in front of the remote computer."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "点击某台显示器即可在那里输入。在显示器之间拖动窗口，就像坐在远程计算机前一样。"
 
 [segments.91d760a560fe]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Press <strong>Back to one window</strong> on any monitor when you have finished. The desktop returns to its tab, and your programs stay open."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "用完后，在任意一台显示器上点击<strong>回到单个窗口</strong>。桌面返回它的标签页，你的程序保持打开。"
 
 [segments.760e424bea1a]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Closing one of the windows does the same. It never disconnects you. Meanwhile the tab says on how many monitors the desktop is, and its button <strong>Show the monitor windows</strong> brings them to the front if another program covers them."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "关闭其中一个窗口效果相同。这绝不会断开连接。在此期间，标签页会显示桌面正在几台显示器上；如果其他程序挡住了这些窗口，它的<strong>显示各显示器窗口</strong>按钮可以把它们调到最前面。"
 
 [segments.5fcaec0ff9c5]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "Open the same monitors at every connection"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "每次连接时打开同样的显示器"
 
 [segments.e15efb4a73b2]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Right-click the session and choose <strong>Edit session</strong>."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "右键点击会话，选择<strong>编辑会话</strong>。"
 
 [segments.e22fe086a3df]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Under <strong>Show the desktop on</strong> choose <strong>All monitors</strong>, or <strong>Selected monitors</strong> and then the ones you want. The list shows the size of each and which one is the main one."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在<strong>桌面显示在</strong>下选择<strong>所有显示器</strong>，或者选择<strong>所选显示器</strong>再勾选要用的几台。列表显示每台的大小以及哪台是主显示器。"
 
 [segments.5dd7e2c3b092]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Save. From now on the monitors open when the session has connected."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "保存。从现在起，会话连接完成后即打开这些显示器。"
 
 [segments.8cd3a3ffab81]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "They open only if you are looking at that tab at that moment. If you have gone on to something else, nothing covers your work; press <strong>Use monitors</strong> when you are ready. An import never switches this on. If a <code>.rdp</code> file asks for all monitors, the import summary says so."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "只有当你在那一刻正看着该标签页时，它们才会打开。如果你已经转去做别的事，不会有任何东西盖住你的工作；准备好后点击<strong>使用多显示器</strong>。导入操作永远不会开启此项。如果 <code>.rdp</code> 文件要求使用全部显示器，导入摘要会说明。"
 
 [segments.b262a822034b]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''A choice of monitors is worth having on a Mac: leave one screen for your mail and your terminal, and give the others to Windows. Microsoft's own table of Windows App lists several monitors for macOS, but selected monitors only for other systems <a href="#s-winappcmp" class="src">[3]</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''在 Mac 上能挑选显示器很有用：留一块屏幕给邮件和终端，其余交给 Windows。Microsoft 自己的 Windows App 对照表列出 macOS 支持多显示器，但“挑选显示器”只列在其他系统下 <a href="#s-winappcmp" class="src">[3]</a>。'''
 
 [segments.b60850db718c]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "Different sizes and scaling"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "不同的尺寸和缩放"
 
 [segments.09cbff2d1f88]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Each monitor keeps its own size and scale. A sharp laptop display at 200 % can stand beside an ordinary monitor at 100 %, and text has the right size on both. The monitors may stand side by side, one above the other or out of line. MyXterm passes the arrangement on as it is in the settings of your system, so if the mouse leaves on the wrong side, correct the arrangement there."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "每台显示器保留自己的尺寸和缩放比例。一块 200 % 缩放的高清笔记本屏幕可以与一台 100 % 的普通显示器并排，两边的文字大小都合适。显示器可以左右并排、上下叠放或错位摆放。MyXterm 按你系统设置中的排列原样传递，所以如果鼠标从错误的一侧移出，请在系统设置中修正排列。"
 
 [segments.7770dffa9e07]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "There is an upper limit: all monitors together may be 8192 pixels wide, 8192 high and about 35 million pixels in all. Two 4K monitors side by side are within it, with 16.6 million pixels. If the sharp picture would be too large, MyXterm takes a less sharp one. If that is too large too, the desktop stays in its tab and tells you; choose fewer monitors then."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "有一个上限：所有显示器合起来最宽 8192 像素、最高 8192 像素，总计约 3500 万像素。两台 4K 显示器并排在此范围内，共 1660 万像素。如果高清画面过大，MyXterm 会改用清晰度较低的画面。如果仍然过大，桌面就留在标签页中并提示你，这时请少选几台显示器。"
 
 [segments.f512efc53d14]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "Unplugging a monitor or closing the laptop"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "拔掉显示器或合上笔记本"
 
 [segments.a4955577a1dd]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "When a monitor goes away, the desktop is arranged anew on those that are left. With only one left, it returns to its tab. The connection stays, and so do your open programs. When you are back at the desk, press <strong>Use monitors</strong> again."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "当一台显示器消失时，桌面会在剩下的显示器上重新排列。只剩一台时，它返回标签页。连接保持，你打开的程序也一样。回到办公桌后，再次点击<strong>使用多显示器</strong>。"
 
 [segments.a6dd39e50065]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "What doesn't work"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "哪些不能用"
 
 [segments.9de7f5edd3e0]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>Linux as your own computer:</strong> one remote desktop on several monitors is not there yet. The desktop stays in its tab."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>自己的电脑是 Linux：</strong>一个远程桌面铺在多台显示器上还不支持。桌面留在标签页中。"
 
 [segments.03f16dd8fcfe]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>Older remote computers:</strong> before Windows 8.1 and Windows Server 2012 R2 it doesn't work. MyXterm notices within ten seconds and puts the desktop back into the tab with a message."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>较旧的远程计算机：</strong>早于 Windows 8.1 和 Windows Server 2012 R2 的系统无法使用。MyXterm 会在十秒内发现，把桌面放回标签页并给出提示。"
 
 [segments.9f5c527ce2d5]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>The strip stays on every monitor,</strong> so the remote one is a little lower than yours. It is there so that you never mistake which computer you are on."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>身份栏保留在每台显示器上，</strong>因此远程显示器会比你的稍矮一点。它的作用是让你永远不会弄错自己在哪台计算机上。"
 
 [segments.cfdb4ee0098d]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>Your choice of monitors belongs to this computer.</strong> It is not carried over to your other computers by the sync."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>你的显示器选择只属于本机。</strong>同步功能不会把它带到你的其他电脑上。"
 
 [segments.ed05560cf9b3]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "<strong>The system's own program doesn't take the setting.</strong> If you open the session in Windows App or Remote Desktop Connection, choose the monitors there."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>系统自带的程序不接收这项设置。</strong>如果你用 Windows App 或远程桌面连接打开会话，请在那里选择显示器。"
 
 [segments.64a70f582dc2]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "As the remote computer we tried Windows Server 2022: it took two and three monitors, also above and to the left of the main one, and a scale of 150 %. Other Windows versions and xrdp are not tested."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "作为远程计算机，我们试过 Windows Server 2022：它接受了两台和三台显示器，包括放在主显示器上方和左侧的布局，以及 150 % 的缩放比例。其他 Windows 版本和 xrdp 未测试。"
 
 [segments.6761008f4c0e]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = "The same with Microsoft's programs"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "用 Microsoft 的程序做同样的事"
 
 [segments.e6546ab02864]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''<strong>Remote Desktop Connection on Windows.</strong> Start <code>mstsc /multimon</code>. For certain monitors, <code>mstsc /l</code> lists their numbers, which go into the <code>.rdp</code> file as <code>selectedmonitors:s:0,1</code> together with <code>use multimon:i:1</code> <a href="#s-mstsc" class="src">[1]</a> <a href="#s-rdpprop" class="src">[4]</a>. The chosen ones must be next to each other.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>Windows 上的远程桌面连接。</strong>运行 <code>mstsc /multimon</code>。要指定显示器，用 <code>mstsc /l</code> 列出它们的编号，再以 <code>selectedmonitors:s:0,1</code> 的形式连同 <code>use multimon:i:1</code> 写入 <code>.rdp</code> 文件 <a href="#s-mstsc" class="src">[1]</a> <a href="#s-rdpprop" class="src">[4]</a>。所选显示器必须彼此相邻。'''
 
 [segments.4db5c4f4454d]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''<strong>Windows App on a Mac.</strong> Free on the App Store; it uses all displays <a href="#s-winappcmp" class="src">[3]</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<strong>Mac 上的 Windows App。</strong>App Store 上免费提供；它使用全部显示器 <a href="#s-winappcmp" class="src">[3]</a>。'''
 
 [segments.b20ed7379671]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Both are good if remote desktops are all you need. If you also work with SSH and files, MyXterm has all of it in one window. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Devolutions' Remote Desktop Manager has both on the two systems too <a href="#s-rdm" class="src">[5]</a>, but isn't open source; MobaXterm has both, on Windows only <a href="#s-moba" class="src">[6]</a>. The <a href="/articles/rd-gateway-client-mac-windows-linux#compare">table with sources</a> names more, checked on 26 December 2026.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''如果你只需要远程桌面，两者都很好用。如果你还要处理 SSH 和文件，MyXterm 在一个窗口里全都有。MyXterm 是我们找到的唯一一个免费开源、在 macOS 和 Windows 上都能在自己的窗口中自行实现这两项功能，并同时支持 SSH、SFTP 和 VNC 的程序。Devolutions 的 Remote Desktop Manager 在这两个系统上也都有这两项功能 <a href="#s-rdm" class="src">[5]</a>，但不开源；MobaXterm 两项都有，仅限 Windows <a href="#s-moba" class="src">[6]</a>。<a href="/articles/rd-gateway-client-mac-windows-linux#compare">附来源的对照表</a>列出了更多程序，核对日期为 2026 年 12 月 26 日。'''
 
 [segments.051084f596b2]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Is your computer behind a gateway? That works together with several monitors: <a href="/articles/rd-gateway-client-mac-windows-linux">how to connect through a Remote Desktop Gateway</a>.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''你的计算机在网关后面？它可以与多显示器同时使用：<a href="/articles/rd-gateway-client-mac-windows-linux">如何通过远程桌面网关连接</a>。'''
 
 [segments.52125f43599f]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 src = '''<a href="/download" class="btn btn-primary">Download MyXterm for free</a> <a href="/articles/free-rdp-client-mac" class="btn">Free RDP clients for a Mac</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''<a href="/download" class="btn btn-primary">免费下载 MyXterm</a> <a href="/articles/free-rdp-client-mac" class="btn">适用于 Mac 的免费 RDP 客户端</a>'''
 
 [segments.9954b8a59bdf]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Can I use two monitors with Remote Desktop on a Mac?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "在 Mac 上用远程桌面能用两台显示器吗？"
 
 [segments.b60972b43486]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Yes. In MyXterm press “Use monitors” above the connected desktop: each monitor of the Mac gets a full-screen window. Microsoft's Windows App can use all displays too."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "能。在 MyXterm 中点击已连接桌面上方的“使用多显示器”：Mac 的每台显示器各得到一个全屏窗口。Microsoft 的 Windows App 也能使用全部显示器。"
 
 [segments.ceb576bc92bf]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Can I choose which monitors the remote desktop uses?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "能选择远程桌面使用哪些显示器吗？"
 
 [segments.ba691bb9d75b]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Yes. Edit the session, set “Show the desktop on” to “Selected monitors” and choose them. The others stay free for your own programs."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "能。编辑会话，把“桌面显示在”设为“所选显示器”并勾选它们。其余显示器留给你自己的程序。"
 
 [segments.d47da6db1dd9]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "What happens if I close one of the windows?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "关闭其中一个窗口会怎样？"
 
 [segments.356f2c576088]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "The desktop goes back into its tab. The connection stays, and the programs on the remote computer keep running."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "桌面回到它的标签页。连接保持，远程计算机上的程序继续运行。"
 
 [segments.ca623119d799]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Can the monitors have different resolutions and scaling?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "各显示器可以有不同的分辨率和缩放比例吗？"
 
 [segments.68875b6d49a2]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Yes. Each remote monitor gets the size and the scale of the one in front of you. All together may be up to 8192 by 8192 pixels and about 35 million pixels in all."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "可以。每台远程显示器采用你面前对应显示器的尺寸和缩放比例。所有显示器合起来最大 8192 × 8192 像素，总计约 3500 万像素。"
 
 [segments.7085afd990b4]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Is it free?"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费吗？"
 
 [segments.a20ee9dde03e]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "Yes. MyXterm is free and open source under Apache-2.0, for private use and at work. There is no paid edition."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "免费。MyXterm 采用 Apache-2.0 许可证，免费开源，个人和工作中都可使用。没有付费版。"
 
 [segments.7a882873c779]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''All read on 26 December 2026. What MyXterm does is from its page <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md">docs/user/RDP_MONITORS.md</a> and the changelog of version 1.0.0.'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''以上全部于 2026 年 12 月 26 日查阅。MyXterm 的功能说明来自其页面 <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/RDP_MONITORS.md">docs/user/RDP_MONITORS.md</a> 和 1.0.0 版的变更日志。'''
 
 [segments.2f535a6a00f6]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Microsoft Learn, allow access to your PC with Remote Desktop: <a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Microsoft Learn，允许通过远程桌面访问你的电脑：<a href="https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access">learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/remotepc/remote-desktop-allow-access</a>'''
 
 [segments.2d7d3d16851a]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''Devolutions, RDP on several monitors: <a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''Devolutions，多显示器 RDP：<a href="https://docs.devolutions.net/rdm/knowledge-base/how-to-articles/display-rdp-on-multiple-monitors">docs.devolutions.net</a>'''
 
 [segments.56c3ee4d942a]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = '''MobaXterm, changelog, version 24.2: <a href="https://mobaxterm.mobatek.net/download-home-edition.html">mobaxterm.mobatek.net/download-home-edition.html</a>'''
-tgt = ""
-stale_since = 2026-12-26
+tgt = '''MobaXterm 变更日志，24.2 版：<a href="https://mobaxterm.mobatek.net/download-home-edition.html">mobaxterm.mobatek.net/download-home-edition.html</a>'''
 
 [segments.59d1e97cfa0d]
 pages = ["articles/rdp-multiple-monitors-mac-windows"]
 fact = true
 src = "RDP on several monitors"
-tgt = ""
-stale_since = 2026-12-26
+tgt = "多显示器 RDP"
 
 [segments.8e50d8b5549d]
 pages = ["articles/securecrt-alternatives-network-engineers"]
@@ -41763,9 +41370,7 @@ tgt = "Windows 上的远程桌面（RDP）和 VNC"
 pages = ["articles/myxterm-on-windows"]
 fact = true
 src = '''RDP sessions open in a MyXterm tab by default. The tab has Network Level Authentication, a certificate check and the clipboard, and from version 1.0.0 sound and shared folders, both off by default. While the desktop has the keyboard, the Windows key goes to it; Win+L still locks your own PC. It connects through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> and can fill <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a>. If you prefer Remote Desktop Connection, choose the system app in <strong>Settings › Remote desktop</strong> or in the session's <strong>Open in</strong>; the session stays in the same sidebar. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in TigerVNC, RealVNC, TightVNC or UltraVNC. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in <a href="/articles/free-rdp-client-mac">our RDP article</a>.'''
-tgt = '''RDP 会话默认在 MyXterm 标签页中打开。该标签页支持网络级别身份验证（NLA）、证书检查和剪贴板，从 1.0.0 版起还支持声音和共享文件夹，两者默认关闭。当桌面拥有键盘焦点时，Windows 键发给它；Win+L 仍然锁定你自己的电脑。它不支持远程桌面网关。如果你更喜欢远程桌面连接，请在<strong>设置 › 远程桌面</strong>中或会话的<strong>打开方式</strong>中选择系统应用；会话仍留在同一个侧边栏中。VNC 会话默认在 MyXterm 标签页中打开；选择系统应用时，它们会在 TigerVNC、RealVNC、TightVNC 或 UltraVNC 中打开。MyXterm 从不向系统客户端传递密码；由客户端自行询问。RDP 标签页能做什么、不能做什么，见<a href="/articles/free-rdp-client-mac">我们的 RDP 文章</a>。'''
-stale_since = 2026-12-26
-old_src = '''RDP sessions open in a MyXterm tab by default. The tab has Network Level Authentication, a certificate check and the clipboard, and from version 1.0.0 sound and shared folders, both off by default. While the desktop has the keyboard, the Windows key goes to it; Win+L still locks your own PC. It has no Remote Desktop Gateway. If you prefer Remote Desktop Connection, choose the system app in <strong>Settings › Remote desktop</strong> or in the session's <strong>Open in</strong>; the session stays in the same sidebar. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in TigerVNC, RealVNC, TightVNC or UltraVNC. MyXterm never passes a password to a system client; the client asks for it. What the RDP tab does and doesn't do is in <a href="/articles/free-rdp-client-mac">our RDP article</a>.'''
+tgt = '''RDP 会话默认在 MyXterm 标签页中打开。该标签页支持网络级别身份验证（NLA）、证书检查和剪贴板，从 1.0.0 版起还支持声音和共享文件夹，两者默认关闭。当桌面拥有键盘焦点时，Windows 键发给它；Win+L 仍然锁定你自己的电脑。它可以通过<a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>连接，并能铺满<a href="/articles/rdp-multiple-monitors-mac-windows">多台显示器</a>。如果你更喜欢远程桌面连接，请在<strong>设置 › 远程桌面</strong>中或会话的<strong>打开方式</strong>中选择系统应用；会话仍留在同一个侧边栏中。VNC 会话默认在 MyXterm 标签页中打开；选择系统应用时，它们会在 TigerVNC、RealVNC、TightVNC 或 UltraVNC 中打开。MyXterm 从不向系统客户端传递密码；由客户端自行询问。RDP 标签页能做什么、不能做什么，见<a href="/articles/free-rdp-client-mac">我们的 RDP 文章</a>。'''
 
 [segments.29b9a790f785]
 pages = ["articles/myxterm-on-windows"]
@@ -41787,9 +41392,7 @@ tgt = "X11 转发与实验性 X 服务器"
 pages = ["articles/myxterm-on-windows"]
 fact = true
 src = '''Programs of a Linux server can open their windows on your PC through an X server you install, such as VcXsrv. Version 1.0.0 also contains MyXterm's own, experimental X server. It is off until you switch it on for a session, because a program on that server can then see your screen. <a href="/articles/x-server-windows-x11-forwarding">X11 forwarding on Windows</a> compares the choices and explains the risk.'''
-tgt = '''Linux 服务器上的程序可以通过你安装的 X 服务器（例如 VcXsrv）在你的电脑上打开窗口。1.0.0 版的 <code>.msi</code> 和 <code>.zip</code> 还包含 MyXterm 自己的实验性 X 服务器。在你为某个会话开启之前它是关闭的，因为那样服务器上的程序就能看到你的屏幕。Microsoft Store 版本没有它。<a href="/articles/x-server-windows-x11-forwarding">Windows 上的 X11 转发</a>比较了各种选择并解释了风险。'''
-stale_since = 2026-12-26
-old_src = '''Programs of a Linux server can open their windows on your PC through an X server you install, such as VcXsrv. The <code>.msi</code> and the <code>.zip</code> of version 1.0.0 also contain MyXterm's own, experimental X server. It is off until you switch it on for a session, because a program on that server can then see your screen. The Microsoft Store version doesn't have it. <a href="/articles/x-server-windows-x11-forwarding">X11 forwarding on Windows</a> compares the choices and explains the risk.'''
+tgt = '''Linux 服务器上的程序可以通过你安装的 X 服务器（例如 VcXsrv）在你的电脑上打开窗口。1.0.0 版还包含 MyXterm 自己的实验性 X 服务器。在你为某个会话开启之前它是关闭的，因为那样服务器上的程序就能看到你的屏幕。<a href="/articles/x-server-windows-x11-forwarding">Windows 上的 X11 转发</a>比较了各种选择并解释了风险。'''
 
 [segments.c7d3a12741b5]
 pages = ["articles/myxterm-on-windows"]
@@ -42201,9 +41804,7 @@ tgt = "远程桌面（RDP）、VNC 和 X11 转发"
 pages = ["articles/myxterm-on-linux"]
 fact = true
 src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac only. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
-tgt = "RDP 会话默认在 MyXterm 标签页中打开；每个软件包都带有该标签页所需的辅助程序。从 1.0.0 版起，会话可以播放远程计算机的声音（需要 ALSA 库 <code>libasound.so.2</code>）并共享你计算机上的文件夹，两者默认关闭，尚未在 Linux 上试过。该标签页可用于 xrdp 和 Windows 服务器。GNOME Remote Desktop 是当前 Ubuntu 默认的 RDP 服务器，它会在登录后关闭连接，因为该标签页目前还不支持它所要求的图形管线。如果你在<strong>设置 › 远程桌面</strong>中选择系统应用，会话会在 Remmina 中打开；未安装 Remmina 时则在 FreeRDP 中打开。VNC 会话默认在 MyXterm 标签页中打开；选择系统应用后，它们会在 vncviewer 或 Remmina 中打开。X11 转发在 CI 中用 Xvfb 检查过，尚未在 Xorg 或 XWayland 桌面上检查。"
-stale_since = 2026-12-26
-old_src = "RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops."
+tgt = '''RDP 会话默认在 MyXterm 标签页中打开；每个软件包都带有该标签页所需的辅助程序。从 1.0.0 版起，会话可以播放远程计算机的声音（需要 ALSA 库 <code>libasound.so.2</code>）并共享你计算机上的文件夹，两者默认关闭，尚未在 Linux 上试过。该标签页可用于 xrdp 和 Windows 服务器。它可以通过<a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>连接，我们只在 Mac 上试过。一个桌面铺在多台显示器上可在 macOS 和 Windows 上使用，Linux 上不行。GNOME Remote Desktop 是当前 Ubuntu 默认的 RDP 服务器，它会在登录后关闭连接，因为该标签页目前还不支持它所要求的图形管线。如果你在<strong>设置 › 远程桌面</strong>中选择系统应用，会话会在 Remmina 中打开；未安装 Remmina 时则在 FreeRDP 中打开。VNC 会话默认在 MyXterm 标签页中打开；选择系统应用后，它们会在 vncviewer 或 Remmina 中打开。X11 转发在 CI 中用 Xvfb 检查过，尚未在 Xorg 或 XWayland 桌面上检查。'''
 
 [segments.04893c35605b]
 pages = ["articles/myxterm-on-linux"]
@@ -42545,9 +42146,7 @@ tgt = "Intel 安装包只在 CI 中启动过，没有手动试过，并且 MyXte
 pages = ["articles/myxterm-on-macos"]
 fact = true
 src = "The RDP tab can't connect to GNOME Remote Desktop yet."
-tgt = "RDP 标签页不支持远程桌面网关，目前还无法连接到 GNOME Remote Desktop。"
-stale_since = 2026-12-26
-old_src = "The RDP tab has no Remote Desktop Gateway and can't connect to GNOME Remote Desktop yet."
+tgt = "RDP 标签页目前还无法连接到 GNOME Remote Desktop。"
 
 [segments.e01aff8bf046]
 pages = ["articles/myxterm-on-macos"]
@@ -42580,9 +42179,7 @@ tgt = '''<a href="/download-macos">下载适用于 macOS 的 MyXterm</a>'''
 [segments.66c111f16379]
 pages = ["articles/myxterm-on-macos"]
 src = '''<a href="/articles/free-rdp-client-mac">Free RDP client for Mac</a>, <a href="/articles/rd-gateway-client-mac-windows-linux">RDP through a gateway</a> and <a href="/articles/rdp-multiple-monitors-mac-windows">on several monitors</a>'''
-tgt = '''<a href="/articles/free-rdp-client-mac">支持声音和共享文件夹的免费 Mac RDP 客户端</a>'''
-stale_since = 2026-12-26
-old_src = '''<a href="/articles/free-rdp-client-mac">Free RDP client for Mac with sound and shared folders</a>'''
+tgt = '''<a href="/articles/free-rdp-client-mac">免费的 Mac RDP 客户端</a>、<a href="/articles/rd-gateway-client-mac-windows-linux">通过网关使用 RDP</a> 以及<a href="/articles/rdp-multiple-monitors-mac-windows">在多台显示器上使用</a>'''
 
 [segments.8844b319e480]
 pages = ["articles/myxterm-on-macos"]
@@ -43627,9 +43224,7 @@ tgt = "<strong>本地标签页，</strong>支持 PowerShell、cmd、Git Bash 或
 pages = ["articles/mobaxterm-alternative-windows"]
 fact = true
 src = '''<strong>RDP and VNC desktops in a tab.</strong> RDP goes through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a> and fills <a href="/articles/rdp-multiple-monitors-mac-windows">several monitors</a>. It has sound and shared folders, both off until you switch them on.'''
-tgt = "<strong>标签页中的 RDP 和 VNC 桌面。</strong>RDP 支持声音和共享文件夹，两者在你开启之前都是关闭的。"
-stale_since = 2026-12-26
-old_src = "<strong>RDP and VNC desktops in a tab.</strong> RDP has sound and shared folders, both off until you switch them on."
+tgt = '''<strong>标签页中的 RDP 和 VNC 桌面。</strong>RDP 可以通过<a href="/articles/rd-gateway-client-mac-windows-linux">远程桌面网关</a>连接，并铺满<a href="/articles/rdp-multiple-monitors-mac-windows">多台显示器</a>。它支持声音和共享文件夹，两者在你开启之前都是关闭的。'''
 
 [segments.c45a77c612e5]
 pages = ["articles/mobaxterm-alternative-windows"]
@@ -43681,9 +43276,7 @@ tgt = "如果下面某一项是你日常工作的一部分，请继续用 MobaXt
 pages = ["articles/mobaxterm-alternative-windows"]
 fact = true
 src = '''<strong>The X server is experimental.</strong> It is off by default, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. <a href="/articles/x-server-windows-x11-forwarding">X servers for Windows compared</a> has the details.'''
-tgt = '''<strong>X 服务器是实验性的。</strong>默认关闭，Microsoft Store 版本中没有，不支持 OpenGL，也没有剪贴板。在 Windows 11 和 Windows 10 上用小程序试过。服务器上的程序能通过它看到你的屏幕。详情见<a href="/articles/x-server-windows-x11-forwarding">Windows X 服务器对比</a>。'''
-stale_since = 2026-12-26
-old_src = '''<strong>The X server is experimental.</strong> It is off by default, missing from the Microsoft Store version, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. <a href="/articles/x-server-windows-x11-forwarding">X servers for Windows compared</a> has the details.'''
+tgt = '''<strong>X 服务器是实验性的。</strong>默认关闭，不支持 OpenGL，也没有剪贴板。在 Windows 11 和 Windows 10 上用小程序试过。服务器上的程序能通过它看到你的屏幕。详情见<a href="/articles/x-server-windows-x11-forwarding">Windows X 服务器对比</a>。'''
 
 [segments.06e6a29f3f09]
 pages = ["articles/mobaxterm-alternative-windows"]
@@ -43695,8 +43288,7 @@ tgt = "<strong>没有宏录制和脚本功能，</strong>没有插件，也没�
 pages = ["articles/mobaxterm-alternative-windows"]
 fact = true
 src = "<strong>RDP has gaps.</strong> No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone."
-tgt = ""
-stale_since = 2026-12-26
+tgt = "<strong>RDP 仍有欠缺。</strong>不支持用智能卡或 Microsoft Entra ID 登录，不支持打印机和麦克风。"
 
 [segments.242608e989ef]
 pages = ["articles/mobaxterm-alternative-windows"]
@@ -45695,9 +45287,7 @@ tgt = "<strong>会话：</strong>从 Xshell、WindTerm、mRemoteNG、Remmina、T
 pages = ["articles/ssh-clients-compared"]
 fact = true
 src = "<strong>X11:</strong> an experimental X server for Windows, off by default."
-tgt = "<strong>X11：</strong>Windows 上的实验性 X 服务器，默认关闭，Microsoft Store 版本中没有。"
-stale_since = 2026-12-26
-old_src = "<strong>X11:</strong> an experimental X server for Windows, off by default and not in the Microsoft Store version."
+tgt = "<strong>X11：</strong>Windows 上的实验性 X 服务器，默认关闭。"
 
 [segments.598d11c17cb2]
 pages = ["articles/ssh-clients-compared"]

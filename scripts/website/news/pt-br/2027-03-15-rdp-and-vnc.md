@@ -3,7 +3,7 @@ title: RDP e VNC: uma aba RDP integrada por padrão, o cliente do sistema se voc
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: Sessões RDP abrem por padrão em uma aba integrada do MyXterm, com área de transferência e certificado fixado. VNC, e RDP se preferir, no cliente do sistema.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 Quem administra servidores raramente administra só Linux. O MyXterm guarda sessões RDP e VNC ao lado das SSH. Desde 2 de dezembro de 2026, uma sessão RDP abre por padrão **dentro de uma aba do MyXterm**, então um Mac não precisa de nenhum app da Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). O cliente do próprio sistema continua a uma configuração de distância. Esta publicação descreve o estado no RC1, em 3 de dezembro de 2026, mais as correções que vieram depois.
@@ -19,7 +19,7 @@ A aba mostra a área de trabalho remota com a mesma faixa de identidade e as mes
 - Texto e arquivos vão nos dois sentidos pela área de transferência ([#74](https://github.com/adramelech/MyXterm/pull/74)); desde o RC1, arquivos grandes mostram o progresso ou dizem por que falharam ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - Duas sessões para o mesmo host em portas diferentes ganham abas separadas ([#100](https://github.com/adramelech/MyXterm/pull/100)). Depois do RC1, a área de trabalho também se redesenha após um redimensionamento ([#97](https://github.com/adramelech/MyXterm/pull/97)), e nomes de usuário com espaços funcionam ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-Testado à mão do macOS para o Windows Server 2022, e no CI contra o xrdp, incluindo redimensionamentos. Ainda não existe: compartilhamento de unidades e impressoras, áudio, vários monitores, RD Gateway e reconexão automática.
+Testado à mão do macOS para o Windows Server 2022, e no CI contra o xrdp, incluindo redimensionamentos. Desde então foram adicionados som, pastas compartilhadas, um [Gateway de Área de Trabalho Remota](/articles/rd-gateway-client-mac-windows-linux) e [vários monitores](/articles/rdp-multiple-monitors-mac-windows). Ainda não existe: impressoras e reconexão automática.
 
 ## O cliente do sistema, quando você escolhe
 

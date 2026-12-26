@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://myxterm.org/es/"}, {"@type": "ListItem", "position": 2, "name": "Artículos", "item": "https://myxterm.org/es/articles/"}, {"@type": "ListItem", "position": 3, "name": "MyXterm en macOS", "item": "https://myxterm.org/es/articles/myxterm-on-macos"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Configurar MyXterm en un Mac: instalación, primera sesión, SSH, Llavero y Homebrew", "description": "Cómo instalar y configurar MyXterm, cliente SSH y SFTP gratuito para Mac: Homebrew o .dmg notarizado, primer inicio, ~/.ssh/config, Llavero, límites.", "datePublished": "2026-12-06", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/es/"}, "mainEntityOfPage": "https://myxterm.org/es/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Configurar MyXterm en un Mac: instalación, primera sesión, SSH, Llavero y Homebrew", "description": "Cómo instalar y configurar MyXterm, cliente SSH y SFTP gratuito para Mac: Homebrew o .dmg notarizado, primer inicio, ~/.ssh/config, Llavero, límites.", "datePublished": "2026-12-06", "dateModified": "2026-12-27", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/es/"}, "mainEntityOfPage": "https://myxterm.org/es/articles/myxterm-on-macos", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿MyXterm está notarizado por Apple?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Las compilaciones desde el 3 de diciembre de 2026 están firmadas con un Developer ID y notarizadas, así que macOS solo pregunta una vez si se quiere abrir una aplicación descargada de internet."}}, {"@type": "Question", "name": "¿Se puede instalar MyXterm con Homebrew?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: brew install --cask adramelech/tap/myxterm, y brew upgrade --cask myxterm para actualizar."}}, {"@type": "Question", "name": "¿MyXterm lee mi ~/.ssh/config?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Con el motor OpenSSH del sistema, que es el predeterminado, la configuración, el agente y las claves funcionan como en Terminal, y los hosts que contiene aparecen en la barra lateral."}}, {"@type": "Question", "name": "¿Funciona MyXterm en Mac con Intel?", "acceptedAnswer": {"@type": "Answer", "text": "Sí, con su propio paquete: hay que elegir x86_64 (Intel) en lugar de arm64 (Apple silicon). Se compila y se inicia en CI en un Mac con Intel, pero nadie lo ha probado a mano todavía: conviene informar de lo que funciona y de lo que no."}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics está activado en este navegador.", "analytics_off": "La analítica está desactivada: Google Analytics no se ejecuta en este navegador.", "analytics_gpc": "El navegador envía Global Privacy Control, así que Google Analytics está desactivado.", "analytics_opt_out": "Desactivar la analítica", "analytics_opt_in": "Volver a activar la analítica"}</script>
 </head>
@@ -135,7 +135,7 @@
       <h2 id="limits">Limitaciones conocidas en macOS</h2>
       <ul data-i18n="fact">
         <li>El paquete para Intel solo se ha iniciado en CI, no se ha probado a mano, y MyXterm no se ha probado en macOS anteriores a la 26.</li>
-        <li>La pestaña RDP no tiene Remote Desktop Gateway y todavía no puede conectarse a GNOME Remote Desktop.</li>
+        <li>La pestaña RDP todavía no puede conectarse a GNOME Remote Desktop.</li>
         <li>El zoom del terminal (<kbd>⌘+</kbd>, <kbd>⌘−</kbd>) no se recuerda tras reiniciar.</li>
         <li>Un prompt del shell más ancho que su panel se redibuja mal tras cambiar el tamaño, como en otros terminales que reajustan las líneas; ayudan un prompt más corto o paneles más anchos.</li>
         <li>La actualización de una copia instalada desde la propia aplicación aún no se ha probado en una copia instalada real.</li>
@@ -150,7 +150,7 @@
         <li><a href="/es/articles/myxterm-on-linux">MyXterm en Linux</a></li>
         <li><a href="/es/articles/mobaxterm-for-mac">Alternativas a MobaXterm para Mac comparadas</a></li>
         <li><a href="/es/mobaxterm-alternative">MyXterm frente a MobaXterm</a></li>
-        <li><a href="/es/articles/free-rdp-client-mac">Cliente RDP gratuito para Mac con sonido y carpetas compartidas</a></li>
+        <li><a href="/es/articles/free-rdp-client-mac">Cliente RDP gratuito para Mac</a>, <a href="/es/articles/rd-gateway-client-mac-windows-linux">RDP a través de una puerta de enlace</a> y <a href="/es/articles/rdp-multiple-monitors-mac-windows">en varios monitores</a></li>
         <li><a href="/es/alternatives">MyXterm comparado con otros clientes SSH</a></li>
       </ul>
       <h2 id="faq">Preguntas frecuentes</h2>
@@ -178,7 +178,7 @@
         <li>Lista de funciones de MyXterm, con lo que está verificado: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a></li>
         <li>Ubicación de los datos y modo portable: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/user/DATA_LOCATIONS.md">docs/user/DATA_LOCATIONS.md</a></li>
       </ol>
-      <p class="updated">Última actualización: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated">Última actualización: <time datetime="2026-12-27">27/12/2026</time></p>
       </article>
     </div>
   </main>
@@ -229,7 +229,7 @@
       <p data-i18n="fact">MyXterm es un proyecto independiente y no está afiliado a Mobatek ni a MobaXterm. MobaXterm es una marca comercial de Mobatek. Este sitio usa Google Analytics, que instala cookies, para contar las visitas (<a href="/es/privacy#analytics">privacidad y desactivación</a>); las páginas de descarga y de versiones también consultan la API pública de GitHub para obtener la lista de versiones.</p>
       <p>PuTTY, KiTTY, Termius, SecureCRT, Xshell, Royal TS, Royal TSX, Remote Desktop Manager, Tabby, mRemoteNG, Remmina, WindTerm, electerm, Ásbrú Connection Manager, 1Password, Bitwarden y KeePassXC son marcas de sus respectivos propietarios; MyXterm no está afiliado a ninguno de ellos ni cuenta con su respaldo o patrocinio. Se nombran solo para describir la compatibilidad y las diferencias.</p>
       <p>Apple y macOS son marcas comerciales de Apple Inc. Windows es una marca comercial de Microsoft Corporation. Linux es una marca registrada de Linus Torvalds. Iconos de Apple y Linux de <a href="https://simpleicons.org/">Simple Icons</a> (CC0); el icono de Windows es una ventana genérica dibujada para este sitio.</p>
-      <p class="updated footer-updated">Última actualización: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated footer-updated">Última actualización: <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </footer>
 </body>

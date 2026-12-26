@@ -107,7 +107,7 @@
           <tbody>
             <tr><th scope="row">Plataformas</th><td data-label="RDM (segundo a Devolutions)">Windows, macOS, Linux, iOS e Android <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">macOS, Windows e Linux</td></tr>
             <tr><th scope="row">Escopo</th><td data-label="RDM (segundo a Devolutions)">Mais de 150 protocolos, incluindo RDP, SSH, VNC e ARD; mais de 200 integrações <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">SSH (motor integrado ou o OpenSSH do sistema), Telnet, serial com BREAK e presets de fabricantes, mosh; abas, painéis divididos e abas em janelas próprias</td></tr>
-            <tr><th scope="row">Área de trabalho remota</th><td data-label="RDM (segundo a Devolutions)">RDP, VNC e ARD entre os seus protocolos <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">RDP e VNC em uma aba ou no programa do seu sistema. O RDP tem área de transferência, e som e pastas compartilhadas quando você os ativa; o VNC ainda não tem área de transferência nem transferência de arquivos</td></tr>
+            <tr><th scope="row">Área de trabalho remota</th><td data-label="RDM (segundo a Devolutions)">RDP, VNC e ARD entre os seus protocolos <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">RDP e VNC em uma aba ou no programa do seu sistema. O RDP funciona por um Gateway de Área de Trabalho Remota e, no macOS e no Windows, em vários monitores; tem área de transferência, e som e pastas compartilhadas quando você os ativa; o VNC ainda não tem área de transferência nem transferência de arquivos</td></tr>
             <tr><th scope="row">Senhas</th><td data-label="RDM (segundo a Devolutions)">Gerenciamento de senhas integrado; KeePass, Bitwarden, 1Password, Keeper e outros <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">Somente no chaveiro do sistema: Keychain do macOS, Gerenciador de Credenciais do Windows, Secret Service no Linux</td></tr>
             <tr><th scope="row">Compartilhamento</th><td data-label="RDM (segundo a Devolutions)">Cofres compartilhados e controle de acesso na edição Team <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm hoje">Nenhum: sem cofre compartilhado, sem permissões, sem servidor</td></tr>
             <tr><th scope="row">SFTP</th><td data-label="RDM (segundo a Devolutions)">Não comparado aqui</td><td data-label="MyXterm hoje">Painel SFTP na própria conexão da aba SSH e um Commander com dois painéis, com pausa, retomada e pré-visualização; FTP, FTPS e S3</td></tr>
@@ -120,7 +120,7 @@
       <ul data-i18n="fact">
         <li><strong>Você compartilha conexões e senhas privilegiadas com uma equipe</strong>, com controles de acesso. O MyXterm não tem compartilhamento.</li>
         <li><strong>Você precisa de abrangência</strong>: muitos protocolos, integrações com ferramentas de chamados ou provedores de identidade, recursos de acesso privilegiado.</li>
-        <li><strong>A área de trabalho remota é o centro do seu trabalho.</strong> O MyXterm abre RDP e VNC em abas, mas sem Remote Desktop Gateway, com um só monitor e sem área de transferência no VNC.</li>
+        <li><strong>A área de trabalho remota é central.</strong> O MyXterm abre RDP e VNC em abas, mas o VNC não tem área de transferência, e um Gateway de Área de Trabalho Remota precisa aceitar nome de usuário e senha.</li>
         <li><strong>Você usa os apps para celular.</strong> O MyXterm é só desktop.</li>
       </ul>
 
@@ -135,7 +135,7 @@
 
 
       <h2 id="download">Baixar o MyXterm</h2>
-      <p data-i18n="fact"><data class="rel" value="v0.1.5">v0.1.5</data> roda no Windows, macOS e Linux; o que ele ainda não faz está nas <a href="/pt-br/docs/changelog#v1.0.0-limitations">notas de versão</a>.</p>
+      <p data-i18n="fact"><data class="rel" value="v1.0.0">v1.0.0</data> roda no Windows, macOS e Linux; o que ele ainda não faz está nas <a href="/pt-br/docs/changelog#v1.0.0-limitations">notas de versão</a>.</p>
       <p class="actions"><a class="btn btn-primary" href="/pt-br/download">Baixar o MyXterm grátis</a></p>
 
       <h2 id="faq">Perguntas frequentes</h2>
@@ -162,7 +162,7 @@
       <ul data-i18n="fact">
         <li><a href="/pt-br/remote-desktop-manager-alternative">Alternativa ao Remote Desktop Manager: a comparação completa</a> e <a href="/pt-br/docs/guides/manage-many-ssh-sessions">Como gerenciar centenas de sessões SSH e RDP</a></li>
       </ul>
-      <p data-i18n="fact" class="updated">Última atualização: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p data-i18n="fact" class="updated">Última atualização: <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -211,7 +211,7 @@
       <p data-i18n="fact">O MyXterm é um projeto independente e não tem vínculo com a Mobatek nem com o MobaXterm. MobaXterm é uma marca registrada da Mobatek. Este site usa o Google Analytics, que define cookies, para contar visitas (<a href="/pt-br/privacy#analytics">privacidade e desativação</a>); as páginas de download e de releases também consultam a API pública do GitHub para obter a lista de releases.</p>
       <p>Remote Desktop Manager e Devolutions são marcas registradas de seus respectivos donos; o MyXterm não é afiliado, endossado nem patrocinado por nenhum deles. Eles são citados apenas para descrever compatibilidade e diferenças.</p>
       <p>Apple e macOS são marcas registradas da Apple Inc. Windows é uma marca registrada da Microsoft Corporation. Linux é uma marca registrada de Linus Torvalds. Ícones da Apple e do Linux do <a href="https://simpleicons.org/">Simple Icons</a> (CC0); o ícone do Windows é uma janela genérica desenhada para este site.</p>
-      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-26">26/12/2026</time></p>
+      <p class="updated footer-updated">Última atualização: <time datetime="2026-12-27">27/12/2026</time></p>
     </div>
   </footer>
 </body>

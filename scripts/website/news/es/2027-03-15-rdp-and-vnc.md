@@ -3,7 +3,7 @@ title: RDP y VNC: una pestaña RDP integrada por defecto, el cliente del sistema
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: Las sesiones RDP se abren por defecto en una pestaña de MyXterm, con portapapeles y certificado fijado. VNC, y RDP si se prefiere, en el cliente del sistema.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 Quien administra servidores rara vez administra solo Linux. MyXterm guarda las sesiones RDP y VNC junto a las SSH. Desde el 2 de diciembre de 2026 una sesión RDP se abre por defecto **dentro de una pestaña de MyXterm**, así que un Mac no necesita ninguna aplicación de Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). El cliente propio del sistema sigue a un ajuste de distancia. Esta publicación describe el estado en RC1, el 3 de diciembre de 2026, más las correcciones que llegaron después.
@@ -19,7 +19,7 @@ La pestaña muestra el escritorio remoto con la misma franja de identidad y las 
 - El texto y los archivos van en ambos sentidos por el portapapeles ([#74](https://github.com/adramelech/MyXterm/pull/74)); desde RC1, los archivos grandes muestran el progreso o explican por qué fallaron ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - Dos sesiones al mismo host en puertos distintos tienen pestañas separadas ([#100](https://github.com/adramelech/MyXterm/pull/100)). Después de RC1, el escritorio también se redibuja tras cambiar de tamaño ([#97](https://github.com/adramelech/MyXterm/pull/97)) y los nombres de usuario con espacios funcionan ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-Probado a mano desde macOS contra Windows Server 2022, y en la CI contra xrdp, cambios de tamaño incluidos. Todavía no disponible: uso compartido de unidades e impresoras, audio, varios monitores, RD Gateway y reconexión automática.
+Probado a mano desde macOS contra Windows Server 2022, y en la CI contra xrdp, cambios de tamaño incluidos. Desde entonces se han añadido sonido, carpetas compartidas, una [puerta de enlace de Escritorio remoto](/articles/rd-gateway-client-mac-windows-linux) y [varios monitores](/articles/rdp-multiple-monitors-mac-windows). Todavía no disponible: impresoras y reconexión automática.
 
 ## El cliente del sistema, si se elige
 

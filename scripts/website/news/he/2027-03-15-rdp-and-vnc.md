@@ -3,7 +3,7 @@ title: "RDP ו־VNC: לשונית RDP מובנית כברירת מחדל, והל
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: sessions של RDP נפתחים כברירת מחדל בלשונית מובנית של MyXterm, עם לוח העתקה והצמדת אישורים. VNC, וגם RDP אם מעדיפים, נפתחים בלקוח של המערכת.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 מי שמנהל שרתים כמעט אף פעם לא מנהל רק Linux. MyXterm שומר sessions של RDP ו־VNC לצד אלה של SSH. מאז 2 בדצמבר 2026 session של RDP נפתח כברירת מחדל **בתוך לשונית של MyXterm**, כך שב־Mac לא צריך אפליקציה של Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). הלקוח של המערכת עדיין במרחק הגדרה אחת. הפוסט מתאר את המצב ב־RC1, ב־3 בדצמבר 2026, בתוספת התיקונים שבאו אחריו.
@@ -19,7 +19,7 @@ source: 48e5c561b919
 - טקסט וקבצים עוברים בשני הכיוונים דרך לוח ההעתקה ([#74](https://github.com/adramelech/MyXterm/pull/74)); מאז RC1, קבצים גדולים מציגים התקדמות או מסבירים למה נכשלו ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - שני sessions לאותו host בפורטים שונים נפתחים בלשוניות נפרדות ([#100](https://github.com/adramelech/MyXterm/pull/100)). אחרי RC1, שולחן העבודה גם מצויר מחדש לאחר שינוי גודל ([#97](https://github.com/adramelech/MyXterm/pull/97)), ושמות משתמש עם רווחים עובדים ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-נבדק ידנית מ־macOS מול Windows Server 2022, וב־CI מול xrdp, כולל שינויי גודל. עדיין אין: שיתוף כוננים ומדפסות, שמע, ריבוי מסכים, RD Gateway וחיבור מחדש אוטומטי.
+נבדק ידנית מ־macOS מול Windows Server 2022, וב־CI מול xrdp, כולל שינויי גודל. מאז נוספו שמע, תיקיות משותפות, [Remote Desktop Gateway](/articles/rd-gateway-client-mac-windows-linux) ו[כמה מסכים](/articles/rdp-multiple-monitors-mac-windows). עדיין אין: מדפסות וחיבור מחדש אוטומטי.
 
 ## הלקוח של המערכת, כשבוחרים בו
 

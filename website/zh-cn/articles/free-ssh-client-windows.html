@@ -111,7 +111,7 @@
 
       <h3 id="x11">X11 转发</h3>
       <p>Windows 自身没有 X 服务器。要通过 SSH 运行图形界面的 Linux 程序，你需要一个，比如 VcXsrv，或 WSL 中的 WSLg，同时还需要一个能把 X11 转发过去的客户端，并且默认按不受信任处理。</p>
-      <p data-i18n="fact"><strong>MyXterm：</strong>X11 转发（受信任或不受信任），可检测电脑上正在运行的 X 服务器。它自带一个 X 服务器，为实验性功能，默认关闭，且 Microsoft Store 版本中没有；也可以使用你自己安装的 X 服务器。</p>
+      <p data-i18n="fact"><strong>MyXterm：</strong>X11 转发（受信任或不受信任），可检测电脑上正在运行的 X 服务器。它自带一个 X 服务器，为实验性功能，默认关闭；也可以使用你自己安装的 X 服务器。</p>
 
       <h3 id="rdp">标签页中的 RDP 和 VNC</h3>
       <p>大多数 Linux 管理员手里仍有几台 Windows 服务器。把 RDP 放在同一个窗口的标签页里，紧挨着 SSH 会话，就不用再切换到另一个程序。</p>
@@ -136,7 +136,7 @@
             <tr><th scope="row"><a href="/zh-cn/termius-alternative">Termius</a> Starter</th><td data-label="可免费用于工作吗？">是：免费套餐可用于个人和商业用途 <a class="src" href="#s-termius">[6]</a></td><td data-label="标签页与已保存的会话">已保存的主机可放入嵌套分组 <a class="src" href="#s-termius">[6]</a></td><td data-label="SFTP">内置 <a class="src" href="#s-termius">[6]</a></td><td data-label="串口和 Telnet">两者都有 <a class="src" href="#s-termius">[6]</a></td><td data-label="RDP / VNC">未提及</td></tr>
             <tr><th scope="row"><a href="/zh-cn/tabby-alternative">Tabby</a></th><td data-label="可免费用于工作吗？">是，MIT 许可证 <a class="src" href="#s-tabby">[8]</a></td><td data-label="标签页与已保存的会话">标签页、拆分窗格、连接管理器 <a class="src" href="#s-tabby">[8]</a></td><td data-label="SFTP">SSH 标签页中带有 SFTP 面板 <a class="src" href="#s-tabby">[8]</a></td><td data-label="串口和 Telnet">两者都有 <a class="src" href="#s-tabby">[8]</a></td><td data-label="RDP / VNC">未提及</td></tr>
             <tr><th scope="row"><a href="/zh-cn/windterm-alternative">WindTerm</a></th><td data-label="可免费用于工作吗？">是，可免费用于商业用途；源代码部分开放 <a class="src" href="#s-windterm">[9]</a></td><td data-label="标签页与已保存的会话">标签页和会话树 <a class="src" href="#s-windterm">[9]</a></td><td data-label="SFTP">是 <a class="src" href="#s-windterm">[9]</a></td><td data-label="串口和 Telnet">两者都有 <a class="src" href="#s-windterm">[9]</a></td><td data-label="RDP / VNC">未提及</td></tr>
-            <tr><th scope="row">MyXterm (<data class="rel" value="v0.1.5">v0.1.5</data>)</th><td data-label="可免费用于工作吗？">是，Apache-2.0，只有一个版本</td><td data-label="标签页与已保存的会话">标签页、拆分窗格、文件夹树</td><td data-label="SFTP">“文件”面板使用该标签页自己的连接</td><td data-label="串口和 Telnet">两者都支持</td><td data-label="RDP / VNC">RDP 在标签页中；VNC 在标签页中</td></tr>
+            <tr><th scope="row">MyXterm (<data class="rel" value="v1.0.0">v1.0.0</data>)</th><td data-label="可免费用于工作吗？">是，Apache-2.0，只有一个版本</td><td data-label="标签页与已保存的会话">标签页、拆分窗格、文件夹树</td><td data-label="SFTP">“文件”面板使用该标签页自己的连接</td><td data-label="串口和 Telnet">两者都支持</td><td data-label="RDP / VNC">RDP 在标签页中；VNC 在标签页中</td></tr>
           </tbody>
         </table>
       </div>
@@ -144,7 +144,7 @@
 
       <h2 id="myxterm">Windows 版 MyXterm</h2>
       <p data-i18n="fact">MyXterm 面向 Windows 10 和 11（x64）构建，提供便携版 .zip 或 .msi 安装程序，直接从 GitHub Releases 下载。它可以导入你的 PuTTY 和 MobaXterm 会话，在每个 SSH 标签页旁边提供 SFTP，并把密码保存在凭据管理器中。无需账户，没有许可证密钥，没有遥测，也没有可以升级的付费版。</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.5">0.1.5</data> <span><strong><data class="rel" value="v0.1.5">v0.1.5</data> 是当前的稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未进行代码签名。</strong></span> <span>各版本在 macOS（Apple silicon）、Windows 11 和 Ubuntu Linux 上测试</span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> 是当前的稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未进行代码签名。</strong></span> <span>各版本在 macOS（Apple silicon）、Windows 11 和 Ubuntu Linux 上测试</span></p>
       <p data-i18n="fact">MyXterm 在 macOS 上开发，在 CI 中为 Windows 构建和测试，1.0.0 新增的大部分内容在 Windows 11 上试过；<a href="/zh-cn/docs/changelog#v1.0.0-limitations">发行说明</a>写明了哪些没有试过。由于文件未代码签名，SmartScreen 会在首次启动时发出警告。MyXterm 也可从 <a href="https://apps.microsoft.com/detail/9P17PJMVCL8P">Microsoft Store</a> 获取，该版本由 Microsoft 签名。</p>
       <p class="actions"><a class="btn btn-primary" href="/zh-cn/download-windows">下载 Windows 版</a> <a class="btn" href="/zh-cn/putty-alternative">PuTTY 替代品</a> <a class="btn" href="/zh-cn/mobaxterm-alternative">MobaXterm 替代品</a></p>
       <p><a href="/zh-cn/download-windows">Windows 下载页面</a>说明了该选哪个文件、如何核对 SHA-256、SmartScreen 的处理步骤，以及你的数据存放在哪里。</p>

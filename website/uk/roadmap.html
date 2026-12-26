@@ -75,7 +75,7 @@
       <p class="i18n-note" role="note">Трекер завдань (issues) на GitHub — англійською. Завдання ми читаємо англійською (також приймаємо російською).</p>
       <h1>Дорожня карта</h1>
 
-      <p data-i18n="fact" class="lede">MyXterm є безкоштовним SSH-клієнтом і менеджером підключень з відкритим кодом для macOS, Linux і Windows. <data class="rel" value="v0.1.5">v0.1.5</data> є поточним стабільним релізом; його <a href="/uk/docs/changelog#v1.0.0-limitations">відомі обмеження</a> наведено в примітках до релізу. На цій сторінці сказано, що приніс кожен реліз, про що просили користувачі та що буде після 1.0. Плани тут без дат, і кожна функція безкоштовна.</p>
+      <p data-i18n="fact" class="lede">MyXterm є безкоштовним SSH-клієнтом і менеджером підключень з відкритим кодом для macOS, Linux і Windows. <data class="rel" value="v1.0.0">v1.0.0</data> є поточним стабільним релізом; його <a href="/uk/docs/changelog#v1.0.0-limitations">відомі обмеження</a> наведено в примітках до релізу. На цій сторінці сказано, що приніс кожен реліз, про що просили користувачі та що буде після 1.0. Плани тут без дат, і кожна функція безкоштовна.</p>
       <p data-i18n="fact">Статус біля пункту взято з розділу <a href="/uk/docs/features">Стан функцій за ID</a>; <q>partial</q> означає: працює, але ще не все, що описано в специфікації.</p>
 
       <nav class="faq-index" aria-label="На цій сторінці"><h2>На цій сторінці</h2><ul><li><a href="#today">Що працює сьогодні</a></li><li><a href="#next">Що буде після 1.0</a></li><li><a href="#later">Пізніше (без дат)</a></li><li><a href="#done-1-0-0">Зроблено в 1.0.0</a></li><li><a href="#done-0-1-5">Зроблено в 0.1.5</a></li><li><a href="#done-0-1-3">Зроблено в 0.1.3</a></li><li><a href="#done-0-1-2">Зроблено в 0.1.2</a></li><li><a href="#done-0-1-1">Зроблено в 0.1.1</a></li><li><a href="#done">Зроблено в 0.1.0</a></li><li><a href="#feedback">За відгуками користувачів</a></li><li><a href="#rc">Знайдено під час тестування реліз-кандидата</a></li><li><a href="#wont">Чого ми робити не будемо</a></li><li><a href="#matters">Розкажіть, що важливо</a></li></ul></nav>
@@ -90,9 +90,9 @@
         <dl class="facts">
           <dt>Усього функцій в обліку</dt><dd><data class="fcount" value="total">270</data></dd>
           <dt>Реалізовано</dt><dd><data class="fcount" value="implemented">40</data></dd>
-          <dt>Частково</dt><dd><data class="fcount" value="partial">134</data> (працюють, але поки не все зі специфікації готово)</dd>
+          <dt>Частково</dt><dd><data class="fcount" value="partial">136</data> (працюють, але поки не все зі специфікації готово)</dd>
           <dt>У роботі</dt><dd><data class="fcount" value="in_progress">10</data></dd>
-          <dt>Заплановано</dt><dd><data class="fcount" value="planned">86</data></dd>
+          <dt>Заплановано</dt><dd><data class="fcount" value="planned">84</data></dd>
           <dt>Перевірено</dt><dd><data class="fcount" value="verified">0</data> (реалізовано, і тести проходять на всіх системах, яких стосується функція)</dd>
         </dl>
         <p><a href="/uk/docs/features">Стан функцій за ID</a></p>
@@ -102,14 +102,13 @@
         <h2 id="next">Що буде після 1.0</h2>
         <p>Помилки, про які повідомляють, мають пріоритет над новими функціями. Після цього ми плануємо таке. Жодне не має дати.</p>
         <ol>
-          <li><strong>Remote Desktop Gateway</strong> <span class="st st-planned">заплановано</span> <span class="id">PROTO-106</span>: RDP до робочих столів, доступних лише через сервер-шлюз</li>
-          <li><strong>Кілька моніторів для однієї RDP-сесії</strong> <span class="st st-planned">заплановано</span> <span class="id">PROTO-105</span></li>
           <li><strong>Запис і відтворення сесій</strong> <span class="st st-planned">заплановано</span> <span class="id">REC-001</span></li>
           <li><strong>Блокування застосунку</strong> <span class="st st-planned">заплановано</span> <span class="id">APP-110</span>: ховати вікно після певного часу бездіяльності та розблоковувати його входом вашої системи, а сесії тим часом тривають</li>
           <li><strong>X-сервер для Windows без власного вікна</strong> <span class="st st-partial">частково</span> <span class="id">SSH-018</span>: нинішній X-сервер експериментальний і дає програмі на сервері бачити весь ваш екран, тому він для серверів, яким ви довіряєте; наступний має це припинити</li>
         </ol>
         <h3>Почато, не завершено</h3>
         <ul>
+          <li>Один віддалений робочий стіл на кількох моніторах у Linux; сьогодні на macOS і Windows <span class="st st-partial">частково</span> <span class="id">PROTO-105</span></li>
           <li>VNC: буфер обміну, передавання файлів і запам’ятовування пароля <span class="st st-in_progress">у роботі</span> <span class="id">PROTO-004</span></li>
           <li>Паролі з 1Password, Bitwarden чи KeePassXC під час входу; сьогодні їх можна налаштувати й перевірити, не більше <span class="st st-partial">частково</span> <span class="id">VAULT-102</span></li>
           <li>ШІ-агенти через MCP у Windows; сьогодні це preview на macOS і Linux <span class="st st-in_progress">у роботі</span> <span class="id">MCP-001</span></li>
@@ -188,9 +187,9 @@
         <ul>
           <li><strong>Імпорт:</strong> Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY, Remote Desktop Connection Manager і таблиці CSV; паролі з MobaXterm, за вашим бажанням, у сховище ключів вашої системи</li>
           <li><strong>Сервери:</strong> монітор хоста, контейнери docker і podman та сесії tmux активного хоста</li>
-          <li><strong>SSH:</strong> одноразові коди зі сховища ключів, сертифікати, зашифровані ключі PuTTY і крок, на якому не вдалося підключення; експериментальний X-сервер для Windows, типово вимкнений і відсутній у версії з Microsoft Store</li>
+          <li><strong>SSH:</strong> одноразові коди зі сховища ключів, сертифікати, зашифровані ключі PuTTY і крок, на якому не вдалося підключення; експериментальний X-сервер для Windows, типово вимкнений</li>
           <li><strong>Файли:</strong> пауза, продовження та повтор, перегляд, порівняння двох папок, файли від імені root, папки з дрібними файлами одним потоком; FTP, FTPS і S3 (<a href="https://github.com/adramelech/MyXterm/issues/474">#474</a>)</li>
-          <li><strong>Віддалений робочий стіл:</strong> звук і спільні папки (обидва типово вимкнені), чітке зображення за масштабу 125 % та інших (<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>), клавіша Windows (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), облікові записи без пароля (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>)</li>
+          <li><strong>Віддалений робочий стіл:</strong> <a href="/uk/articles/rd-gateway-client-mac-windows-linux">шлюз віддалених робочих столів</a>, один стіл на <a href="/uk/articles/rdp-multiple-monitors-mac-windows">кількох моніторах</a>, звук і спільні папки (обидва типово вимкнені), чітке зображення за масштабу 125 % та інших (<a href="https://github.com/adramelech/MyXterm/issues/354">#354</a>), клавіша Windows (<a href="https://github.com/adramelech/MyXterm/issues/462">#462</a>), облікові записи без пароля (<a href="https://github.com/adramelech/MyXterm/issues/471">#471</a>)</li>
           <li><strong>Сесії:</strong> зміна ширини бічної панелі перетягуванням, порядок папок і заголовки (<a href="https://github.com/adramelech/MyXterm/issues/448">#448</a>), одне клацання до відкритої вкладки (<a href="https://github.com/adramelech/MyXterm/issues/466">#466</a>), збережені пошуки, сесії та робочі простори з командного рядка (<a href="https://github.com/adramelech/MyXterm/discussions/464">#464</a>), запит імені користувача (<a href="https://github.com/adramelech/MyXterm/issues/465">#465</a>)</li>
           <li><strong>Термінал:</strong> сніпети та панель команд (<a href="https://github.com/adramelech/MyXterm/issues/202">#202</a>), власне підсвічування, час рядків, довгі рядки без перенесення, режим копіювання, підказки команд (типово вимкнено), усі оболонки з <code>/etc/shells</code> (<a href="https://github.com/adramelech/MyXterm/issues/456">#456</a>)</li>
           <li><strong>Вкладки:</strong> перетягування вкладки на термінал для розділення (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>) або за межі вікна в окреме вікно (<a href="https://github.com/adramelech/MyXterm/issues/342">#342</a>)</li>
@@ -382,7 +381,7 @@
       <p>© 2026 Pavel Stegnii та учасники проєкту MyXterm · Ліцензія <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Розробник: Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
       <p data-i18n="fact">MyXterm&nbsp;— незалежний проєкт, не пов’язаний із Mobatek чи MobaXterm. MobaXterm&nbsp;— торговельна марка Mobatek. Цей сайт використовує Google Analytics, який встановлює файли cookie, щоб рахувати відвідування (<a href="/uk/privacy#analytics">конфіденційність і відмова</a>); сторінки завантаження й релізів також запитують список релізів у публічного API GitHub.</p>
       <p>Apple і macOS&nbsp;— торговельні марки Apple Inc. Windows&nbsp;— торговельна марка Microsoft Corporation. Linux&nbsp;— зареєстрована торговельна марка Лінуса Торвальдса. Іконки Apple і Linux узято з <a href="https://simpleicons.org/">Simple Icons</a> (CC0); іконка Windows&nbsp;— звичайне вікно, намальоване для цього сайту.</p>
-      <p class="updated footer-updated" data-content="6c0f04b2359a">Оновлено <time datetime="2026-12-26">26.12.2026</time></p>
+      <p class="updated footer-updated" data-content="7c647c9022a0">Оновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

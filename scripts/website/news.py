@@ -86,7 +86,7 @@ OPTIONAL = ("image", "image_alt", "image_full", "image_caption", "kind", "source
 # Editorial rule: posts talk about the software and the work, never about how it was written.
 BANNED = re.compile(r"\b(?:AI|A\.I\.|Claude|Anthropic|Fable|Astra|Codex|GPT|LLM|reviewers?|chatbot)\b", re.I)
 WORDS_MIN, WORDS_MAX, SUMMARY_MAX = 250, 600, 160
-WORDS_TRANSLATED = (200, 650)  # a translation may be a little shorter or longer than its English draft
+WORDS_TRANSLATED = (200, 700)  # a translation may be shorter or longer than its English draft; Spanish and French run long
 
 # Page strings of a post page, the posts block and the feed, in English. Translations: [language.strings] news_*
 # keys of website/i18n/<lang>.toml.

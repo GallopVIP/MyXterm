@@ -78,7 +78,7 @@
       <h1>Что умеет MyXterm</h1>
 
       <p data-i18n="fact" class="lede">MyXterm 1.0 представляет собой одну бесплатную программу с открытым исходным кодом для macOS, Windows и Linux. Она стабильна и полна для повседневной работы. Она открывает терминалы SSH, Telnet, mosh и serial, файлы SFTP, FTP и S3 и рабочие столы RDP и VNC, каждое во вкладке. В ней есть также туннели, контейнеры, tmux, монитор хоста, сниппеты, одноразовые коды и MCP-сервер для ИИ-агентов. Редакция одна, со всеми функциями, и без аккаунта.</p>
-      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v0.1.5">0.1.5</data> <span><strong><data class="rel" value="v0.1.5">v0.1.5</data> является текущим стабильным релизом. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока без подписи кода.</strong></span> <span><a href="/ru/docs/changelog#v1.0.0-limitations">Известные ограничения</a></span></p>
+      <p data-i18n="fact" class="strip" role="note"><data class="plate plate-ok rel-plate" value="v1.0.0">1.0.0</data> <span><strong><data class="rel" value="v1.0.0">v1.0.0</data> является текущим стабильным релизом. Сборки для macOS подписаны и нотаризованы; сборки для Windows и Linux пока без подписи кода.</strong></span> <span><a href="/ru/docs/changelog#v1.0.0-limitations">Известные ограничения</a></span></p>
 
       <h2 id="glance">Коротко</h2>
       <div data-i18n="fact" class="table-wrap" role="region" aria-label="MyXterm коротко" tabindex="0">
@@ -129,7 +129,7 @@
         <dt>Переподключение</dt><dd>R переподключает в той же панели и сохраняет вывод выше. Автоматическое переподключение по умолчанию выключено, требует встроенного SSH-движка и никогда не затрагивает сессии PROD. «Reconnect all dropped tabs» помогает после смены VPN.</dd>
         <dt>Старые устройства</dt><dd>Обмен ключами SHA-1, ключи хоста ssh-rsa и шифры CBC можно разрешить для одной сессии, по одному классу за раз. Для современных серверов встроенный движок первым предлагает постквантовый обмен ключами.</dd>
         <dt>Программы X11</dt><dd>Проброс X11 показывает здесь графические программы сервера как окна. Нужен X-сервер: XQuartz на Mac, собственный сервер вашего рабочего стола в Linux, VcXsrv или X410 в Windows.</dd>
-        <dt>X-сервер для Windows <span class="plate plate-warn">экспериментальный</span> <span class="plate plate-muted">по умолчанию выключен</span></dt><dd>Собственный X-сервер MyXterm, так что VcXsrv не нужен. Включайте его для каждой сессии в Advanced, X11 forwarding, и только для серверов, которым доверяете: программа там сможет видеть ваш экран. Он есть в .zip и .msi, в версии из Microsoft Store его нет, и он требует встроенного SSH-движка.</dd>
+        <dt>X-сервер для Windows <span class="plate plate-warn">экспериментальный</span> <span class="plate plate-muted">по умолчанию выключен</span></dt><dd>Собственный X-сервер MyXterm, так что VcXsrv не нужен. Включайте его для каждой сессии в Advanced, X11 forwarding, и только для серверов, которым доверяете: программа там сможет видеть ваш экран. Ему нужен встроенный SSH-движок.</dd>
         <dt>Ключи и известные хосты</dt><dd>Tools, SSH keys and known hosts: создавайте ключи Ed25519, ECDSA и RSA, смотрите, что держит агент, устанавливайте открытый ключ на сервер и удаляйте старые ключи хостов.</dd>
       </dl>
 
@@ -152,8 +152,11 @@
 
       <h2 id="desktop">Открыть удалённый рабочий стол</h2>
       <p data-i18n="fact">Сессии RDP и VNC открываются во вкладке MyXterm рядом с терминалами. Если вам удобнее программа вашей системы, выберите её в Settings, Remote desktop или для отдельной сессии.</p>
+      <p data-i18n="fact">Шлюз удалённых рабочих столов и один рабочий стол на нескольких мониторах: из найденных нами бесплатных программ с открытым исходным кодом только MyXterm умеет и то и другое сама, в собственных окнах, на macOS и на Windows, рядом с SSH, SFTP и VNC. Проверено 26 декабря 2026 года, <a href="/ru/articles/rd-gateway-client-mac-windows-linux#compare">таблица и источники</a>.</p>
       <dl data-i18n="fact" class="facts tour">
         <dt>RDP во вкладке</dt><dd>Network Level Authentication, проверка сертификата, копирование и вставка текста и файлов. Изображение чёткое на масштабированных дисплеях и следует за размером вкладки.</dd>
+        <dt>Remote Desktop Gateway</dt><dd>Попадите на рабочий стол в сети компании через её шлюз, по порту 443 и без VPN. Отметьте в сессии «Через шлюз удалённых рабочих столов»; шлюз получает тот же вход, что и компьютер, или свой. Полоса показывает «шлюз › компьютер» и что запрещает шлюз. <a href="/ru/articles/rd-gateway-client-mac-windows-linux">Как настроить</a></dd>
+        <dt>Несколько мониторов</dt><dd>Кнопка «На мониторы» над рабочим столом занимает все мониторы вашего Mac или ПК с Windows. Удалённая Windows видит настоящие мониторы, каждый со своим масштабом. Закрытие одного из окон никогда не разрывает соединение. <a href="/ru/articles/rdp-multiple-monitors-mac-windows">Как пользоваться</a></dd>
         <dt>Звук <span class="plate plate-muted">по умолчанию выключен</span></dt><dd>Включается для каждой сессии. Тогда вкладка показывает Sound on и Mute. Ваш микрофон никогда не предлагается.</dd>
         <dt>Общие папки <span class="plate plate-muted">по умолчанию выключены</span></dt><dd>Выберите папки этого компьютера, которые удалённый рабочий стол покажет как диски. Каждая доступна только для чтения, пока вы не разрешите изменения.</dd>
         <dt>Клавиша Windows <span class="plate plate-muted">только Windows</span></dt><dd>Клавиша Windows, Win+R и Win+E передаются удалённому рабочему столу, пока он принимает клавиатуру. Win+L по-прежнему блокирует ваш компьютер.</dd>
@@ -249,6 +252,7 @@
       <ul data-i18n="fact">
         <li><strong>Только на macOS:</strong> веб-страницы устройств во вкладке и перетаскивание файлов из панели Files в Finder.</li>
         <li><strong>Только в Windows:</strong> экспериментальный X-сервер, клавиша Windows в удалённом рабочем столе и оболочки администратора.</li>
+        <li><strong>Только на macOS и Windows:</strong> один удалённый рабочий стол на нескольких мониторах. На Linux он остаётся во вкладке.</li>
         <li><strong>Только на macOS и Linux:</strong> MCP-сервер для ИИ-агентов и ZMODEM в локальных вкладках.</li>
         <li><strong>SSH:</strong> в Windows по умолчанию встроенный движок, на macOS и Linux системный OpenSSH. Это можно изменить для каждой сессии.</li>
         <li><strong>Клавиши:</strong> <kbd>&#8984;</kbd> на Mac в Windows и Linux это чаще всего <kbd>Ctrl+Shift</kbd>.</li>
@@ -258,8 +262,6 @@
       <h2 id="not-yet">Чего пока нет</h2>
       <p data-i18n="fact">Этого сегодня в программе нет. Порядок ничего не говорит о сроках.</p>
       <ul data-i18n="fact" id="missing">
-        <li data-status-of="PROTO-105=planned">Несколько мониторов для одной сессии RDP</li>
-        <li data-status-of="PROTO-106=planned">Remote Desktop Gateway</li>
         <li data-status-of="PROTO-103=planned">Вход через Microsoft Entra и Azure Virtual Desktop</li>
         <li data-status-of="PROTO-004=in_progress">Буфер обмена и передача файлов в VNC</li>
         <li data-status-of="VAULT-102=partial">Пароли из 1Password, Bitwarden или KeePassXC при входе (их можно настроить и проверить, но не более)</li>
@@ -295,7 +297,7 @@
       </ul>
       </div>
       </div>
-      <p data-i18n="fact" class="updated">Обновлено <time datetime="2026-12-26">26.12.2026</time></p>
+      <p data-i18n="fact" class="updated">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -344,7 +346,7 @@
       <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
       <p>MobaXterm и другие названные здесь продукты являются товарными знаками их владельцев; MyXterm не связан ни с кем из них, не одобрен и не спонсируется ими. Они названы только для описания совместимости.</p>
       <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
-      <p class="updated footer-updated">Обновлено <time datetime="2026-12-26">26.12.2026</time></p>
+      <p class="updated footer-updated">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

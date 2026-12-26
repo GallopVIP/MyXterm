@@ -3,7 +3,7 @@ title: RDP et VNC : un onglet RDP intégré par défaut, le client du système 
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: Par défaut, RDP s’ouvre dans un onglet MyXterm, avec presse-papiers et certificat épinglé. VNC, et RDP au choix, s’ouvrent dans le client du système.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 Qui administre des serveurs gère rarement du Linux seul. MyXterm enregistre les sessions RDP et VNC à côté des sessions SSH. Depuis le 2 décembre 2026, une session RDP s’ouvre par défaut **dans un onglet MyXterm**, si bien qu’un Mac n’a besoin d’aucune application Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). Le client de votre système reste à un réglage près. Cet article décrit l’état à RC1, le 3 décembre 2026, plus les correctifs qui ont suivi.
@@ -19,7 +19,7 @@ L’onglet affiche le bureau distant avec le même bandeau d’identité et les 
 - Texte et fichiers passent dans les deux sens par le presse-papiers ([#74](https://github.com/adramelech/MyXterm/pull/74)) ; depuis RC1, les gros fichiers affichent leur progression ou disent pourquoi ils ont échoué ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - Deux sessions vers un même hôte sur des ports différents ont des onglets distincts ([#100](https://github.com/adramelech/MyXterm/pull/100)). Après RC1, le bureau se redessine aussi après un redimensionnement ([#97](https://github.com/adramelech/MyXterm/pull/97)), et les noms d’utilisateur avec des espaces fonctionnent ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-Testé à la main depuis macOS contre Windows Server 2022, et dans la CI contre xrdp, redimensionnements compris. Pas encore disponibles : le partage de lecteurs et d’imprimantes, l’audio, les écrans multiples, RD Gateway et la reconnexion automatique.
+Testé à la main depuis macOS contre Windows Server 2022, et dans la CI contre xrdp, redimensionnements compris. Depuis, le son, les dossiers partagés, une [passerelle Bureau à distance](/articles/rd-gateway-client-mac-windows-linux) et [plusieurs écrans](/articles/rdp-multiple-monitors-mac-windows) ont été ajoutés. Pas encore disponibles : les imprimantes et la reconnexion automatique.
 
 ## Le client du système, si vous le choisissez
 

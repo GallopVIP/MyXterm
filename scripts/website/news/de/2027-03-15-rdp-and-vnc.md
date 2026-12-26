@@ -3,7 +3,7 @@ title: RDP und VNC: standardmäßig ein eingebauter RDP-Tab, auf Wunsch der Syst
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: RDP-Sessions öffnen standardmäßig in einem eingebauten MyXterm-Tab, mit Zwischenablage und Zertifikats-Pinning. VNC und auf Wunsch RDP öffnen im System-Client.
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 Wer Server verwaltet, verwaltet selten nur Linux. MyXterm speichert RDP- und VNC-Sessions neben SSH-Sessions. Seit dem 2. Dezember 2026 öffnet eine RDP-Session standardmäßig **in einem MyXterm-Tab**, ein Mac braucht also keine App von Microsoft ([#93](https://github.com/adramelech/MyXterm/pull/93)). Der Client Ihres Systems ist nur eine Einstellung entfernt. Dieser Beitrag beschreibt den Stand bei RC1 am 3. Dezember 2026 sowie die Korrekturen, die danach folgten.
@@ -19,7 +19,7 @@ Der Tab zeigt den Remote-Desktop mit demselben Identitätsstreifen und denselben
 - Text und Dateien gehen in beide Richtungen über die Zwischenablage ([#74](https://github.com/adramelech/MyXterm/pull/74)); seit RC1 zeigen große Dateien ihren Fortschritt oder sagen, warum sie fehlgeschlagen sind ([#103](https://github.com/adramelech/MyXterm/pull/103)).
 - Zwei Sessions zum selben Host auf verschiedenen Ports bekommen getrennte Tabs ([#100](https://github.com/adramelech/MyXterm/pull/100)). Nach RC1 wird der Desktop außerdem nach einer Größenänderung neu gezeichnet ([#97](https://github.com/adramelech/MyXterm/pull/97)), und Benutzernamen mit Leerzeichen funktionieren ([#117](https://github.com/adramelech/MyXterm/pull/117)).
 
-Von Hand getestet von macOS aus gegen Windows Server 2022 und in der CI gegen xrdp, einschließlich Größenänderungen. Noch nicht da: Laufwerks- und Druckerfreigabe, Audio, mehrere Monitore, RD Gateway und automatisches Wiederverbinden.
+Von Hand getestet von macOS aus gegen Windows Server 2022 und in der CI gegen xrdp, einschließlich Größenänderungen. Seitdem kamen Audio, freigegebene Ordner, ein [Remotedesktopgateway](/articles/rd-gateway-client-mac-windows-linux) und [mehrere Monitore](/articles/rdp-multiple-monitors-mac-windows) hinzu. Noch nicht da: Drucker und automatisches Wiederverbinden.
 
 ## Der System-Client, wenn Sie ihn wählen
 

@@ -5,17 +5,48 @@
   <id>tag:myxterm.org,2026:news-ru</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/ru/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news"/>
-  <updated>2026-12-26T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
-    <title>MyXterm 1.0.0: что нового</title>
-    <id>tag:myxterm.org,2026-12-26:ru/news/myxterm-1-0-0</id>
+    <title>RD Gateway и несколько мониторов в MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:ru/news/rd-gateway-and-several-monitors</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/rd-gateway-and-several-monitors"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 открывает рабочие столы Windows через шлюз удалённых рабочих столов и разворачивает их на все мониторы. Бесплатно, открытый код.</summary>
+    <content type="html">&lt;p&gt;Две функции, о которых первым делом спрашивают те, кто работает с рабочими столами Windows, есть в &lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;: RDP через &lt;strong&gt;шлюз удалённых рабочих столов&lt;/strong&gt; и &lt;strong&gt;один удалённый рабочий стол на нескольких мониторах&lt;/strong&gt;. Обе бесплатны, как и всё в MyXterm.&lt;/p&gt;
+&lt;h2 id=&quot;через-шлюз-без-vpn&quot;&gt;Через шлюз, без VPN&lt;/h2&gt;
+&lt;p&gt;Во многих компаниях до компьютера внутри сети можно добраться только через шлюз на порту 443. Откройте настройки сессии RDP, отметьте &lt;strong&gt;Через шлюз удалённых рабочих столов&lt;/strong&gt; и введите его адрес. Рабочий стол откроется во вкладке рядом с вашими SSH-сессиями на macOS, Windows и Linux.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Один вход для шлюза и компьютера или отдельный для каждого. Пароль отправляется только после проверки сертификата той стороны, для которой он предназначен.&lt;/li&gt;
+&lt;li&gt;Полоса над рабочим столом называет путь, шлюз › компьютер, и сообщает, что запрещает шлюз.&lt;/li&gt;
+&lt;li&gt;Если что-то не получается, вы читаете, кто отказал, шлюз или компьютер, и почему.&lt;/li&gt;
+&lt;li&gt;Импорт из файлов &lt;code&gt;.rdp&lt;/code&gt;, Remote Desktop Connection Manager, mRemoteNG и Remmina заполняет шлюз за вас.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ru/articles/rd-gateway-client-mac-windows-linux&quot;&gt;По шагам: что спросить у администратора и какие бывают типичные ошибки&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;один-рабочий-стол-на-всех-мониторах&quot;&gt;Один рабочий стол на всех мониторах&lt;/h2&gt;
+&lt;p&gt;На Mac или ПК с Windows нажмите &lt;strong&gt;На мониторы&lt;/strong&gt; над подключённым рабочим столом. Каждый монитор получит окно во весь экран. Удалённая Windows видит настоящие мониторы, каждый со своим масштабом, поэтому развёрнутое окно занимает один из них, а не все.&lt;/p&gt;
+&lt;p&gt;Можно выбрать определённые мониторы, а остальные оставить для своих программ. Кнопка &lt;strong&gt;Вернуть в одно окно&lt;/strong&gt;, закрытие окна или отключение монитора никогда не разрывают соединение.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ru/articles/rdp-multiple-monitors-mac-windows&quot;&gt;Как пользоваться, масштаб и ограничения&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;у-кого-ещё-есть-обе-функции&quot;&gt;У кого ещё есть обе функции&lt;/h2&gt;
+&lt;p&gt;26 декабря 2026 года мы прочитали страницы 16 программ, а также менее крупных с открытым кодом. У MobaXterm есть обе функции, в Windows. У Royal TS и Remote Desktop Manager есть обе, но их исходный код закрыт. У Remmina обе есть на Linux. MyXterm — единственная найденная нами бесплатная программа с открытым исходным кодом, которая умеет и то и другое сама, в собственных окнах, на macOS и на Windows, рядом с SSH, SFTP и VNC. &lt;a href=&quot;https://myxterm.org/ru/articles/rd-gateway-client-mac-windows-linux#compare&quot;&gt;Таблица с источником для каждой строки&lt;/a&gt; показывает, у кого что есть. Если мы пропустили программу, напишите нам, и мы добавим.&lt;/p&gt;
+&lt;h2 id=&quot;что-пока-не-работает&quot;&gt;Что пока не работает&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Шлюз должен принимать имя пользователя и пароль. Microsoft Entra ID, второй фактор, смарт-карта и Kerberos там не работают; для них используйте приложение Microsoft.&lt;/li&gt;
+&lt;li&gt;Мы пробовали один настоящий шлюз, Windows Server 2022, с Mac. Доменные учётные записи и другие шлюзы не проверены.&lt;/li&gt;
+&lt;li&gt;Несколько мониторов работают на macOS и Windows, не на Linux. Удалённый компьютер должен быть на Windows 8.1, Windows Server 2012 R2 или новее.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;MyXterm 1.0.0 доступен на &lt;a href=&quot;https://myxterm.org/ru/download&quot;&gt;странице загрузки&lt;/a&gt;. Ваш шлюз ведёт себя иначе? Напишите в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; или &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;создайте задачу (issue)&lt;/a&gt; с текстом из «Подробностей», без имён и адресов. Обычно мы исправляем за несколько часов или дней.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Вышел MyXterm 1.0.0</title>
+    <id>tag:myxterm.org,2026-12-27:ru/news/myxterm-1-0-0</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/myxterm-1-0-0"/>
-    <published>2026-12-26T00:00:00Z</published>
-    <updated>2026-12-26T00:00:00Z</updated>
-    <summary>В MyXterm 1.0.0 появились монитор хоста, сниппеты, одноразовые коды, FTP и S3, очередь передач, сертификаты SSH, звук в RDP и новые виды импорта.</summary>
-    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; для macOS, Windows и Linux — стабильный и полноценный инструмент для ежедневной работы. Мы анонсировали эту версию как 0.1.6. Одна бесплатная программа с открытым кодом открывает сессии SSH, SFTP, FTP, S3, RDP, VNC, Telnet и по последовательному порту, а также показывает контейнеры, сессии tmux и нагрузку хоста. Без платной редакции и без учётной записи. &lt;a href=&quot;https://myxterm.org/ru/features&quot;&gt;Все функции&lt;/a&gt;.&lt;/p&gt;
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0.0: RDP через шлюз и на нескольких мониторах, монитор хоста, сниппеты, одноразовые коды, FTP и S3, SSH-сертификаты и новые виды импорта.</summary>
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v1.0.0&quot;&gt;MyXterm v1.0.0&lt;/a&gt; вышел для macOS, Windows и Linux — стабильный и полноценный инструмент для ежедневной работы. Мы анонсировали эту версию как 0.1.6. Одна бесплатная программа с открытым кодом открывает сессии SSH, SFTP, FTP, S3, RDP, VNC, Telnet и по последовательному порту, а также показывает контейнеры, сессии tmux и нагрузку хоста. Без платной редакции и без учётной записи. &lt;a href=&quot;https://myxterm.org/ru/features&quot;&gt;Все функции&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 id=&quot;добавлено&quot;&gt;Добавлено&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Монитор сервера&lt;/strong&gt;: процессор, память, диск и сеть сервера, на котором вы работаете, всегда на виду внизу окна. Щелчок открывает панель с нагрузкой, всеми дисками и самыми прожорливыми процессами.&lt;/li&gt;
@@ -26,8 +57,10 @@
 &lt;li&gt;&lt;strong&gt;FTP, FTPS и хранилище S3&lt;/strong&gt; в двухпанельном Commander (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;На SSH-хосте&lt;/strong&gt;: предпросмотр файлов, сравнение двух папок и работа с файлами от имени root.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;SSH-сертификаты&lt;/strong&gt;, контейнеры docker и podman и сессии tmux на хосте.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Шлюз удалённых рабочих столов&lt;/strong&gt;: доступ к рабочим столам Windows в сети компании (&lt;a href=&quot;https://myxterm.org/ru/articles/rd-gateway-client-mac-windows-linux&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Один удалённый рабочий стол на нескольких мониторах&lt;/strong&gt; вашего Mac или ПК с Windows, на каждом свой масштаб (&lt;a href=&quot;https://myxterm.org/ru/articles/rdp-multiple-monitors-mac-windows&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Remote Desktop&lt;/strong&gt;: звук и общие папки (и то и другое выключено, пока вы не разрешите), клавиша Windows в Windows (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/462&quot;&gt;#462&lt;/a&gt;), учётные записи без пароля (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/471&quot;&gt;#471&lt;/a&gt;) и Reconnect при активном подключении (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/475&quot;&gt;#475&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;X-сервер для Windows&lt;/strong&gt;: экспериментальный и выключен, пока вы не включите его для сессии. В версии из Microsoft Store его нет.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;X-сервер для Windows&lt;/strong&gt;: экспериментальный и выключен, пока вы не включите его для сессии.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Свой внешний вид&lt;/strong&gt;: фоновая картинка для всех терминалов или для одной сессии (за PROD — никогда), свои сочетания клавиш (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/201&quot;&gt;#201&lt;/a&gt;) и свои подсвечиваемые слова.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-background-anime-dark.png&quot; width=&quot;1120&quot; height=&quot;733&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;SSH-терминал с приглушённым аниме-рисунком за текстом: системный администратор у ночного окна, серверная стойка, спящая кошка.&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
@@ -46,6 +79,7 @@
 &lt;ul&gt;
 &lt;li&gt;Большая часть опробована в Windows 11, основные функции — в Linux. На macOS многое проверено только автоматическими тестами (&lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v1.0.0-limitations&quot;&gt;примечания к релизу&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;X-сервер для Windows опробован только с небольшими программами, звук и общие папки Remote Desktop — с одним компьютером.&lt;/li&gt;
+&lt;li&gt;Шлюз опробован с одним Windows Server 2022, с Mac. Несколько мониторов: не на Linux.&lt;/li&gt;
 &lt;li&gt;Синхронизация не проверялась ни с настоящими облачными программами, ни между двумя настоящими компьютерами.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;обновление&quot;&gt;Обновление&lt;/h2&gt;

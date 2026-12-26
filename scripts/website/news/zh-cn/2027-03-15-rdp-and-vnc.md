@@ -3,7 +3,7 @@ title: RDP 和 VNC：默认使用内置 RDP 标签页，也可以选择系统客
 slug: rdp-and-vnc
 publish: 2027-03-15
 summary: RDP 会话默认在 MyXterm 内置标签页中打开，支持剪贴板和证书固定。VNC 以及你选择的 RDP 则在系统客户端中打开。
-source: 48e5c561b919
+source: 731e1ad07a38
 ---
 
 管理服务器的人很少只管理 Linux。MyXterm 把 RDP 和 VNC 会话与 SSH 会话保存在一起。自 2026年12月2日起，RDP 会话默认在 **MyXterm 标签页内**打开，所以 Mac 上无需安装任何 Microsoft 应用（[#93](https://github.com/adramelech/MyXterm/pull/93)）。系统自带的客户端只需改一个设置即可使用。本文描述的是 2026年12月3日 RC1 时的状态，以及此后的修复。
@@ -19,7 +19,7 @@ source: 48e5c561b919
 - 文本和文件可通过剪贴板双向传输（[#74](https://github.com/adramelech/MyXterm/pull/74)）；自 RC1 起，大文件会显示进度，失败时会说明原因（[#103](https://github.com/adramelech/MyXterm/pull/103)）。
 - 连接同一台主机不同端口的两个会话会使用各自独立的标签页（[#100](https://github.com/adramelech/MyXterm/pull/100)）。RC1 之后，调整大小后桌面也会重绘（[#97](https://github.com/adramelech/MyXterm/pull/97)），带空格的用户名也可以使用了（[#117](https://github.com/adramelech/MyXterm/pull/117)）。
 
-已在 macOS 上手动对 Windows Server 2022 做过测试，并在 CI 中对 xrdp 做过测试，包括调整大小。尚未支持：驱动器和打印机共享、音频、多显示器、RD 网关以及自动重连。
+已在 macOS 上手动对 Windows Server 2022 做过测试，并在 CI 中对 xrdp 做过测试，包括调整大小。此后又增加了声音、共享文件夹、[远程桌面网关](/articles/rd-gateway-client-mac-windows-linux)和[多显示器](/articles/rdp-multiple-monitors-mac-windows)。尚未支持：打印机和自动重连。
 
 ## 选择系统客户端时
 
