@@ -5053,6 +5053,11 @@ src = "Traditional Chinese"
 tgt = "Chino tradicional"
 draft = "machine"
 
+[msg.2a2a15cc29a988f0]
+src = "The mark belongs to the name: every cluster with this name loses it, on whichever host you see it."
+tgt = "La marca pertenece al nombre: la pierden todos los clústeres con este nombre, sea cual sea el host en el que los vea."
+draft = "machine"
+
 [msg.2a360a93c120c5b5]
 ctx = "the host a connection goes to"
 src = "Target"

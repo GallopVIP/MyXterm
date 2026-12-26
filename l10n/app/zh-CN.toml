@@ -4943,6 +4943,11 @@ src = "Traditional Chinese"
 tgt = "繁体中文"
 draft = "machine"
 
+[msg.2a2a15cc29a988f0]
+src = "The mark belongs to the name: every cluster with this name loses it, on whichever host you see it."
+tgt = "此标记对应名称：所有使用该名称的集群都会失去标记，无论您在哪台主机上看到它们。"
+draft = "machine"
+
 [msg.2a360a93c120c5b5]
 ctx = "the host a connection goes to"
 src = "Target"

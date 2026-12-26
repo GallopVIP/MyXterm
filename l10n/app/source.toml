@@ -4936,6 +4936,11 @@ ctx = "text encoding"
 src = "Traditional Chinese"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.2a2a15cc29a988f0]
+kind = "plain"
+src = "The mark belongs to the name: every cluster with this name loses it, on whichever host you see it."
+files = ["apps/desktop/src/kube_view.rs"]
+
 [msg.2a360a93c120c5b5]
 kind = "plain"
 ctx = "the host a connection goes to"
