@@ -86,6 +86,11 @@ kind = "plain"
 src = "SSH server"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
+[msg.00f972bbcec95bce]
+kind = "plain"
+src = "Signed by somebody who isn't in the team, key {code}."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.01033134bf649995]
 kind = "plain"
 src = "This session"
@@ -699,6 +704,11 @@ kind = "safety"
 src_one = "Delete {what}, {n} items in all"
 src_other = "Delete {what}, {n} items in all"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.05e8d1e907368878]
+kind = "safety"
+src = "Your ssh config adds {line} to this host, which your team has chosen. Change the config, or set this session to the built-in engine."
+files = ["apps/desktop/src/teams_gate.rs"]
 
 [msg.06187dd75c40d536]
 kind = "plain"
@@ -1625,6 +1635,12 @@ kind = "plain"
 src = "Updates are not configured for this build (no signing keys yet)."
 files = ["apps/desktop/src/updates.rs"]
 
+[msg.0ed9c0d7bd2995dd]
+kind = "plain"
+ctx = "team folder"
+src = "Working…"
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.0ee54fbabdea1b10]
 kind = "plain"
 src = "no program at that path (for an app, choose the program in its Contents/MacOS folder)"
@@ -1721,11 +1737,6 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "jump host {user}@{host} ({n}/{total})"
 files = ["apps/desktop/src/auth_card.rs"]
-
-[msg.0fd661e2ae0b2c06]
-kind = "safety"
-src = "“{name}” leads to a new place, so this went off: {what}."
-files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.0fe3532c386552ac]
 kind = "safety"
@@ -1877,6 +1888,11 @@ files = ["apps/desktop/src/nettools_serve.rs"]
 kind = "plain"
 src = "{keys} stays with the command that has it now."
 files = ["apps/desktop/src/keys_page.rs"]
+
+[msg.116137d4f5b128db]
+kind = "safety"
+src = "These you have never opened here, or you go elsewhere with them. They stay out of the new team unless you tick them; then everybody sees your name under them."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.1168a11ee16b03b1]
 kind = "plain"
@@ -2466,16 +2482,16 @@ ctx = "credential form"
 src = "Again"
 files = ["apps/desktop/src/credentials_view.rs"]
 
-[msg.16775f0e7bb4eac5]
-kind = "button"
-src = "Make the team"
-files = ["apps/desktop/src/teams_page.rs"]
-
 [msg.166f78d68d20a398]
 kind = "plain"
 ctx = "network tools form"
 src = "Allowed clients"
 files = ["apps/desktop/src/nettools_serve.rs"]
+
+[msg.16775f0e7bb4eac5]
+kind = "button"
+src = "Make the team"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.167eeb2cc86b3aea]
 kind = "plain"
@@ -3519,6 +3535,11 @@ ctx = "modified column"
 src = "{n} min"
 files = ["apps/desktop/src/file_list.rs"]
 
+[msg.1f73738d99c8bc7d]
+kind = "plain"
+src = "To let somebody change the list of servers, paste the line that their MyXterm shows under “I want to edit”."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.1f7ca2ef2d34d668]
 kind = "button"
 ctx = "agents page"
@@ -3608,6 +3629,11 @@ files = ["apps/desktop/src/sidebar_monitor.rs"]
 kind = "safety"
 src = "{address} signed in with Network Level Authentication (NLA) before, and now asks for a sign-in without it (it selected TLS only). Nothing was sent."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.200f40a62f6ec45a]
+kind = "safety"
+src = "Your ssh config also sets for {name}: {options}."
+files = ["apps/desktop/src/teams_config.rs"]
 
 [msg.20739c72b1f38040]
 kind = "plain"
@@ -4632,6 +4658,11 @@ kind = "plain"
 src = "Start runs one read-only shell command on this host and asks it for its load every two seconds while this tab is in front, also with this panel closed: the status bar shows it. Nothing is installed; the host may log the command."
 files = ["apps/desktop/src/sidebar_monitor.rs"]
 
+[msg.28681a8eac06c5bf]
+kind = "plain"
+src = "You haven't opened it here, or you go elsewhere with it, so your MyXterm doesn't sign it again."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.287819046d67449b]
 kind = "plain"
 src = "No password"
@@ -5288,6 +5319,11 @@ ctx = "card"
 src = "Compose text"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.2ddd89c980b63dec]
+kind = "plain"
+src = "Removed by the team. It is still here because an older file of your sessions came back."
+files = ["apps/desktop/src/teams_run.rs"]
+
 [msg.2ded4190b2f07659]
 kind = "button"
 src = "Replace in place"
@@ -5919,6 +5955,11 @@ kind = "plain"
 src = "Time limit per host (s)"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.33ea844328f7a537]
+kind = "safety"
+src = "There are lists of people in the folder that don't follow from each other: {files}. Nothing is taken from them; an owner deletes the wrong one."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.33ee5ea16ba1d7b0]
 kind = "plain"
 src = "Use folder"
@@ -6022,11 +6063,6 @@ kind = "safety"
 src = "The address hides its real host (user info or escaped characters). It goes to:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
-[msg.3529e10a69bf4730]
-kind = "safety"
-src = "With the new place this goes off here: {what}. One click in Settings > Teams puts it back."
-files = ["apps/desktop/src/teams_ask.rs"]
-
 [msg.353014fecfb6e68a]
 kind = "plain"
 ctx = "palette search words"
@@ -6105,6 +6141,12 @@ ctx = "restore bar"
 src_one = "{n} asking who signs in"
 src_other = "{n} asking who signs in"
 files = ["apps/desktop/src/cold.rs"]
+
+[msg.35f2a6db3ff48904]
+kind = "plain"
+ctx = "setting value"
+src = "Can't be read"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.35f8828808a4a669]
 kind = "plain"
@@ -6493,11 +6535,6 @@ kind = "plain"
 src = "jump host: {m}"
 files = ["apps/desktop/src/connect.rs"]
 
-[msg.395324e77cd57ab0]
-kind = "safety"
-src = "There are two lists of people in the folder that don't follow from each other. Nothing is taken from either; an owner puts one back."
-files = ["apps/desktop/src/teams_page.rs"]
-
 [msg.3956aeeb27c7e6cd]
 kind = "plain"
 src = "Send keys"
@@ -6757,6 +6794,11 @@ files = ["apps/desktop/src/agents_grant.rs"]
 kind = "plain"
 src = "Slowly"
 files = ["apps/desktop/src/type_text.rs"]
+
+[msg.3bdd7d1bdf6db093]
+kind = "safety"
+src = "“{person}” has another key than the one you have under this name: {new}, not {old}. It may be somebody else."
+files = ["apps/desktop/src/teams_words.rs"]
 
 [msg.3bdfa8a996b92e22]
 kind = "button"
@@ -7423,6 +7465,12 @@ kind = "plain"
 src = "no route to the host"
 files = ["apps/desktop/src/conn_details.rs"]
 
+[msg.4106c7d778496ec8]
+kind = "safety"
+src_one = "{n} other session came from them. You have never opened it here, or you go elsewhere with it, so it isn't signed again: decide below."
+src_other = "{n} other sessions came from them. You have never opened them here, or you go elsewhere with them, so they aren't signed again: decide below, one by one."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.4107cb1d935e0046]
 kind = "plain"
 src = "Mosh carries only the terminal, so nothing was uploaded. Open an SSH session to this host to send files."
@@ -7728,6 +7776,11 @@ files = ["apps/desktop/src/ftp_card.rs"]
 kind = "plain"
 src = "Font size"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.43d7febee07f34bb]
+kind = "plain"
+src = "They have changed since you looked at them last."
+files = ["apps/desktop/src/teams_run.rs"]
 
 [msg.43db4fc28508e77c]
 kind = "plain"
@@ -8318,6 +8371,11 @@ kind = "plain"
 src = "Opens in the system VNC app until Settings > Remote desktop > VNC client is set to Built-in."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.487461cfa7513871]
+kind = "button"
+src = "Decide in Settings > Teams"
+files = ["apps/desktop/src/teams_ask.rs"]
+
 [msg.488a30af387f0193]
 kind = "plain"
 src = "{keys} does nothing here: it is one of your system’s own shortcuts. Choose another key."
@@ -8411,7 +8469,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.4944b2af0d737494]
 kind = "safety"
 src = "With the new place this goes off here: {what}."
-files = ["apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/teams_ask.rs", "apps/desktop/src/teams_page.rs"]
 
 [msg.494c080cc5a86f36]
 kind = "plain"
@@ -8459,6 +8517,11 @@ files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspaces_view.r
 kind = "plain"
 src = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable."
 files = ["apps/desktop/src/about.rs"]
+
+[msg.499abc3897084a8c]
+kind = "plain"
+src = "Your team has changed the notes of this session."
+files = ["apps/desktop/src/teams_run.rs"]
 
 [msg.49a27cf6b462f599]
 kind = "plain"
@@ -8980,6 +9043,11 @@ kind = "plain"
 ctx = "session field"
 src = "Remote Desktop Gateway"
 files = ["apps/desktop/src/sync_page.rs"]
+
+[msg.4dc54676d7fbb6c8]
+kind = "plain"
+src = "Your team has moved this session. The tunnel stays at the old place until you take the new one: open the session to decide."
+files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.4dc9b597a587463b]
 kind = "plain"
@@ -10161,6 +10229,11 @@ ctx = "hosts page group"
 src = "Recent"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.57bf47f7d667857d]
+kind = "safety"
+src = "“{person}”, key {code}. They chose this name themselves: ask the person you know for the code of their key and compare it."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.57c541d5be197efa]
 kind = "safety"
 src = "Close this pane?"
@@ -10316,11 +10389,21 @@ kind = "plain"
 src = "Region"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.59147bbbff1480d9]
+kind = "plain"
+src = "These notes are from your team “{team}”, signed by {person}."
+files = ["apps/desktop/src/teams_run.rs"]
+
 [msg.59192fee30c4a24b]
 kind = "plain"
 ctx = "session field"
 src = "Doesn't show the host's load"
 files = ["apps/desktop/src/sync_page.rs"]
+
+[msg.59202c33902a8281]
+kind = "plain"
+src = "The new list: {people}."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.593c1f34fb4877f0]
 kind = "button"
@@ -10538,6 +10621,12 @@ kind = "plain"
 ctx = "network tool"
 src = "Local ports"
 files = ["apps/desktop/src/nettools_view.rs"]
+
+[msg.5b135adc0b768706]
+kind = "safety"
+src_one = "{n} tunnel goes through it; it stays at the old place until you take the new one."
+src_other = "{n} tunnels go through it; they stay at the old place until you take the new one."
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.5b21782bc4cc249a]
 kind = "safety"
@@ -11625,6 +11714,12 @@ kind = "plain"
 src = "{l} local port → host:port, {r} server port → host:port, {d} SOCKS port; separated by `{sep}`. They listen on this computer's loopback (127.0.0.1) unless a rule names another address and ends with {allow}, which also needs a second Save on this computer. They run over this tab's own connection, in the first tab of the session only. MyXterm's engine shows each forward's state in the tab menu; system ssh gets them as {flags} and reports problems in the terminal."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.64c65c59da56299b]
+kind = "plain"
+ctx = "team mark"
+src = "Removed"
+files = ["apps/desktop/src/teams_run.rs"]
+
 [msg.64c8d6e3b7c5a237]
 kind = "plain"
 src = "Appearance"
@@ -11727,11 +11822,6 @@ files = ["apps/desktop/src/web_session.rs"]
 kind = "safety"
 src = "This can't be undone."
 files = ["apps/desktop/src/commander.rs", "apps/desktop/src/workspaces_view.rs"]
-
-[msg.65e3e4aea1f24f77]
-kind = "safety"
-src = "The invitation that an owner sent you. Without it anybody could have made this team; you can also compare the code later."
-files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.6604eec3db97e6bd]
 kind = "plain"
@@ -12447,6 +12537,11 @@ kind = "safety"
 src = "This folder belongs to another team than the invitation."
 files = ["apps/desktop/src/teams_words.rs"]
 
+[msg.6cb1045895964fa4]
+kind = "safety"
+src = "The owners of this team are to change. Ask an owner you know before you agree, and compare the codes: whoever wrote the list chose the names in it."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.6cb652c69662d1ef]
 kind = "plain"
 src = "name not found"
@@ -13017,6 +13112,11 @@ ctx = "tab menu"
 src = "Open as administrator"
 files = ["apps/desktop/src/tab_menu.rs"]
 
+[msg.71d6c44a05721239]
+kind = "safety"
+src = "There is more than one list of people in the folder, and they don't follow from each other: {files}. Ask an owner which one is right."
+files = ["apps/desktop/src/teams_words.rs"]
+
 [msg.71db237bba27801f]
 kind = "plain"
 src = "Security issues: SECURITY.md (private advisories). Third-party licences: THIRD_PARTY_LICENSES.md (JetBrains Mono, OFL-1.1; russh, Apache-2.0, modified copy in third_party/russh)."
@@ -13108,7 +13208,7 @@ files = ["apps/desktop/src/rdp_files.rs"]
 [msg.72b170d513e4374a]
 kind = "plain"
 src = "This folder can't be opened."
-files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_words.rs"]
 
 [msg.72b6b35c55aa45c3]
 kind = "plain"
@@ -13331,7 +13431,7 @@ files = ["apps/desktop/src/terminal_view.rs"]
 [msg.748dea9af233a95c]
 kind = "plain"
 src = "Choose a folder on the drive, not the whole drive."
-files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_words.rs"]
 
 [msg.749e444a7600ad91]
 kind = "plain"
@@ -13392,6 +13492,11 @@ files = ["apps/desktop/src/password_change.rs", "apps/desktop/src/session_editor
 kind = "plain"
 src = "Scroll to the end of the command to approve it"
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.75090f8f76cc38d0]
+kind = "button"
+src = "Next"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.750d946a55aaaa4e]
 kind = "safety"
@@ -13883,6 +13988,11 @@ kind = "plain"
 src = "{source} import: nothing new to save ({dup} already saved, {skipped} skipped)."
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.788db6289920a089]
+kind = "plain"
+src = "The list of people has changed very often: it can change {n} more times, the last ones only to take somebody off. After that the team has to be made again."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.788ea176fb318440]
 kind = "plain"
 ctx = "setting search words"
@@ -13933,7 +14043,7 @@ files = ["apps/desktop/src/settings_page.rs"]
 [msg.78fba50b47142826]
 kind = "plain"
 src = "MyXterm is writing into a team folder. Try again in a moment."
-files = ["apps/desktop/src/teams_page.rs", "apps/desktop/src/teams_run.rs"]
+files = ["apps/desktop/src/teams_run.rs"]
 
 [msg.78fe66abbeede046]
 kind = "plain"
@@ -14315,6 +14425,12 @@ kind = "plain"
 ctx = "when"
 src = "today"
 files = ["apps/desktop/src/teams_ask.rs"]
+
+[msg.7c7099812e69e476]
+kind = "plain"
+src_one = "{n} session of theirs that you use will be signed again by you."
+src_other = "{n} sessions of theirs that you use will be signed again by you."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.7c86549e3f023a34]
 kind = "plain"
@@ -15486,6 +15602,11 @@ ctx = "tab menu"
 src = "{label} · starting"
 files = ["apps/desktop/src/session_forwards.rs"]
 
+[msg.8732f7ad040d538a]
+kind = "safety"
+src = "ssh didn't say what your ssh config adds to this host, which your team has chosen. Connect again, or set this session to the built-in engine."
+files = ["apps/desktop/src/teams_gate.rs"]
+
 [msg.8754d5ee18984766]
 kind = "safety"
 src = "Read the card first: the key can be replaced 5 seconds after this step is shown."
@@ -16350,6 +16471,11 @@ ctx = "agents review"
 src = "addresses shown"
 files = ["apps/desktop/src/agents_page.rs", "apps/desktop/src/agents_ws.rs"]
 
+[msg.8ffadb263c36824d]
+kind = "plain"
+src = "These notes are from your team “{team}”."
+files = ["apps/desktop/src/teams_run.rs"]
+
 [msg.9001b98a8b813e30]
 kind = "plain"
 src = "Works on one item: select just that one"
@@ -17052,6 +17178,11 @@ kind = "plain"
 src = "Updates are off: the update policy set by your administrator can't be used ({why})."
 files = ["apps/desktop/src/updates.rs"]
 
+[msg.95d1fee8b476ffbd]
+kind = "safety"
+src = "New owner: {person}, key {code}."
+files = ["apps/desktop/src/teams_words.rs"]
+
 [msg.95d640a3bdf7f278]
 kind = "plain"
 src = "Saving {pct} % · Cancel"
@@ -17305,6 +17436,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "The certificate of {address} is not the one you trusted. MyXterm stopped: your password wasn't sent to it."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.9889b193d56e21d2]
+kind = "safety"
+src = "This computer has no host key for it yet."
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.98996e922920e695]
 kind = "plain"
@@ -17578,6 +17714,11 @@ files = ["apps/desktop/src/own_rules.rs"]
 kind = "plain"
 src = "Updated “{name}”."
 files = ["apps/desktop/src/tunnels_view.rs"]
+
+[msg.9a6f1e5d4622dfa9]
+kind = "button"
+src = "Keep the old place"
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.9a840b825de02113]
 kind = "plain"
@@ -18361,6 +18502,11 @@ kind = "safety"
 src = "The key below came with that certificate and may belong to another host. The cure is a new certificate from the host's owner, so this key can't be saved; trust it once only if they confirm the fingerprint."
 files = ["apps/desktop/src/auth_card/authority.rs"]
 
+[msg.a149a0280951b4e3]
+kind = "safety"
+src = "The new list was signed by {person}, key {code}."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.a174ce728d62f792]
 kind = "plain"
 ctx = "reconnect bar"
@@ -18415,7 +18561,7 @@ files = ["apps/desktop/src/session_editor.rs"]
 [msg.a1d92c655574ab1b]
 kind = "button"
 src = "Keep mine"
-files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.a1dbf6b80adc5810]
 kind = "plain"
@@ -18757,6 +18903,11 @@ files = ["apps/desktop/src/paste_upload.rs"]
 kind = "plain"
 src = "Switch off"
 files = ["apps/desktop/src/port_lines.rs"]
+
+[msg.a4ef356c2a2e0bde]
+kind = "safety"
+src = "Your saved password won't be used there until you choose it again."
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.a4f95d4a204bd280]
 kind = "plain"
@@ -19371,6 +19522,11 @@ kind = "plain"
 src = "{variable} isn't a variable."
 files = ["apps/desktop/src/external_tools.rs"]
 
+[msg.a9c0e32fd2a3befc]
+kind = "safety"
+src = "The folder has moved: something else is in its place now. Choose it again."
+files = ["apps/desktop/src/teams_words.rs"]
+
 [msg.a9cb5b95e460cf31]
 kind = "plain"
 src = "Bookmark"
@@ -19457,6 +19613,11 @@ kind = "plain"
 ctx = "agents page"
 src = "Suspended"
 files = ["apps/desktop/src/agents_page.rs"]
+
+[msg.aac6e49e6fe31656]
+kind = "button"
+src = "Use the team's…"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.aad0bf309a597065]
 kind = "plain"
@@ -19691,6 +19852,11 @@ ctx = "connection details"
 src = "Copy"
 files = ["apps/desktop/src/conn_details_view.rs"]
 
+[msg.ace127e615935392]
+kind = "safety"
+src = "You haven't opened this session here, or it leads elsewhere here. Look at its place in Settings > Teams before you sign it."
+files = ["apps/desktop/src/teams_words.rs"]
+
 [msg.ace4a6f9aaf3ea30]
 kind = "plain"
 src_one = "Multi-input is on: typing goes to {receiving} of {n} pane in this tab. PROD panes are left out unless you include them in the strip. Click to turn off.  {keys}"
@@ -19901,6 +20067,11 @@ files = ["apps/desktop/src/web_tab.rs"]
 kind = "plain"
 src = "This is a container with its own limits ({limits}). The figures are the whole machine's."
 files = ["apps/desktop/src/sidebar_monitor.rs"]
+
+[msg.ae98315d8a7218ef]
+kind = "safety"
+src = "The key {code}, which you have as “{old}”, is called “{person}” now."
+files = ["apps/desktop/src/teams_words.rs"]
 
 [msg.ae9d645856ccf9af]
 kind = "plain"
@@ -20167,6 +20338,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = '"{name}": {why}; signing in without it.'
 files = ["apps/desktop/src/tunnels_view.rs", "apps/desktop/src/workspace.rs"]
+
+[msg.b06580bc496ffa99]
+kind = "safety"
+src = "The invitation that an owner sent you, or the team's code as an owner reads it to you. Without it anybody could have made this team; you can also compare the code later."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.b065f6b8e53891f7]
 kind = "plain"
@@ -20719,6 +20895,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Fetches a small signed file from github.com. No identifiers, no version, no system details. GitHub sees your IP address, as with any download."
 files = ["apps/desktop/src/update_view.rs"]
+
+[msg.b4fe651cd9a155a4]
+kind = "safety"
+src = "The team has changed its notes since you looked at them last."
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.b501a6de2ed21202]
 kind = "plain"
@@ -21800,6 +21981,11 @@ kind = "plain"
 src = "Open a terminal tab first, then split it."
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.be9e6547fb0c45d0]
+kind = "safety"
+src = "This computer has a host key for it."
+files = ["apps/desktop/src/teams_ask.rs"]
+
 [msg.bebcf7c29037fc36]
 kind = "plain"
 src = "this copy does not update itself"
@@ -22433,6 +22619,11 @@ ctx = "host key stop"
 src = "Back"
 files = ["apps/desktop/src/auth_card/replace.rs"]
 
+[msg.c390b7e9505413ca]
+kind = "safety"
+src = "Your sessions to this host: {names} and {n} more."
+files = ["apps/desktop/src/teams_ask.rs"]
+
 [msg.c3a614007ed45c65]
 kind = "plain"
 src = "Set by this computer"
@@ -22921,6 +23112,11 @@ kind = "plain"
 src = "This terminal can't take input right now"
 files = ["apps/desktop/src/suggest_view.rs"]
 
+[msg.c7d6f74da9e7fc50]
+kind = "safety"
+src = "Your sessions to this host: {names}."
+files = ["apps/desktop/src/teams_ask.rs"]
+
 [msg.c7da1e64e60fe1a8]
 kind = "plain"
 ctx = "sidebar position"
@@ -23084,6 +23280,11 @@ ctx = "KeePassXC"
 src = "Entry"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.c8ef861812a2ba43]
+kind = "safety"
+src = "Another list of people is in the folder that doesn't go on from yours. It isn't used; an owner can delete it: {files}."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.c9066027aed7b3a7]
 kind = "plain"
 src = "Removing the unconfirmed imported passwords from the {store}…"
@@ -23093,6 +23294,11 @@ files = ["apps/desktop/src/credentials_view.rs"]
 kind = "plain"
 src = "Edit path"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.c91a2f84b322bb5b]
+kind = "plain"
+src = "Share the user name too (not those for the jump hosts)"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.c91d02047bf854a6]
 kind = "plain"
@@ -23123,7 +23329,7 @@ files = ["apps/desktop/src/settings_page.rs"]
 [msg.c958e3ab47df74dc]
 kind = "plain"
 src = "Working…"
-files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.c95f161ed777ffed]
 kind = "plain"
@@ -23156,6 +23362,11 @@ kind = "plain"
 ctx = "unencrypted choice"
 src = "VNC password"
 files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.c9a3d22e82c39784]
+kind = "safety"
+src = "“{name}” leads to a new place, so this went off: {what}. Put back on, it is for {place}."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.c9afbc4d67b1ac7a]
 kind = "safety"
@@ -23632,11 +23843,6 @@ kind = "plain"
 src = "MyXterm's own X server isn't offered with system ssh: that ssh would need a port open to every program on this computer. It works with MyXterm's SSH engine."
 files = ["apps/desktop/src/session_editor.rs"]
 
-[msg.cdeaf2e2824a6212]
-kind = "safety"
-src = "The owners of this team are to change. Ask an owner you know before you agree. The new list: {people}."
-files = ["apps/desktop/src/teams_page.rs"]
-
 [msg.cdeed2f8a30cea9c]
 kind = "plain"
 src = "The server refused the saved key ({reason}). The key is marked and isn't used again until you update it in Credentials."
@@ -23732,11 +23938,6 @@ files = ["apps/desktop/src/conn_details.rs"]
 kind = "plain"
 src = "{gateway} shows this message before it connects you. MyXterm didn't write it:"
 files = ["apps/desktop/src/rdp_view/gateway.rs"]
-
-[msg.cee80e671a8a5fd7]
-kind = "plain"
-src = "Folder: {folder}"
-files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.ceed8731521157ab]
 kind = "plain"
@@ -23977,6 +24178,11 @@ src_one = "{n} is PROD: it opens without connecting; press Connect in each."
 src_other = "{n} are PROD: they open without connecting; press Connect in each."
 files = ["apps/desktop/src/cold.rs"]
 
+[msg.d0a47a98e338006b]
+kind = "plain"
+src = "Put it into the new team"
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.d0a761ac9ccc1ed7]
 kind = "plain"
 ctx = "connection step"
@@ -24168,6 +24374,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "safety"
 src = "The remote computer can create, change and delete files here."
 files = ["apps/desktop/src/session_editor/shares.rs"]
+
+[msg.d1efb7e867d7d2e2]
+kind = "plain"
+ctx = "team folder"
+src = "Folder: {folder}"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.d1f6362ad123d890]
 kind = "safety"
@@ -24382,6 +24594,11 @@ files = ["apps/desktop/src/term_settings.rs"]
 [msg.d3d3ed8a6f921a5c]
 kind = "safety"
 src = "Your team has moved “{name}”"
+files = ["apps/desktop/src/teams_ask.rs"]
+
+[msg.d3d7fc2587808020]
+kind = "safety"
+src = "More changes with it than the place, so it is decided in Settings > Teams:"
 files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.d3dba2870a92b081]
@@ -24992,9 +25209,9 @@ kind = "plain"
 src = "Vendor values follow each vendor's console documentation."
 files = ["apps/desktop/src/session_editor.rs"]
 
-[msg.d8b82e6f2913e9a8]
-kind = "plain"
-src = "To let somebody change the list of servers, paste the line that their MyXterm shows under “I want to edit”. Compare the code of their key with them."
+[msg.d908c9c0d671c7de]
+kind = "safety"
+src = "The new list was signed by somebody who isn't on the list you have."
 files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.d911681673bffefd]
@@ -25017,6 +25234,12 @@ kind = "plain"
 src_one = "Copied {n} line"
 src_other = "Copied {n} lines"
 files = ["apps/desktop/src/preview_view.rs"]
+
+[msg.d940c29d3573f020]
+kind = "button"
+ctx = "team folder"
+src = "Keep mine"
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.d944e69b5682ed7b]
 kind = "plain"
@@ -25127,6 +25350,12 @@ src_one = "Copied {n} line of output"
 src_other = "Copied {n} lines of output"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.da20236c93015ba4]
+kind = "plain"
+src_one = "{n} session that you use goes into the new team, signed by you."
+src_other = "{n} sessions that you use go into the new team, signed by you."
+files = ["apps/desktop/src/teams_page.rs"]
+
 [msg.da2c78256da7a78e]
 kind = "plain"
 ctx = "session tree"
@@ -25235,6 +25464,12 @@ files = ["apps/desktop/src/connect.rs"]
 kind = "plain"
 src = "Time limit per host: 1 to 3600 seconds."
 files = ["apps/desktop/src/run_on_view.rs"]
+
+[msg.db3ed358d77142a6]
+kind = "safety"
+src_one = "{n} session was signed by somebody who isn't in the team any more. Newcomers don't get it."
+src_other = "{n} sessions were signed by people who aren't in the team any more. Newcomers don't get them."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.db589eb8397c45a0]
 kind = "plain"
@@ -25651,6 +25886,11 @@ files = ["apps/desktop/src/agents_grant.rs", "apps/desktop/src/agents_page.rs"]
 kind = "safety"
 src = "No default: click a button, or Tab to one and press Enter. Trust once is for this connection only · Esc: cancel"
 files = ["apps/desktop/src/auth_card/authority.rs"]
+
+[msg.dec3a9c2666a17ce]
+kind = "plain"
+src = "The team says {place}."
+files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.ded3501af748db4e]
 kind = "plain"
@@ -26584,7 +26824,7 @@ files = ["apps/desktop/src/credentials_view.rs"]
 [msg.e624082d4146d44c]
 kind = "plain"
 src = "This folder belongs to MyXterm or holds your keys. Choose another one."
-files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/sync_page.rs", "apps/desktop/src/teams_words.rs"]
 
 [msg.e628f52aaf4e301a]
 kind = "plain"
@@ -27767,6 +28007,11 @@ ctx = "session field"
 src = "Trust a new certificate"
 files = ["apps/desktop/src/sync_page.rs"]
 
+[msg.ef962185c87492f8]
+kind = "safety"
+src = "No longer an owner: {person}, key {code}."
+files = ["apps/desktop/src/teams_words.rs"]
+
 [msg.efaced0d17de4afb]
 kind = "plain"
 ctx = "reconnect bar"
@@ -28046,11 +28291,6 @@ files = ["apps/desktop/src/snippet_sheet.rs"]
 kind = "plain"
 src = "{name}, process {pid}"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
-
-[msg.f2307374bd7c715e]
-kind = "safety"
-src = "“{name}” was signed by somebody who isn't in the team any more. Newcomers don't get it."
-files = ["apps/desktop/src/teams_page.rs"]
 
 [msg.f250ff78e079d489]
 kind = "plain"
@@ -28741,6 +28981,11 @@ kind = "plain"
 src = "Move divider right"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.f7bd9909da3a155a]
+kind = "plain"
+src = "What MyXterm knows of your teams can't be read, so nothing is changed: {file}. Put a backup of this file back, or move it away and join the teams again. Your sessions stay."
+files = ["apps/desktop/src/teams_disk.rs"]
+
 [msg.f7c06363d341ae09]
 kind = "plain"
 src = "Open all ({n})"
@@ -29146,6 +29391,11 @@ kind = "plain"
 src = "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.fb0aa174daf9623d]
+kind = "safety"
+src = "No other session of yours leads to this host."
+files = ["apps/desktop/src/teams_ask.rs"]
+
 [msg.fb1429bb852060bc]
 kind = "plain"
 src = "{setting} names no program"
@@ -29509,6 +29759,11 @@ ctx = "workspaces list section"
 src = "Workspaces"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
+[msg.fdf1a6aff6af082a]
+kind = "plain"
+src = "Your teams hold more than MyXterm can keep. Leave one of them."
+files = ["apps/desktop/src/teams_disk.rs"]
+
 [msg.fdfb0426239da091]
 kind = "plain"
 src = "a server rejected it: not sent again until you change it"
@@ -29596,6 +29851,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "Not everything typed in the other panes during the slow paste was sent here: it was too much to keep."
 files = ["apps/desktop/src/slow_paste.rs"]
+
+[msg.feaddbb1a994b4ca]
+kind = "plain"
+ctx = "team mark"
+src = "Notes"
+files = ["apps/desktop/src/teams_run.rs"]
 
 [msg.feae0e3714b49641]
 kind = "plain"
@@ -29726,6 +29987,11 @@ files = ["apps/desktop/src/files_menu.rs"]
 kind = "safety"
 src = "Proxy sign-in is not encrypted: anyone on the path to the proxy can read it."
 files = ["apps/desktop/src/auth_card.rs"]
+
+[msg.ffed178f56c33d22]
+kind = "safety"
+src = "The team leads “{name}” to another place than you do"
+files = ["apps/desktop/src/teams_ask.rs"]
 
 [msg.fff38d8b8339bf1e]
 kind = "plain"

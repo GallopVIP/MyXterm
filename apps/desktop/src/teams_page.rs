@@ -1042,7 +1042,10 @@ impl Workspace {
                 .into_any_element();
         }
         if self.teams.writing {
-            card = card.child(line().child(words(tr!("Working\u{2026}"), color::TEXT_SECONDARY)));
+            card = card.child(line().child(words(
+                tr!(ctx = "team folder", "Working\u{2026}"),
+                color::TEXT_SECONDARY,
+            )));
         }
         let facts = self.teams_facts();
         let teams = &self.teams.state.teams;
@@ -1121,7 +1124,10 @@ impl Workspace {
             Setup::Wait => out.push(
                 line()
                     .border_b_0()
-                    .child(words(tr!("Working\u{2026}"), color::TEXT_SECONDARY))
+                    .child(words(
+                        tr!(ctx = "team folder", "Working\u{2026}"),
+                        color::TEXT_SECONDARY,
+                    ))
                     .into_any_element(),
             ),
             Setup::Join { dir, team } => {
@@ -1140,7 +1146,7 @@ impl Workspace {
                             ),
                             color::TEXT,
                         ))
-                        .child(small(tr!("Folder: {folder}", folder = say::plain(dir))))
+                        .child(small(tr!(ctx = "team folder", "Folder: {folder}", folder = say::plain(dir))))
                         .into_any_element(),
                 );
                 out.push(
@@ -1419,6 +1425,7 @@ impl Workspace {
         }
         row.child(words(state, col)).when(open, |d| {
             d.child(small(tr!(
+                ctx = "team folder",
                 "Folder: {folder}",
                 folder = say::plain(&t.folder)
             )))
@@ -1741,7 +1748,10 @@ impl Workspace {
                 tr!(button, "Keep it as my own"),
             ),
             (None, _) => (tr!(button, "Take it"), tr!(button, "Leave it out here")),
-            (Some(_), _) => (tr!(button, "Take the team's"), tr!(button, "Keep mine")),
+            (Some(_), _) => (
+                tr!(button, "Take the team's"),
+                tr!(button, ctx = "team folder", "Keep mine"),
+            ),
         };
         let other = if w.entry.is_none() && w.doc.body.is_some() {
             Choice::LeaveOut
