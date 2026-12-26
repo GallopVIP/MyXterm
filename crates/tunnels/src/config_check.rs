@@ -321,6 +321,22 @@ mod tests {
             }
         }
 
+        /// An ssh that doesn't say how it writes the own forwards: nothing tells them from the config's.
+        #[test]
+        fn half_an_answer_is_none() {
+            use std::os::unix::fs::PermissionsExt as _;
+            let dir = std::env::temp_dir().join(format!("myxterm-cc-half-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let ssh = dir.join("ssh");
+            let text = "#!/bin/sh\ncase \"$*\" in *'-F none'*) exit 1;; esac\necho 'remoteforward 2222 [localhost]:22'\n";
+            std::fs::write(&ssh, text).unwrap();
+            std::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let args = ["--".to_owned(), "db1".to_owned()];
+            let r = check(&ssh, &args, &[], &all());
+            let _ = std::fs::remove_dir_all(&dir);
+            assert_eq!(r, Err(Refused::NotAsked));
+        }
+
         /// Without forwards of its own the command line leaves the config nothing to add.
         #[test]
         fn cleared_forwardings_leave_nothing_to_refuse() {
