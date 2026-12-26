@@ -1194,7 +1194,10 @@ fn certificate(server: &Server, s: &Stopped, _: &App) -> gpui::AnyElement {
                 ),
             ))
             .child(
-                text(crate::vnc_view::trusted(&virt::fingerprint_hex(old)))
+                text(String::new())
+                .child(crate::rdp_view::fingerprint_text(&crate::vnc_view::trusted(
+                    &virt::fingerprint_hex(old),
+                )))
                 .font_family(theme::MONO_FONT),
             ),
     };

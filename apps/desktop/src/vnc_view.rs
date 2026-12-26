@@ -3175,10 +3175,9 @@ impl VncView {
                 color::ERROR,
             ))
             .child(
-                chrome::note(
-                    trusted(&myxterm_tlstrust::fingerprint_hex(pinned)),
-                    color::TEXT_TERTIARY,
-                )
+                chrome::note("", color::TEXT_TERTIARY).child(crate::rdp_view::fingerprint_text(
+                    &trusted(&myxterm_tlstrust::fingerprint_hex(pinned)),
+                ))
                 .font_family(theme::MONO_FONT),
             )
             .child(crate::rdp_view::RdpView::cert_lines(presented))
