@@ -3313,6 +3313,11 @@ src = "gtk-launch isn't installed, so the default text editor can't be started: 
 tgt = "未安装 gtk-launch，因此无法启动默认文本编辑器：请设置 {setting}"
 draft = "machine"
 
+[msg.1cde677b9f717096]
+src = "Of other computers, only the host of an SSH terminal can be asked."
+tgt = "对于其他计算机，只能查询 SSH 终端的主机。"
+draft = "machine"
+
 [msg.1ce0d2b902707f9a]
 ctx = "typing keys"
 src = "Close"
@@ -6025,11 +6030,6 @@ draft = "machine"
 [msg.33d473b01d6f54b6]
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 tgt = "未完成上传的分段可能仍占用 {server} 上的付费空间：请连接到该服务器以删除它们"
-draft = "machine"
-
-[msg.33da123f3c0e889b]
-src = "Of other computers, only the host of an SSH tab can be asked."
-tgt = "对于其他计算机，只能查询 SSH 标签页的主机。"
 draft = "machine"
 
 [msg.33dfd51d6e6faad2]

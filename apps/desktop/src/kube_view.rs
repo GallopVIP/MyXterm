@@ -7,6 +7,7 @@
 //! says: its tabs are PROD, and a pod's name is typed before it is deleted.
 
 use super::list_sheet::{Cell, Line, ListSheet, Press, Question, Source, beside};
+use super::workspaces_view::ColdTab;
 use super::*;
 use futures::FutureExt as _;
 use futures::future::BoxFuture;
@@ -33,10 +34,11 @@ enum Via {
         view: Entity<TerminalView>,
         name: String,
     },
-    /// The pane in front is on another host that can't be asked, and why. This computer's kubectl may know other
+    /// The tab in front is on another host that can't be asked, and why. This computer's kubectl may know other
     /// clusters, so it is asked only when the user says so (BUG-280).
     Nobody {
-        view: Entity<TerminalView>,
+        /// The terminal, or the environment of another kind of tab.
+        of: Result<Entity<TerminalView>, Option<String>>,
         name: String,
         why: &'static str,
     },
@@ -267,6 +269,17 @@ impl Kube {
                     .unwrap_or_else(|| Err(no(Trouble::NotUnderstood)))
             }
             .boxed(),
+        }
+    }
+
+    /// The environment of the host in front.
+    fn host_env(&self, cx: &App) -> Option<String> {
+        match &self.via {
+            Via::Host { view, .. } | Via::Nobody { of: Ok(view), .. } => {
+                (view.read(cx).link().prod()).then(|| "prod".to_owned())
+            }
+            Via::Nobody { of: Err(env), .. } => env.clone(),
+            Via::Here => None,
         }
     }
 
@@ -512,12 +525,7 @@ impl Source for Kube {
             Via::Nobody { name, .. } => name.clone(),
             Via::Here => tr!("through kubectl on this computer").to_owned(),
         };
-        let host_env = match &self.via {
-            Via::Host { view, .. } | Via::Nobody { view, .. } if view.read(cx).link().prod() => {
-                Some("prod".to_owned())
-            }
-            _ => None,
-        };
+        let host_env = self.host_env(cx);
         match &self.cluster {
             None => (host_env, through),
             Some(c) => {
@@ -734,11 +742,7 @@ impl Source for Kube {
         let Act::Delete(act) = act else {
             return false;
         };
-        let host = match &self.via {
-            Via::Host { view, .. } | Via::Nobody { view, .. } => view.read(cx).link().prod(),
-            Via::Here => false,
-        };
-        host || self.is_prod(&act.cluster)
+        myxterm_sessions::is_prod_tag(self.host_env(cx).as_deref()) || self.is_prod(&act.cluster)
     }
 
     fn go(v: &mut View, act: Act, cx: &mut Context<View>) {
@@ -942,13 +946,10 @@ impl Workspace {
     /// asked is no reason to ask this computer: the sheet says why, and the user chooses. Neither chooses a cluster: the
     /// contexts are shown first.
     pub(super) fn open_kube(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let pane = match self.tabs.get(self.active_in(window)) {
-            Some(Tab::Terminal(t)) => Some(t.pane()),
-            _ => None,
-        };
-        let (via, host) = match pane {
-            None => (Via::Here, None),
-            Some(p) => {
+        let not_ssh = tr!("Of other computers, only the host of an SSH terminal can be asked.");
+        let (via, host) = match self.tabs.get(self.active_in(window)) {
+            Some(Tab::Terminal(t)) => {
+                let p = t.pane();
                 let view = p.view.clone();
                 let name = match view.read(cx).identity() {
                     Identity::Local { .. } | Identity::Pod { .. } => None,
@@ -956,7 +957,6 @@ impl Workspace {
                     other => Some(other.default_title()),
                 };
                 let link = self.containers_link(p);
-                let not_ssh = tr!("Of other computers, only the host of an SSH tab can be asked.");
                 let why = tmux_view::unavailable(p, link.as_deref(), not_ssh, cx);
                 match (name, link, why) {
                     (None, ..) => (Via::Here, None),
@@ -966,10 +966,34 @@ impl Workspace {
                     }
                     (Some(name), _, why) => {
                         let why = why.unwrap_or(not_ssh);
-                        (Via::Nobody { view, name, why }, None)
+                        (
+                            Via::Nobody {
+                                of: Ok(view),
+                                name,
+                                why,
+                            },
+                            None,
+                        )
                     }
                 }
             }
+            // Files, a desktop, a page or a saved tab of another host.
+            Some(
+                t @ (Tab::Commander(_)
+                | Tab::Preview(_)
+                | Tab::Rdp(_)
+                | Tab::Vnc(_)
+                | Tab::Web(_)
+                | Tab::Cold(ColdTab {
+                    local_only: false, ..
+                })),
+            ) => {
+                let of = Err(self.tab_env(t, cx));
+                let name = self.tab_title(t, cx);
+                let why = not_ssh;
+                (Via::Nobody { of, name, why }, None)
+            }
+            _ => (Via::Here, None),
         };
         let s = Kube {
             via,

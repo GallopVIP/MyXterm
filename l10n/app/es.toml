@@ -3391,6 +3391,11 @@ src = "gtk-launch isn't installed, so the default text editor can't be started: 
 tgt = "gtk-launch no está instalado, así que no se puede iniciar el editor de texto predeterminado: configure {setting}"
 draft = "machine"
 
+[msg.1cde677b9f717096]
+src = "Of other computers, only the host of an SSH terminal can be asked."
+tgt = "De otros equipos, solo se puede consultar el host de un terminal SSH."
+draft = "machine"
+
 [msg.1ce0d2b902707f9a]
 ctx = "typing keys"
 src = "Close"
@@ -6155,11 +6160,6 @@ draft = "machine"
 [msg.33d473b01d6f54b6]
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 tgt = "las partes de una subida incompleta pueden seguir ocupando espacio de pago en {server}: conéctese a él para eliminarlas"
-draft = "machine"
-
-[msg.33da123f3c0e889b]
-src = "Of other computers, only the host of an SSH tab can be asked."
-tgt = "De otros equipos, solo se puede consultar el host de una pestaña SSH."
 draft = "machine"
 
 [msg.33dfd51d6e6faad2]

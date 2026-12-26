@@ -639,6 +639,32 @@ fn nobody_child(cx: &mut TestAppContext) {
         cx.run_until_parked();
         assert!(sheet(&ws, cx).is_none());
     }
+    // The same with a desktop of another host in front.
+    std::fs::remove_file(dir.join("ran")).expect("it ran before");
+    let entry = myxterm_sessions::Entry {
+        name: "desk".into(),
+        kind: myxterm_sessions::Kind::Rdp,
+        host: "192.0.2.10".into(),
+        environment: Some("prod".into()),
+        ..Default::default()
+    };
+    ws.update_in(cx, |ws, window, cx| {
+        let rdp = cx.new(|cx| crate::rdp_view::RdpView::new(&entry, true, window, cx));
+        let at = ws.push_tab(MAIN_STRIP, Tab::Rdp(rdp));
+        ws.activate(at, window, cx);
+        ws.open_kube(window, cx);
+    });
+    cx.run_until_parked();
+    let v = sheet(&ws, cx).expect("open");
+    v.read_with(cx, |v, cx| {
+        assert!(matches!(v.s.via, Via::Nobody { .. }));
+        let said = v.s.trouble.clone().unwrap_or_default();
+        assert!(said.contains("only the host of an SSH terminal"), "{said}");
+        assert_eq!(v.s.whose(cx).0.as_deref(), Some("prod"));
+        assert!(v.s.whose(cx).1.contains("desk"));
+    });
+    assert!(rows(&v, cx).is_empty() && !ran());
+    assert!(cx.debug_bounds("kube-here").is_some());
 }
 
 #[cfg(unix)]

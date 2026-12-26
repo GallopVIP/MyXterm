@@ -3304,6 +3304,11 @@ kind = "plain"
 src = "gtk-launch isn't installed, so the default text editor can't be started: set {setting}"
 files = ["apps/desktop/src/platform.rs"]
 
+[msg.1cde677b9f717096]
+kind = "plain"
+src = "Of other computers, only the host of an SSH terminal can be asked."
+files = ["apps/desktop/src/kube_view.rs"]
+
 [msg.1ce0d2b902707f9a]
 kind = "button"
 ctx = "typing keys"
@@ -6020,11 +6025,6 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 files = ["apps/desktop/src/commander_queue.rs"]
-
-[msg.33da123f3c0e889b]
-kind = "plain"
-src = "Of other computers, only the host of an SSH tab can be asked."
-files = ["apps/desktop/src/kube_view.rs"]
 
 [msg.33dfd51d6e6faad2]
 kind = "plain"

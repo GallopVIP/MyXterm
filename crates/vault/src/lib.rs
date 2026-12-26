@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 #[cfg(unix)]
+pub mod api_tokens;
 pub mod askpass;
 pub mod credentials;
 pub mod external;
