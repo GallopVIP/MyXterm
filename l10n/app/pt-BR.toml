@@ -17307,6 +17307,11 @@ src = "{n}. {title} — {what}{env}"
 tgt = "{n}. {title} — {what}{env}"
 draft = "machine"
 
+[msg.8d1279d0d64f170e]
+src = "The machine doesn't run, so it has no screen."
+tgt = "A máquina não está em execução, portanto não tem tela."
+draft = "machine"
+
 [msg.8d1b5b4fe79c240f]
 src = "the address and the choice of HTTPS or http below don't agree"
 tgt = "o endereço e a escolha de HTTPS ou http abaixo não combinam"
@@ -20410,6 +20415,12 @@ src = "Connecting to {who}…"
 tgt = "Conectando a {who}…"
 draft = "machine"
 
+[msg.a648d95c076da726]
+ctx = "security plate"
+src = "TLS to {server}"
+tgt = "TLS até {server}"
+draft = "machine"
+
 [msg.a64ad6ef15d02489]
 src = "Remove line {n}"
 tgt = "Remover a linha {n}"
@@ -21905,6 +21916,11 @@ src = "When Settings → Terminal tints backgrounds by environment, this session
 tgt = "Quando Configurações → Terminal tinge os fundos conforme o ambiente, o desta sessão segue a cor do seu ambiente. Nenhuma o mantém sem cor. A placa do ambiente e a faixa continuam em qualquer caso."
 draft = "machine"
 
+[msg.b18d2ae6b0c6c3ae]
+src = "Asking {server} for the console…"
+tgt = "Pedindo o console a {server}…"
+draft = "machine"
+
 [msg.b1910e693386f018]
 src = "Reset"
 tgt = "Redefinir"
@@ -21969,11 +21985,6 @@ draft = "machine"
 [msg.b26790b599627c4b]
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 tgt = "A linha {line} de known_hosts fixa este host, mas não pode ser lida ({reason}), então a chave apresentada não pode ser comparada com ela. Verifique com o responsável pelo host."
-draft = "machine"
-
-[msg.b26d3a1538b55865]
-src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop."
-tgt = "No Proxmox: Datacenter > Permissões > Tokens de API. Deixe Privilege Separation ligado, não use root@pam e dê ao token só o que ele fará aqui: a função PVEAuditor para ver, uma função própria com VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt para iniciar e parar."
 draft = "machine"
 
 [msg.b2864a047d3a0484]
@@ -24696,6 +24707,11 @@ src = "Vietnamese"
 tgt = "Vietnamita"
 draft = "machine"
 
+[msg.c7c4cec61c9c7608]
+src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens."
+tgt = "No Proxmox: Datacenter > Permissões > Tokens de API. Deixe Privilege Separation ligado, não use root@pam e dê ao token só o que ele fará aqui: a função PVEAuditor para ver, uma função própria com VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt para iniciar e parar. Para as telas, também VM.Console."
+draft = "machine"
+
 [msg.c7c747fa3fe74921]
 src = "Terminal and files over SSH."
 tgt = "Terminal e arquivos por SSH."
@@ -24746,6 +24762,11 @@ draft = "machine"
 [msg.c807d2ba3ebf0b0e]
 src = "This user name can't be used."
 tgt = "Este nome de usuário não pode ser usado."
+draft = "machine"
+
+[msg.c8139c11250b71c6]
+src = "The console asks for another sign-in than the server announced."
+tgt = "O console pede um login diferente do anunciado pelo servidor."
 draft = "machine"
 
 [msg.c825b2703c35be36]
@@ -28347,6 +28368,11 @@ src = "the default RDP app"
 tgt = "o aplicativo RDP padrão"
 draft = "machine"
 
+[msg.e431f657e3e8807e]
+src = "The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself."
+tgt = "A tela da máquina não enviou nada. Tente reconectar; se continuar assim, veja o console dela no próprio Proxmox."
+draft = "machine"
+
 [msg.e4453171288995b0]
 src = "{why}; the copy is kept"
 tgt = "{why}; a cópia foi mantida"
@@ -30798,6 +30824,12 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "o proxy faz login com uma senha salva"
+draft = "machine"
+
+[msg.f6626d11918e9d27]
+ctx = "a virtual machine"
+src = "Console"
+tgt = "Console"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]

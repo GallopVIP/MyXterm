@@ -3063,8 +3063,38 @@ impl Workspace {
         let view = cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx));
         let last = self.watch_last(&view, &entry.id, crate::vnc_view::VncView::link_now, cx);
         self._subs.push(last);
+        self.vnc_ids.insert(view.entity_id(), entry.id.clone());
+        self.wire_vnc(&view, cx);
+        Ok(view)
+    }
+
+    /// The screen of a virtual machine (VIRT-001) in a tab. No saved session belongs to it: nothing opens it again at
+    /// the next start.
+    fn open_screen_tab(
+        &mut self,
+        entry: &Entry,
+        screen: crate::vnc_console::Screen,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let view = cx.new(|cx| {
+            crate::vnc_view::VncView::screen(
+                entry,
+                screen,
+                #[cfg(test)]
+                None,
+                window,
+                cx,
+            )
+        });
+        self.wire_vnc(&view, cx);
+        let i = self.push_tab(MAIN_STRIP, Tab::Vnc(view));
+        self.activate(i, window, cx);
+    }
+
+    fn wire_vnc(&mut self, view: &Entity<crate::vnc_view::VncView>, cx: &mut Context<Self>) {
         let sub = self.hub_subscribe(
-            &view,
+            view,
             cx,
             |ws, v, ev: &crate::vnc_view::VncEvent, window, cx| match ev {
                 crate::vnc_view::VncEvent::OpenInSystemClient(e) => {
@@ -3091,8 +3121,6 @@ impl Workspace {
             },
         );
         self._subs.push(sub);
-        self.vnc_ids.insert(view.entity_id(), entry.id.clone());
-        Ok(view)
     }
 
     /// The built-in RDP view of `entry`, wired to the workspace; the caller places it in a tab. Creating it moves

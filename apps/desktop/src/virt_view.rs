@@ -11,6 +11,7 @@ use super::*;
 use crate::auth_card::TYPE_AHEAD_GRACE;
 use crate::secure_input::SecureInput;
 use crate::text_input::TextInput;
+use crate::vnc_console::Screen;
 use myxterm_tlstrust::pins::PinStore;
 use myxterm_vault::api_tokens::ApiTokens;
 use myxterm_vault::credentials::{Credential, Kind as SecretKind};
@@ -99,6 +100,8 @@ pub(super) struct Virt {
     asking: bool,
     trouble: Option<String>,
     known: Known,
+    /// The program that draws a console is there.
+    engine: bool,
     /// Tests: connect here instead, with this secret.
     #[cfg(test)]
     test: Option<(std::net::SocketAddr, String)>,
@@ -156,6 +159,7 @@ fn words(t: Trouble) -> No {
             "This machine isn't there any more under this number and name. Nothing was done; refresh the list."
         )
         .into(),
+        Trouble::NotRunning => tr!("The machine doesn't run, so it has no screen.").into(),
         Trouble::NoServer(w) => said(tr!("The server doesn't answer."), w),
         Trouble::NotUnderstood => tr!("Something else than Proxmox VE answered there.").into(),
         Trouble::Unsure => {
@@ -655,6 +659,13 @@ impl Source for Virt {
         v.push(Press::new("virt-ssh", "SSH\u{2026}", Secondary));
         v.push(Press::new("virt-rdp", "RDP\u{2026}", Secondary)); // l10n: not-ui name of a protocol
         v.push(Press::new("virt-vnc", "VNC\u{2026}", Secondary)); // l10n: not-ui name of a protocol
+        if has_screen(g) && self.engine {
+            v.push(Press::new(
+                "virt-console",
+                tr!(ctx = "a virtual machine", "Console"),
+                Secondary,
+            ));
+        }
         match g.state {
             State::Unknown => {}
             State::Stopped => v.push(Press::new(
@@ -765,6 +776,7 @@ impl Source for Virt {
             ("virt-ssh", Some(i)) => new_session(v, i, Kind::Ssh, cx),
             ("virt-rdp", Some(i)) => new_session(v, i, Kind::Rdp, cx),
             ("virt-vnc", Some(i)) => new_session(v, i, Kind::Vnc, cx),
+            ("virt-console", Some(i)) => open_console(v, i, cx),
             ("virt-start", Some(i)) => ask_power(v, i, Act::Start, window, cx),
             ("virt-shutdown", Some(i)) => ask_power(v, i, Act::Shutdown, window, cx),
             ("virt-stop", Some(i)) => ask_power(v, i, Act::Stop, window, cx),
@@ -1041,6 +1053,43 @@ fn new_session(v: &mut View, i: usize, kind: Kind, cx: &mut Context<View>) {
     e.kind = kind;
     e.environment = v.s.env(s, g);
     v.close_and(move |ws, window, cx| ws.open_prefilled(e, window, cx), cx);
+}
+
+/// Whether "Console" is offered. Not for a container: its first console leaves a program on the server that keeps
+/// holding the console's port (Proxmox VE 9.3), so later ones often stay silent. SSH is the way into a container.
+fn has_screen(g: &Guest) -> bool {
+    g.state == State::Running && g.id.form() == Shape::Machine
+}
+
+/// The guest's own screen in a tab. Every attempt signs in anew, with the secret and the certificate of that moment.
+fn open_console(v: &mut View, i: usize, cx: &mut Context<View>) {
+    let (Some(s), Some(g)) = (v.s.server.clone(), v.s.inventory.guests.get(i).cloned()) else {
+        return;
+    };
+    let mut e = myxterm_sessions::entry(&named(&g), &s.host, None, None);
+    e.kind = Kind::Vnc;
+    e.environment = v.s.env(&s, &g);
+    let screen = Screen {
+        what: format!("{} \u{b7} {}", what(&g), g.id.node()),
+        server: s.name.clone(),
+        open: {
+            #[cfg(test)]
+            let test = v.s.test.clone();
+            std::sync::Arc::new(move || {
+                client(
+                    &s,
+                    #[cfg(test)]
+                    test.clone(),
+                )
+                .and_then(|c| c.console(&g.id, &g.name).map_err(words))
+                .map_err(No::words)
+            })
+        },
+    };
+    v.close_and(
+        move |ws, window, cx| ws.open_screen_tab(&e, screen, window, cx),
+        cx,
+    );
 }
 
 fn ask_power(v: &mut View, i: usize, act: Act, window: &mut Window, cx: &mut Context<View>) {
@@ -1381,7 +1430,7 @@ fn form(f: &Form, saving: bool) -> gpui::AnyElement {
         .flex_col()
         .gap_3()
         .child(note(
-            tr!("In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop.")
+            tr!("In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens.")
                 .into(),
             color::TEXT_SECONDARY,
         ))
@@ -1429,6 +1478,7 @@ impl Workspace {
             asking: false,
             trouble: None,
             known: self.known(),
+            engine: myxterm_vnc::engine_path().is_some(),
             #[cfg(test)]
             test: None,
         };

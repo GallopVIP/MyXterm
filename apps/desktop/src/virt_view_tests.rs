@@ -152,6 +152,13 @@ fn guests_child(cx: &mut TestAppContext) {
     assert_eq!(host.asked(), [""; 0], "the token waited");
     keys("tab enter", cx);
     until(&v, cx, |v| !v.s.inventory.guests.is_empty());
+    v.read_with(cx, |v, _| {
+        // Only a virtual machine that runs has a screen to open (REG-264).
+        let [vm, ct] = [0, 1].map(|i| v.s.inventory.guests[i].clone());
+        let with = |g: &Guest, state| has_screen(&Guest { state, ..g.clone() });
+        assert!(with(&vm, State::Running) && !with(&vm, State::Stopped));
+        assert!(!with(&ct, State::Running), "a container");
+    });
     until(&v, cx, |v| !v.s.addresses.is_empty());
     v.read_with(cx, |v, cx| {
         let l = v.s.lines("");
@@ -220,6 +227,98 @@ fn guests_child(cx: &mut TestAppContext) {
     v.read_with(cx, |v, _| assert_eq!(v.s.page, Page::Servers));
     keys("escape", cx);
     assert!(sheet(&ws, cx).is_none());
+}
+
+#[test]
+fn a_production_console_waits_for_its_card() {
+    in_profile(&format!("{CHILD}console_child"));
+}
+
+/// REG-264: "Console" of a machine that is PROD by its server or by its own tag opens a tab that asks nothing before
+/// the start card, starts as view only and is named in full.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by a_production_console_waits_for_its_card"]
+fn console_child(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let host = fake(|what| {
+        match what {
+        w if w.starts_with(LIST) => (
+            200,
+            r#"{"data":[{"type":"qemu","node":"pve-1","vmid":165,"name":"web","status":"running"},
+                {"type":"lxc","node":"pve-1","vmid":166,"name":"dns","status":"running"},
+                {"type":"qemu","node":"pve-1","vmid":167,"name":"shop","status":"running","tags":"lab;prod"}]}"#
+                .into(),
+        ),
+        _ => (404, String::new()),
+    }
+    });
+    let (ws, cx) = open(cx, 0);
+    let pins = crate::rdp_view::pins_path().expect("a pin file");
+    PinStore::open(&pins)
+        .and_then(|mut p| p.replace(PIN_SCOPE, HOST, PROXMOX_PORT, host.pin))
+        .expect("pinned");
+    let file = myxterm_sessions::data_dir().expect("a profile").join(FILE);
+    let mut store = virt::Store::load(&file).expect("read");
+    store.add(server("live", Some("prod"))).expect("saved");
+    store.add(server("plain", None)).expect("saved");
+
+    // The server's row, the machine's row, PROD, its name.
+    let cases = [
+        (
+            0,
+            0,
+            true,
+            "VM 165 \u{201c}web\u{201d} \u{b7} pve-1 (VNC, live)",
+        ),
+        (
+            1,
+            2,
+            true,
+            "VM 167 \u{201c}shop\u{201d} \u{b7} pve-1 (VNC, plain)",
+        ),
+        (
+            1,
+            0,
+            false,
+            "VM 165 \u{201c}web\u{201d} \u{b7} pve-1 (VNC, plain)",
+        ),
+    ];
+    for (srv, row, prod, label) in cases {
+        let v = start(&ws, cx);
+        v.update(cx, |v, _| {
+            v.s.test = Some((host.addr, SECRET.into()));
+            v.s.engine = true;
+        });
+        wait(cx);
+        (0..srv).for_each(|_| keys("down", cx));
+        keys("enter", cx);
+        until(&v, cx, |v| v.s.inventory.guests.len() == 3);
+        wait(cx);
+        // A container has no such button.
+        keys("down", cx);
+        assert!(cx.debug_bounds("virt-ssh").is_some());
+        assert!(cx.debug_bounds("virt-console").is_none());
+        keys(if row == 0 { "up" } else { "down" }, cx);
+        press("virt-console", cx);
+        assert!(sheet(&ws, cx).is_none(), "the list closed");
+        let tab = ws.read_with(cx, |ws, _| match &ws.tabs[ws.active_of(MAIN_STRIP)] {
+            Tab::Vnc(v) => v.clone(),
+            _ => panic!("no screen"),
+        });
+        wait(cx);
+        tab.read_with(cx, |t, _| {
+            assert_eq!((t.is_prod(), t.close_label().as_str()), (prod, label));
+            assert_eq!(t.waits_for_test(), (prod, prod), "{label}");
+        });
+        if prod {
+            let asked = host.asked();
+            assert!(
+                !asked
+                    .iter()
+                    .any(|a| a.contains("status/current") || a.contains("vnc"))
+            );
+        }
+    }
 }
 
 #[test]

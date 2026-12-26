@@ -16967,6 +16967,11 @@ src = "{n}. {title} — {what}{env}"
 tgt = "{n}. {title} — {what}{env}"
 draft = "machine"
 
+[msg.8d1279d0d64f170e]
+src = "The machine doesn't run, so it has no screen."
+tgt = "该机器未运行，因此没有屏幕。"
+draft = "machine"
+
 [msg.8d1b5b4fe79c240f]
 src = "the address and the choice of HTTPS or http below don't agree"
 tgt = "地址与下方所选的 HTTPS 或 http 不一致"
@@ -20016,6 +20021,12 @@ src = "Connecting to {who}…"
 tgt = "正在连接 {who}…"
 draft = "machine"
 
+[msg.a648d95c076da726]
+ctx = "security plate"
+src = "TLS to {server}"
+tgt = "TLS 至 {server}"
+draft = "machine"
+
 [msg.a64ad6ef15d02489]
 src = "Remove line {n}"
 tgt = "删除第 {n} 行"
@@ -21471,6 +21482,11 @@ src = "When Settings → Terminal tints backgrounds by environment, this session
 tgt = "当“设置 → 终端”按环境为背景着色时，此会话的背景跟随其环境的颜色。选“无”则保持原样。环境标牌和色条始终保留。"
 draft = "machine"
 
+[msg.b18d2ae6b0c6c3ae]
+src = "Asking {server} for the console…"
+tgt = "正在向 {server} 请求控制台…"
+draft = "machine"
+
 [msg.b1910e693386f018]
 src = "Reset"
 tgt = "重置"
@@ -21535,11 +21551,6 @@ draft = "machine"
 [msg.b26790b599627c4b]
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 tgt = "known_hosts 第 {line} 行固定了此主机，但无法读取（{reason}），因此无法将出示的密钥与之比对。请与主机所有者核实。"
-draft = "machine"
-
-[msg.b26d3a1538b55865]
-src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop."
-tgt = "在 Proxmox 中：数据中心 > 权限 > API 令牌。保持 Privilege Separation 开启，不要使用 root@pam，只授予令牌在此处所需的权限：PVEAuditor 角色用于查看，另建一个含 VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt 的角色用于启动和停止。"
 draft = "machine"
 
 [msg.b2864a047d3a0484]
@@ -24208,6 +24219,11 @@ src = "Vietnamese"
 tgt = "越南文"
 draft = "machine"
 
+[msg.c7c4cec61c9c7608]
+src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens."
+tgt = "在 Proxmox 中：数据中心 > 权限 > API 令牌。保持 Privilege Separation 开启，不要使用 root@pam，只授予令牌在此处所需的权限：PVEAuditor 角色用于查看，另建一个含 VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt 的角色用于启动和停止。查看屏幕还需要 VM.Console。"
+draft = "machine"
+
 [msg.c7c747fa3fe74921]
 src = "Terminal and files over SSH."
 tgt = "通过 SSH 使用终端和文件。"
@@ -24258,6 +24274,11 @@ draft = "machine"
 [msg.c807d2ba3ebf0b0e]
 src = "This user name can't be used."
 tgt = "无法使用此用户名。"
+draft = "machine"
+
+[msg.c8139c11250b71c6]
+src = "The console asks for another sign-in than the server announced."
+tgt = "控制台要求的登录方式与服务器所声明的不同。"
 draft = "machine"
 
 [msg.c825b2703c35be36]
@@ -27787,6 +27808,11 @@ src = "the default RDP app"
 tgt = "默认的 RDP 应用"
 draft = "machine"
 
+[msg.e431f657e3e8807e]
+src = "The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself."
+tgt = "该虚拟机的屏幕没有任何响应。请尝试重新连接；如果仍然如此，请在 Proxmox 中查看其控制台。"
+draft = "machine"
+
 [msg.e4453171288995b0]
 src = "{why}; the copy is kept"
 tgt = "{why}；已保留副本"
@@ -30190,6 +30216,12 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "代理使用已保存的密码登录"
+draft = "machine"
+
+[msg.f6626d11918e9d27]
+ctx = "a virtual machine"
+src = "Console"
+tgt = "控制台"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]

@@ -17307,6 +17307,11 @@ src = "{n}. {title} — {what}{env}"
 tgt = "{n}. {title} — {what}{env}"
 draft = "machine"
 
+[msg.8d1279d0d64f170e]
+src = "The machine doesn't run, so it has no screen."
+tgt = "Машина не запущена, тому в неї немає екрана."
+draft = "machine"
+
 [msg.8d1b5b4fe79c240f]
 src = "the address and the choice of HTTPS or http below don't agree"
 tgt = "адреса та вибір HTTPS або http нижче не узгоджуються"
@@ -20410,6 +20415,12 @@ src = "Connecting to {who}…"
 tgt = "Підключення до {who}…"
 draft = "machine"
 
+[msg.a648d95c076da726]
+ctx = "security plate"
+src = "TLS to {server}"
+tgt = "TLS до {server}"
+draft = "machine"
+
 [msg.a64ad6ef15d02489]
 src = "Remove line {n}"
 tgt = "Видалити рядок {n}"
@@ -21905,6 +21916,11 @@ src = "When Settings → Terminal tints backgrounds by environment, this session
 tgt = "Коли «Налаштування» → «Термінал» тонують тло за середовищем, тло цього сеансу йде за кольором його середовища. «Немає» залишає його звичайним. Плашка середовища і смуга залишаються в будь-якому разі."
 draft = "machine"
 
+[msg.b18d2ae6b0c6c3ae]
+src = "Asking {server} for the console…"
+tgt = "Запитуємо консоль у {server}…"
+draft = "machine"
+
 [msg.b1910e693386f018]
 src = "Reset"
 tgt = "Скинути"
@@ -21969,11 +21985,6 @@ draft = "machine"
 [msg.b26790b599627c4b]
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 tgt = "Рядок {line} у known_hosts закріплює цей хост, але його не вдалося прочитати ({reason}), тож наданий ключ не можна з ним порівняти. Перевірте у власника хоста."
-draft = "machine"
-
-[msg.b26d3a1538b55865]
-src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop."
-tgt = "У Proxmox: Датацентр > Дозволи > API-токени. Залиште Privilege Separation увімкненим, не беріть root@pam і дайте токену лише те, що потрібно тут: роль PVEAuditor, щоб дивитися, та окрему роль із VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt, щоб запускати й зупиняти."
 draft = "machine"
 
 [msg.b2864a047d3a0484]
@@ -24696,6 +24707,11 @@ src = "Vietnamese"
 tgt = "В’єтнамське"
 draft = "machine"
 
+[msg.c7c4cec61c9c7608]
+src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens."
+tgt = "У Proxmox: Датацентр > Дозволи > API-токени. Залиште Privilege Separation увімкненим, не беріть root@pam і дайте токену лише те, що потрібно тут: роль PVEAuditor, щоб дивитися, та окрему роль із VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt, щоб запускати й зупиняти. Для екранів ще VM.Console."
+draft = "machine"
+
 [msg.c7c747fa3fe74921]
 src = "Terminal and files over SSH."
 tgt = "Термінал і файли через SSH."
@@ -24746,6 +24762,11 @@ draft = "machine"
 [msg.c807d2ba3ebf0b0e]
 src = "This user name can't be used."
 tgt = "Це ім’я користувача використати не можна."
+draft = "machine"
+
+[msg.c8139c11250b71c6]
+src = "The console asks for another sign-in than the server announced."
+tgt = "Консоль вимагає іншого входу, ніж повідомив сервер."
 draft = "machine"
 
 [msg.c825b2703c35be36]
@@ -28347,6 +28368,11 @@ src = "the default RDP app"
 tgt = "типовий застосунок RDP"
 draft = "machine"
 
+[msg.e431f657e3e8807e]
+src = "The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself."
+tgt = "Екран машини нічого не надіслав. Спробуйте під’єднатися знову; якщо не допоможе, подивіться її консоль у самому Proxmox."
+draft = "machine"
+
 [msg.e4453171288995b0]
 src = "{why}; the copy is kept"
 tgt = "{why}; копію збережено"
@@ -30798,6 +30824,12 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "проксі входить за збереженим паролем"
+draft = "machine"
+
+[msg.f6626d11918e9d27]
+ctx = "a virtual machine"
+src = "Console"
+tgt = "Консоль"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]

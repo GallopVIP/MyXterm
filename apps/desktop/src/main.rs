@@ -127,6 +127,7 @@ mod theme;
 mod tunnels_view;
 mod updates;
 mod vault_io;
+mod vnc_console;
 mod vnc_view;
 mod web_session;
 mod web_tab;

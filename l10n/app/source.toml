@@ -16967,6 +16967,11 @@ kind = "plain"
 src = "{n}. {title} — {what}{env}"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.8d1279d0d64f170e]
+kind = "plain"
+src = "The machine doesn't run, so it has no screen."
+files = ["apps/desktop/src/virt_view.rs"]
+
 [msg.8d1b5b4fe79c240f]
 kind = "safety"
 src = "the address and the choice of HTTPS or http below don't agree"
@@ -20016,6 +20021,12 @@ kind = "plain"
 src = "Connecting to {who}…"
 files = ["apps/desktop/src/auth_card.rs"]
 
+[msg.a648d95c076da726]
+kind = "plain"
+ctx = "security plate"
+src = "TLS to {server}"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.a64ad6ef15d02489]
 kind = "plain"
 src = "Remove line {n}"
@@ -21471,6 +21482,11 @@ kind = "plain"
 src = "When Settings → Terminal tints backgrounds by environment, this session's follows its environment's colour. None keeps it plain. The environment plate and band stay either way."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.b18d2ae6b0c6c3ae]
+kind = "plain"
+src = "Asking {server} for the console…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.b1910e693386f018]
 kind = "plain"
 src = "Reset"
@@ -21536,11 +21552,6 @@ files = ["apps/desktop/src/nettools_scan.rs"]
 kind = "safety"
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 files = ["apps/desktop/src/auth_card/replace.rs"]
-
-[msg.b26d3a1538b55865]
-kind = "plain"
-src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop."
-files = ["apps/desktop/src/virt_view.rs"]
 
 [msg.b2864a047d3a0484]
 kind = "plain"
@@ -24209,6 +24220,11 @@ ctx = "text encoding"
 src = "Vietnamese"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.c7c4cec61c9c7608]
+kind = "plain"
+src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens."
+files = ["apps/desktop/src/virt_view.rs"]
+
 [msg.c7c747fa3fe74921]
 kind = "plain"
 src = "Terminal and files over SSH."
@@ -24260,6 +24276,11 @@ files = ["apps/desktop/src/agent_tab_view/file_block.rs"]
 kind = "plain"
 src = "This user name can't be used."
 files = ["apps/desktop/src/teams_page.rs"]
+
+[msg.c8139c11250b71c6]
+kind = "plain"
+src = "The console asks for another sign-in than the server announced."
+files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.c825b2703c35be36]
 kind = "plain"
@@ -27788,6 +27809,11 @@ kind = "plain"
 src = "the default RDP app"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
+[msg.e431f657e3e8807e]
+kind = "plain"
+src = "The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself."
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.e4453171288995b0]
 kind = "plain"
 src = "{why}; the copy is kept"
@@ -30193,6 +30219,12 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "the proxy signs in with a stored password"
 files = ["apps/desktop/src/ssh_tab.rs"]
+
+[msg.f6626d11918e9d27]
+kind = "plain"
+ctx = "a virtual machine"
+src = "Console"
+files = ["apps/desktop/src/virt_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.f66b56e5d407a0be]
 kind = "safety"

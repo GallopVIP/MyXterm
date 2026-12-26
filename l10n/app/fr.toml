@@ -17307,6 +17307,11 @@ src = "{n}. {title} — {what}{env}"
 tgt = "{n}. {title} — {what}{env}"
 draft = "machine"
 
+[msg.8d1279d0d64f170e]
+src = "The machine doesn't run, so it has no screen."
+tgt = "La machine n’est pas démarrée, elle n’a donc pas d’écran."
+draft = "machine"
+
 [msg.8d1b5b4fe79c240f]
 src = "the address and the choice of HTTPS or http below don't agree"
 tgt = "l’adresse et le choix entre HTTPS et http ci-dessous ne concordent pas"
@@ -20410,6 +20415,12 @@ src = "Connecting to {who}…"
 tgt = "Connexion à {who}…"
 draft = "machine"
 
+[msg.a648d95c076da726]
+ctx = "security plate"
+src = "TLS to {server}"
+tgt = "TLS jusqu’à {server}"
+draft = "machine"
+
 [msg.a64ad6ef15d02489]
 src = "Remove line {n}"
 tgt = "Retirer la ligne {n}"
@@ -21905,6 +21916,11 @@ src = "When Settings → Terminal tints backgrounds by environment, this session
 tgt = "Quand Paramètres → Terminal teinte les fonds selon l'environnement, celui de cette session suit la couleur de son environnement. Aucune le laisse neutre. La plaque d'environnement et la bande restent dans tous les cas."
 draft = "machine"
 
+[msg.b18d2ae6b0c6c3ae]
+src = "Asking {server} for the console…"
+tgt = "Demande de la console à {server}…"
+draft = "machine"
+
 [msg.b1910e693386f018]
 src = "Reset"
 tgt = "Réinitialiser"
@@ -21969,11 +21985,6 @@ draft = "machine"
 [msg.b26790b599627c4b]
 src = "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
 tgt = "La ligne {line} de known_hosts épingle cet hôte mais est illisible ({reason}) : la clé présentée ne peut donc pas être comparée. Vérifiez auprès du propriétaire de l’hôte."
-draft = "machine"
-
-[msg.b26d3a1538b55865]
-src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop."
-tgt = "Dans Proxmox : Centre de données > Permissions > Jetons d’API. Laissez Privilege Separation activé, n’utilisez pas root@pam et ne donnez au jeton que ce qu’il fera ici : le rôle PVEAuditor pour regarder, un rôle à lui avec VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt pour démarrer et arrêter."
 draft = "machine"
 
 [msg.b2864a047d3a0484]
@@ -24696,6 +24707,11 @@ src = "Vietnamese"
 tgt = "Vietnamien"
 draft = "machine"
 
+[msg.c7c4cec61c9c7608]
+src = "In Proxmox: Datacenter > Permissions > API Tokens. Leave Privilege Separation on, don't use root@pam, and give the token only what it is to do here: the role PVEAuditor to look, a role of its own with VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt to start and stop, and + VM.Console for the screens."
+tgt = "Dans Proxmox : Centre de données > Permissions > Jetons d’API. Laissez Privilege Separation activé, n’utilisez pas root@pam et ne donnez au jeton que ce qu’il fera ici : le rôle PVEAuditor pour regarder, un rôle à lui avec VM.Audit + VM.GuestAgent.Audit + VM.PowerMgmt pour démarrer et arrêter. Pour les écrans, ajoutez VM.Console."
+draft = "machine"
+
 [msg.c7c747fa3fe74921]
 src = "Terminal and files over SSH."
 tgt = "Terminal et fichiers via SSH."
@@ -24746,6 +24762,11 @@ draft = "machine"
 [msg.c807d2ba3ebf0b0e]
 src = "This user name can't be used."
 tgt = "Ce nom d’utilisateur ne peut pas être utilisé."
+draft = "machine"
+
+[msg.c8139c11250b71c6]
+src = "The console asks for another sign-in than the server announced."
+tgt = "La console demande une autre connexion que celle annoncée par le serveur."
 draft = "machine"
 
 [msg.c825b2703c35be36]
@@ -28347,6 +28368,11 @@ src = "the default RDP app"
 tgt = "l’app RDP par défaut"
 draft = "machine"
 
+[msg.e431f657e3e8807e]
+src = "The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself."
+tgt = "L’écran de la machine n’a rien envoyé. Essayez de vous reconnecter ; si rien ne change, regardez sa console dans Proxmox même."
+draft = "machine"
+
 [msg.e4453171288995b0]
 src = "{why}; the copy is kept"
 tgt = "{why} ; la copie est conservée"
@@ -30798,6 +30824,12 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "le proxy se connecte avec un mot de passe enregistré"
+draft = "machine"
+
+[msg.f6626d11918e9d27]
+ctx = "a virtual machine"
+src = "Console"
+tgt = "Console"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]

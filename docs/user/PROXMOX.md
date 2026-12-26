@@ -11,7 +11,7 @@ Proxmox VE server or cluster with their state, node and address, opens a session
 2. Give the token only the rights it needs (*Permissions > Add > API Token Permission*), and its user at least the same: the
    role `PVEAuditor` on `/` to look. To start and stop machines, make a role that has only `VM.Audit`, `VM.GuestAgent.Audit` and
    `VM.PowerMgmt` and give it on `/vms` or on single machines. (In Proxmox a permission further down replaces the one from above,
-   so a role with `VM.PowerMgmt` alone would hide the machines.)
+   so a role with `VM.PowerMgmt` alone would hide the machines.) Add `VM.Console` for the machines whose screen you want to see.
 3. In MyXterm: **Add a server…**, then the address (port 8006 if you give none; always https), the token ID (`user@pve!name`), the secret
    and, if you like, a name and an environment such as `prod`.
 
@@ -35,12 +35,20 @@ server from the list doesn't forget its certificate.
 |---|---|
 | Open … | You have a saved SSH session with the shown address: opens it. Its name is on the button. |
 | SSH…, RDP…, VNC… | A new session with the name, address and environment filled in. Without an address, type it. |
+| Console | A virtual machine's own screen in a tab, also when it has no network or no address. The machine must run. Containers don't have this button: use SSH. |
 | Start… | Asks first. |
 | Shut down… | Asks the machine's own system to shut down. |
 | Stop… | Cuts the power. |
 
 Every question names the machine, its number and its node. If the server's environment is PROD, or the machine has the tag
 `prod`, its name is typed first. If the number belongs to another machine by now, nothing is done.
+
+The console goes through the server's API, over the same trusted certificate, so no other port has to be open. It signs in by
+itself with a password that Proxmox makes for this one time. The tab isn't a saved session: it isn't opened again when MyXterm
+starts. On a PROD machine it asks before it connects and starts as view only. MyXterm draws it with the same engine as a VNC
+session. So far only tried on a machine in text mode, by an automatic test: its picture, and typing. The mouse, a graphical
+desktop, the clipboard and the special keys were not tried. If the screen says nothing for 20 seconds, the tab ends and says so:
+try **Reconnect**, and if it stays so, look at the machine's console in Proxmox itself.
 
 Addresses come from the machines themselves: a virtual machine needs the *QEMU guest agent*, running and switched on in its
 options, and the token the right to ask it (on Proxmox VE 9 a part of `PVEAuditor`). A machine can claim an address that isn't
@@ -49,7 +57,7 @@ its own; check the host key question as always.
 MyXterm asks when you press Connect, when you press Refresh and around a change. It never asks by a timer.
 
 The part that talks to Proxmox was tried against Proxmox VE 9.3 from macOS: the list, the address of a machine with an agent,
-start, shut down and stop, a wrong token and a wrong certificate. The window itself has automated tests and has not been tried by
+start, shut down and stop, a virtual machine's screen and keyboard, a wrong token and a wrong certificate. The window itself has automated tests and has not been tried by
 hand. Clusters of several nodes, and MyXterm on Windows and Linux, have not been tried.
 
-Not in this version: the machine's own console, snapshots, creating or changing machines, Hyper-V and VMware.
+Not in this version: a container's console, snapshots, creating or changing machines, Hyper-V and VMware.
