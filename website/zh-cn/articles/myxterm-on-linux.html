@@ -35,19 +35,19 @@
   <meta property="og:title" content="在 Linux 上设置 MyXterm：安装、首个会话、密钥环">
   <meta property="og:description" content="以 .deb、.rpm、AppImage 或 .tar.gz 在 Linux 上安装 MyXterm：Wayland 和 X11、首个会话、~/.ssh/config、密钥环、串口和已知限制。">
   <meta property="og:url" content="https://myxterm.org/zh-cn/articles/myxterm-on-linux">
-  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mac 上的 MyXterm：会话树、SSH 终端和“文件”面板（SFTP）在同一个窗口中。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="在 Linux 上设置 MyXterm：安装、首个会话、密钥环">
   <meta name="twitter:description" content="以 .deb、.rpm、AppImage 或 .tar.gz 在 Linux 上安装 MyXterm：Wayland 和 X11、首个会话、~/.ssh/config、密钥环、串口和已知限制。">
-  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "Linux 上的 MyXterm", "item": "https://myxterm.org/zh-cn/articles/myxterm-on-linux"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "在 Linux 上设置 MyXterm：安装、第一个会话、密钥环和串口", "description": "以 .deb、.rpm、AppImage 或 .tar.gz 在 Linux 上安装 MyXterm：Wayland 和 X11、首个会话、~/.ssh/config、密钥环、串口和已知限制。", "datePublished": "2026-12-06", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/myxterm-on-linux", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "在 Linux 上设置 MyXterm：安装、第一个会话、密钥环和串口", "description": "以 .deb、.rpm、AppImage 或 .tar.gz 在 Linux 上安装 MyXterm：Wayland 和 X11、首个会话、~/.ssh/config、密钥环、串口和已知限制。", "datePublished": "2026-12-06", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/myxterm-on-linux", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "应该选哪种 Linux 安装包？", "acceptedAnswer": {"@type": "Answer", "text": "Debian、Ubuntu 及其衍生版用 .deb，Fedora、RHEL 和 openSUSE 用 .rpm，其他发行版用 AppImage 或 .tar.gz。全部仅支持 x64。"}}, {"@type": "Question", "name": "MyXterm 能在 Wayland 上运行吗？", "acceptedAnswer": {"@type": "Answer", "text": "能。它可在 Wayland 和 X11 下原生运行。Wayland 的测试不如 X11 充分。"}}, {"@type": "Question", "name": "为什么 MyXterm 打不开我的 USB 串口适配器？", "acceptedAnswer": {"@type": "Answer", "text": "你的用户可能不在 dialout 组中（Arch 上是 uucp）。运行 sudo usermod -aG dialout $USER，然后注销并重新登录。"}}, {"@type": "Question", "name": "MyXterm 在 Linux 上把我的密码存放在哪里？", "acceptedAnswer": {"@type": "Answer", "text": "保存在你桌面环境的 Secret Service 中，例如 GNOME Keyring、KWallet 或 KeePassXC。没有它，MyXterm 就无法保存密码；它绝不会退而使用文件。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>

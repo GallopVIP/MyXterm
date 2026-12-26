@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;串口控制台&lt;/strong&gt;使用 &lt;code&gt;/dev/cu.*&lt;/code&gt; 设备，X11 转发则通过 XQuartz 实现。&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;以下截图来自 12 月 6 日的 macOS，连接的是项目的实验室机器：&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;MyXterm 标签页中通过远程桌面显示的 Windows 11 桌面&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;MyXterm 标签页中通过远程桌面显示的 Windows 11 桌面&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;已知限制&quot;&gt;已知限制&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Intel 安装包只在 CI 中启动过，没有手动试用过，而且在 macOS 26 之前的版本上没有进行任何测试。&lt;/li&gt;

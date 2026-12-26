@@ -35,19 +35,19 @@
   <meta property="og:title" content="导出 SecureCRT 会话到 ssh config 或 MyXterm">
   <meta property="og:description" content="把 SecureCRT 会话导出为 XML 或复制 Config 文件夹，用脚本转成 ~/.ssh/config，或导入 MyXterm。哪些内容会留下。">
   <meta property="og:url" content="https://myxterm.org/zh-cn/articles/move-securecrt-sessions">
-  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mac 上的 MyXterm：会话树、SSH 终端和“文件”面板（SFTP）在同一个窗口中。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="导出 SecureCRT 会话到 ssh config 或 MyXterm">
   <meta name="twitter:description" content="把 SecureCRT 会话导出为 XML 或复制 Config 文件夹，用脚本转成 ~/.ssh/config，或导入 MyXterm。哪些内容会留下。">
-  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "迁移 SecureCRT 会话", "item": "https://myxterm.org/zh-cn/articles/move-securecrt-sessions"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "如何导出 SecureCRT 会话并迁移到其他 SSH 客户端", "description": "把 SecureCRT 会话导出为 XML 或复制 Config 文件夹，用脚本转成 ~/.ssh/config，或导入 MyXterm。哪些内容会留下。", "datePublished": "2026-12-23", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/move-securecrt-sessions", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "如何导出 SecureCRT 会话并迁移到其他 SSH 客户端", "description": "把 SecureCRT 会话导出为 XML 或复制 Config 文件夹，用脚本转成 ~/.ssh/config，或导入 MyXterm。哪些内容会留下。", "datePublished": "2026-12-23", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/move-securecrt-sessions", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "SecureCRT 的会话保存在哪里？", "acceptedAnswer": {"@type": "Answer", "text": "保存在 .ini 文件中，每个会话一个，位于配置文件夹的 Sessions 子文件夹。Options、Global Options、Configuration Paths 会显示该文件夹在你电脑上的位置。"}}, {"@type": "Question", "name": "如何导出 SecureCRT 会话？", "acceptedAnswer": {"@type": "Answer", "text": "在 SecureCRT 7.3 或更高版本中，从 Tools 菜单选择 Export Settings 并保存 XML 文件。也可以关闭 SecureCRT，然后复制 Config 文件夹。"}}, {"@type": "Question", "name": "已保存的密码会被导出吗？", "acceptedAnswer": {"@type": "Answer", "text": "有可能：VanDyke 说明，包含个人配置数据的备份会带有用户名、密码和登录信息。MyXterm 从不读取它们，因此每个密码都需要你再输入一次。"}}, {"@type": "Question", "name": "可以把 SecureCRT 会话转换成 OpenSSH 配置文件吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，适用于 SSH2 会话。主机名、端口和用户名直接对应 HostName、Port 和 User。密钥和跳板机需要手动检查。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>

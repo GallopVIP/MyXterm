@@ -35,19 +35,19 @@
   <meta property="og:title" content="安全地在多台服务器上同时运行一条命令 | MyXterm">
   <meta property="og:description" content="通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。">
   <meta property="og:url" content="https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers">
-  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mac 上的 MyXterm：会话树、SSH 终端和“文件”面板（SFTP）在同一个窗口中。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="安全地在多台服务器上同时运行一条命令 | MyXterm">
   <meta name="twitter:description" content="通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。">
-  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "一条命令，多台主机", "item": "https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "安全地在多台服务器或交换机上同时运行一条命令", "description": "通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。", "datePublished": "2026-12-04", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "安全地在多台服务器或交换机上同时运行一条命令", "description": "通过 SSH 在多台服务器或交换机上运行命令：pssh、Ansible、tmux 和 ClusterSSH，可能出什么问题，先在金丝雀主机上运行的做法，以及 MyXterm 的保护机制。", "datePublished": "2026-12-04", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/run-command-on-multiple-servers", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "如何通过 SSH 在多台服务器上运行一条命令？", "acceptedAnswer": {"@type": "Answer", "text": "在 Shell 中，pssh 会读取主机文件并在每台主机上并行运行命令，Ansible 的临时命令（ad hoc）也能基于 inventory 做到同样的事。两者在使用密钥或 agent 登录时效果最好。先在一台主机上运行，读完它的输出再扩大范围。"}}, {"@type": "Question", "name": "如何一次向多个会话发送一条命令？", "acceptedAnswer": {"@type": "Answer", "text": "在 tmux 中，为窗口开启 synchronize-panes，你的输入就会发到每个窗格。ClusterSSH 的做法类似，只是每台主机一个窗口。在 MyXterm 中，同步输入会同时输入到一个标签页的所有窗格，并把生产窗格排除在外，直到你主动将其纳入。"}}, {"@type": "Question", "name": "什么是金丝雀主机？", "acceptedAnswer": {"@type": "Answer", "text": "就是比其他主机先收到命令的那一台。你先看它的结果，然后才让其余主机运行。这样，原本会波及四十台主机的错误，就只会出现在一台上。"}}, {"@type": "Question", "name": "MyXterm 能在交换机和路由器上运行命令吗？", "acceptedAnswer": {"@type": "Answer", "text": "“在多台主机上运行命令”通过内置引擎上的 SSH 工作，并在没有终端的情况下发送命令。这适合服务器。网络设备对此的处理方式各不相同，我们没有在真实设备上测试过。Telnet 和串口会话不在支持范围内。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>

@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;Serial consoles&lt;/strong&gt; on &lt;code&gt;/dev/cu.*&lt;/code&gt; devices, and X11 forwarding with XQuartz.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;These screenshots are from macOS on 6 December, connected to the project&#x27;s lab machines:&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;A Windows 11 desktop over Remote Desktop in a MyXterm tab&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;A Windows 11 desktop over Remote Desktop in a MyXterm tab&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;known-limitations&quot;&gt;Known limitations&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;The Intel package has only been started in CI, not tried by hand, and nothing is tested on macOS before 26.&lt;/li&gt;

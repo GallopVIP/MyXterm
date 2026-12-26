@@ -328,17 +328,17 @@ class Drafts(unittest.TestCase):
             news.Renderer("t", {"a"}, {"a", "b"}).render("[x](/news/b)")
 
     def test_inline_image(self):
-        out = news.Renderer("t", set(), set()).render("Text.\n\n![The Hosts <page>](/assets/og-card.png)\n")
-        w, h = news.png_size(news.SITE / "assets/og-card.png")
+        out = news.Renderer("t", set(), set()).render("Text.\n\n![The Hosts <page>](/assets/og-card-1-0.png)\n")
+        w, h = news.png_size(news.SITE / "assets/og-card-1-0.png")
         self.assertIn('<figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" '
-                      'href="/assets/og-card.png">', out)
-        self.assertIn(f'<img src="/assets/og-card.png" width="{w}" height="{h}" loading="lazy" decoding="async" '
+                      'href="/assets/og-card-1-0.png">', out)
+        self.assertIn(f'<img src="/assets/og-card-1-0.png" width="{w}" height="{h}" loading="lazy" decoding="async" '
                       'alt="The Hosts &lt;page&gt;">', out)
-        feed = news.Renderer("t", set(), set(), absolute=True).render("![x](/assets/og-card.png)")
-        self.assertIn('src="https://myxterm.org/assets/og-card.png"', feed)
+        feed = news.Renderer("t", set(), set(), absolute=True).render("![x](/assets/og-card-1-0.png)")
+        self.assertIn('src="https://myxterm.org/assets/og-card-1-0.png"', feed)
         css = (news.SITE / "assets/site.css").read_text(encoding="utf-8")
         self.assertIn(".post-shot .detail-frame img { width: 100%; max-width: 100%; height: auto; }", css)
-        for bad in ("Look: ![x](/assets/og-card.png)", "![x](/assets/missing.png)", "![x](https://example.com/a.png)"):
+        for bad in ("Look: ![x](/assets/og-card-1-0.png)", "![x](/assets/missing.png)", "![x](https://example.com/a.png)"):
             with self.assertRaises(news.NewsError, msg=bad):
                 news.Renderer("t", set(), set()).render(bad)
         with self.assertRaises(news.NewsError):

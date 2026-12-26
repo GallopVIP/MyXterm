@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;وحدات التحكم التسلسلية&lt;/strong&gt; على أجهزة &lt;code&gt;/dev/cu.*&lt;/code&gt;، وتمرير X11 مع XQuartz.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;هذه اللقطات من macOS في 6 ديسمبر، متصلًا بأجهزة مختبر المشروع:&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;سطح مكتب Windows 11 عبر سطح المكتب البعيد في علامة تبويب MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;سطح مكتب Windows 11 عبر سطح المكتب البعيد في علامة تبويب MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;القيود-المعروفة&quot;&gt;القيود المعروفة&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;لم تُشغَّل حزمة Intel إلا في CI ولم تُجرَّب يدويًا، ولم يُختبر شيء على macOS قبل الإصدار 26.&lt;/li&gt;

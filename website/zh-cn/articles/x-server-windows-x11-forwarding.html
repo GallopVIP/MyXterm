@@ -35,19 +35,19 @@
   <meta property="og:title" content="Windows 上的 X11 转发：该用哪个 X 服务器 | MyXterm">
   <meta property="og:description" content="在 Windows 上显示 SSH 服务器的 Linux 程序：VcXsrv、X410、Xming、WSLg 和 MyXterm 的实验性 X 服务器，设置与风险。">
   <meta property="og:url" content="https://myxterm.org/zh-cn/articles/x-server-windows-x11-forwarding">
-  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mac 上的 MyXterm：会话树、SSH 终端和“文件”面板（SFTP）在同一个窗口中。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Windows 上的 X11 转发：该用哪个 X 服务器 | MyXterm">
   <meta name="twitter:description" content="在 Windows 上显示 SSH 服务器的 Linux 程序：VcXsrv、X410、Xming、WSLg 和 MyXterm 的实验性 X 服务器，设置与风险。">
-  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "Windows 上的 X11 转发", "item": "https://myxterm.org/zh-cn/articles/x-server-windows-x11-forwarding"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Windows 上的 X11 转发：X 服务器、设置和远端能看到什么", "description": "在 Windows 上显示 SSH 服务器的 Linux 程序：VcXsrv、X410、Xming、WSLg 和 MyXterm 的实验性 X 服务器，设置与风险。", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/x-server-windows-x11-forwarding", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Windows 上的 X11 转发：X 服务器、设置和远端能看到什么", "description": "在 Windows 上显示 SSH 服务器的 Linux 程序：VcXsrv、X410、Xming、WSLg 和 MyXterm 的实验性 X 服务器，设置与风险。", "datePublished": "2026-12-26", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/x-server-windows-x11-forwarding", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Windows 有 X 服务器吗？", "acceptedAnswer": {"@type": "Answer", "text": "普通 SSH 会话没有。WSL 2 通过 WSLg 带来一个，但只有 WSL 内的 Linux 程序能用。要给 PowerShell 的 ssh、PuTTY 或 MyXterm 用，需要 VcXsrv、X410、Xming，或自带 X 服务器的客户端。"}}, {"@type": "Question", "name": "“Can't open display”是什么意思？", "acceptedAnswer": {"@type": "Answer", "text": "服务器上的程序找不到 X 显示器。请检查电脑上 X 服务器是否在运行、运行 ssh 前是否在那里设置了 DISPLAY、是否使用了 -X 或 -Y，以及服务器是否允许 X11 转发并装有 xauth。"}}, {"@type": "Question", "name": "经 SSH 的 X11 转发是加密的吗？", "acceptedAnswer": {"@type": "Answer", "text": "是的，在你的电脑和服务器之间是加密的。加密并不限制远程程序能对你的显示器做什么，所以服务器必须是你信任的。"}}, {"@type": "Question", "name": "在 Windows 上应该用 ssh -X 还是 ssh -Y？", "acceptedAnswer": {"@type": "Answer", "text": "-X 更谨慎，但需要带 SECURITY 扩展的 X 服务器，并且电脑上有 xauth。X410 只能配合 -Y。只对你连键盘都愿意托付的服务器使用 -Y。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>
