@@ -1,20 +1,23 @@
 # MyXterm
 
-> MyXterm 1.0 opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions as tabs in one window, on macOS, Windows and Linux. It has tunnels, containers, tmux, a host monitor, snippets, passwords in the keychain of your system and an MCP server for AI agents. It is free under Apache-2.0, with no paid edition and no account, and imports your sessions from MobaXterm, PuTTY, SecureCRT and other programs.
+> MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions as tabs in one window, on macOS, Windows and Linux. It has tunnels, containers, tmux, a host monitor, snippets, passwords in the keychain of your system and an MCP server for AI agents. It is free under Apache-2.0, with no paid edition and no account, and imports your sessions from MobaXterm, PuTTY, SecureCRT and other programs.
+
+Status (as of 2026-12-27): stable release 1.0.0, 27 December 2026. v1.0.0 is the current stable release, published on 27 December 2026. [Release notes](https://myxterm.org/docs/changelog) · Apache-2.0 · [★ 303 on GitHub](https://github.com/adramelech/MyXterm/stargazers) Developer: Pavel Stegnii. Source code: https://github.com/adramelech/MyXterm. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm.
 
 ## Facts
 
 - What it is: a free, open-source SSH client and connection manager, one native desktop program written in Rust
-- Version: 1.0.0. Release notes: https://myxterm.org/docs/changelog
+- Version: 1.0.0, stable release of 27 December 2026. Release notes: https://myxterm.org/docs/changelog
 - Price: free, one edition, no license keys, no account, no telemetry. License: Apache-2.0
 - Terminals: SSH, Telnet, mosh, serial, local shells, WSL
 - Files: SFTP, SCP, FTP, FTPS, S3, ZMODEM
-- Desktops: RDP and VNC in a tab, X11 forwarding
+- Desktops: RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding
+- Servers: Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts
 - Imports from: MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config`
 - Systems: macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM)
 - Passwords: only in the macOS Keychain, Windows Credential Manager or the Linux Secret Service
 - Off until switched on: sync through a folder, RDP sound and shared folders, automatic reconnect
-- Experimental and off by default: MyXterm's own X server for Windows (not in the Microsoft Store version)
+- Experimental and off by default: MyXterm's own X server for Windows
 - Not in this version: Microsoft Entra sign-in and Azure Virtual Desktop; VNC clipboard and file transfer; Passwords from 1Password, Bitwarden or KeePassXC at sign-in (you can set them up and test them, no more); FIDO2 security keys; Smart cards; Kerberos in the built-in SSH engine; Plugins; A text editor inside the program; Session recording and replay; A lock for the program after some idle time; Shared sessions for a team; TFTP and other built-in servers; Apps for iOS and Android
 - Signing: macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. No outside security audit has been done
 - Download: https://myxterm.org/download. Everything it does, by task: https://myxterm.org/features
@@ -31,11 +34,33 @@ MyXterm is an alternative to these programs on macOS, Windows and Linux. Each li
 - Arch Linux, AUR (community package): `yay -S myxterm`
 - Files for every system (.dmg, .msi, .zip, .deb, .rpm, AppImage, .tar.gz) with SHA-256 sums: https://myxterm.org/download
 
-Status (as of 2026-12-27): stable release · v1.0.0 is the current stable release. [Release notes](https://myxterm.org/docs/changelog) · Apache-2.0 · [★ 303 on GitHub](https://github.com/adramelech/MyXterm/stargazers) Developer: Pavel Stegnii. Source code: https://github.com/adramelech/MyXterm. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm.
+**Of the 14 programs we compare, MyXterm is the only one that is free, completely open source, runs on all three systems, and opens SSH, SFTP, FTP, S3 storage, RDP, VNC, Telnet and serial connections without plugins.** From each program's own pages, read between 28 November and 26 December 2026: [table and sources](https://myxterm.org/alternatives#proof).
 
 The full text of the main pages, as one Markdown file: https://myxterm.org/llms-full.txt
 
 Language: these files are in English and cover the English pages only. Translated pages: العربية (https://myxterm.org/ar/), Deutsch (https://myxterm.org/de/), Español (https://myxterm.org/es/), Français (https://myxterm.org/fr/), עברית (https://myxterm.org/he/), Português (Brasil) (https://myxterm.org/pt-br/), Русский (https://myxterm.org/ru/), Українська (https://myxterm.org/uk/), 简体中文 (https://myxterm.org/zh-cn/).
+
+## Questions and answers
+
+All of them: https://myxterm.org/faq
+
+**Is MyXterm stable?** Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; v1.0.0 came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand, most of what is new on Windows 11; on macOS much of it has automated tests only. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. [What MyXterm can do](https://myxterm.org/features) lists every function, and the release notes list the [known limitations](https://myxterm.org/docs/changelog#v1.0.0-limitations).
+
+**Is MyXterm free?** Yes, and it will stay free forever. MyXterm is open source under the Apache License 2.0. There is no paid edition, no premium feature, no license key, no subscription and no ads. Companies get every feature, enterprise ones included.
+
+**Which platforms does it run on?** macOS, Windows and Linux, as one native app. It is developed on a Mac with Apple silicon. Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux, and the Linux packages are install-tested in CI on 10 distributions. Intel Macs and 64-bit ARM Linux have their own packages; these are built and started in CI and have not been tried by hand.
+
+**Can it import my MobaXterm sessions?** Yes. File, Import MobaXterm Sessions reads a .mxtsessions export or MobaXterm.ini and imports SSH, RDP, VNC, Telnet and serial sessions with their folders. Other session types are skipped and counted. After that you can have their passwords copied into the keychain of your system; MyXterm asks for your MobaXterm master password and does not store it. MyXterm also imports sessions from PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables and ~/.ssh/config. MyXterm is not affiliated with Mobatek or MobaXterm.
+
+**Is there a MobaXterm for Mac or Linux?** MobaXterm itself is a Windows program made by Mobatek; as of 2026-11-27 its changelog points macOS and Linux users to Wine, PlayOnMac or CrossOver. MyXterm is a separate open-source project, not affiliated with Mobatek, that runs natively on macOS and Linux as well as Windows and can import MobaXterm session files.
+
+**Does MyXterm support a Remote Desktop Gateway?** Yes, from version 1.0.0, on macOS, Windows and Linux. Tick “Through a Remote Desktop Gateway” in the RDP session and type its address, or import an .rdp file. The gateway has to accept a user name and a password; Microsoft Entra ID, a second factor, a smart card and Kerberos don't work. [Step by step, with common errors](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux).
+
+**Can I use several monitors for one remote desktop?** Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window with its own scale, and closing one brings the desktop back into its tab without disconnecting. [Step by step](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows).
+
+**Which programs have a Remote Desktop Gateway and several monitors?** MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
+
+**Where are my passwords and keys stored?** Only in your operating system's keychain: the macOS Keychain, Windows Credential Manager or the Linux Secret Service. MyXterm never writes a password to a file; without a keychain nothing is saved. Private keys stay in their own files. Passwords from 1Password, Bitwarden or KeePassXC can't be used at sign-in yet.
 
 ## Free forever (facts)
 
@@ -55,7 +80,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 - **Terminal:** tabs, splits and windows, search, your own highlighting, snippets, session logs, paste check, serial consoles, Telnet and mosh.
 - **SSH:** a built-in engine or the system's OpenSSH; passwords, keys, certificates, one-time codes, jump hosts, proxies, tunnels and X11 forwarding.
 - **Files:** SFTP beside the terminal, a two-panel Commander, FTP, FTPS and S3 storage, with pause, resume, preview and folder comparison.
-- **Remote desktops:** RDP in a tab with clipboard, sound and shared folders (the last two off by default), and VNC in a tab, without clipboard and file transfer so far.
+- **Remote desktops:** RDP in a tab, through a Remote Desktop Gateway and on several monitors (macOS and Windows), with clipboard, and with sound and shared folders if you switch them on; VNC in a tab, without clipboard and file transfer so far.
 - **Imports:** sessions from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and more, CSV tables and OpenSSH config. MobaXterm passwords come over only if you ask for it.
 - **Servers:** a host monitor, docker and podman containers, tmux sessions, and one command on many hosts.
 - **Production safety:** an identity strip on every remote pane that can't be hidden, PROD marked in words, and a hard stop on a changed host key.
