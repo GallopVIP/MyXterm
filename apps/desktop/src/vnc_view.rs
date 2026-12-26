@@ -5734,6 +5734,7 @@ mod tests {
     }
 
     /// A made-up server with a running machine "web"; its VNC server says `RFB` first.
+    #[cfg(unix)]
     fn console_server() -> myxterm_virt::fake::Fake {
         myxterm_virt::fake::fake(|what| match what {
             w if w.contains("/status/current") => {
@@ -5749,6 +5750,7 @@ mod tests {
     }
 
     /// `opens`: how often a console was asked for. A name other than "web" isn't there any more.
+    #[cfg(unix)]
     fn console_view<'a>(
         cx: &'a mut TestAppContext,
         lab: &Lab,
