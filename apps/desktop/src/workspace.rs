@@ -9,7 +9,7 @@ use crate::file_conn::FileConn;
 use crate::files_panel::{FilesEvent, FilesPanel};
 use crate::keys_view::KeysView;
 use crate::multi_input::{self, Broadcast, Guard, Member, Why};
-use crate::nettools_view::NettoolsView;
+use crate::nettools_view::{NettoolsEvent, NettoolsView};
 use crate::run_on_view::RunOnView;
 use crate::session_editor::{EditorEvent, SessionEditor};
 use crate::splits::Splits;
@@ -78,6 +78,9 @@ mod picture_tests;
 mod reach_view;
 #[path = "removed_page.rs"]
 mod removed_page;
+#[cfg(test)]
+#[path = "serving_ui_tests.rs"]
+mod serving_ui_tests;
 #[path = "settings_nav.rs"]
 mod settings_nav;
 #[path = "settings_page.rs"]
@@ -2968,19 +2971,37 @@ impl Workspace {
     /// session is shown instead).
     fn open_vnc_tab(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(i) = self.tabs.iter().position(|t| {
-            matches!(t, Tab::Vnc(v) if self.vnc_ids.get(&v.entity_id()) == Some(&entry.id) && v.read(cx).is_live())
+            matches!(t, Tab::Vnc(v) if crate::vnc_view::same_session(self.vnc_ids.get(&v.entity_id()), &entry.id) && v.read(cx).is_live())
         }) {
             self.activate(i, window, cx);
             return;
         }
+        match self.new_vnc_view(entry, window, cx) {
+            Ok(view) => {
+                let i = self.push_tab(MAIN_STRIP, Tab::Vnc(view));
+                self.activate(i, window, cx);
+            }
+            Err(m) => {
+                self.banner = Some(m);
+                cx.notify();
+            }
+        }
+    }
+
+    /// The built-in VNC view of `entry`, wired to the workspace; the caller places it in a tab, as with
+    /// [`Self::new_rdp_view`].
+    pub(crate) fn new_vnc_view(
+        &mut self,
+        entry: &Entry,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Result<Entity<crate::vnc_view::VncView>, String> {
         if let Err(m) = crate::remote_desktop::target(entry) {
-            self.banner = Some(tr!(
+            return Err(tr!(
                 "Can't open \"{name}\": {why}. Edit the session.",
                 name = entry.name,
                 why = m
             ));
-            cx.notify();
-            return;
         }
         // The tunnel session, looked up now and again at every edit (its environment counts: review VNC-TUNNEL-R1 M8).
         let via = self.vnc_via(entry).cloned();
@@ -3016,8 +3037,7 @@ impl Workspace {
         );
         self._subs.push(sub);
         self.vnc_ids.insert(view.entity_id(), entry.id.clone());
-        let i = self.push_tab(MAIN_STRIP, Tab::Vnc(view));
-        self.activate(i, window, cx);
+        Ok(view)
     }
 
     /// The built-in RDP view of `entry`, wired to the workspace; the caller places it in a tab. Creating it moves
@@ -5526,6 +5546,8 @@ impl Workspace {
             }
             // A run in progress asks once before closing; closing then behaves as Cancel (AUTO-002 B8).
             Some(Tab::RunOn(v)) => (usize::from(v.read(cx).is_running()), false),
+            // A device in the middle of its firmware (SRV-001).
+            Some(Tab::NetTools(v)) => (usize::from(v.read(cx).handing_out(cx) > 0), false),
             _ => (0, false),
         }
     }
@@ -5540,7 +5562,11 @@ impl Workspace {
             return tabs.iter().any(|&i| {
                 let (live, prod) = self.live_panes(i, cx);
                 live > 0
-                    && (prod || matches!(self.tabs.get(i), Some(Tab::RunOn(_) | Tab::Commander(_))))
+                    && (prod
+                        || matches!(
+                            self.tabs.get(i),
+                            Some(Tab::RunOn(_) | Tab::Commander(_) | Tab::NetTools(_))
+                        ))
             });
         }
         let mut shells = Vec::new();
@@ -5924,8 +5950,36 @@ impl Workspace {
             return;
         }
         let view = cx.new(|cx| NettoolsView::new(host, cx));
+        let sub = self.hub_subscribe(&view, cx, |_, _, ev: &NettoolsEvent, _, cx| match ev {
+            // The mark in the status bar.
+            NettoolsEvent::Serving => cx.notify(),
+        });
+        self._subs.push(sub);
         let i = self.push_tab(MAIN_STRIP, Tab::NetTools(view));
         self.activate(i, window, cx);
+    }
+
+    fn nettools_page(&self) -> Option<Entity<NettoolsView>> {
+        self.tabs.iter().find_map(|t| match t {
+            Tab::NetTools(v) => Some(v.clone()),
+            _ => None,
+        })
+    }
+
+    /// Where Network tools hands out files at the moment (SRV-001).
+    pub(crate) fn serving(&self, cx: &App) -> Option<String> {
+        self.nettools_page()?.read(cx).serving(cx)
+    }
+
+    /// From the mark to the page that can stop it, which is in the main window.
+    fn show_servers(&mut self, cx: &mut Context<Self>) {
+        self.in_main(cx, |ws, window, cx| {
+            let Some(page) = ws.nettools_page() else {
+                return;
+            };
+            ws.open_nettools(window, cx);
+            page.update(cx, |v, cx| v.show_servers(window, cx));
+        });
     }
 
     /// SSH keys, agent and known hosts (SSH-014): one tab. Opening it reads ~/.ssh and known_hosts off the UI thread and
@@ -7550,6 +7604,23 @@ impl Workspace {
                         .tooltip(crate::files_panel::tip(crate::offline::plate_tip(), &[]))
                         // l10n: not-ui plates stay English in every language
                         .child(plate("OFFLINE".into(), color::LOCAL, false)),
+                )
+            })
+            // SRV-001: whoever looks at any window sees that this computer hands out files, and where.
+            .when_some(self.serving(cx), |d, at| {
+                d.child(
+                    div()
+                        .id("serving-plate")
+                        .debug_selector(|| "serving-plate".into())
+                        .flex_none()
+                        .cursor_pointer()
+                        .tooltip(crate::files_panel::tip(
+                            tr!("This computer hands out files to the network: {address}. Click for the page that stops it.", address = at),
+                            &[],
+                        ))
+                        .on_click(cx.listener(|ws, _, _, cx| ws.show_servers(cx)))
+                        // l10n: not-ui plates stay English in every language
+                        .child(plate("SERVING".into(), color::WARN, false)),
                 )
             })
             // APP-101: portable mode is always visible; hover says where the data is. Never takes focus.
@@ -10660,6 +10731,12 @@ impl Workspace {
         let mut w = crate::close_sheet::Sharing::default();
         let mut seen: Vec<gpui::EntityId> = Vec::new();
         for (i, tab) in self.tabs.iter().enumerate() {
+            if let Tab::NetTools(v) = tab
+                && self.pending_pane.is_none()
+                && tabs.contains(&i)
+            {
+                w.transfers += v.read(cx).handing_out(cx);
+            }
             let Tab::Terminal(t) = tab else { continue };
             let closing = |p: &&Pane| match &self.pending_pane {
                 Some(v) => &p.view == v,
@@ -10721,6 +10798,7 @@ impl Workspace {
             w.transfers += c.transfers.active.len();
             w.operations += c.ops_in_flight();
         }
+        w.transfers += (self.nettools_page()).map_or(0, |v| v.read(cx).handing_out(cx));
         // MCP-001 step 3e: quitting cancels every agent request still open; the guard says so.
         #[cfg(feature = "agents")]
         if let Some(h) = self.agents.host.as_ref() {
@@ -15288,6 +15366,191 @@ pub(crate) mod hosts_ui_tests {
             let menu = ws.menu.as_ref().expect("the import menu");
             assert!(matches!(menu.target, MenuTarget::Import));
         });
+    }
+
+    /// BUG-301, REG-305: a waiting VNC tab connects as VNC, never in the RDP view with its password card, and the other
+    /// kinds on the same path open as what they are.
+    #[test]
+    fn a_waiting_tab_connects_in_its_own_protocol() {
+        // Files that are there and can't be started: a tab is made and nothing is dialled.
+        let engine = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
+        in_profile_with(
+            "workspace::hosts_ui_tests::own_protocol_child",
+            &[
+                ("MYXTERM_VNC_ENGINE", engine),
+                ("MYXTERM_RDP_ENGINE", engine),
+            ],
+        );
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_waiting_tab_connects_in_its_own_protocol"]
+    fn own_protocol_child(cx: &mut TestAppContext) {
+        use myxterm_sessions::workspaces::{SavedPane, SavedTab, SavedWorkspace};
+        let (ws, cx) = open(cx, 0);
+        cx.executor().allow_parking();
+        let kinds = [
+            ("vnc", Kind::Vnc),
+            ("rdp", Kind::Rdp),
+            ("telnet", Kind::Telnet),
+            ("serial", Kind::Serial),
+            ("ftp", Kind::Ftp),
+            ("s3", Kind::S3),
+            ("web", Kind::Web),
+        ];
+        ws.update(cx, |ws, _| {
+            let store = ws.store.as_mut().expect("store");
+            for (name, kind) in kinds {
+                let mut e = Entry {
+                    name: name.into(),
+                    host: "127.0.0.1".into(),
+                    port: Some(1),
+                    kind,
+                    ..Entry::default()
+                };
+                match kind {
+                    Kind::Rdp => e.desktop.embed = Some(true),
+                    Kind::Serial => {
+                        e.port = None;
+                        e.host = String::new();
+                        e.serial.port = "/dev/myxterm-no-such-port".into();
+                    }
+                    Kind::S3 => {
+                        e.user = Some("KEYID".into());
+                        e.s3.service = myxterm_sessions::s3::S3Service::Custom;
+                        e.s3.region = "lab".into();
+                    }
+                    Kind::Web => {
+                        e.port = None;
+                        e.web.url = "http://127.0.0.1:1/".into();
+                    }
+                    Kind::Ssh | Kind::Local | Kind::Telnet | Kind::Mosh | Kind::Vnc | Kind::Ftp => {
+                    }
+                }
+                store.add(e).expect(name);
+            }
+        });
+        let shown = |t: &Tab| match t {
+            Tab::Vnc(_) => "vnc",
+            Tab::Rdp(_) => "rdp",
+            Tab::Terminal(_) => "terminal",
+            Tab::Commander(_) => "files",
+            Tab::Web(_) => "web",
+            Tab::Cold(_) => "waiting",
+            _ => "another",
+        };
+        let want = [
+            "vnc", "rdp", "terminal", "terminal", "files", "files", "web",
+        ];
+        let settle = |cx: &mut VisualTestContext| {
+            for _ in 0..4 {
+                cx.executor()
+                    .advance_clock(std::time::Duration::from_secs(11));
+                cx.run_until_parked();
+            }
+        };
+        let of_session = |cx: &mut VisualTestContext, id: &str| -> Vec<&'static str> {
+            ws.read_with(cx, |ws, cx| {
+                (ws.tabs.iter())
+                    .filter(|t| {
+                        ws.saved_tab_of(t, true, cx)
+                            .is_some_and(|s| s.panes[0].session.as_deref() == Some(id))
+                    })
+                    .map(shown)
+                    .collect()
+            })
+        };
+        let clear = |cx: &mut VisualTestContext| {
+            ws.update_in(cx, |ws, window, cx| {
+                while ws.tabs.len() > 1 {
+                    let key = ws.tabs[1].key();
+                    ws.remove_tab(1);
+                    ws.forget_tab(key);
+                }
+                ws.wsp.queue = Default::default();
+                ws.activate(0, window, cx);
+            });
+            cx.run_until_parked();
+        };
+        let ids: Vec<String> = ws.read_with(cx, |ws, _| {
+            (kinds.iter())
+                .map(|(name, _)| {
+                    (ws.saved_entries().iter())
+                        .find(|e| e.name == *name)
+                        .expect("saved")
+                        .id
+                        .clone()
+                })
+                .collect()
+        });
+        let check = |route: &str, cx: &mut VisualTestContext| {
+            settle(cx);
+            for ((id, want), (name, _)) in ids.iter().zip(want).zip(kinds) {
+                assert_eq!(of_session(cx, id), [want], "{route}: {name}");
+            }
+        };
+
+        // The VNC tab in front has started, without another click.
+        let front_vnc_dialled = |cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, cx| {
+                (ws.tabs.iter()).any(|t| match t {
+                    Tab::Vnc(v) => v.read(cx).shown_and_dialled(),
+                    _ => false,
+                })
+            })
+        };
+        // `--session`, each on its own.
+        for (name, _) in kinds {
+            let r = crate::cli::parse(["--session".to_string(), name.to_string()]);
+            ws.update_in(cx, |ws, window, cx| ws.open_asked(&r, window, cx));
+            settle(cx);
+            if name == "vnc" {
+                assert!(front_vnc_dialled(cx), "--session");
+            }
+        }
+        check("--session", cx);
+        clear(cx);
+
+        // A workspace whose tabs wait: "Connect all", then the card's own Connect.
+        let saved = SavedWorkspace {
+            tabs: (ids.iter().zip(kinds))
+                .map(|(id, (name, _))| SavedTab {
+                    panes: vec![SavedPane::session(id, name, None)],
+                    ..SavedTab::default()
+                })
+                .collect(),
+            ..SavedWorkspace::default()
+        };
+        ws.update_in(cx, |ws, window, cx| {
+            ws.add_cold_tabs(&saved, true, false, window, cx);
+        });
+        assert_eq!(of_session(cx, &ids[0]), ["waiting"]);
+        ws.update_in(cx, |ws, window, cx| ws.connect_all_eligible(window, cx));
+        check("Connect all", cx);
+        clear(cx);
+        ws.update_in(cx, |ws, window, cx| {
+            ws.add_cold_tabs(&saved, true, false, window, cx);
+        });
+        for id in ids[..2].iter().rev() {
+            ws.update_in(cx, |ws, window, cx| {
+                let i = (ws.tabs.iter())
+                    .position(|t| matches!(t, Tab::Cold(c) if c.has_session(id)))
+                    .expect("waits");
+                ws.activate(i, window, cx);
+                ws.connect_cold(i, crate::workspace::workspaces_view::Why::Asked, window, cx);
+            });
+        }
+        settle(cx);
+        assert_eq!(of_session(cx, &ids[0]), ["vnc"], "its own Connect");
+        assert!(front_vnc_dialled(cx), "its own Connect");
+        assert_eq!(of_session(cx, &ids[1]), ["rdp"], "its own Connect");
+        clear(cx);
+
+        // Connected at once when it is opened, as a restored window can be.
+        ws.update_in(cx, |ws, window, cx| {
+            ws.add_cold_tabs(&saved, true, true, window, cx);
+        });
+        check("restored", cx);
     }
 
     #[test]

@@ -220,14 +220,14 @@ impl Team {
         self.found.lists = match w.stop {
             Stop::No => Lists::Fine,
             Stop::Older => Lists::Older,
-            Stop::Owners(h) => Lists::Ask(Box::new(self.offer(chain, h, false))),
-            Stop::Split(h) => Lists::Ask(Box::new(self.offer(chain, h, true))),
+            Stop::Owners(h) => Lists::Ask(Box::new(self.new_list(chain, h, false))),
+            Stop::Split(h) => Lists::Ask(Box::new(self.new_list(chain, h, true))),
             Stop::OtherTeam => Lists::OtherTeam(chain.id().to_owned()),
         };
     }
 
     /// The question about the last list of `chain`.
-    fn offer(&self, chain: &Chain, hash: String, split: bool) -> Offer {
+    fn new_list(&self, chain: &Chain, hash: String, split: bool) -> Offer {
         let l = chain.lists();
         let same = (self.lists.iter().zip(l))
             .take_while(|(h, l)| **h == l.hash)

@@ -10,6 +10,7 @@ use myxterm_sessions::Ask;
 use myxterm_sync::item::Add;
 use myxterm_team::plan::{Choice, Reason, Theirs};
 use myxterm_team::state::Place;
+use std::collections::HashSet;
 use std::time::Instant;
 
 const WIDTH: f32 = 560.0;

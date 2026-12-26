@@ -1,7 +1,7 @@
 //! What the second review asked for. The numbers (N, S, L) are its own. REG-292 to REG-299.
 
 mod common;
-use common::*;
+use common::{entry, *};
 use myxterm_sessions::*;
 use myxterm_team::folder::{At, BadFolder, Folder, Object, Storage as _, choose};
 use myxterm_team::list::{Chain, KEPT_FOR_REMOVALS, MAX_LISTS, Role};

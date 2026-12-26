@@ -771,6 +771,7 @@ mod tests {
             unsaved,
             missing,
             system_client: false,
+            team: false,
         }
     }
 

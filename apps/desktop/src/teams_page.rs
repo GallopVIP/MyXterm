@@ -83,7 +83,7 @@ struct Inputs {
 }
 
 #[derive(Default)]
-pub(super) struct Page {
+pub(crate) struct Page {
     /// Sessions of the team that was in this folder before, which the person wants in the new one although they haven't opened
     /// them or go elsewhere with them.
     also: BTreeSet<String>,
