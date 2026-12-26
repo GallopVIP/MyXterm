@@ -182,7 +182,7 @@ impl No {
     }
 }
 
-/// The store of the token secrets: the same keychain or vault file as the passwords, with an index of its own.
+/// The store of the token secrets: the same keychain as the passwords, with an index of its own.
 fn tokens() -> Result<crate::credentials_view::Store, String> {
     let (dir, secrets) = crate::credentials_view::store_place()?;
     myxterm_vault::CredentialStore::load(dir.join(TOKENS), secrets).map_err(|e| e.to_string())

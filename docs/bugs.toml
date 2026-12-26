@@ -6663,4 +6663,4 @@ severity = "high"
 status = "fixed"
 # Root cause: the secret was saved as an ordinary password in credentials.toml. The vault kept it from every other host, but gave it to an SSH
 # session with the Proxmox host itself.
-notes = "Token secrets have an index of their own, virtual-host-tokens.toml, in the same keychain or vault file. Test: a_server_is_added_and_removed_with_its_secret."
+notes = "Token secrets have an index of their own, virtual-host-tokens.toml, in the same keychain. Test: a_server_is_added_and_removed_with_its_secret."
