@@ -2,7 +2,13 @@
 
 Open the command palette and choose **Kubernetes pods…**. MyXterm asks `kubectl`, which must be installed and set up
 already: either on the host of the SSH tab in front, over that tab's own connection, or on this computer. The buttons **Use
-kubectl on …** switch between the two. MyXterm reads no cluster passwords and changes nothing in kubectl's settings.
+kubectl on …** switch between the two.
+
+With a tab of another computer in front that can't be asked, the list says why and stays empty: MyXterm doesn't ask this
+computer instead by itself, because its clusters may be other ones. Press **Use kubectl on this computer** if that is what you want. An
+SSH tab can't be asked before the sign-in, after the connection ended, or when it uses the system's `ssh` (on Linux that is the
+default): choose MyXterm's own SSH engine under *Edit session > Advanced SSH*. In Telnet, serial and Mosh tabs it is the same.
+ MyXterm reads no cluster passwords and changes nothing in kubectl's settings.
 
 On this computer it takes the first `kubectl` in the `PATH` that MyXterm itself was started with, then one in the usual places
 (`/usr/local/bin`, Homebrew, Docker Desktop, `~/.local/bin` and so on). If everybody can write to a folder of `PATH`, only the

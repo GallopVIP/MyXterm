@@ -33,6 +33,13 @@ enum Via {
         view: Entity<TerminalView>,
         name: String,
     },
+    /// The pane in front is on another host that can't be asked, and why. This computer's kubectl may know other
+    /// clusters, so it is asked only when the user says so (BUG-280).
+    Nobody {
+        view: Entity<TerminalView>,
+        name: String,
+        why: &'static str,
+    },
     Here,
 }
 
@@ -248,6 +255,10 @@ impl Kube {
                         })
                 }
                 .boxed()
+            }
+            Via::Nobody { why, .. } => {
+                let why = (*why).to_owned();
+                async move { Err((why, false)) }.boxed()
             }
             Via::Here => async move {
                 let no = |t: Trouble| (words(&t, true), t.leaves_open());
@@ -498,10 +509,13 @@ impl Source for Kube {
     fn whose(&self, cx: &App) -> (Option<String>, String) {
         let through = match &self.via {
             Via::Host { name, .. } => tr!("through kubectl on {host}", host = name),
+            Via::Nobody { name, .. } => name.clone(),
             Via::Here => tr!("through kubectl on this computer").to_owned(),
         };
         let host_env = match &self.via {
-            Via::Host { view, .. } if view.read(cx).link().prod() => Some("prod".to_owned()),
+            Via::Host { view, .. } | Via::Nobody { view, .. } if view.read(cx).link().prod() => {
+                Some("prod".to_owned())
+            }
             _ => None,
         };
         match &self.cluster {
@@ -578,7 +592,7 @@ impl Source for Kube {
         let mut v = Vec::new();
         match self.page {
             Page::Clusters => match (&self.via, &self.host) {
-                (Via::Host { .. }, _) => v.push(ghost(
+                (Via::Host { .. } | Via::Nobody { .. }, _) => v.push(ghost(
                     "kube-here",
                     tr!("Use kubectl on this computer").to_owned(),
                 )),
@@ -721,7 +735,7 @@ impl Source for Kube {
             return false;
         };
         let host = match &self.via {
-            Via::Host { view, .. } => view.read(cx).link().prod(),
+            Via::Host { view, .. } | Via::Nobody { view, .. } => view.read(cx).link().prod(),
             Via::Here => false,
         };
         host || self.is_prod(&act.cluster)
@@ -924,27 +938,38 @@ fn now() -> i64 {
 }
 
 impl Workspace {
-    /// Through the host of the tab in front when that is an SSH tab that can be asked, else through this computer's
-    /// own kubectl. Neither chooses a cluster: the contexts are shown first.
+    /// Through the host of the tab in front, else through this computer's own kubectl. A tab of another host that can't be
+    /// asked is no reason to ask this computer: the sheet says why, and the user chooses. Neither chooses a cluster: the
+    /// contexts are shown first.
     pub(super) fn open_kube(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let pane = match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => Some(t.pane()),
             _ => None,
         };
-        let host = pane.and_then(|p| {
-            let link = self.containers_link(p)?;
-            let view = p.view.clone();
-            let Identity::Ssh(t) = view.read(cx).identity() else {
-                return None;
-            };
-            let name = t.label();
-            tmux_view::unavailable(p, Some(&*link), "", cx)
-                .is_none()
-                .then_some((link, view, name))
-        });
-        let via = match host.clone() {
-            Some((link, view, name)) => Via::Host { link, view, name },
-            None => Via::Here,
+        let (via, host) = match pane {
+            None => (Via::Here, None),
+            Some(p) => {
+                let view = p.view.clone();
+                let name = match view.read(cx).identity() {
+                    Identity::Local { .. } | Identity::Pod { .. } => None,
+                    Identity::Ssh(t) => Some(t.label()),
+                    other => Some(other.default_title()),
+                };
+                let link = self.containers_link(p);
+                let not_ssh = tr!("Of other computers, only the host of an SSH tab can be asked.");
+                let why = tmux_view::unavailable(p, link.as_deref(), not_ssh, cx);
+                match (name, link, why) {
+                    (None, ..) => (Via::Here, None),
+                    (Some(name), Some(link), None) => {
+                        let host = Some((link.clone(), view.clone(), name.clone()));
+                        (Via::Host { link, view, name }, host)
+                    }
+                    (Some(name), _, why) => {
+                        let why = why.unwrap_or(not_ssh);
+                        (Via::Nobody { view, name, why }, None)
+                    }
+                }
+            }
         };
         let s = Kube {
             via,

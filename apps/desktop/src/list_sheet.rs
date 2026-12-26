@@ -433,6 +433,8 @@ impl<S: Source> ListSheet<S> {
     fn end_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.question = None;
         self.mark = None;
+        // The next Enter of the same burst was meant for the question, not for the row under it.
+        self.fresh = Some(cx.background_executor().now());
         window.focus(&self.search.focus_handle(cx), cx);
         cx.notify();
     }

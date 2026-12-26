@@ -4897,6 +4897,11 @@ tgt_many = "{n} sesiones son PROD."
 tgt_other = "{n} sesiones son PROD."
 draft = "machine"
 
+[msg.28f1b2a5418114b7]
+src = "The secret of its API token. No session can use it; forgetting it removes the server from the Proxmox list."
+tgt = "El secreto de su token de API. Ninguna sesión puede usarlo; al olvidarlo, el servidor se quita de la lista de Proxmox."
+draft = "machine"
+
 [msg.28f41c0088eb05cd]
 src = "The gateway needs a user name and a password. Nothing was sent."
 tgt = "La puerta de enlace necesita un nombre de usuario y una contraseña. No se envió nada."
@@ -6145,6 +6150,11 @@ draft = "machine"
 [msg.33d473b01d6f54b6]
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 tgt = "las partes de una subida incompleta pueden seguir ocupando espacio de pago en {server}: conéctese a él para eliminarlas"
+draft = "machine"
+
+[msg.33da123f3c0e889b]
+src = "Of other computers, only the host of an SSH tab can be asked."
+tgt = "De otros equipos, solo se puede consultar el host de una pestaña SSH."
 draft = "machine"
 
 [msg.33dfd51d6e6faad2]
@@ -17674,6 +17684,12 @@ src = "Address"
 tgt = "Dirección"
 draft = "machine"
 
+[msg.9635986aa48db4f0]
+ctx = "button: a virtualization server"
+src = "Forget {name}"
+tgt = "Olvidar {name}"
+draft = "machine"
+
 [msg.9638613e652db811]
 src = "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
 tgt = "mosh no está instalado. Instálelo con su administrador de paquetes (sudo apt install mosh, sudo dnf install mosh)."
@@ -25103,6 +25119,11 @@ src = "PASSPHRASE"
 tgt = "FRASE DE CONTRASEÑA"
 draft = "machine"
 
+[msg.d3b0bf53b3b6b8d8]
+src = "Proxmox server {name}"
+tgt = "Servidor Proxmox {name}"
+draft = "machine"
+
 [msg.d3b1da729cc5458c]
 src = "That link doesn't lead to a folder."
 tgt = "Ese enlace no lleva a una carpeta."
@@ -27045,6 +27066,11 @@ draft = "machine"
 [msg.e3f39b753c20278e]
 src = "{name} in “{context}” wasn't deleted. {why}"
 tgt = "{name} en «{context}» no se eliminó. {why}"
+draft = "machine"
+
+[msg.e3f8a7300b616e3a]
+src = "Forget {name}? Click again"
+tgt = "¿Olvidar {name}? Haga clic otra vez"
 draft = "machine"
 
 [msg.e3f8f3255421913c]
@@ -30476,6 +30502,11 @@ draft = "machine"
 [msg.fe4bb18c877f81ea]
 src = "backups/2026 (optional)"
 tgt = "backups/2026 (opcional)"
+draft = "machine"
+
+[msg.fe50552a73395bf0]
+src = "MyXterm asks Proxmox over https only. Type the address without http://."
+tgt = "MyXterm consulta Proxmox solo por https. Escriba la dirección sin http://."
 draft = "machine"
 
 [msg.fe7307237559f1d3]

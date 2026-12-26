@@ -149,6 +149,38 @@ impl Channels for Fake {
     }
 }
 
+/// A connection before the sign-in.
+struct NotYet;
+
+impl Channels for NotYet {
+    fn is_ready(&self) -> bool {
+        false
+    }
+    fn ready(&self) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(std::future::pending())
+    }
+    fn open_sftp(&self) -> BoxFuture<'_, Result<Box<dyn SftpIo>, OpenError>> {
+        panic!("not signed in")
+    }
+    fn exec(
+        &self,
+        _: Vec<String>,
+        _: Vec<u8>,
+        _: usize,
+    ) -> BoxFuture<'_, Result<CommandOutput, String>> {
+        panic!("not signed in")
+    }
+    fn closed(&self) -> BoxFuture<'static, String> {
+        Box::pin(std::future::pending())
+    }
+    fn open_exec(&self, _: String) -> BoxFuture<'_, Result<Box<dyn SftpIo>, String>> {
+        panic!("not signed in")
+    }
+    fn server_software(&self) -> Option<String> {
+        None
+    }
+}
+
 /// A tab of a new session "web-1" in front, the sheet open over it.
 fn start(
     ws: &Entity<Workspace>,
@@ -324,6 +356,9 @@ fn delete_child(cx: &mut TestAppContext) {
     assert_eq!(host.asked(), [""; 0]);
     wait(cx);
     keys("tab enter", cx);
+    // One more of the same burst: it opens no shell in the pod under the question.
+    keys("enter", cx);
+    assert!(sheet(&ws, cx).is_some_and(|s| s == v), "still the list");
     assert_eq!(host.asked(), [""; 0], "Cancel");
     // Another pod has the name: said, and the button does nothing.
     *host.replaced.lock().unwrap() = true;
@@ -534,6 +569,78 @@ fn prod_child(cx: &mut TestAppContext) {
 }
 
 /// REG-267: this computer's own kubectl; another pod of the same name gets no tab. A made-up `kubectl`.
+#[cfg(unix)]
+#[test]
+fn bug_280_this_computer_is_not_asked_instead_of_the_host_in_front() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = tempfile::tempdir().expect("dir");
+    let f = dir.path().join("kubectl");
+    let body = format!(
+        "#!/bin/sh\ntouch '{}'\ncase \"$*\" in *get-contexts*) echo of-this-computer;; *) exit 1;; esac\n",
+        dir.path().join("ran").display()
+    );
+    std::fs::write(&f, body).expect("write");
+    std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    in_profile_with(
+        &format!("{CHILD}nobody_child"),
+        &[("MYX_TEST_KUBECTL", dir.path().to_str().expect("text"))],
+    );
+}
+
+/// An SSH tab of the system's `ssh`, and one whose connection ended.
+#[cfg(unix)]
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by bug_280_this_computer_is_not_asked_instead_of_the_host_in_front"]
+fn nobody_child(cx: &mut TestAppContext) {
+    let dir = std::path::PathBuf::from(std::env::var_os("MYX_TEST_KUBECTL").expect("set"));
+    let ran = || dir.join("ran").exists();
+    cx.executor().allow_parking();
+    let (ws, cx) = open(cx, 0);
+    for (session, own_engine, words) in [
+        ("web-1", false, "own SSH engine"),
+        ("web-2", true, "sign-in"),
+    ] {
+        ws.update_in(cx, |ws, window, cx| {
+            let key = live_tab_in(ws, session, Some("prod"), None, cx);
+            ws.containers_fake = own_engine.then(|| Arc::new(NotYet) as Arc<dyn Channels>);
+            ws.activate(ws.tab_index(key).expect("tab"), window, cx);
+        });
+        cx.run_until_parked();
+        ws.update_in(cx, |ws, window, cx| ws.open_kube(window, cx));
+        cx.run_until_parked();
+        let v = sheet(&ws, cx).expect("open");
+        // Also when it is asked for again.
+        for _ in 0..2 {
+            v.read_with(cx, |v, cx| {
+                assert!(matches!(v.s.via, Via::Nobody { .. }));
+                let said = v.s.trouble.clone().unwrap_or_default();
+                assert!(said.contains(words), "{said}");
+                assert_eq!(v.s.notes().len(), 1, "and nothing about its contexts");
+                assert_eq!(v.s.whose(cx).0.as_deref(), Some("prod"));
+                assert!(!v.s.whose(cx).1.contains("kubectl"));
+            });
+            assert!(rows(&v, cx).is_empty() && !ran());
+            press("kube-refresh", cx);
+        }
+        assert!(!ran());
+        if own_engine {
+            press("kube-here", cx);
+            for _ in 0..500 {
+                cx.run_until_parked();
+                if !v.read_with(cx, |v, _| v.s.asking) {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            assert_eq!(rows(&v, cx), ["of-this-computer|"]);
+            assert!(ran());
+        }
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(sheet(&ws, cx).is_none());
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn this_computers_kubectl_opens_only_the_pod_that_was_picked() {

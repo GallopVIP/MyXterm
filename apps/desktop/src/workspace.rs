@@ -168,7 +168,7 @@ mod type_text;
 #[path = "update_view.rs"]
 mod update_view;
 #[path = "virt_view.rs"]
-mod virt_view;
+pub(crate) mod virt_view;
 #[path = "web_open.rs"]
 mod web_open;
 #[path = "who_view.rs"]

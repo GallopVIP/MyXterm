@@ -4879,6 +4879,11 @@ tgt_few = "{n} сессии — PROD."
 tgt_many = "{n} сессий — PROD."
 draft = "machine"
 
+[msg.28f1b2a5418114b7]
+src = "The secret of its API token. No session can use it; forgetting it removes the server from the Proxmox list."
+tgt = "Секрет его API-токена. Ни один сеанс не может его использовать; если его забыть, сервер исчезнет из списка Proxmox."
+draft = "machine"
+
 [msg.28f41c0088eb05cd]
 src = "The gateway needs a user name and a password. Nothing was sent."
 tgt = "Шлюзу нужны имя пользователя и пароль. Ничего не отправлено."
@@ -6127,6 +6132,11 @@ draft = "machine"
 [msg.33d473b01d6f54b6]
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 tgt = "части незавершённой загрузки, возможно, ещё занимают платное место на {server}: подключитесь к нему, чтобы удалить их"
+draft = "machine"
+
+[msg.33da123f3c0e889b]
+src = "Of other computers, only the host of an SSH tab can be asked."
+tgt = "Из других компьютеров можно спросить только хост вкладки SSH."
 draft = "machine"
 
 [msg.33dfd51d6e6faad2]
@@ -17656,6 +17666,12 @@ src = "Address"
 tgt = "Адрес"
 draft = "machine"
 
+[msg.9635986aa48db4f0]
+ctx = "button: a virtualization server"
+src = "Forget {name}"
+tgt = "Забыть {name}"
+draft = "machine"
+
 [msg.9638613e652db811]
 src = "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
 tgt = "mosh не установлен. Установите его менеджером пакетов (sudo apt install mosh, sudo dnf install mosh)."
@@ -25085,6 +25101,11 @@ src = "PASSPHRASE"
 tgt = "ПАРОЛЬНАЯ ФРАЗА"
 draft = "machine"
 
+[msg.d3b0bf53b3b6b8d8]
+src = "Proxmox server {name}"
+tgt = "Сервер Proxmox {name}"
+draft = "machine"
+
 [msg.d3b1da729cc5458c]
 src = "That link doesn't lead to a folder."
 tgt = "Эта ссылка не ведёт к папке."
@@ -27027,6 +27048,11 @@ draft = "machine"
 [msg.e3f39b753c20278e]
 src = "{name} in “{context}” wasn't deleted. {why}"
 tgt = "{name} в «{context}»: не удалён. {why}"
+draft = "machine"
+
+[msg.e3f8a7300b616e3a]
+src = "Forget {name}? Click again"
+tgt = "Забыть {name}? Нажмите ещё раз"
 draft = "machine"
 
 [msg.e3f8f3255421913c]
@@ -30458,6 +30484,11 @@ draft = "machine"
 [msg.fe4bb18c877f81ea]
 src = "backups/2026 (optional)"
 tgt = "backups/2026 (необязательно)"
+draft = "machine"
+
+[msg.fe50552a73395bf0]
+src = "MyXterm asks Proxmox over https only. Type the address without http://."
+tgt = "MyXterm обращается к Proxmox только по https. Введите адрес без http://."
 draft = "machine"
 
 [msg.fe7307237559f1d3]
