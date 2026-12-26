@@ -6917,10 +6917,10 @@ fact = true
 src = "macOS, Windows and Linux, as one native app. It is developed on a Mac with Apple silicon. Releases are tested on macOS (Apple silicon), Windows 11 and Ubuntu Linux, and the Linux packages are install-tested in CI on 10 distributions. Intel Macs and 64-bit ARM Linux have their own packages; these are built and started in CI and have not been tried by hand."
 tgt = "macOS, Windows y Linux, como una única aplicación nativa. Se desarrolla en un Mac con Apple silicon. Las versiones se prueban en macOS (Apple silicon), Windows 11 y Ubuntu Linux, y la instalación de los paquetes de Linux se prueba en la CI en 10 distribuciones. Los Mac con Intel y Linux ARM de 64 bits tienen sus propios paquetes; se compilan y se inician en la CI y no se han probado a mano."
 
-[segments.2128946fc77a]
+[segments.96c07b7d369f]
 pages = ["faq"]
 fact = true
-src = '''Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; <data/> came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand, most of what is new on Windows 11; on macOS much of it has automated tests only. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. <a href="/features">What MyXterm can do</a> lists every function, and the release notes list the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
+src = '''Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; <data/> came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. <a href="/features">What MyXterm can do</a> lists every function, and the release notes list the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
 tgt = '''Sí. MyXterm 1.0 es estable y completo para el trabajo diario en macOS, Windows y Linux: <data/> es la versión estable actual. Las compilaciones de macOS están firmadas y notarizadas; las de Windows y Linux todavía no tienen firma de código, así que Windows SmartScreen muestra un aviso. No se ha realizado ninguna auditoría de seguridad de terceros. <a href="/features">Qué puede hacer MyXterm</a> enumera todas las funciones, y las notas de la versión enumeran las <a href="/docs/changelog#v1.0.0-limitations">limitaciones conocidas</a>.'''
 stale_since = 2026-12-26
 old_src = '''Yes. MyXterm 1.0 is stable and complete for daily work on macOS, Windows and Linux: <data/> is the current stable release. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. <a href="/features">What MyXterm can do</a> lists every function, and the release notes list the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a>.'''
@@ -7087,10 +7087,10 @@ pages = ["faq"]
 src = '''<a href="/download">Download</a> · <a href="/mobaxterm-alternative">MyXterm vs MobaXterm</a> · <a href="/docs/security">Security model</a>'''
 tgt = '''<a href="/download">Descargar</a> · <a href="/mobaxterm-alternative">MyXterm frente a MobaXterm</a> · <a href="/docs/security">Modelo de seguridad</a>'''
 
-[segments.12c2f00ff934]
+[segments.393d948c4772]
 pages = ["faq"]
 fact = true
-src = "Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; v1.0.0 came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand, most of what is new on Windows 11; on macOS much of it has automated tests only. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. What MyXterm can do lists every function, and the release notes list the known limitations."
+src = "Yes. MyXterm 1.0 is the stable release and complete for daily work on macOS, Windows and Linux; v1.0.0 came out on 27 December 2026. Every change to the program is tested in CI on the three systems, with about 4,900 automated tests (4,600 on Windows). The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. What MyXterm can do lists every function, and the release notes list the known limitations."
 tgt = "Sí. MyXterm 1.0 es estable, para macOS, Windows y Linux, y es la versión estable actual. Las compilaciones de macOS están firmadas y notarizadas; las de Windows y Linux todavía no tienen firma de código, así que Windows SmartScreen muestra un aviso. No se ha realizado ninguna auditoría de seguridad de terceros. Qué puede hacer MyXterm enumera todas las funciones, y las notas de la versión enumeran las limitaciones conocidas."
 stale_since = 2026-12-26
 old_src = "Yes. MyXterm 1.0 is stable: it is the current stable release for macOS, Windows and Linux. macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet, so Windows SmartScreen warns. No third-party security audit has been done. What MyXterm can do lists every function, and the release notes list the known limitations."
@@ -21142,11 +21142,12 @@ fact = true
 src = "Known limitations"
 tgt = "Limitaciones conocidas"
 
-[segments.13b70a5f22d7]
+[segments.5373edc4a999]
 pages = ["docs/changelog"]
 fact = true
-src = "<strong>What was tried:</strong> most of what is new was tried in the running app on Windows 11, and the main functions on Linux. On macOS much of it has automated tests only so far."
-tgt = "<strong>Qué se probó:</strong> la mayor parte de lo nuevo se probó en la aplicación en marcha en Windows 11, y las funciones principales en Linux. En macOS, buena parte solo tiene por ahora pruebas automáticas."
+src = "<strong>What was tried:</strong> the main functions by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac that was the local terminal, SSH with the load of the server in the status bar, copying, renaming and deleting files over SFTP, split panes, a tab moved to its own window and back, FTPS, a Windows desktop over Remote Desktop, the Russian interface, the interface at 150 %, paste history, and a restart that kept the saved sessions. Much of the rest of what is new has automated tests only there."
+tgt = ""
+stale_since = 2026-12-26
 
 [segments.accc40dc2491]
 pages = ["docs/changelog"]
@@ -21166,11 +21167,13 @@ fact = true
 src = "<strong>Update of a portable copy on Windows:</strong> it should work from inside the program, also from 0.1.3 and 0.1.5. That has automated tests and was not tried in a real update. If nothing happens, download 1.0.0 yourself."
 tgt = "<strong>Actualización de una copia portable en Windows:</strong> debería funcionar desde dentro del programa, también desde la 0.1.3 y la 0.1.5. Eso tiene pruebas automáticas y no se probó en una actualización real. Si no ocurre nada, descargar la 1.0.0 manualmente."
 
-[segments.00e79ce48851]
+[segments.5393ea993380]
 pages = ["docs/changelog"]
 fact = true
-src = "<strong>FTP and S3:</strong> tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway; tried on Windows 11. IIS, FileZilla Server and Amazon S3 itself are not verified."
+src = "<strong>FTP and S3:</strong> tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway; tried by hand on Windows 11, and FTPS on a Mac. IIS, FileZilla Server and Amazon S3 itself are not verified."
 tgt = "<strong>FTP y S3:</strong> probados con vsftpd y ProFTPD, y con RustFS, SeaweedFS, Garage y Versity S3 Gateway; probados en Windows 11. IIS, FileZilla Server y el propio Amazon S3 no están verificados."
+stale_since = 2026-12-26
+old_src = "<strong>FTP and S3:</strong> tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway; tried on Windows 11. IIS, FileZilla Server and Amazon S3 itself are not verified."
 
 [segments.1fc2dd49a68f]
 pages = ["docs/changelog"]
@@ -31667,11 +31670,12 @@ pages = ["articles/mobaxterm-for-mac"]
 src = "What version 1.0.0 adds on a Mac"
 tgt = "Qué añade la versión 1.0.0 en un Mac"
 
-[segments.bbe17c14e504]
+[segments.18cb3163fe09]
 pages = ["articles/mobaxterm-for-mac"]
 fact = true
-src = '''From the <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">changelog of version 1.0.0</a>. Most of it has automated tests, and little of it a recorded check by hand; the changelog says which:'''
-tgt = '''Del <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">registro de cambios de la versión 1.0.0</a>. La mayor parte tiene pruebas automáticas y muy poco una comprobación manual registrada; el registro de cambios dice cuál:'''
+src = '''From the <a href="https://github.com/adramelech/MyXterm/blob/main/CHANGELOG.md">changelog of version 1.0.0</a>. On a Mac we tried by hand the load of the server in the status bar, FTPS and copying over SFTP; the <a href="/docs/changelog#v1.0.0-limitations">known limitations</a> say what else, and much of the rest has automated tests only there:'''
+tgt = ""
+stale_since = 2026-12-26
 
 [segments.7a4ef8ab9bac]
 pages = ["articles/mobaxterm-for-mac"]
@@ -35763,11 +35767,12 @@ fact = true
 src = "<strong>FTP</strong> was tested against vsftpd and ProFTPD. IIS, FileZilla Server and network equipment are not verified."
 tgt = "<strong>FTP</strong> se probó contra vsftpd y ProFTPD. IIS, FileZilla Server y los equipos de red no están verificados."
 
-[segments.948562efdfc9]
+[segments.a209e1d3ec05]
 pages = ["articles/ftp-s3-client-with-ssh"]
 fact = true
-src = "<strong>By hand,</strong> nobody has worked through the windows for writing files yet; those tests were run by programs."
-tgt = "<strong>A mano,</strong> nadie ha recorrido todavía las ventanas para escribir archivos; esas pruebas las ejecutaron programas."
+src = "<strong>By hand,</strong> with small test files: on a Mac we uploaded a file over FTPS and deleted it; on Windows 11 we renamed and deleted files over FTP and on S3 storage. The other tests were run by programs."
+tgt = ""
+stale_since = 2026-12-26
 
 [segments.0e4a53b4dc9a]
 pages = ["articles/ftp-s3-client-with-ssh"]
@@ -42065,11 +42070,13 @@ pages = ["articles/myxterm-on-linux", "articles/myxterm-on-macos"]
 src = "Remote Desktop (RDP), VNC and X11 forwarding"
 tgt = "Escritorio remoto (RDP), VNC y reenvío X11"
 
-[segments.e0545708c96c]
+[segments.7556bfeba687]
 pages = ["articles/myxterm-on-linux"]
 fact = true
-src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac only. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
+src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac and from Windows 11, not from Linux. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
 tgt = '''Las sesiones RDP se abren por defecto en una pestaña de MyXterm; todos los paquetes incluyen el ayudante que la pestaña necesita. Desde la versión 1.0.0 una sesión puede reproducir el sonido del equipo remoto (requiere la biblioteca ALSA, <code>libasound.so.2</code>) y compartir carpetas del equipo local, ambas cosas desactivadas por defecto y todavía no probadas en Linux. La pestaña funciona con xrdp y con servidores Windows. Puede pasar por una <a href="/articles/rd-gateway-client-mac-windows-linux">puerta de enlace de Escritorio remoto</a>, que solo probamos desde un Mac. Un escritorio en varios monitores funciona en macOS y Windows, no en Linux. GNOME Remote Desktop, el servidor RDP predeterminado de Ubuntu actual, cierra la conexión tras iniciar sesión, porque la pestaña todavía no habla el graphics pipeline que exige. Si se elige la aplicación del sistema en <strong>Configuración › Escritorio remoto</strong>, las sesiones se abren en Remmina, o en FreeRDP cuando Remmina no está instalado. Las sesiones VNC se abren por defecto en una pestaña de MyXterm; con la aplicación del sistema elegida se abren en vncviewer o Remmina. El reenvío X11 se comprueba contra Xvfb en la CI, todavía no en escritorios con Xorg o XWayland.'''
+stale_since = 2026-12-26
+old_src = '''RDP sessions open in a MyXterm tab by default; every package carries the helper the tab needs. From version 1.0.0 a session can play the remote computer's sound (this needs the ALSA library, <code>libasound.so.2</code>) and share folders of your computer, both off by default and not yet tried on Linux. The tab works with xrdp and Windows servers. It can go through a <a href="/articles/rd-gateway-client-mac-windows-linux">Remote Desktop Gateway</a>, which we tried from a Mac only. One desktop on several monitors works on macOS and Windows, not on Linux. GNOME Remote Desktop, the default RDP server on current Ubuntu, closes the connection after sign-in, because the tab doesn't speak the graphics pipeline it requires yet. If you choose the system app in <strong>Settings › Remote desktop</strong>, sessions open in Remmina, or in FreeRDP when Remmina isn't installed. VNC sessions open in a MyXterm tab by default; with the system app chosen they open in vncviewer or Remmina. X11 forwarding is checked against Xvfb in CI, not yet on Xorg or XWayland desktops.'''
 
 [segments.04893c35605b]
 pages = ["articles/myxterm-on-linux"]

@@ -102,7 +102,7 @@
 &lt;p&gt;We had announced this release as 0.1.6. There is no 0.1.6.&lt;/p&gt;
 &lt;h2 id=&quot;what-isn-t-tested&quot;&gt;What isn&#x27;t tested&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;Most of what is new was tried on Windows 11, and the main functions on Linux. On macOS much of it has automated tests only.&lt;/li&gt;
+&lt;li&gt;The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac much of the rest of what is new has automated tests only.&lt;/li&gt;
 &lt;li&gt;The gateway was tried with a real Windows Server 2022, from a Mac and from Windows 11, and several monitors on Windows 11 with two. On macOS several monitors have automated tests only; on Linux they don&#x27;t work.&lt;/li&gt;
 &lt;li&gt;Sound and shared folders were tried with one computer, the X server with small programs only.&lt;/li&gt;
 &lt;li&gt;Sync was not tried with real cloud programs, nor between two real computers. Serial ports were not tried with a real adapter.&lt;/li&gt;

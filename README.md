@@ -40,8 +40,7 @@ Packages for macOS (Apple silicon and Intel), Windows 10 and 11 (x64) and Linux 
   so Windows SmartScreen may warn.
 - Every change to the program is tested in CI on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on
   Windows). The Linux packages are install-tested on 10 distributions.
-- Tried by hand: most of what is new in 1.0 on Windows 11, the main functions on Linux. On macOS much of what is new has
-  automated tests only.
+- Tried by hand: the main functions on macOS, Windows 11 and Linux, and most of what is new in 1.0 on Windows 11.
 - Read the [known limitations](https://myxterm.org/docs/changelog#v1.0.0-limitations) before you rely on it. There has
   been no external security audit yet.
 - Screenshots use synthetic demo data (RFC 5737 addresses) and the project's own lab machines.

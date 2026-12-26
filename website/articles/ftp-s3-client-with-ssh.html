@@ -135,7 +135,7 @@ aws s3api list-multipart-uploads --bucket backup --profile nas --endpoint-url ht
       <ul data-i18n="fact">
       <li><strong>S3</strong> was tested against RustFS, SeaweedFS, Garage and Versity S3 Gateway. Amazon S3 itself, MinIO, Ceph, Wasabi, R2 and B2 are not verified. Try it on a bucket you can afford to lose.</li>
       <li><strong>FTP</strong> was tested against vsftpd and ProFTPD. IIS, FileZilla Server and network equipment are not verified.</li>
-      <li><strong>By hand,</strong> nobody has worked through the windows for writing files yet; those tests were run by programs.</li>
+      <li><strong>By hand,</strong> with small test files: on a Mac we uploaded a file over FTPS and deleted it; on Windows 11 we renamed and deleted files over FTP and on S3 storage. The other tests were run by programs.</li>
       <li><strong>Not there:</strong> implicit FTPS (port 990), active mode, resuming a transfer, several parts of one S3 file at once, AWS profiles and SSO, permissions, versions and tags.</li>
       </ul>
 
