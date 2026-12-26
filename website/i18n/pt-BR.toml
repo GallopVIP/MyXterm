@@ -12757,11 +12757,11 @@ fact = true
 src = '''Windows 7+, macOS 10.15+, Linux on several architectures, Android, iOS and HarmonyOS <a href="#s-electerm" class="src">[1]</a>'''
 tgt = '''Windows 7+, macOS 10.15+, Linux em várias arquiteturas, Android, iOS e HarmonyOS <a href="#s-electerm" class="src">[1]</a>'''
 
-[segments.60c0ec81f2dc]
+[segments.2856d18ebfec]
 pages = ["electerm-alternative"]
 fact = true
-src = '''v5.20.0, published 27 November 2026 <a href="#s-electerm-rel" class="src">[3]</a>'''
-tgt = '''v5.20.0, publicado em 27 de novembro de 2026 <a href="#s-electerm-rel" class="src">[3]</a>'''
+src = '''v6.8.6, published 22 December 2026 <a href="#s-electerm-rel" class="src">[3]</a>'''
+tgt = '''v6.8.6, publicado em 22 de dezembro de 2026 <a href="#s-electerm-rel" class="src">[3]</a>'''
 
 [segments.f895e64b150f]
 pages = ["electerm-alternative"]

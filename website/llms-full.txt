@@ -1876,7 +1876,7 @@ electerm column: its GitHub repository, README, `package.json` and releases, rea
 | Licence and price | Free, MIT [1] | Free, Apache-2.0, one edition, no account |
 | Built with | Electron (listed in its `package.json`) [2] | Rust, with a GPU-rendered native interface |
 | Runs on | Windows 7+, macOS 10.15+, Linux on several architectures, Android, iOS and HarmonyOS [1] | macOS, Windows, Linux (desktop only) |
-| Release state | v5.20.0, published 27 November 2026 [3] | Stable release v1.0.0; signed on macOS only |
+| Release state | v6.8.6, published 22 December 2026 [3] | Stable release v1.0.0; signed on macOS only |
 | Protocols | SSH, SFTP, FTP, Telnet, serial, RDP, VNC and Spice [1] | SSH, SFTP, serial, Telnet, mosh, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Sync | Bookmarks and settings to a GitHub or Gitee secret gist, WebDAV, a custom server or electerm cloud [1] | Sessions, folders, labels and snippets through a folder you choose, encrypted, off by default; no passwords |
 | AI | AI assistant for command suggestions and scripts, with an agent mode that runs terminal operations [1] | None built in. On macOS and Linux an outside coding agent can ask to run a command over MCP, and you approve each one; a preview, off by default |
