@@ -121,6 +121,7 @@
         <li><strong>Serveur de fichiers&nbsp;:</strong> testé avec les programmes TFTP de Linux et de macOS, curl et wget, pas avec un vrai commutateur ou routeur. La réception de fichiers n’a que des tests automatiques. TFTP et HTTP n’ont ni authentification ni chiffrement.</li>
         <li><strong>Scan du réseau&nbsp;:</strong> IPv4 seulement, au plus 4 096 adresses et 32 ports à la fois. Essayé sous Linux, macOS et Windows.</li>
         <li><strong>Appareils Tailscale&nbsp;:</strong> la liste a été essayée avec Tailscale sous macOS.</li>
+        <li><strong>Proxmox</strong> a été essayé avec Proxmox VE 9.3 et un seul nœud. Les clusters de plusieurs nœuds ne sont pas testés.</li>
         <li><strong>Les ports série</strong> n’ont pas été essayés avec un vrai adaptateur.</li>
         <li><strong>Les méthodes de saisie chinoise, japonaise et coréenne</strong> n’ont pas été testées dans les terminaux sous Windows et Linux.</li>
         <li>L’enregistrement de session, un verrouillage de l’application et le presse-papiers VNC ne sont pas encore là. <a href="/fr/features#missing">La liste complète</a>.</li>
@@ -150,6 +151,7 @@
         <li><strong>Serveur de fichiers&nbsp;:</strong> un dossier pour les commutateurs, routeurs et autres équipements, en TFTP ou HTTP, éteint jusqu’à ce que vous le démarriez (SRV-001).</li>
         <li><strong>Scan du réseau&nbsp;:</strong> les hôtes et les ports TCP ouverts d’un réseau IPv4, avec les noms, les adresses matérielles et un fichier CSV (TOOL-101).</li>
         <li><strong>Appareils Tailscale</strong> en liste&nbsp;: connexion en SSH, ou enregistrement comme session (SESS-110).</li>
+        <li><strong>Proxmox VE&nbsp;:</strong> les machines virtuelles et les conteneurs d’un serveur avec leur état et leur adresse&nbsp;; en démarrer, éteindre ou arrêter un, et ouvrir une session vers lui (VIRT-001).</li>
         <li><strong>Pages d’aide</strong> dans le programme, avec une recherche (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Modifications</h3>

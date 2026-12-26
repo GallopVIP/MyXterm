@@ -89,6 +89,7 @@
             <tr><th scope="row">桌面</th><td>标签页中的 RDP（也可经远程桌面网关，并支持多显示器，限 macOS 和 Windows）、标签页中的 VNC、X11 转发</td></tr>
             <tr><th scope="row">服务器</th><td>Linux 主机监视器、docker 和 podman 容器、tmux 会话、隧道、一条命令在多台主机上运行</td></tr>
             <tr><th scope="row">文件服务器</th><td>通过 TFTP 或 HTTP 向网络设备提供一个文件夹</td></tr>
+            <tr><th scope="row">Proxmox</th><td>一台服务器上的虚拟机和容器：状态、启动、关机、打开会话</td></tr>
             <tr><th scope="row">可从以下导入</th><td>MobaXterm、PuTTY、KiTTY、SuperPuTTY、SecureCRT、Xshell、WindTerm、mRemoteNG、Remmina、Tabby、electerm、Remote Desktop Connection Manager、.rdp 文件、CSV 表格、<code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">系统</th><td>macOS（Apple 芯片和 Intel）、Windows 10 和 11（x64）、Linux（x64 和 64 位 ARM）</td></tr>
           </tbody>
@@ -183,6 +184,7 @@
         <dt>命令行与快捷方式</dt><dd><code>myxterm --session</code>、<code>--workspace</code> 和 <code>--folder</code> 可从脚本中打开内容。“桌面快捷方式…”会在桌面上生成一个打开某个会话的文件。</dd>
         <dt>外部工具</dt><dd>启动你自己的程序，例如 Wireshark 或 WinSCP，并填入会话的主机、端口和用户。</dd>
         <dt>Tailscale 设备</dt><dd>搜索框中的“Tailscale 设备…”会列出 Tailscale 网络中的设备、它们的系统和地址，以及哪些在线。你可以通过 SSH 连接，或把设备保存为会话。MyXterm 向你电脑上的 Tailscale 程序查询；它不需要密钥，也不做任何更改。<a href="/zh-cn/articles/tailscale-devices-ssh-client">分步说明</a>。</dd>
+        <dt>Proxmox 虚拟机</dt><dd>搜索框中的“Proxmox 虚拟机…”会列出一台 Proxmox VE 服务器上的虚拟机和容器及其状态和地址。你可以打开到某台机器的会话，或者启动、关机、停止它，每次都会先询问。MyXterm 使用 API 令牌，并把令牌的密钥保存在你的钥匙串里。<a href="/zh-cn/articles/proxmox-client-mac-windows-linux">分步说明</a>。</dd>
         <dt>串口和 Telnet</dt><dd>串口控制台支持线路设置、BREAK、DTR 和 RTS，带 Cisco、Juniper、Arista 和 FortiGate 预设；为会丢字的设备提供慢速粘贴。Telnet 标签页标明为未加密，并可经 SSH 服务器连接。串口未用真实的 USB 适配器测试过。</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-hosts-dark.png" aria-label="查看完整窗口：MyXterm 的“主机”页面：以卡片显示已保存的会话，每张卡片带用户名、地址和环境。"><picture><source type="image/webp" srcset="/assets/shots1120/v1-hosts-dark.webp"><img src="/assets/shots1120/v1-hosts-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm 的“主机”页面：以卡片显示已保存的会话，每张卡片带用户名、地址和环境。"></picture></a><figcaption>“主机”页面。<span class="view-hint">查看完整窗口</span></figcaption></figure>

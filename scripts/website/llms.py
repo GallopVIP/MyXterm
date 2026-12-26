@@ -109,6 +109,7 @@ INDEX = [
         ("articles/tftp-server-router-switch-firmware.html", "TFTP or HTTP server for router and switch firmware: commands, ports, firewall, checksum"),
         ("articles/find-devices-open-ports-network.html", "Devices and open ports in your network: with Nmap, and as a list where a click opens a session"),
         ("articles/tailscale-devices-ssh-client.html", "Tailscale devices as a list to connect to by SSH, without an API key"),
+        ("articles/proxmox-client-mac-windows-linux.html", "Proxmox client for Mac, Windows and Linux: API token with few rights, certificate, start, stop and connect"),
         ("articles/rd-gateway-client-mac-windows-linux.html", "RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it"),
         ("articles/rdp-multiple-monitors-mac-windows.html", "One RDP session on two or more monitors, on a Mac or a Windows PC"),
         ("articles/free-rdp-client-mac.html", "Free RDP client for Mac next to your SSH sessions (Windows App alternative)"),
@@ -150,6 +151,7 @@ FULL_PAGES = ["index.html", "features.html", "faq.html", "docs/features.html", "
               "articles/tftp-server-router-switch-firmware.html",
               "articles/find-devices-open-ports-network.html",
               "articles/tailscale-devices-ssh-client.html",
+              "articles/proxmox-client-mac-windows-linux.html",
               "articles/rd-gateway-client-mac-windows-linux.html",
               "articles/rdp-multiple-monitors-mac-windows.html",
               "articles/vnc-client-mac-windows-linux.html",
@@ -502,7 +504,7 @@ def facts():
 
 # The questions of faq.html that llms.txt answers itself, by their ids there, in this order.
 QUESTIONS = ["status", "free", "platforms", "mobaxterm", "mac-linux", "rd-gateway", "rdp-monitors",
-             "rdp-others", "tftp-server", "network-scan", "tailscale", "passwords"]
+             "rdp-others", "tftp-server", "network-scan", "tailscale", "proxmox", "passwords"]
 
 
 def release_day():

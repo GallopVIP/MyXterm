@@ -24,6 +24,7 @@ MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, 
 - [SSH certificates and one-time codes](https://myxterm.org/features#ssh) the code waits in your keychain until you press the button
 - [Snippets](https://myxterm.org/features#many) commands you keep, with fields that are asked for each time
 - [File server](https://myxterm.org/articles/tftp-server-router-switch-firmware) firmware for switches and routers, over TFTP or HTTP
+- [Proxmox](https://myxterm.org/articles/proxmox-client-mac-windows-linux) virtual machines and containers: start, shut down, open a session
 - [Nine more imports](https://myxterm.org/features#sessions) among them Xshell, WindTerm, mRemoteNG, Remmina and Tabby
 
 Also new: transfers that pause and resume, comparison of two folders, a background picture, your own keyboard shortcuts, backups. [MyXterm 1.0 in detail](https://myxterm.org/news/myxterm-1-0-0), with what isn't tested.
@@ -214,6 +215,7 @@ v1.0.0 is the current stable release, published on 27 December 2026. macOS build
 | Desktops | RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding |
 | Servers | Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts |
 | File server | One folder for network devices, over TFTP or HTTP |
+| Proxmox | Virtual machines and containers of a server: state, start, shut down, open a session |
 | Imports from | MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config` |
 | Systems | macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM) |
 
@@ -299,6 +301,7 @@ The session list is on the left; the Hosts page shows the same sessions as cards
 - **Command line and shortcuts**: `myxterm --session`, `--workspace` and `--folder` open things from a script. “Desktop shortcut…” makes a file on your desktop that opens one session.
 - **External tools**: Start your own programs, such as Wireshark or WinSCP, with the host, port and user of a session filled in.
 - **Tailscale devices**: “Tailscale devices…” in the search box lists the devices of your Tailscale network, their system and address, and which are online. Connect by SSH or save one as a session. MyXterm asks the Tailscale program on your computer; it needs no key and changes nothing. [Step by step](https://myxterm.org/articles/tailscale-devices-ssh-client).
+- **Proxmox virtual machines**: “Proxmox virtual machines…” in the search box lists the machines and containers of a Proxmox VE server with state and address. Open a session to one, start it, shut it down or stop it, each after a question. MyXterm uses an API token and keeps its secret in your keychain. [Step by step](https://myxterm.org/articles/proxmox-client-mac-windows-linux).
 - **Serial and Telnet**: Serial consoles with line settings, BREAK, DTR and RTS, and presets for Cisco, Juniper, Arista and FortiGate; a slow paste for devices that lose text. Telnet tabs are marked as unencrypted and can go through an SSH server. Serial was not tested with a real USB adapter.
 
 ### See what a server is doing
@@ -480,6 +483,12 @@ Yes. A host in your Tailscale network opens like any other host. “Tailscale de
 
 [Step by step](https://myxterm.org/articles/tailscale-devices-ssh-client).
 
+#### Can MyXterm manage Proxmox virtual machines?
+
+Yes. With an API token it lists the virtual machines and containers of a Proxmox VE server with their state and address, starts, shuts down or stops one after a question, and opens an SSH, RDP or VNC session to it. Creating machines, snapshots and backups stay in the web page of Proxmox.
+
+[Step by step](https://myxterm.org/articles/proxmox-client-mac-windows-linux).
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -522,8 +531,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 30 | 4 | 46 | 27 | 0 |
-| P2 | 65 | 37 | 4 | 16 | 8 | 0 |
-| All | 270 | 81 | 11 | 138 | 40 | 0 |
+| P2 | 65 | 36 | 5 | 16 | 8 | 0 |
+| All | 270 | 80 | 12 | 138 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -4381,6 +4390,113 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 2. Tailscale documentation, MagicDNS: [tailscale.com, magicdns](https://tailscale.com/docs/features/magicdns)
 3. Tailscale documentation, command line: [tailscale.com, tailscale-cli](https://tailscale.com/docs/reference/tailscale-cli)
 4. MyXterm user guide, Tailscale devices: [docs/user/TAILSCALE.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/TAILSCALE.md)
+
+## Proxmox client for Mac, Windows and Linux: API token with few rights, certificate, start, stop and connect: A free Proxmox client for Mac, Windows and Linux, beside your SSH sessions
+
+URL: https://myxterm.org/articles/proxmox-client-mac-windows-linux · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Proxmox VE has a complete web page and needs no client for administration. A desktop client helps with the daily part: find a machine, see whether it runs, start it, and sign in to it. MyXterm 1.0.0 does that on macOS, Windows and Linux with an API token that you can limit to those rights.
+
+### 1. Make an API token with few rights
+
+A token signs in without your password, and you can delete it on the server at any time. Keep **Privilege Separation** switched on: the token then has only the rights you give to it, and never more than its user [1]. Make a user for it instead of taking `root@pam`.
+
+On the server, these commands make a user and a token that can look at everything and change nothing:
+
+```
+pveum user add myxterm@pve
+pveum user token add myxterm@pve desktop -privsep 1     # shows the secret once
+pveum acl modify / -user myxterm@pve -role PVEAuditor
+pveum acl modify / -token 'myxterm@pve!desktop' -role PVEAuditor
+```
+
+To start and stop machines too, make a role for it and give it to both on `/vms`:
+
+```
+pveum role add MyXtermPower -privs "VM.Audit VM.GuestAgent.Audit VM.PowerMgmt"
+pveum acl modify /vms -user myxterm@pve -role MyXtermPower
+pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower
+```
+
+The role repeats the rights to look, because a permission on a deeper path replaces the one from above [1]. The same settings are in the web page under Datacenter, Permissions.
+
+### 2. Add the server in MyXterm
+
+1. Type “Proxmox” in the search box and choose **Proxmox virtual machines…**, then **Add a server…**.
+2. Type the address. Without a port MyXterm takes 8006, the port of the web page [2].
+3. Type the token ID, for example `myxterm@pve!desktop`, and the secret. The secret goes into the keychain of your system.
+4. Give the server a label if you like. With PROD, MyXterm asks for the name of a machine before it changes its state.
+
+### 3. Check the certificate
+
+Proxmox signs its own certificate, and no computer trusts it at first [3]. MyXterm shows the fingerprint and sends nothing before you agree. Compare it on the server:
+
+```
+pvenode cert info
+```
+
+If the server shows another certificate later, MyXterm stops. That also happens after Proxmox has renewed it; the user guide says how to accept the new one [5].
+
+### 4. Start, stop and connect
+
+| Button | What it does |
+|---|---|
+| Open | Opens the SSH session you have saved for this address |
+| SSH…, RDP…, VNC… | A new session with name, address and label filled in |
+| Start… | Starts the machine, after a question |
+| Shut down… | Asks the system in the machine to shut down |
+| Stop… | Cuts the power, after a question |
+
+Every question names the machine, its number and its node. A machine with the tag `prod` counts as PROD, whatever label the server has. MyXterm asks the server when you open or refresh the list and around a change, never by a timer.
+
+### When no address is shown
+
+Proxmox learns the address of a virtual machine from the QEMU guest agent. Install it in the machine and switch it on in the options of the machine [4]. On Debian or Ubuntu:
+
+```
+sudo apt install qemu-guest-agent
+sudo systemctl start qemu-guest-agent
+```
+
+Then shut the machine down and start it again from Proxmox, so that the new option takes effect.
+
+### Limits
+
+- The machine's own console is not in MyXterm. Use the web page for a machine without a network.
+- Creating or changing machines, snapshots, backups and storage stay in the web page.
+- It was tried against Proxmox VE 9.3 with one node. Clusters of several nodes, and older versions, are not tested.
+
+Related: [CPU, memory and disks of a Linux server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh), [VNC on a Mac, Windows and Linux](https://myxterm.org/articles/vnc-client-mac-windows-linux) and [a free RDP client for a Mac](https://myxterm.org/articles/free-rdp-client-mac).
+
+### FAQ
+
+#### Is there a Proxmox desktop app for Mac?
+
+MyXterm runs on macOS, Windows and Linux and lists the virtual machines and containers of a Proxmox VE server beside your SSH sessions. It starts and stops them and opens a session to one. Everything else is in the web page of Proxmox.
+
+#### Does MyXterm need the root password of Proxmox?
+
+No. It takes an API token only. The secret stays in the keychain of your system and is sent to that server alone. You can delete the token on the server at any time.
+
+#### Why does a machine show no address?
+
+A virtual machine reports its address through the QEMU guest agent. The agent has to run in the machine and be switched on in its options, and the token needs the right to ask it.
+
+#### Is MyXterm part of Proxmox?
+
+No. It is an independent open-source program and not affiliated with Proxmox Server Solutions. It uses the public API of Proxmox VE.
+
+### Sources
+
+All read on 26 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. Proxmox VE documentation, user management: [pve.proxmox.com, chapter-pveum](https://pve.proxmox.com/pve-docs/chapter-pveum.html)
+2. Proxmox VE documentation, firewall, ports: [pve.proxmox.com, chapter-pve-firewall](https://pve.proxmox.com/pve-docs/chapter-pve-firewall.html)
+3. Proxmox VE documentation, certificate management: [pve.proxmox.com, chapter-sysadmin](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html)
+4. Proxmox VE wiki, QEMU guest agent: [pve.proxmox.com/wiki/Qemu-guest-agent](https://pve.proxmox.com/wiki/Qemu-guest-agent)
+5. MyXterm user guide, Proxmox: [docs/user/PROXMOX.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/PROXMOX.md)
 
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 

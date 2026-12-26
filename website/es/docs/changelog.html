@@ -121,6 +121,7 @@
         <li><strong>Servidor de archivos:</strong> probado con los programas TFTP de Linux y macOS, curl y wget, no con un switch o router real. La recepción de archivos solo tiene pruebas automáticas. TFTP y HTTP no tienen inicio de sesión ni cifrado.</li>
         <li><strong>Escaneo de red:</strong> solo IPv4, como máximo 4096 direcciones y 32 puertos a la vez. Probado en Linux, macOS y Windows.</li>
         <li><strong>Dispositivos de Tailscale:</strong> la lista se probó con Tailscale en macOS.</li>
+        <li><strong>Proxmox</strong> se probó con Proxmox VE 9.3 y un solo nodo. Los clústeres de varios nodos no están probados.</li>
         <li><strong>Los puertos serie</strong> no se probaron con un adaptador real.</li>
         <li><strong>Los métodos de entrada de chino, japonés y coreano</strong> no se han probado en los terminales de Windows y Linux.</li>
         <li>Todavía no hay grabación de sesiones, bloqueo de la aplicación ni portapapeles VNC. <a href="/es/features#missing">La lista completa</a>.</li>
@@ -150,6 +151,7 @@
         <li><strong>Servidor de archivos:</strong> una carpeta para switches, routers y otros dispositivos, por TFTP o HTTP, apagado hasta que se inicia (SRV-001).</li>
         <li><strong>Escaneo de red:</strong> los hosts y los puertos TCP abiertos de una red IPv4, con nombres, direcciones de hardware y un archivo CSV (TOOL-101).</li>
         <li><strong>Dispositivos de Tailscale</strong> en una lista: conectar por SSH o guardar uno como sesión (SESS-110).</li>
+        <li><strong>Proxmox VE:</strong> las máquinas virtuales y los contenedores de un servidor con estado y dirección; iniciar, apagar o detener uno, y abrir una sesión en él (VIRT-001).</li>
         <li><strong>Páginas de ayuda</strong> dentro del programa, con búsqueda (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Cambiado</h3>
