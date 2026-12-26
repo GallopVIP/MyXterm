@@ -47,6 +47,7 @@
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Монітор хоста&lt;/strong&gt;: процесор, пам’ять, диск і мережа сервера Linux унизу вікна, поки ви працюєте в його терміналі. Клацання відкриває панель із навантаженням, усіма дисками та найненажерливішими процесами. &lt;a href=&quot;https://myxterm.org/uk/articles/monitor-linux-server-over-ssh&quot;&gt;На сервер нічого не встановлюється&lt;/a&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Контейнери та tmux&lt;/strong&gt;: оболонки й журнали контейнерів docker і podman та сесії tmux на хості, кожна у вкладці.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Сканер мережі&lt;/strong&gt;: які хости й порти відповідають у вашій власній мережі. Клацання на порту відкриває сесію (&lt;a href=&quot;https://myxterm.org/uk/articles/find-devices-open-ports-network&quot;&gt;як це зробити&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.png&quot; width=&quot;1120&quot; height=&quot;733&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Монітор MyXterm поруч із терміналом: процесор, навантаження, пам’ять, мережа та диски хоста Linux.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h3 id=&quot;переміщуйте-файли&quot;&gt;Переміщуйте файли&lt;/h3&gt;

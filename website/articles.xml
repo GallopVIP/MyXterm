@@ -32,6 +32,14 @@
     <summary>How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors.</summary>
   </entry>
   <entry>
+    <title>How to find the devices and open ports in your network</title>
+    <id>tag:myxterm.org,2026-12-27:articles/find-devices-open-ports-network</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/find-devices-open-ports-network"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>See which devices answer in your own network and which ports are open, with one Nmap command or with a list where a click opens SSH, RDP or a web page.</summary>
+  </entry>
+  <entry>
     <title>X11 forwarding on Windows: X servers, settings and what the remote side can see</title>
     <id>tag:myxterm.org,2026-12-26:articles/x-server-windows-x11-forwarding</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/x-server-windows-x11-forwarding"/>

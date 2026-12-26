@@ -399,6 +399,7 @@ keywords in visible text. The facts stay as they are: no claim gets stronger to 
 | `/articles/move-mobaxterm-sessions-to-mac-linux` | export MobaXterm sessions | import MobaXterm sessions; MobaXterm sessions file (MobaXterm.ini); move MobaXterm sessions to Mac or Linux |
 | `/articles/termius-without-account-or-subscription` | Termius without an account | free Termius alternative; open-source Termius alternative; SSH client without an account (`/termius-alternative` keeps the side-by-side table) |
 | `/articles/tftp-server-router-switch-firmware` | TFTP server for router firmware (also switch) | free TFTP server for Mac; copy tftp flash; TFTP server Windows 11; HTTP server for firmware; TFTP port 69 permission denied |
+| `/articles/find-devices-open-ports-network` | find devices on my network (Mac, Windows, Linux) | network scanner with SSH client; see open ports in my network; nmap -sn alternative with a list; IP scanner for Mac |
 | `/articles/rd-gateway-client-mac-windows-linux` | RD Gateway client for Mac (also Windows and Linux) | connect to RDP through a gateway; free RDP client with RD Gateway; 0x800759DB; 0x800759DA; which RDP clients have a gateway and several monitors |
 | `/articles/rdp-multiple-monitors-mac-windows` | RDP multiple monitors Mac (also Windows) | Remote Desktop dual monitor; mstsc /multimon vs /span; selectedmonitors; RDP scaling per monitor |
 | `/articles/free-rdp-client-mac` | free RDP client for Mac | Microsoft Remote Desktop Mac alternative; Windows App alternative; open-source RDP client for Mac |

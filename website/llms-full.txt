@@ -317,6 +317,7 @@ Under Tools.
 - **Forwards of a session**: A saved SSH session can carry its own forwards. The tab's menu lists them and can stop, start and copy each one.
 - **Which program holds a port**: Network tools, Local ports lists the listening ports of this computer and the program behind each.
 - **File server off by default**: Network tools, File server offers one folder to switches, routers and other devices, over TFTP or HTTP. Devices can send files too, if you allow it. It ends by itself after an hour or a time you choose. [How to load firmware with it](https://myxterm.org/articles/tftp-server-router-switch-firmware).
+- **Network scan**: Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. [Step by step](https://myxterm.org/articles/find-devices-open-ports-network).
 - **Ping, traceroute, DNS, port check, Wake-on-LAN**: The everyday checks, in a tab, without leaving the program.
 
 ### Work on many hosts at once
@@ -466,6 +467,12 @@ Yes, from version 1.0.0, on macOS, Windows and Linux. Network tools, File server
 
 [Step by step](https://myxterm.org/articles/tftp-server-router-switch-firmware).
 
+#### Can MyXterm scan my network?
+
+Yes. Network tools, Network scan shows which IPv4 addresses answer and which TCP ports are open, with names and hardware addresses, and saves the list as CSV. A click on a port opens a session. It needs no administrator rights. Scan only networks that you may scan.
+
+[Step by step](https://myxterm.org/articles/find-devices-open-ports-network).
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -508,8 +515,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 30 | 4 | 46 | 27 | 0 |
-| P2 | 65 | 39 | 3 | 15 | 8 | 0 |
-| All | 270 | 83 | 10 | 137 | 40 | 0 |
+| P2 | 65 | 38 | 3 | 16 | 8 | 0 |
+| All | 270 | 82 | 10 | 138 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -743,6 +750,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Macros | Recorded macros; Home edition limited to 4. [download page](https://mobaxterm.mobatek.net/download.html) | No recorded macros yet. Snippets with fields such as `{{name}}`; a start command per session; becoming root after sign-in with `su -` or `sudo -i` |
 | Saved passwords | Stored, protected by a master password. [download page](https://mobaxterm.mobatek.net/download.html) | In the keychain of your system: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
 | Network tools | Command-line network tools in the local terminal. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | Ping, traceroute, DNS, TCP port check, Wake-on-LAN, and which program holds a port of this computer |
+| Network scanner | A network scanner and a ports scanner. [changelog v7.0](https://mobaxterm.mobatek.net/download-home-edition.html) | Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session |
 | Text editor | MobaTextEditor. [documentation §2.4](https://mobaxterm.mobatek.net/documentation.html#2_4) | Not built in. F4 opens a remote file in your own editor and offers to upload it when you save |
 | Embedded servers | Network servers such as TFTP; in the Home edition, TFTP, NFS and Cron stop after 360 s. [download page](https://mobaxterm.mobatek.net/download.html) | TFTP and HTTP for one folder, off until you start it, for as long as you choose |
 | Remote monitoring | Monitoring bar under SSH terminals. [changelog v10.6, v25.2](https://mobaxterm.mobatek.net/download-home-edition.html) | CPU, memory, disks, network and processes of a Linux host, in a panel and in the status bar; it can be turned off for each session. Docker and podman containers and tmux sessions of the host |
@@ -4222,6 +4230,80 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 2. RFC 2348, TFTP Blocksize Option: [rfc-editor.org/rfc/rfc2348](https://www.rfc-editor.org/rfc/rfc2348)
 3. RFC 7440, TFTP Windowsize Option: [rfc-editor.org/rfc/rfc7440](https://www.rfc-editor.org/rfc/rfc7440)
 4. MyXterm user guide, file server: [docs/user/FILE_SERVER.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/FILE_SERVER.md)
+
+## Devices and open ports in your network: with Nmap, and as a list where a click opens a session: How to find the devices and open ports in your network
+
+URL: https://myxterm.org/articles/find-devices-open-ports-network · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** In a terminal, `nmap -sn 192.0.2.0/24` lists the devices that answer. In MyXterm 1.0.0, open Network tools, Network scan and press Start: you get the addresses, names, hardware addresses and open ports of your own network, and a click on a port opens a session. Scan only networks that you may scan.
+
+### With one command
+
+Nmap is the classic tool. The first line only asks who is there [1]; the second one also tries four ports on every device:
+
+```
+nmap -sn 192.0.2.0/24
+nmap -p 22,80,443,3389 192.0.2.0/24
+```
+
+Get permission first when the network isn't yours. Many internet providers forbid scans of foreign networks [2].
+
+### With MyXterm, step by step
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for macOS, Windows and Linux. The network scan is part of version 1.0.0 [3].
+
+1. Open **Network tools**, **Network scan**. Your own network is filled in already.
+2. Change it if you like: a network such as `192.0.2.0/24`, a range such as `192.0.2.10-40`, or one address.
+3. Write the ports to try, at most 32. With no ports it only looks who is there.
+4. Press **Start**. Devices appear in the list as they are found, and **Stop** keeps what is there.
+5. Click a port to open it as SSH, Telnet, RDP, VNC or a web page, or save the list as CSV.
+
+A network of 254 addresses takes a little over a minute. MyXterm goes slowly there on purpose, because some switches turn a port off when it asks for too many addresses at once.
+
+### Read the list
+
+- The hardware address (MAC) is known only for devices in the same network, not behind a router.
+- “(random)” beside it means that a phone, a container or a virtual machine chose the address itself.
+- Beside a port stands the first line of a server that speaks first, such as `SSH-2.0-OpenSSH_9.9`. MyXterm sends it nothing.
+- “quiet” means that the device answered neither a connection nor ping, but your computer talked to it a short while ago.
+
+### When a device is missing
+
+- A device behind a router that drops everything can't be seen by any scan of this kind.
+- macOS asks whether MyXterm may use the local network. Without a yes under System Settings, Privacy & Security, Local Network, nothing is found.
+- With a VPN on, look at the name of the network card beside the network: it may be the wrong one of two.
+
+### Limits
+
+- IPv4 only, at most 4,096 addresses and 32 TCP ports at a time. It asks before more than 256 addresses or a foreign network.
+- It makes whole TCP connections and uses ping. It finds no operating systems and no weaknesses; for that there is Nmap.
+- It was tried on Linux, macOS and Windows.
+
+Related: [SSH, serial and Telnet for network engineers](https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet), [keeping many sessions in order](https://myxterm.org/docs/guides/manage-many-ssh-sessions) and [the load of a Linux server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh).
+
+### FAQ
+
+#### Does a network scan need administrator rights?
+
+Not in MyXterm. It uses normal TCP connections, ping and the address table of your system. Nmap has kinds of scans that need them, but not for a simple list of devices.
+
+#### Is it allowed to scan a network?
+
+Your own, yes. For the network of your company ask the people who run it: a scan shows up in the logs of firewalls and can look like an attack. Leave other networks alone.
+
+#### Can I save what was found?
+
+Yes, as a CSV file for a spreadsheet. To keep one device, connect to it and save it as a session.
+
+### Sources
+
+All read on 26 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. Nmap reference guide, host discovery: [nmap.org, man-host-discovery](https://nmap.org/book/man-host-discovery.html)
+2. Nmap, legal issues: [nmap.org, legal-issues](https://nmap.org/book/legal-issues.html)
+3. MyXterm user guide, network scan: [docs/user/NETWORK_SCAN.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/NETWORK_SCAN.md)
 
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 

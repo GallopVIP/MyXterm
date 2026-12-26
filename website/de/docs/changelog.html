@@ -119,6 +119,7 @@
         <li><strong>Mehrere Monitore:</strong> unter macOS und Windows, nicht unter Linux. Der entfernte Computer braucht Windows 8.1, Windows Server 2012 R2 oder neuer. Ausprobiert unter Windows 11 mit zwei Monitoren, über ein echtes Gateway zu Windows Server 2022; unter macOS nur automatisierte Tests.</li>
         <li><strong>Container</strong> wurden mit podman ausprobiert, nicht mit docker.</li>
         <li><strong>Dateiserver:</strong> getestet mit den TFTP-Programmen von Linux und macOS, mit curl und wget, nicht mit einem echten Switch oder Router. Das Empfangen von Dateien ist nur automatisch getestet. TFTP und HTTP haben keine Anmeldung und keine Verschlüsselung.</li>
+        <li><strong>Netzwerkscan:</strong> nur IPv4, höchstens 4.096 Adressen und 32 Ports auf einmal. Ausprobiert unter Linux, macOS und Windows.</li>
         <li><strong>Serielle Ports</strong> wurden nicht mit einem echten Adapter ausprobiert.</li>
         <li><strong>Eingabemethoden für Chinesisch, Japanisch und Koreanisch</strong> wurden in Terminals unter Windows und Linux nicht getestet.</li>
         <li>Session-Aufzeichnung, eine App-Sperre und die VNC-Zwischenablage gibt es noch nicht. <a href="/de/features#missing">Die ganze Liste</a>.</li>
@@ -146,6 +147,7 @@
         <li><strong>Aussehen und Tasten:</strong> ein Hintergrundbild (APP-123) und eigene Tastenkürzel (APP-009, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>Ihre Daten:</strong> Backups und zuletzt gelöschte Sessions (APP-104), Sync über einen Ordner, standardmäßig aus (SYNC-001), Offline-Modus und eine Seite, die jede Datei auflistet, die MyXterm behält (APP-011).</li>
         <li><strong>Dateiserver:</strong> ein Ordner für Switches, Router und andere Geräte, per TFTP oder HTTP, aus, bis Sie ihn starten (SRV-001).</li>
+        <li><strong>Netzwerkscan:</strong> die Hosts und offenen TCP-Ports eines IPv4-Netzes, mit Namen, Hardwareadressen und einer CSV-Datei (TOOL-101).</li>
         <li><strong>Hilfeseiten</strong> im Programm, mit Suche (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Geändert</h3>

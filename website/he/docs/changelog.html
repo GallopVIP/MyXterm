@@ -119,6 +119,7 @@
         <li><strong>כמה מסכים:</strong> ב־<bdi dir="ltr">macOS</bdi> וב־<bdi dir="ltr">Windows</bdi>, לא ב־<bdi dir="ltr">Linux</bdi>. המחשב המרוחק חייב להיות <bdi dir="ltr">Windows 8.1</bdi>, <bdi dir="ltr">Windows Server 2012 R2</bdi> או מאוחר יותר. נוסה ב־<bdi dir="ltr">Windows 11</bdi> עם שני מסכים, דרך <bdi dir="ltr">gateway</bdi> אמיתי אל <bdi dir="ltr">Windows Server 2022</bdi>; ב־<bdi dir="ltr">macOS</bdi> רק בדיקות אוטומטיות.</li>
         <li><strong>קונטיינרים</strong> נוסו עם <bdi dir="ltr">podman</bdi>, לא עם <bdi dir="ltr">docker</bdi>.</li>
         <li><strong>שרת קבצים:</strong> נבדק עם תוכנות ה־<bdi dir="ltr">TFTP</bdi> של <bdi dir="ltr">Linux</bdi> ושל <bdi dir="ltr">macOS</bdi>, עם <bdi dir="ltr">curl</bdi> ועם <bdi dir="ltr">wget</bdi>, לא עם מתג או נתב אמיתי. קבלת קבצים נבדקה רק בבדיקות אוטומטיות. ל־<bdi dir="ltr">TFTP</bdi> ול־<bdi dir="ltr">HTTP</bdi> אין כניסה ואין הצפנה.</li>
+        <li><strong>סריקת רשת:</strong> רק <bdi dir="ltr">IPv4</bdi>, לכל היותר 4,096 כתובות ו־32 פורטים בבת אחת. נוסתה ב־<bdi dir="ltr">Linux</bdi>, ב־<bdi dir="ltr">macOS</bdi> וב־<bdi dir="ltr">Windows</bdi>.</li>
         <li><strong>פורטים טוריים</strong> לא נוסו עם מתאם אמיתי.</li>
         <li><strong>שיטות קלט לסינית, ליפנית ולקוריאנית</strong> לא נבדקו במסופים ב־<bdi dir="ltr">Windows</bdi> וב־<bdi dir="ltr">Linux</bdi>.</li>
         <li>הקלטת <bdi dir="ltr">sessions</bdi>, נעילת אפליקציה ולוח העתקה ב־<bdi dir="ltr">VNC</bdi> עדיין לא קיימים. <a href="/he/features#missing">הרשימה המלאה</a>.</li>
@@ -146,6 +147,7 @@
         <li><strong>מראה ומקשים:</strong> תמונת רקע <bdi dir="ltr">(APP-123)</bdi> וקיצורי מקלדת משלכם (<bdi dir="ltr">APP-009</bdi>, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>הנתונים שלכם:</strong> גיבויים ו־<bdi dir="ltr">sessions</bdi> שנמחקו לאחרונה <bdi dir="ltr">(APP-104)</bdi>, סנכרון דרך תיקייה, כבוי כברירת מחדל <bdi dir="ltr">(SYNC-001)</bdi>, מצב לא מקוון <bdi dir="ltr">(offline)</bdi> ודף שמפרט כל קובץ ש־<bdi dir="ltr">MyXterm</bdi> שומר <bdi dir="ltr">(APP-011)</bdi>.</li>
         <li><strong>שרת קבצים:</strong> תיקייה אחת למתגים, לנתבים ולמכשירים אחרים, דרך <bdi dir="ltr">TFTP</bdi> או <bdi dir="ltr">HTTP</bdi>, כבוי עד שתפעילו אותו <bdi dir="ltr">(SRV-001)</bdi>.</li>
+        <li><strong>סריקת רשת:</strong> ה־<bdi dir="ltr">hosts</bdi> ופורטי ה־<bdi dir="ltr">TCP</bdi> הפתוחים של רשת <bdi dir="ltr">IPv4</bdi>, עם שמות, כתובות חומרה וקובץ <bdi dir="ltr">CSV (TOOL-101)</bdi>.</li>
         <li><strong>דפי עזרה</strong> בתוך התוכנה, עם חיפוש <bdi dir="ltr">(APP-108)</bdi>.</li>
       </ul>
       <h3 id="v1.0.0-changed">שונה</h3>

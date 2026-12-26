@@ -115,6 +115,7 @@
         <li><strong>Several monitors:</strong> on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later. Tried on Windows 11 with two monitors, through a real gateway to Windows Server 2022; on macOS automated tests only.</li>
         <li><strong>Containers</strong> were tried with podman, not with docker.</li>
         <li><strong>File server:</strong> tested with the TFTP programs of Linux and macOS, curl and wget, not with a real switch or router. Receiving files has automated tests only. TFTP and HTTP have no sign-in and no encryption.</li>
+        <li><strong>Network scan:</strong> IPv4 only, at most 4,096 addresses and 32 ports at a time. Tried on Linux, macOS and Windows.</li>
         <li><strong>Serial ports</strong> were not tried with a real adapter.</li>
         <li><strong>Chinese, Japanese and Korean input methods</strong> have not been tested in terminals on Windows and Linux.</li>
         <li>Session recording, an app lock and the VNC clipboard are not there yet. <a href="/features#missing">The whole list</a>.</li>
@@ -142,6 +143,7 @@
         <li><strong>Look and keys:</strong> a background image (APP-123) and your own keyboard shortcuts (APP-009, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>Your data:</strong> backups and recently deleted sessions (APP-104), sync through a folder, off by default (SYNC-001), offline mode and a page that lists every file MyXterm keeps (APP-011).</li>
         <li><strong>File server:</strong> one folder for switches, routers and other devices, over TFTP or HTTP, off until you start it (SRV-001).</li>
+        <li><strong>Network scan:</strong> the hosts and open TCP ports of an IPv4 network, with names, hardware addresses and a CSV file (TOOL-101).</li>
         <li><strong>Help pages</strong> inside the program, with a search (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Changed</h3>

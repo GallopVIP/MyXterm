@@ -119,6 +119,7 @@
         <li><strong>多显示器：</strong>支持 macOS 和 Windows，不支持 Linux。远程计算机须为 Windows 8.1、Windows Server 2012 R2 或更高版本。在 Windows 11 上用两台显示器、通过真实网关连接 Windows Server 2022 试过；在 macOS 上只有自动化测试。</li>
         <li><strong>容器</strong>用 podman 试过，没有用 docker 试过。</li>
         <li><strong>文件服务器：</strong>用 Linux 和 macOS 的 TFTP 程序、curl 和 wget 测试过，没有用真实的交换机或路由器测试。接收文件只有自动化测试。TFTP 和 HTTP 没有登录，也没有加密。</li>
+        <li><strong>网络扫描：</strong>只支持 IPv4，一次最多 4,096 个地址和 32 个端口。在 Linux、macOS 和 Windows 上试过。</li>
         <li><strong>串口</strong>没有用真实的适配器试过。</li>
         <li><strong>中文、日文和韩文输入法</strong>没有在 Windows 和 Linux 的终端中测试过。</li>
         <li>会话录制、应用锁和 VNC 剪贴板还没有。<a href="/zh-cn/features#missing">完整列表</a>。</li>
@@ -146,6 +147,7 @@
         <li><strong>外观与按键：</strong>背景图片（APP-123）和自定义键盘快捷键（APP-009，<a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>）。</li>
         <li><strong>你的数据：</strong>备份和最近删除的会话（APP-104），通过文件夹同步，默认关闭（SYNC-001），离线模式，以及列出 MyXterm 所保存全部文件的页面（APP-011）。</li>
         <li><strong>文件服务器：</strong>通过 TFTP 或 HTTP 向交换机、路由器和其他设备提供一个文件夹，在你启动之前保持关闭（SRV-001）。</li>
+        <li><strong>网络扫描：</strong>IPv4 网络中的主机和开放的 TCP 端口，带有名称、硬件地址和 CSV 文件（TOOL-101）。</li>
         <li>程序内的<strong>帮助页面</strong>，带搜索（APP-108）。</li>
       </ul>
       <h3 id="v1.0.0-changed">变更</h3>
