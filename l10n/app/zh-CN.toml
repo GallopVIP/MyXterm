@@ -4789,6 +4789,11 @@ src_other = "{n} sessions are PROD."
 tgt_other = "{n} 个会话为 PROD。"
 draft = "machine"
 
+[msg.28f1b2a5418114b7]
+src = "The secret of its API token. No session can use it; forgetting it removes the server from the Proxmox list."
+tgt = "其 API 令牌的密钥。任何会话都无法使用它；忘记后，该服务器会从 Proxmox 列表中移除。"
+draft = "machine"
+
 [msg.28f41c0088eb05cd]
 src = "The gateway needs a user name and a password. Nothing was sent."
 tgt = "网关需要用户名和密码。未发送任何内容。"
@@ -6020,6 +6025,11 @@ draft = "machine"
 [msg.33d473b01d6f54b6]
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 tgt = "未完成上传的分段可能仍占用 {server} 上的付费空间：请连接到该服务器以删除它们"
+draft = "machine"
+
+[msg.33da123f3c0e889b]
+src = "Of other computers, only the host of an SSH tab can be asked."
+tgt = "对于其他计算机，只能查询 SSH 标签页的主机。"
 draft = "machine"
 
 [msg.33dfd51d6e6faad2]
@@ -17351,6 +17361,12 @@ src = "Address"
 tgt = "地址"
 draft = "machine"
 
+[msg.9635986aa48db4f0]
+ctx = "button: a virtualization server"
+src = "Forget {name}"
+tgt = "忘记 {name}"
+draft = "machine"
+
 [msg.9638613e652db811]
 src = "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
 tgt = "mosh 未安装。请用包管理器安装（sudo apt install mosh，sudo dnf install mosh）。"
@@ -24628,6 +24644,11 @@ src = "PASSPHRASE"
 tgt = "密码短语"
 draft = "machine"
 
+[msg.d3b0bf53b3b6b8d8]
+src = "Proxmox server {name}"
+tgt = "Proxmox 服务器 {name}"
+draft = "machine"
+
 [msg.d3b1da729cc5458c]
 src = "That link doesn't lead to a folder."
 tgt = "该链接未指向文件夹。"
@@ -26528,6 +26549,11 @@ draft = "machine"
 [msg.e3f39b753c20278e]
 src = "{name} in “{context}” wasn't deleted. {why}"
 tgt = "未删除“{context}”中的 {name}。{why}"
+draft = "machine"
+
+[msg.e3f8a7300b616e3a]
+src = "Forget {name}? Click again"
+tgt = "忘记 {name}？请再次点击"
 draft = "machine"
 
 [msg.e3f8f3255421913c]
@@ -29884,6 +29910,11 @@ draft = "machine"
 [msg.fe4bb18c877f81ea]
 src = "backups/2026 (optional)"
 tgt = "backups/2026（可选）"
+draft = "machine"
+
+[msg.fe50552a73395bf0]
+src = "MyXterm asks Proxmox over https only. Type the address without http://."
+tgt = "MyXterm 仅通过 https 查询 Proxmox。请输入不带 http:// 的地址。"
 draft = "machine"
 
 [msg.fe7307237559f1d3]

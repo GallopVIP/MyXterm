@@ -4782,6 +4782,11 @@ src_one = "{n} session is PROD."
 src_other = "{n} sessions are PROD."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.28f1b2a5418114b7]
+kind = "plain"
+src = "The secret of its API token. No session can use it; forgetting it removes the server from the Proxmox list."
+files = ["apps/desktop/src/credentials_view.rs"]
+
 [msg.28f41c0088eb05cd]
 kind = "plain"
 src = "The gateway needs a user name and a password. Nothing was sent."
@@ -6015,6 +6020,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "parts of an unfinished upload may still take paid space on {server}: connect to it to remove them"
 files = ["apps/desktop/src/commander_queue.rs"]
+
+[msg.33da123f3c0e889b]
+kind = "plain"
+src = "Of other computers, only the host of an SSH tab can be asked."
+files = ["apps/desktop/src/kube_view.rs"]
 
 [msg.33dfd51d6e6faad2]
 kind = "plain"
@@ -17351,6 +17361,12 @@ ctx = "a virtualization server"
 src = "Address"
 files = ["apps/desktop/src/virt_view.rs"]
 
+[msg.9635986aa48db4f0]
+kind = "plain"
+ctx = "button: a virtualization server"
+src = "Forget {name}"
+files = ["apps/desktop/src/credentials_view.rs"]
+
 [msg.9638613e652db811]
 kind = "plain"
 src = "mosh isn't installed. Install it with your package manager (sudo apt install mosh, sudo dnf install mosh)."
@@ -24629,6 +24645,11 @@ ctx = "key tag"
 src = "PASSPHRASE"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.d3b0bf53b3b6b8d8]
+kind = "plain"
+src = "Proxmox server {name}"
+files = ["apps/desktop/src/credentials_view.rs"]
+
 [msg.d3b1da729cc5458c]
 kind = "plain"
 src = "That link doesn't lead to a folder."
@@ -26530,6 +26551,11 @@ files = ["apps/desktop/src/keys_view.rs"]
 kind = "plain"
 src = "{name} in “{context}” wasn't deleted. {why}"
 files = ["apps/desktop/src/kube_view.rs"]
+
+[msg.e3f8a7300b616e3a]
+kind = "plain"
+src = "Forget {name}? Click again"
+files = ["apps/desktop/src/credentials_view.rs"]
 
 [msg.e3f8f3255421913c]
 kind = "plain"
@@ -29887,6 +29913,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "plain"
 src = "backups/2026 (optional)"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.fe50552a73395bf0]
+kind = "plain"
+src = "MyXterm asks Proxmox over https only. Type the address without http://."
+files = ["apps/desktop/src/virt_view.rs"]
 
 [msg.fe7307237559f1d3]
 kind = "plain"

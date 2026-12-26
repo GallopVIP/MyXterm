@@ -6638,3 +6638,29 @@ status = "fixed"
 # Root cause (from the code, to be confirmed by counting pastes by hand): the V key left right behind the offer of the new text, and
 # the program on the server read its clipboard while it was being replaced.
 notes = "A key pressed after an offer waits until the server has answered it, at most 300 ms, and everything after it keeps its order. Test: bug_303_a_key_after_an_offer_waits_for_the_answer_and_keeps_its_place."
+
+[[bug]]
+id = "BUG-280"
+title = "Kubernetes pods: with an SSH tab in front that can't be asked, the list showed this computer's clusters without saying why"
+source = "Hand test on Linux before 1.0.0 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: every reason why the tab's host can't be asked ended in the same fallback, this computer's own kubectl. On Linux the system's ssh
+# is the default, so that was the usual case, and a pod could have been restarted in another cluster than the one meant.
+notes = "The list now says why and asks nobody; this computer is asked after a press on the button. The same before the sign-in, after the connection ended, and in Telnet, serial and Mosh tabs. Test: bug_280_this_computer_is_not_asked_instead_of_the_host_in_front."
+
+[[bug]]
+id = "BUG-281"
+title = "The secret of a Proxmox API token was offered as a password for SSH and other sessions"
+source = "Hand test on Linux before 1.0.0 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the secret was saved as an ordinary password in credentials.toml. The vault kept it from every other host, but gave it to an SSH
+# session with the Proxmox host itself.
+notes = "Token secrets have an index of their own, virtual-host-tokens.toml, in the same keychain or vault file. Test: a_server_is_added_and_removed_with_its_secret."
