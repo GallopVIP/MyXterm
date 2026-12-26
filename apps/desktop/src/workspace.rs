@@ -13,7 +13,7 @@ use crate::nettools_view::{NettoolsEvent, NettoolsView};
 use crate::run_on_view::RunOnView;
 use crate::session_editor::{EditorEvent, SessionEditor};
 use crate::splits::Splits;
-use crate::terminal_view::{Identity, PaneAction, TerminalEvent, TerminalView};
+use crate::terminal_view::{Identity, Launch, PaneAction, TerminalEvent, TerminalView};
 use crate::text_input::TextInput;
 use crate::theme::{self, c, color, size};
 use crate::tunnels_view::TunnelsView;
@@ -137,6 +137,12 @@ mod external_tools;
 mod folder_menu;
 #[path = "ftp_open.rs"]
 mod ftp_open;
+#[path = "kube_view.rs"]
+mod kube_view;
+// Each of the lists on it can be left out of a build.
+#[allow(dead_code)]
+#[path = "list_sheet.rs"]
+mod list_sheet;
 #[path = "notices.rs"]
 pub(crate) mod notices;
 #[path = "own_rules.rs"]
@@ -147,6 +153,10 @@ mod paste_history;
 mod port_lines;
 #[path = "saved_search.rs"]
 mod saved_search;
+#[path = "tailnet_view.rs"]
+mod tailnet_view;
+#[path = "tmux_tabs.rs"]
+mod tmux_tabs;
 #[path = "tmux_view.rs"]
 mod tmux_view;
 #[path = "toasts.rs"]
@@ -157,6 +167,8 @@ mod tree_shift;
 mod type_text;
 #[path = "update_view.rs"]
 mod update_view;
+#[path = "virt_view.rs"]
+mod virt_view;
 #[path = "web_open.rs"]
 mod web_open;
 #[path = "who_view.rs"]
@@ -244,12 +256,18 @@ struct Pane {
     member: Member,
     /// The pane's PROD / ADMIN class when the workspace last looked: a class that rises takes a member out.
     guard: Guard,
+    /// It is in a pod of a cluster that counts as production: PROD, whatever its session says (CONT-001).
+    prod_cluster: bool,
 }
 
 impl Pane {
     /// Whether this is an open terminal of saved session `id`; one in a container of its host isn't (PROTO-104).
+    /// Nor is a window of its tmux (TERM-113).
     fn is_session(&self, id: &str, cx: &App) -> bool {
-        self.session.as_deref() == Some(id) && self.view.read(cx).identity().container().is_none()
+        let v = self.view.read(cx);
+        self.session.as_deref() == Some(id)
+            && v.identity().container().is_none()
+            && v.tmux().is_none()
     }
 }
 
@@ -459,6 +477,8 @@ struct TermTab {
     area: std::rc::Rc<std::cell::Cell<Option<(f32, f32)>>>,
     /// The "narrower than 80 columns" note was shown for this tab (UI_SPEC §1: warn once).
     narrow_warned: bool,
+    /// The tmux window this tab shows (TERM-113): its panes are placed by tmux.
+    tmux: Option<tmux_tabs::Shown>,
 }
 
 /// A tab's title with its number among the tabs on the same host: "sw-1", "sw-1 (2)".
@@ -494,6 +514,7 @@ impl TermTab {
             splits: Splits::default(),
             area: Default::default(),
             narrow_warned: false,
+            tmux: None,
         };
         t.fit_splits();
         t
@@ -683,6 +704,7 @@ impl Tab {
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
                 Identity::Local { .. } => kind_icon(Kind::Local),
                 Identity::Ssh(t) if t.container.is_some() => "dev-container",
+                Identity::Pod { .. } => "dev-container",
                 Identity::Ssh(_) => kind_icon(Kind::Ssh),
                 Identity::Serial { .. } => kind_icon(Kind::Serial),
                 Identity::Telnet { .. } => kind_icon(Kind::Telnet),
@@ -1014,6 +1036,8 @@ pub struct Workspace {
     )>,
     /// The close sheet is a Disconnect confirmation for the one tab in `pending_close` (the tab stays).
     pending_disconnect: bool,
+    /// The close sheet asks whether to end the tmux window of the one tab in `pending_close` (TERM-113).
+    pending_tmux_kill: bool,
     /// The pane whose Reconnect button asked for that Disconnect: it connects again once the user agreed (BUG-268).
     reconnect_after: Option<Entity<TerminalView>>,
     /// Where each drawn tab pill is (for the keyboard route: the menu opens under the tab).
@@ -1107,6 +1131,8 @@ pub struct Workspace {
     monitor: sidebar_monitor::MonitorPanel,
     /// "tmux sessions…" while it is open (SSH-108).
     tmux_pick: Option<tmux_view::TmuxPick>,
+    /// The tmux sessions open as tabs (TERM-113).
+    tmux: Vec<tmux_tabs::Group>,
     paste_pick: Option<paste_history::PastePick>,
     /// "Containers of this host…" while it is open (PROTO-104).
     containers: Option<containers_view::OpenList>,
@@ -1205,6 +1231,8 @@ pub struct Workspace {
     home_focus: FocusHandle,
     /// The two host search fields (sidebar, Hosts page) edit one filter, `filter` (R2 #12).
     saved_searches: Vec<String>,
+    /// The Kubernetes contexts the user marked as production (CONT-001).
+    prod_clusters: Vec<String>,
     side_filter: Entity<TextInput>,
     home_filter: Entity<TextInput>,
     selected: Option<String>,
@@ -1562,6 +1590,7 @@ impl Workspace {
             banners_kept: Default::default(),
             sheet: None,
             pending_disconnect: false,
+            pending_tmux_kill: false,
             reconnect_after: None,
             tab_bounds: Default::default(),
             tab_names: std::collections::HashMap::new(),
@@ -1621,6 +1650,7 @@ impl Workspace {
             sidebar_right: settings.sidebar_right,
             monitor: sidebar_monitor::MonitorPanel::new(cx),
             tmux_pick: None,
+            tmux: Vec::new(),
             paste_pick: None,
             containers: None,
             conn_details: None,
@@ -1735,6 +1765,7 @@ impl Workspace {
             filter_focus: side_filter.focus_handle(cx),
             home_focus: home_filter.focus_handle(cx),
             saved_searches: saved_search::checked(&settings.saved_searches),
+            prod_clusters: kube_view::checked_marks(&settings.prod_clusters),
             side_filter: side_filter.clone(),
             home_filter: home_filter.clone(),
             selected: None,
@@ -2753,7 +2784,7 @@ impl Workspace {
 
     fn ssh_pane_inner(
         &mut self,
-        target: SshTarget,
+        mut target: SshTarget,
         session: Option<String>,
         share: Option<myxterm_sshterm::SharedConnection>,
         window: &mut Window,
@@ -2772,6 +2803,12 @@ impl Workspace {
             self.credential_usage();
         }
         if !target.is_builtin() {
+            // A tmux session as tabs needs the built-in engine; the system's ssh shows it as it is (TERM-113).
+            let command = target.options.remote_command.as_deref().unwrap_or_default();
+            if myxterm_tmux::is_control(command) {
+                target.options.remote_command =
+                    myxterm_tmux::target_of(command).and_then(|t| myxterm_tmux::attach(&t));
+            }
             // System OpenSSH: ssh's password prompt comes to the pane's card (saved password, "Remember this
             // password"); everything else is asked in the terminal as before (VAULT-101).
             #[cfg_attr(not(unix), allow(unused_mut))]
@@ -2819,12 +2856,24 @@ impl Workspace {
         } else {
             entry.as_ref()
         };
+        let tmux = self.tmux_opening(&target, session.clone(), cx);
         let opened = match share {
-            Some(shared) => {
-                crate::ssh_tab::open_duplicate(&target, sign_in_entry, &sessions, prod, shared, cx)
+            Some(shared) => crate::ssh_tab::open_duplicate(
+                &target,
+                sign_in_entry,
+                &sessions,
+                prod,
+                shared,
+                tmux.as_ref(),
+                cx,
+            ),
+            None => {
+                crate::ssh_tab::open(&target, sign_in_entry, &sessions, prod, tmux.as_ref(), cx)
             }
-            None => crate::ssh_tab::open(&target, sign_in_entry, &sessions, prod, cx),
         };
+        if let Some(client) = &tmux {
+            self.tmux_opened(client, opened.as_ref().ok().map(|(v, l)| (v, l)));
+        }
         let (view, link) = opened.map_err(std::io::Error::other)?;
         if moved {
             view.update(cx, |v, cx| {
@@ -3389,8 +3438,14 @@ impl Workspace {
             .push(cx.observe_release(&view, move |ws, _, cx| ws.auto_released(pane_id, cx)));
         // The reconnect bar re-opens this session id, never one inferred later (SSH-012). Whether the session is PROD
         // is not fixed here: `sync_safety` re-derives it whenever saved sessions or labels change (BUG-072).
-        let prod = self.session_is_prod(session.as_deref());
-        let env = self.session_env(session.as_deref());
+        let prod_cluster = (view.read(cx).identity().container())
+            .and_then(|p| p.pod())
+            .is_some_and(|p| p.prod);
+        let prod = prod_cluster || self.session_is_prod(session.as_deref());
+        let env = match prod_cluster {
+            true => Some("prod".into()),
+            false => self.session_env(session.as_deref()),
+        };
         let colours = self.session_colours(session.as_deref());
         let options = self.session_options(session.as_deref());
         view.update(cx, |v, cx| {
@@ -3434,6 +3489,7 @@ impl Workspace {
             auto_dock,
             member: Member::IDLE,
             guard,
+            prod_cluster,
         }
     }
 
@@ -3586,7 +3642,16 @@ impl Workspace {
 
     /// Whether pane `p` is PROD: its saved session's environment as it is now.
     fn pane_is_prod(&self, p: &Pane) -> bool {
-        self.session_is_prod(p.session.as_deref())
+        p.prod_cluster || self.session_is_prod(p.session.as_deref())
+    }
+
+    /// The environment of pane `p`: its saved session's, or PROD for a pod of a production cluster.
+    fn pane_env(&self, p: &Pane) -> Option<String> {
+        if p.prod_cluster {
+            Some("prod".into())
+        } else {
+            self.session_env(p.session.as_deref())
+        }
     }
 
     /// Whether pane `p` is an elevated local shell (issue #360): its own token says so, read when it started.
@@ -4004,6 +4069,13 @@ impl Workspace {
             cx.notify();
             return;
         }
+        if self.is_tmux(ti, cx) {
+            self.tmux_split(ti, layout == Layout::Rows, cx);
+            return;
+        }
+        let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
+            return;
+        };
         let src = t.pane();
         let identity = src.view.read(cx).identity().clone();
         let session = src.session.clone();
@@ -4022,6 +4094,10 @@ impl Workspace {
                 let cmd = launch.clone();
                 self.new_pane(cmd, identity, session, window, cx)
             }
+            // By now another pod may have the name; only the list asks for its UID.
+            Identity::Pod { .. } => Err(std::io::Error::other(tr!(
+                "a pod is opened from the list of pods"
+            ))),
             // A serial port can only be opened once.
             Identity::Serial { port, .. } => Err(std::io::Error::new(
                 std::io::ErrorKind::ResourceBusy,
@@ -4067,6 +4143,7 @@ impl Workspace {
     fn focus_pane(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
         let s = self.strip_in(window);
         let ti = self.active_of(s);
+        self.tmux_unzoom(ti, cx);
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             let n = t.panes.len() as isize;
             t.focused = ((t.focused as isize + delta).rem_euclid(n)) as usize;
@@ -4079,6 +4156,9 @@ impl Workspace {
 
     fn cycle_layout(&mut self, s: usize, cx: &mut Context<Self>) {
         let ti = self.active_of(s);
+        if self.tmux_next_layout(ti, cx) {
+            return;
+        }
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             t.layout = match t.layout {
                 Layout::Columns => Layout::Rows,
@@ -4104,6 +4184,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.tmux_new_window(ti, cx) {
+            return;
+        }
         let Some(Tab::Terminal(t)) = self.tabs.get(ti) else {
             return;
         };
@@ -4133,6 +4216,11 @@ impl Workspace {
             }
             Identity::Local { .. } => self.local_pane_command(session.as_deref()),
             Identity::Mosh { launch, .. } => launch.clone(),
+            Identity::Pod { .. } => {
+                self.banner = Some(tr!("Open the pod again from the list of pods.").to_owned());
+                cx.notify();
+                return;
+            }
             Identity::Serial { .. } => {
                 self.banner = Some(tr!("A serial port can only be open in one tab.").to_owned());
                 cx.notify();
@@ -4179,6 +4267,11 @@ impl Workspace {
                 address: format!("{label} (mosh)"),
                 jump: None,
             }),
+            Identity::Pod { place } => Some(Remote {
+                name: connect::container_words(place),
+                address: format!("{} (kubectl)", place.name),
+                jump: None,
+            }),
             Identity::Telnet { host, port, via } => Some(Remote {
                 name: saved.unwrap_or_else(|| host.clone()),
                 address: if *port == myxterm_sessions::TELNET_PORT {
@@ -4196,7 +4289,7 @@ impl Workspace {
         };
         LivePane {
             remote,
-            env: self.session_env(p.session.as_deref()),
+            env: self.pane_env(p),
             admin: self.pane_is_admin(p, cx),
         }
     }
@@ -4283,6 +4376,9 @@ impl Workspace {
             && let Some(&i) = tabs.first()
         {
             return self.disconnect_sheet_text(i, cx);
+        }
+        if let Some(sheet) = self.tmux_sheet(tabs, cx) {
+            return sheet;
         }
         let panes = |i: &usize| match self.tabs.get(*i) {
             Some(Tab::Terminal(t)) => t.panes.as_slice(),
@@ -4380,6 +4476,7 @@ impl Workspace {
                                 "escape" => {
                                     ws.pending_close = None;
                                     ws.pending_disconnect = false;
+                                    ws.pending_tmux_kill = false;
                                     ws.pending_quit = false;
                                     ws.pending_pane = None;
                                     ws.pending_window = None;
@@ -4400,6 +4497,7 @@ impl Workspace {
                                     } else {
                                         ws.pending_close = None;
                                         ws.pending_disconnect = false;
+                                        ws.pending_tmux_kill = false;
                                         ws.pending_quit = false;
                                         ws.pending_pane = None;
                                         ws.pending_window = None;
@@ -4563,6 +4661,7 @@ impl Workspace {
                                         |ws, _, window, cx| {
                                             ws.pending_close = None;
                                             ws.pending_disconnect = false;
+                                            ws.pending_tmux_kill = false;
                                             ws.pending_quit = false;
                                             ws.pending_pane = None;
                                             ws.pending_window = None;
@@ -4920,6 +5019,13 @@ impl Workspace {
         ) else {
             return;
         };
+        // A pane of a tmux split ends there, and goes when tmux says so (TERM-113).
+        if matches!(self.tabs.get(ti), Some(Tab::Terminal(t)) if t.panes.len() > 1)
+            && self.tmux_kill_pane(view, cx)
+        {
+            self.activate(self.active_in(window), window, cx);
+            return;
+        }
         if let Some(Tab::Terminal(t)) = self.tabs.get(ti)
             && t.panes.len() > 1
         {
@@ -5422,6 +5528,11 @@ impl Workspace {
         ) else {
             return;
         };
+        // Beside the windows of tmux, not among their panes (TERM-113).
+        let tmux = self.is_tmux(pos, cx);
+        if tmux {
+            target.options.remote_command = None;
+        }
         let Some(cmd) = target.command_in_dir(dir) else {
             self.banner = Some(tr!("That folder name can't be passed to a shell.").to_owned());
             cx.notify();
@@ -5441,6 +5552,12 @@ impl Workspace {
             _ => None,
         };
         match self.new_pane(cmd, identity.clone(), session, window, cx) {
+            Ok(pane) if tmux => {
+                let tab = Tab::Terminal(TermTab::single(pane, cx));
+                let at = self.insert_tab(self.strip_of(pos), pos + 1, tab);
+                self.activate(at, window, cx);
+                self.tabs_changed(cx);
+            }
             Ok(pane) => {
                 let focus = pane.view.focus_handle(cx);
                 let at = match self.tabs.get(pos) {
@@ -5529,6 +5646,9 @@ impl Workspace {
     /// that isn't idle at its prompt (S3.01). Asked once per close request, never while drawing; the local shells are
     /// checked together (one `ps` on macOS) and only when nothing else already decided it.
     fn close_asks(&self, tabs: &[usize], cx: &App) -> bool {
+        // The window of a tmux tab goes on without it (TERM-113).
+        let asks = |i: &usize| !self.tmux_closes_quietly(*i, cx);
+        let tabs = &tabs.iter().copied().filter(asks).collect::<Vec<_>>();
         if !self.confirm_close {
             // "Confirm closing live sessions" off (issue #227): only a live PROD session, a running Run on hosts or
             // a files-only tab with transfers in progress still asks (UI_SPEC §5); other live sessions close at once.
@@ -5641,6 +5761,7 @@ impl Workspace {
             self.close_refocus = true;
         }
         self.pending_disconnect = false;
+        self.pending_tmux_kill = false;
         self.reconnect_after = None;
         self.pending_quit = false;
         self.pending_pane = None;
@@ -6448,11 +6569,7 @@ impl Workspace {
     /// carries PROD in the tab bar (PREMIUM_R3 T2). The status bar keeps the focused pane's (where keys go).
     fn tab_env(&self, tab: &Tab, cx: &App) -> Option<String> {
         match tab {
-            Tab::Terminal(t) => most_severe_env(
-                t.panes
-                    .iter()
-                    .map(|p| self.session_env(p.session.as_deref())),
-            ),
+            Tab::Terminal(t) => most_severe_env(t.panes.iter().map(|p| self.pane_env(p))),
             Tab::Commander(v) => v.read(cx).environment(),
             Tab::Preview(v) => v.read(cx).environment(),
             Tab::Rdp(v) => v.read(cx).environment(),
@@ -6614,6 +6731,9 @@ impl Workspace {
         match tab {
             // A split of several places: the first and how many others ("db-1 +3", MULTI_HOST_SPLIT.md §2.6).
             Tab::Terminal(t) => {
+                if let Some(title) = self.tmux_title(t, cx) {
+                    return title;
+                }
                 let mut places: SmallVec<[String; MAX_PANES]> = SmallVec::new();
                 for p in &t.panes {
                     let identity = p.view.read(cx).identity();
@@ -6691,7 +6811,7 @@ impl Workspace {
             .map(|i| {
                 let p = &t.panes[i];
                 let env = self
-                    .session_env(p.session.as_deref())
+                    .pane_env(p)
                     .map(|e| format!(" · {}", e.to_uppercase()))
                     .unwrap_or_default();
                 let what = p.view.read(cx).identity().default_title();
@@ -7661,7 +7781,7 @@ impl Workspace {
                     door = Some(t.pane().view.entity_id());
                 }
                 let (cols, rows) = v.grid_size();
-                let focused_env = self.session_env(t.pane().session.as_deref());
+                let focused_env = self.pane_env(t.pane());
                 match v.identity() {
                     Identity::Local { shell } => {
                         // ENV_COLOUR_R1 §5.2: no LOCAL plate here; the identity strip already says it. ADMIN is
@@ -7703,6 +7823,14 @@ impl Workspace {
                             left = left.child(env_plate(&env, true));
                         }
                         left = left.child(mono_cut(label.clone())).child("MOSH"); // l10n: not-ui protocol name
+                    }
+                    Identity::Pod { place } => {
+                        if let Some(env) = focused_env.clone() {
+                            left = left.child(env_plate(&env, true));
+                        }
+                        left = left
+                            .child(mono_cut(connect::container_words(place)))
+                            .child(place.plate());
                     }
                 }
                 left = left.child(
@@ -8168,6 +8296,10 @@ impl Workspace {
             .on_action(
                 cx.listener(|ws, _: &TmuxSessions, window, cx| ws.open_tmux_picker(window, cx)),
             )
+            .on_action(cx.listener(|ws, _: &TmuxZoom, window, cx| ws.tmux_zoom(window, cx)))
+            .on_action(
+                cx.listener(|ws, _: &TmuxEndWindow, window, cx| ws.request_tmux_kill(window, cx)),
+            )
             .on_action(
                 cx.listener(|ws, _: &SerialLines, window, cx| ws.open_port_lines(window, cx)),
             )
@@ -8183,6 +8315,11 @@ impl Workspace {
             .on_action(
                 cx.listener(|ws, _: &HostContainers, window, cx| ws.open_containers(window, cx)),
             )
+            .on_action(cx.listener(|ws, _: &KubePods, window, cx| ws.open_kube(window, cx)))
+            .on_action(
+                cx.listener(|ws, _: &TailnetDevices, window, cx| ws.open_tailnet(window, cx)),
+            )
+            .on_action(cx.listener(|ws, _: &VirtualMachines, window, cx| ws.open_virt(window, cx)))
             .on_action(
                 cx.listener(|ws, _: &TerminalColours, window, cx| ws.open_scheme_float(window, cx)),
             )
@@ -10373,12 +10510,7 @@ impl Workspace {
             return;
         }
         self.menu = None;
-        if self.store.is_none() {
-            self.banner = Some(
-                tr!("Saved sessions are unavailable, so sessions can't be created or edited.")
-                    .to_owned(),
-            );
-            cx.notify();
+        if !self.may_edit(cx) {
             return;
         }
         let entry = id
@@ -10394,6 +10526,41 @@ impl Workspace {
         if let Some(id) = &id {
             self.sync_looked(myxterm_sync::item::What::Session, id, cx);
         }
+        self.edit(entry, folder, window, cx);
+    }
+
+    fn may_edit(&mut self, cx: &mut Context<Self>) -> bool {
+        if self.store.is_none() {
+            self.banner = Some(
+                tr!("Saved sessions are unavailable, so sessions can't be created or edited.")
+                    .to_owned(),
+            );
+            cx.notify();
+        }
+        self.store.is_some()
+    }
+
+    /// The editor for a new session with what `entry` (without an id) knows already.
+    #[allow(dead_code)] // of the lists of machines
+    fn open_prefilled(&mut self, entry: Entry, window: &mut Window, cx: &mut Context<Self>) {
+        if self.asked_elsewhere(window) {
+            self.in_main(cx, move |ws, window, cx| {
+                ws.open_prefilled(entry, window, cx)
+            });
+            return;
+        }
+        if self.may_edit(cx) {
+            self.edit(Some(entry), Vec::new(), window, cx);
+        }
+    }
+
+    fn edit(
+        &mut self,
+        entry: Option<Entry>,
+        folder: Vec<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let folders = self.store.as_ref().map(|s| s.folders()).unwrap_or_default();
         // Saved SSH sessions that can carry an RDP/VNC tunnel (SESS-111).
         let ssh_hosts: Vec<crate::session_editor::TunnelHost> = self
@@ -10631,6 +10798,8 @@ impl Workspace {
         quit_tests::SHUTDOWNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         // TERM-101: the key belongs to the other programs again.
         self.drop_release();
+        // A kubectl or tailscale that is being asked, with what it started.
+        myxterm_local_tool::end_all();
         self.flush_last();
         // From here on another start hears that this one is closing. The endpoint stays until the process ends, so nobody
         // starts beside the update step below (OPEN_IN_RUNNING_464 review R2 M1).
@@ -10928,6 +11097,7 @@ impl Workspace {
             logging: self.log_settings.clone(),
             collapsed_folders: self.tree.collapsed_for_settings(),
             saved_searches: self.saved_searches.clone(),
+            prod_clusters: self.prod_clusters.clone(),
             lock_arrangement: self.tree.locked,
             show_ssh_config: self.tree.show_ssh_config,
             rdp_client: self.rdp_client,
@@ -11502,19 +11672,19 @@ impl Workspace {
         match entry {
             Some(e) => (
                 match inside {
-                    Some(p) => format!("{}+{}", e.id, p.id.short()).into(),
+                    Some(p) => format!("{}+{}", e.id, p.short_id()).into(),
                     None => e.id.as_str().into(),
                 },
                 match inside {
                     Some(p) => format!("{} \u{203a} {}", e.name, p.name).into(),
                     None => e.name.as_str().into(),
                 },
-                self.session_is_prod(Some(&e.id)),
+                view.read(cx).link().prod() || self.session_is_prod(Some(&e.id)),
             ),
             None => (
                 format!("pane-{}", view.entity_id()).into(),
                 view.read(cx).title().into(),
-                false,
+                view.read(cx).link().prod(),
             ),
         }
     }
@@ -12523,7 +12693,7 @@ impl Workspace {
     fn panes_view(&self, t: &TermTab, cx: &mut Context<Self>) -> gpui::AnyElement {
         let n = t.panes.len();
         let on = t.broadcast == Broadcast::On;
-        if n == 1 && !on {
+        if n == 1 && !on && t.tmux.is_none() {
             let view = t.panes[0].view.clone();
             return match self.tab_drop_zone(t.uid, 0, cx) {
                 None => view.into_any_element(),
@@ -12548,7 +12718,7 @@ impl Workspace {
                     Some(Why::Prod) => (
                         not_receiving_plate(Some(
                             &self
-                                .session_env(p.session.as_deref())
+                                .pane_env(p)
                                 .map(|e| env_label(&e))
                                 .unwrap_or_else(|| "PROD".into()), // l10n: not-ui the PROD plate's word
                         )),
@@ -12626,8 +12796,13 @@ impl Workspace {
                     .children(self.tab_drop_zone(t.uid, i, cx))
             };
         // APP_REVIEW_R1 #4: rows and panes with their shares, 1 px grabbable dividers and the grab zones.
-        let grid =
-            pane_split::pane_layout(&t.splits, cols, n, t.uid, t.area.clone(), &mut cell, cx);
+        // A tmux window: where tmux has them (TERM-113).
+        let grid = match &t.tmux {
+            Some(s) => self.tmux_grid(t, s, &mut cell, cx),
+            None => {
+                pane_split::pane_layout(&t.splits, cols, n, t.uid, t.area.clone(), &mut cell, cx)
+            }
+        };
         if t.broadcast == Broadcast::Ready {
             return div()
                 .size_full()
@@ -13716,7 +13891,8 @@ impl Workspace {
             match tab {
                 Tab::Terminal(t) => {
                     for p in &t.panes {
-                        let Some(id) = p.session.as_deref() else {
+                        // A pod of a production cluster stays PROD whatever becomes of its host's session.
+                        let Some(id) = p.session.as_deref().filter(|_| !p.prod_cluster) else {
                             continue;
                         };
                         let bound = {
@@ -13891,6 +14067,11 @@ impl Workspace {
             });
             return;
         }
+        // Only the window of a tmux tab has ended: the connection is there (TERM-113).
+        if self.tmux_reopen_window(view, cx) {
+            cx.notify();
+            return;
+        }
         let sessions = match &current {
             Identity::Ssh(t) => self.jump_sessions(t.jump.as_deref()),
             _ => Vec::new(),
@@ -13919,6 +14100,21 @@ impl Workspace {
         )
         .and_then(|r| {
             crate::reconnect::launch(r, entry.as_ref(), &sessions, bound_prod, size, unattended)
+        });
+        let planned = planned.map(|(launch, identity, link)| {
+            let launch = match launch {
+                Launch::Engine {
+                    spec,
+                    requests,
+                    prod,
+                } => Launch::Engine {
+                    spec: self.tmux_reconnect(view, &identity, spec, link.as_ref(), cx),
+                    requests,
+                    prod,
+                },
+                other => other,
+            };
+            (launch, identity, link)
         });
         let new_link = view.update(cx, |v, cx| {
             let started = planned.and_then(|(launch, identity, link)| {
@@ -16723,6 +16919,7 @@ mod mouse_focus_ui_tests {
                     auto_dock: false,
                     member: Member::IDLE,
                     guard: Guard::None,
+                    prod_cluster: false,
                 }
             };
             let a = pane(b"", cx);
@@ -16821,6 +17018,7 @@ mod update_disclosure_ui_tests {
                 auto_dock: false,
                 member: Member::IDLE,
                 guard: Guard::None,
+                prod_cluster: false,
             };
             ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
@@ -17002,6 +17200,7 @@ mod scrollbar_ui_tests {
                 auto_dock: false,
                 member: Member::IDLE,
                 guard: Guard::None,
+                prod_cluster: false,
             };
             ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;
@@ -17320,6 +17519,7 @@ pub(crate) mod close_guard_ui_tests {
             auto_dock: false,
             member: Member::IDLE,
             guard: Guard::None,
+            prod_cluster: false,
         };
         let tab = TermTab::single(pane, cx);
         let key = tab.uid;
