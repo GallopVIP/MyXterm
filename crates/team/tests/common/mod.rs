@@ -6,11 +6,12 @@ use myxterm_team::folder::{At, Listing, Object, Storage};
 use myxterm_team::keys::Private;
 use myxterm_team::lines::Invite;
 use myxterm_team::list::{Chain, Person, Role};
-use myxterm_team::plan::{Changes, Choice, Ctx, Reason, Waiting, find};
+use myxterm_team::look::{Lists, Offer};
+use myxterm_team::plan::{Changes, Choice, Ctx, Reason, Stale, Theirs, Waiting, find};
 use myxterm_team::publish::{Item, Me, Refused};
 use myxterm_team::session::Shared;
 use myxterm_team::state::{State, Team};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -200,11 +201,37 @@ impl Pc {
     }
 
     pub fn join(&mut self, m: &Mem, line: Option<&str>) -> Result<(), Refused> {
+        self.join_with(m, line, usize::MAX)
+    }
+
+    pub fn join_with(&mut self, m: &Mem, line: Option<&str>, budget: usize) -> Result<(), Refused> {
+        self.join_only(m, line)?;
+        self.pass_with(m, None, budget);
+        Ok(())
+    }
+
+    /// Without the first look.
+    pub fn join_only(&mut self, m: &Mem, line: Option<&str>) -> Result<(), Refused> {
         let line = line.map(|l| Invite::parse(l).expect("a line"));
         let me = self.me("");
         self.team = (self.state).join(m, line.as_ref(), &me, &self.list)?;
-        self.pass(m);
         Ok(())
+    }
+
+    /// This team takes over from the team `old`.
+    pub fn follow(&mut self, old: &str, only: Option<&BTreeSet<String>>) -> Result<(), Stale> {
+        self.with(|s, team, ctx| match s.follow_new(old, team, only, ctx) {
+            Ok(ch) => (ch, Ok(())),
+            Err(e) => (Changes::default(), Err(e)),
+        })
+    }
+
+    /// The list of people that waits for a yes.
+    pub fn offer(&self) -> Offer {
+        match &self.t().found.lists {
+            Lists::Ask(o) => (**o).clone(),
+            l => panic!("{l:?}"),
+        }
     }
 
     pub fn found(&mut self, m: &Mem, name: &str) {
@@ -250,7 +277,14 @@ impl Pc {
     pub fn item(&mut self, m: &Mem, i: &Item) -> Result<String, Refused> {
         self.now += 10;
         let (k, now) = (key(self.key), self.now);
-        self.t_mut().publish(m, i, &k, now)
+        let list = self.list.clone();
+        self.t_mut().publish(m, i, &list, &k, now)
+    }
+
+    /// Somebody who published a session from nowhere takes it in and opens it.
+    pub fn have(&mut self, id: &str) {
+        self.say(id, Choice::Show);
+        self.say(id, Choice::Seen);
     }
 
     /// The owner puts Ben (2) and others on the list; they sign with their keys.
@@ -282,17 +316,20 @@ impl Pc {
     }
 
     pub fn say(&mut self, id: &str, c: Choice) {
-        let seen = self.t().sessions[id]
-            .waiting
-            .as_ref()
-            .map(|d| d.hash.clone());
-        self.with(|s, team, ctx| {
-            (
-                s.decide(team, id, c, seen.as_deref(), ctx)
-                    .expect("an answer"),
-                (),
-            )
-        });
+        let seen = self.t().sessions[id].top().1.to_owned();
+        self.answer(id, c, Some(&seen)).expect("an answer");
+    }
+
+    pub fn answer(&mut self, id: &str, c: Choice, seen: Option<&str>) -> Result<(), Stale> {
+        self.with(|s, team, ctx| match s.decide(team, id, c, seen, ctx) {
+            Ok(ch) => (ch, Ok(())),
+            Err(e) => (Changes::default(), Err(e)),
+        })
+    }
+
+    /// What the question for "Use the team's" shows.
+    pub fn theirs(&mut self, id: &str) -> Option<Theirs> {
+        self.with(|s, team, ctx| (Changes::default(), s.theirs(team, id, ctx)))
     }
 
     pub fn get(&self, id: &str) -> Option<&Entry> {

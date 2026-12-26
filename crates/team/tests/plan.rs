@@ -532,6 +532,7 @@ fn a_file_that_is_gone_is_no_removal() {
     assert!(w.member.get(&id).is_some());
     assert_eq!(w.member.t().sessions[&id].standing, Standing::Missing);
     // An editor puts it back; nobody notices.
+    w.ben.have(&id);
     w.ben.item(&w.m, &Item::Again(id.clone())).unwrap();
     w.member.pass(&w.m);
     assert_eq!(w.member.t().sessions[&id].standing, Standing::Fine);
@@ -624,6 +625,7 @@ fn two_versions_with_one_number_are_nobodys() {
     w.ben.pass(&w.m);
     let b = at("10.0.0.4");
     assert_eq!(w.ben.publish(&w.m, Some(&id), &b), Err(Refused::Changed));
+    w.ben.have(&id);
     w.ben.item(&w.m, &Item::Again(id.clone())).unwrap();
     w.member.pass(&w.m);
     assert_eq!(w.member.t().sessions[&id].rev, 3);
@@ -657,7 +659,14 @@ fn an_unsigned_file_is_never_used_or_signed() {
         w.ben.publish(&w.m, Some(&id), &at("10.0.0.1")),
         Err(Refused::Changed)
     );
-    w.ben.item(&w.m, &Item::Again(id.clone())).unwrap();
+    // Not by somebody who hasn't got it, or goes elsewhere with it (review R2 N3).
+    let again = Item::Again(id.clone());
+    assert_eq!(w.ben.item(&w.m, &again), Err(Refused::NotYours));
+    w.ben.have(&id);
+    w.ben.edit(&id, |e| e.host = "10.0.0.9".into());
+    assert_eq!(w.ben.item(&w.m, &again), Err(Refused::NotYours));
+    w.ben.edit(&id, |e| e.host = "10.0.0.1".into());
+    w.ben.item(&w.m, &again).unwrap();
     let text = String::from_utf8(w.m.get(At::Sessions, &name)).unwrap();
     assert!(text.contains("10.0.0.1") && !text.contains("10.6.6.6"));
 }
@@ -734,12 +743,16 @@ fn whoever_is_off_the_list_changes_nothing_any_more() {
         w.ben.publish(&w.m, None, &at("10.6.6.6")),
         Err(Refused::NotAllowed)
     );
-    // Anna signs his sessions again.
+    // Anna signs his sessions again, those she uses.
     w.anna.pass(&w.m);
-    let ids = w.anna.t().orphans();
-    assert_eq!(ids, [(id.clone(), true)]);
+    w.anna.say(&id, Choice::Seen);
+    let left = w.anna.t().orphans(&w.anna.list);
+    assert_eq!(
+        (left.len(), left[0].id.as_str(), left[0].again),
+        (1, &*id, true)
+    );
     w.anna.item(&w.m, &Item::Again(id.clone())).unwrap();
-    assert!(w.anna.t().orphans().is_empty());
+    assert!(w.anna.t().orphans(&w.anna.list).is_empty());
     w.member.pass(&w.m);
     assert_eq!(w.member.t().sessions[&id].standing, Standing::Fine);
 }
@@ -799,7 +812,10 @@ fn two_lists_stop_it() {
     w.m.put(At::Root, "team.toml", &a);
     w.m.put(At::Root, "team (conflicted copy).toml", &b.to_bytes());
     w.member.pass(&w.m);
-    assert_eq!(w.member.t().found.lists, Lists::Two);
+    let both = vec!["team.toml".to_owned(), "team (conflicted copy).toml".into()];
+    assert!(
+        matches!(&w.member.t().found.lists, Lists::Two(f) if f.len() == 2 && f.iter().all(|n| both.contains(n)))
+    );
     assert_eq!(w.member.t().people.len(), 2);
     // An older copy is no second list.
     w.m.put(At::Root, "team (conflicted copy).toml", &c.to_bytes());
@@ -871,9 +887,11 @@ fn a_second_join_keeps_my_part() {
     w.member.pass(&w.m);
     let new = w.ben.team.clone();
     assert_eq!(w.member.t().found.lists, Lists::OtherTeam(new.clone()));
-    w.member
-        .with(|s, team, ctx| (s.follow_new(team, &new, ctx), ()));
-    w.member.join(&w.m, None).unwrap();
+    let line = w.ben.t().invite().unwrap();
+    let old = w.member.team.clone();
+    w.member.join_only(&w.m, Some(&line)).unwrap();
+    w.member.follow(&old, None).unwrap();
+    w.member.pass(&w.m);
     assert_eq!(w.member.team, new);
     assert_eq!(w.member.list.len(), 2);
     assert_eq!(

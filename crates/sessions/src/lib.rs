@@ -3367,6 +3367,16 @@ folder = "2026/december"
         let again = Store::load(&p).unwrap();
         assert_eq!(again.get("new").unwrap().team, mark(Ask::New));
         assert_eq!(again.get("known").unwrap().team, mark(Ask::No));
+        // An answer that isn't known here must never mean "nothing to ask" (review R2, question 7).
+        for (a, b) in [
+            ("ask = \"new\"", "ask = \"maybe\""),
+            ("ask = \"new\"", "ask = \"\""),
+            ("ask = \"new\"", "aks = \"new\""),
+        ] {
+            let odd = text.replace(a, b);
+            assert_ne!(odd, text);
+            assert!(parse_file(&p, odd.as_bytes()).is_err(), "{b}");
+        }
 
         let copy = s.duplicate("known").unwrap().unwrap();
         assert_eq!(s.get(&copy).unwrap().team, None);

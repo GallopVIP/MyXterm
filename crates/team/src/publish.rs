@@ -4,10 +4,14 @@
 use crate::folder::{At, LIST, Storage};
 use crate::keys::Private;
 use crate::lines::{Invite, NotThis};
-use crate::list::{self, BadList, Chain, MAX_OWNERS, MAX_PEOPLE, Person, Role, walk};
-use crate::look::{Found, Lists};
+use crate::list::{
+    self, BadList, Chain, KEPT_FOR_REMOVALS, MAX_OWNERS, MAX_PEOPLE, Person, Role, walk,
+};
+use crate::look::{Found, Lists, chains, tips};
 use crate::session::{BadDoc, Doc, MAX_FILE, MAX_STEP, Shared, Unfit, file_name};
-use crate::state::{Content, File, Held, MAX_SESSIONS, MAX_TEAMS, Standing, State, Team};
+use crate::state::{
+    Content, File, Held, MAX_HELD, MAX_SESSIONS, MAX_TEAMS, Standing, State, Team, weight,
+};
 use myxterm_sessions::Entry;
 use std::collections::BTreeMap;
 
@@ -20,6 +24,10 @@ pub enum Refused {
     NoTeam,
     /// Its list of people can't be used.
     List(BadList),
+    /// Several lists of people that don't go on from each other, in these files.
+    Two(Vec<String>),
+    /// This person hasn't opened the session, or goes elsewhere with it: it isn't signed again without a look (review R2 N3).
+    NotYours,
     /// Not the team of the invitation, or an older list than the invitation's.
     NotThis(NotThis),
     /// This computer is in this team already.
@@ -111,9 +119,9 @@ fn read_chain(store: &dyn Storage) -> Result<Chain, Refused> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Peek {
     pub id: String,
-    /// The team's name for itself. Anybody can write any name; the code is what is compared.
+    /// The team's name for itself. Anybody can write any name. The code of the team isn't here: a code that one has just been
+    /// shown proves nothing (review R2 L1).
     pub name: String,
-    pub code: String,
     pub people: Vec<Person>,
 }
 
@@ -122,7 +130,6 @@ pub fn peek(store: &dyn Storage) -> Result<Peek, Refused> {
     Ok(Peek {
         id: c.id().to_owned(),
         name: c.last().team.clone(),
-        code: list::team_code(c.id()),
         people: c.last().people.clone(),
     })
 }
@@ -146,10 +153,30 @@ impl State {
         me: &Me,
         sessions: &[Entry],
     ) -> Result<String, Refused> {
-        let c = read_chain(store)?;
-        if let Some(i) = line {
-            i.fits(&c).map_err(Refused::NotThis)?;
-        }
+        let (all, bad) = chains(store, &store.list()?.lists);
+        let (c, at) = match line {
+            // From the list of the invitation on, this computer walks as every member does: a change of the owners asks, and
+            // two lists are said (review R2 S1).
+            Some(i) => {
+                let fits = |(_, c): &(String, Chain)| i.fits(c);
+                match all.iter().find(|c| fits(c).is_ok()) {
+                    Some((_, c)) => (c, i.rev as usize - 1),
+                    None => {
+                        let older = all.iter().find(|c| fits(c) == Err(NotThis::Older));
+                        let why = older.or(all.first()).map(fits);
+                        return Err(match why {
+                            Some(Err(e)) => Refused::NotThis(e),
+                            _ => bad.map_or(Refused::NoTeam, Refused::List),
+                        });
+                    }
+                }
+            }
+            None => match &tips(&all.iter().collect::<Vec<_>>())[..] {
+                [(_, c)] => (c, c.lists().len() - 1),
+                [] => return Err(bad.map_or(Refused::NoTeam, Refused::List)),
+                two => return Err(Refused::Two(two.iter().map(|(n, _)| n.clone()).collect())),
+            },
+        };
         self.free(c.id())?;
         let mut t = Team {
             id: c.id().to_owned(),
@@ -162,7 +189,7 @@ impl State {
             first: true,
             ..Team::default()
         };
-        t.hold(&c, c.lists().len() - 1, me.now);
+        t.hold(c, at, me.now);
         let id = t.id.clone();
         self.teams.push(t);
         Ok(id)
@@ -208,8 +235,14 @@ pub enum Item {
         id: Option<String>,
         body: Box<Shared>,
     },
-    /// The version this computer has taken, once more: the file is gone, damaged, unsigned or by somebody who has left.
+    /// The version this computer has taken, once more: the file is gone, damaged, unsigned or by somebody who has left. Only for
+    /// a session this person uses as it is.
     Again(String),
+    /// The same for one this person has only looked at: exactly the version with this hash.
+    Sign {
+        id: String,
+        seen: String,
+    },
     Remove(String),
 }
 
@@ -249,6 +282,10 @@ impl Team {
             ) => {}
             Ok(_) => return Err(Refused::Changed),
             Err(e) => return Err(e),
+        }
+        let more = |p: &Person| !self.people.contains(p);
+        if own.lists().len() + KEPT_FOR_REMOVALS >= list::MAX_LISTS && people.iter().any(more) {
+            return Err(Refused::Full);
         }
         let c = if people == own.last().people {
             own
@@ -307,21 +344,12 @@ impl Team {
         self.change_people(store, self.people.clone(), by, now)
     }
 
-    /// Sessions whose last version was signed by somebody who isn't in the team now: they are to be signed again (review S3).
-    /// `true`: everything that was ever taken of it came from people who have left.
-    pub fn orphans(&self) -> Vec<(String, bool)> {
-        (self.sessions.iter())
-            .filter(|(_, h)| h.base.is_some() && !h.gone)
-            .filter(|(_, h)| h.by.is_some_and(|k| !self.has(&k)))
-            .map(|(id, h)| (id.clone(), !h.signers.iter().any(|k| self.has(k))))
-            .collect()
-    }
-
-    /// Writes one version. On success the team's list here says so already.
+    /// Writes one version. On success the team's list here says so already. `sessions`: those saved here.
     pub fn publish(
         &mut self,
         store: &dyn Storage,
         item: &Item,
+        sessions: &[Entry],
         by: &Private,
         now: u64,
     ) -> Result<String, Refused> {
@@ -329,7 +357,10 @@ impl Team {
             return Err(Refused::NotAllowed);
         }
         let id = match item {
-            Item::Session { id: Some(id), .. } | Item::Again(id) | Item::Remove(id) => id.clone(),
+            Item::Session { id: Some(id), .. }
+            | Item::Again(id)
+            | Item::Sign { id, .. }
+            | Item::Remove(id) => id.clone(),
             Item::Session { id: None, .. } => crate::random_hex::<8>().map_err(Refused::System)?,
         };
         let held = self.sessions.get(&id).cloned().unwrap_or_default();
@@ -342,13 +373,24 @@ impl Team {
         if held.rev == 0 && self.sessions.len() >= MAX_SESSIONS {
             return Err(Refused::Full);
         }
+        match item {
+            Item::Again(_) if !self.follows(&id, sessions) => return Err(Refused::NotYours),
+            Item::Sign { seen, .. } if held.gone || *seen != held.hash => {
+                return Err(Refused::Changed);
+            }
+            Item::Session { body, .. } if self.weight() + weight(body) > MAX_HELD => {
+                return Err(Refused::Full);
+            }
+            _ => {}
+        }
         let name = file_name(&id).ok_or(Refused::NotAllowed)?;
-        let again = matches!(item, Item::Again(_));
+        let again = matches!(item, Item::Again(_) | Item::Sign { .. });
         let highest = self.highest_now(store, &id, &held, again)?;
         let body = match item {
             Item::Session { body, .. } => Ok(&**body),
-            Item::Again(_) if held.gone => Err(held.name.as_str()),
-            Item::Again(_) => Ok(held.base.as_ref().ok_or(Refused::NotAllowed)?),
+            Item::Again(_) | Item::Sign { .. } => {
+                Ok(held.base.as_ref().ok_or(Refused::NotAllowed)?)
+            }
             Item::Remove(_) => Err(held.name.as_str()),
         };
         let (bytes, d) =
@@ -365,7 +407,11 @@ impl Team {
         h.hash.clone_from(&d.hash);
         h.name.clone_from(&d.name);
         h.by = Some(d.by);
-        h.signers.insert(d.by);
+        // What this person writes is no news to them.
+        let notes = |b: &Option<Shared>| b.as_ref().and_then(|b| b.notes.clone());
+        if d.body.is_some() && notes(&h.base) != notes(&d.body) {
+            (h.notes_by, h.notes_new) = (Some(d.by), false);
+        }
         h.gone = d.body.is_none();
         if d.body.is_some() {
             h.base.clone_from(&d.body);

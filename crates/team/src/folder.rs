@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 pub const MAX_NAMES: usize = 15_000;
 /// Most copies of the list of people that are looked at.
 const MAX_LISTS: usize = 8;
+/// Most names of a folder that are gone through, whatever they are (review R2 L3).
+const MAX_WALK: usize = 100_000;
 pub const LIST: &str = "team.toml";
 pub const SESSIONS: &str = "sessions";
 /// How long a half-written file may belong to somebody who is still writing it.
@@ -76,18 +78,25 @@ fn refused(what: &str) -> io::Error {
 }
 
 /// Why a folder can't be a team's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BadFolder {
     /// A drive's root, or nothing.
     Root,
     /// MyXterm's own data, or `~/.ssh`.
     Own,
     Missing,
+    /// It isn't where it was when it was chosen: something else, or a link, stands in its place.
+    Moved,
+    /// The system's words.
+    System(String),
 }
 
 /// Checks what the person picked and gives its real path. `own`: folders that stay private.
 pub fn choose(picked: &Path, own: &[PathBuf]) -> Result<PathBuf, BadFolder> {
-    let real = std::fs::canonicalize(picked).map_err(|_| BadFolder::Missing)?;
+    let real = std::fs::canonicalize(picked).map_err(|e| match e.kind() {
+        io::ErrorKind::NotFound => BadFolder::Missing,
+        _ => BadFolder::System(e.to_string()),
+    })?;
     if !real.is_dir() {
         return Err(BadFolder::Missing);
     }
@@ -113,9 +122,23 @@ struct Dir {
     /// Half-written files nobody is writing any more.
     left: Vec<String>,
     cut: bool,
+    walked: usize,
 }
 
 impl Dir {
+    /// The real list before everything else: junk with names like it can't stand in its way.
+    fn with_list(at: At, list: Option<Meta>) -> Dir {
+        let mut d = Dir::default();
+        if let Some(m) = list.filter(|m| at == At::Root && m.regular) {
+            d.found.push(Object {
+                name: LIST.to_owned(),
+                size: m.size,
+                stamp: m.stamp,
+            });
+        }
+        d
+    }
+
     /// `false`: enough.
     fn take(
         &mut self,
@@ -124,8 +147,14 @@ impl Dir {
         max: usize,
         meta: impl FnOnce() -> Option<Meta>,
     ) -> bool {
+        self.walked += 1;
+        if self.walked > MAX_WALK {
+            self.cut = true;
+            return false;
+        }
         let temp = is_temp(name);
-        if !temp && !readable(at, name) {
+        let had = at == At::Root && name == LIST && self.found.iter().any(|o| o.name == LIST);
+        if had || (!temp && !readable(at, name)) {
             return true;
         }
         if self.found.len() >= max {
@@ -199,6 +228,21 @@ impl Folder {
         })
     }
 
+    /// Opens a team's folder again, at every look. `real`: its path as [`choose`] gave it. Whoever may write in the folder above
+    /// can put a link in its place, and then everything would be read and written somewhere else (review R2 S9).
+    pub fn again(real: &Path, own: &[PathBuf]) -> Result<Folder, BadFolder> {
+        let system = |e: io::Error| match e.kind() {
+            io::ErrorKind::NotFound => BadFolder::Missing,
+            _ => BadFolder::System(e.to_string()),
+        };
+        let f = Folder::open(real).map_err(system)?;
+        // After it was opened: what is open now is what is looked at here.
+        if choose(real, own)? != real || !os::is_at(&f.root, real).map_err(system)? {
+            return Err(BadFolder::Moved);
+        }
+        Ok(f)
+    }
+
     /// Whether there is nothing in it that a new team would mix with.
     pub fn is_free(&self) -> io::Result<bool> {
         let l = self.list()?;
@@ -267,6 +311,12 @@ mod os {
         Ok(rustix::fs::open(path, DIR, Mode::empty())?)
     }
 
+    /// Whether the open folder is the one at `path`, which must not be a link.
+    pub fn is_at(root: &Handle, path: &Path) -> io::Result<bool> {
+        let (a, b) = (rustix::fs::fstat(root)?, rustix::fs::lstat(path)?);
+        Ok((a.st_dev, a.st_ino) == (b.st_dev, b.st_ino))
+    }
+
     /// The folder of the sessions, never through a link.
     pub fn sessions(root: &Handle, make: bool) -> io::Result<Handle> {
         let open =
@@ -295,7 +345,8 @@ mod os {
     }
 
     pub fn entries(dir: &Handle, at: At, max: usize) -> io::Result<Dir> {
-        let mut out = Dir::default();
+        let list = rustix::fs::statat(dir, super::LIST, AtFlags::SYMLINK_NOFOLLOW);
+        let mut out = Dir::with_list(at, list.ok().map(|s| meta(&s)));
         for e in rustix::fs::Dir::read_from(dir)? {
             let e = e?;
             let Ok(name) = e.file_name().to_str() else {
@@ -378,6 +429,11 @@ mod os {
         dh::open_root(path)
     }
 
+    /// Whether the open folder is the one at `path`: by the name the system has for what is open.
+    pub fn is_at(root: &Handle, path: &Path) -> io::Result<bool> {
+        Ok(Path::new(&dh::final_path(root)?) == path)
+    }
+
     pub fn sessions(root: &Handle, make: bool) -> io::Result<Handle> {
         let make = if make {
             dh::Make::OpenOrNew
@@ -399,18 +455,21 @@ mod os {
         // A handle of its own: the place in the listing belongs to it.
         let (own, _) =
             dh::open_in::<&str>(dir, &[], dh::Kind::Folder, dh::Make::Open, READ).map_err(why)?;
-        let mut out = Dir::default();
+        let meta = |i: &dh::Info, link: bool| Meta {
+            regular: !link && !i.directory,
+            size: i.size,
+            stamp: unix(i.written),
+            age_secs: age(unix(i.written) / 1_000_000_000),
+        };
+        // `open_in` refuses a link.
+        let first = (at == At::Root)
+            .then(|| file(dir, super::LIST).ok().and_then(|f| dh::info(&f).ok()))
+            .flatten();
+        let mut out = Dir::with_list(at, first.map(|i| meta(&i, false)));
         let mut list = dh::Listing::default();
         while let Some(f) = list.next(&own).map_err(why)? {
             let Some(name) = &f.name else { continue };
-            let look = || {
-                Some(Meta {
-                    regular: !f.link && !f.info.directory,
-                    size: f.info.size,
-                    stamp: unix(f.info.written),
-                    age_secs: age(unix(f.info.written) / 1_000_000_000),
-                })
-            };
+            let look = || Some(meta(&f.info, f.link));
             if !out.take(at, name, max, look) {
                 break;
             }

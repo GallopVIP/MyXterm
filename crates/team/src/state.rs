@@ -13,8 +13,12 @@ const FORMAT: u8 = 1;
 pub const MAX_TEAMS: usize = 8;
 /// Most sessions of a team, removed ones included.
 pub const MAX_SESSIONS: usize = 5_000;
-/// Most names that are remembered after nothing has them any more.
-const MAX_FORMER: usize = 5_000;
+/// The most that is held of one team, in bytes of `teams.json` (review R2 S5). A full team with long notes has room.
+pub const MAX_HELD: usize = 16 << 20;
+/// Most names that are remembered of teams that were left.
+const MAX_FORMER: usize = 20_000;
+/// Former names of one session, beside those that are kept in any case.
+const MAX_NAMES: usize = 4;
 const MAX_NOTES: usize = 20;
 
 /// Where a session leads. Compared, and shown in the questions.
@@ -103,6 +107,26 @@ fn same_jump(mine: Option<&str>, team: Option<&str>) -> bool {
 pub struct Former {
     pub name: String,
     pub place: Place,
+    /// The session of the team that had it.
+    #[serde(default)]
+    pub id: String,
+    /// The session was removed, or this computer had added something to it: no renaming pushes this name out (review R2 S4).
+    #[serde(default)]
+    pub kept: bool,
+}
+
+/// How much text takes in `teams.json`.
+fn text(s: &str) -> usize {
+    let twice = |b: &u8| matches!(b, b'"' | b'\\' | b'\n' | b'\r' | b'\t');
+    s.len() + s.bytes().filter(|b| twice(b)).count()
+}
+
+/// How much a version of the team takes.
+pub(crate) fn weight(b: &Shared) -> usize {
+    let some = |s: &Option<String>| s.as_deref().map_or(0, text);
+    let folder: usize = b.folder.iter().map(|f| text(f) + 3).sum();
+    let long = [&b.jump, &b.user, &b.url, &b.environment, &b.term, &b.notes];
+    400 + text(&b.name) + text(&b.host) + folder + long.map(some).iter().sum::<usize>()
 }
 
 /// What was found in one file of the folder, so that an unchanged one isn't read again.
@@ -189,8 +213,10 @@ pub struct Held {
     pub gone: bool,
     pub standing: Standing,
     pub off: Option<Off>,
-    /// Everybody whose version was taken here (review S3).
-    pub signers: BTreeSet<Key>,
+    /// Who signed the version that the notes came with.
+    pub notes_by: Option<Key>,
+    /// The team has changed the notes and nobody has looked at them since (review R2 S12).
+    pub notes_new: bool,
 }
 
 impl Held {
@@ -245,6 +271,8 @@ pub struct Team {
     pub joined: u64,
     /// The first pass isn't over: what comes was asked for by joining.
     pub first: bool,
+    /// Files that were there when the person joined and weren't read yet. `None`: the folder wasn't looked at yet.
+    pub joining: Option<BTreeSet<String>>,
     /// The file after which the next pass goes on reading.
     pub next: String,
     #[serde(skip)]
@@ -270,6 +298,35 @@ impl Team {
 
     pub fn code(&self) -> String {
         crate::list::team_code(&self.id)
+    }
+
+    /// How often the list of people can still change.
+    pub fn lists_left(&self) -> usize {
+        crate::list::MAX_LISTS.saturating_sub(self.lists.len())
+    }
+
+    /// How much of [`MAX_HELD`] is used.
+    pub(crate) fn weight(&self) -> usize {
+        let held = self.sessions.values().map(|h| {
+            let waits = h.waiting.as_ref().and_then(|d| d.body.as_ref());
+            300 + h.base.as_ref().map_or(0, weight) + waits.map_or(0, weight)
+        });
+        let former = self.former.iter().map(|f| {
+            let p = &f.place;
+            let some = |s: &Option<String>| s.as_deref().map_or(0, text);
+            200 + text(&f.name) + text(&p.host) + some(&p.jump) + some(&p.url)
+        });
+        held.sum::<usize>() + former.sum::<usize>()
+    }
+
+    /// Somebody who was taken off the list signs nothing any more: what waited from them is dropped.
+    pub(crate) fn drop_strangers(&mut self) {
+        let keys: Vec<_> = self.people.iter().map(|p| p.key).collect();
+        for h in self.sessions.values_mut() {
+            if h.waiting.as_ref().is_some_and(|d| !keys.contains(&d.by)) {
+                (h.waiting, h.held_back) = (None, false);
+            }
+        }
     }
 
     /// Takes over the lists up to `to`.
@@ -304,21 +361,40 @@ impl Team {
         self.name.clone_from(&l.team);
         self.people.clone_from(&l.people);
         self.moved = now;
-        if to + 1 == chain.lists().len() {
-            self.chain = String::from_utf8(chain.to_bytes()).unwrap_or_default();
+        // Up to the one that holds: an invitation names no list that this person hasn't agreed to (review R2 S1).
+        self.chain = String::from_utf8(chain.until(to).to_bytes()).unwrap_or_default();
+        self.drop_strangers();
+    }
+
+    /// Session `id` had this name and led there. `kept`: the name stays taken whatever happens to the session's name.
+    #[doc(hidden)]
+    pub fn remember(&mut self, id: &str, name: &str, place: Place, kept: bool) {
+        let same = |f: &&mut Former| f.id == id && f.name == name && f.place == place;
+        if let Some(f) = self.former.iter_mut().find(same) {
+            f.kept |= kept;
+            return;
+        }
+        self.former.push(Former {
+            name: name.to_owned(),
+            place,
+            id: id.to_owned(),
+            kept,
+        });
+        let own = |f: &Former| f.id == id && !f.kept;
+        if self.former.iter().filter(|f| own(f)).count() > MAX_NAMES {
+            // The first is the one people knew before anybody began to rename.
+            let second = (self.former.iter().enumerate())
+                .filter(|(_, f)| own(f))
+                .nth(1);
+            if let Some(n) = second.map(|(n, _)| n) {
+                self.former.remove(n);
+            }
         }
     }
 
-    pub(crate) fn remember(&mut self, name: &str, place: Place) {
-        let f = Former {
-            name: name.to_owned(),
-            place,
-        };
-        if !self.former.contains(&f) {
-            self.former.push(f);
-            let old = self.former.len().saturating_sub(MAX_FORMER);
-            self.former.drain(..old);
-        }
+    /// Session `id` is gone from the team: all its names stay taken.
+    pub(crate) fn keep_names(&mut self, id: &str) {
+        (self.former.iter_mut().filter(|f| f.id == id)).for_each(|f| f.kept = true);
     }
 }
 
@@ -356,8 +432,18 @@ impl State {
         let at = self.teams.iter().position(|t| t.id == id)?;
         let t = self.teams.remove(at);
         self.former.extend(t.former.iter().cloned());
-        let old = self.former.len().saturating_sub(MAX_FORMER);
-        self.former.drain(..old);
+        self.trim();
         Some(t)
+    }
+
+    /// The oldest names of teams that were left go first, those that aren't kept before the others.
+    pub(crate) fn trim(&mut self) {
+        let mut over = self.former.len().saturating_sub(MAX_FORMER);
+        self.former.retain(|f| {
+            let goes = over > 0 && !f.kept;
+            over -= usize::from(goes);
+            !goes
+        });
+        self.former.drain(..over);
     }
 }

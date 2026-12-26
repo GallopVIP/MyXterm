@@ -1,6 +1,7 @@
 //! What the team's versions mean for the sessions here: what comes in by itself, what waits for the person and why, and what
 //! an answer does. Works on the list of saved sessions and says what is to be written; reads and writes nothing itself.
 
+use crate::keys::Key;
 use crate::session::{Doc, Hop, Shared, Unfit, hops};
 use crate::state::{Former, Held, Place, State, Team};
 use myxterm_sessions::env_labels::EnvLabels;
@@ -89,18 +90,71 @@ pub struct Waiting {
     pub off: Vec<Add>,
 }
 
+impl Waiting {
+    /// A question that shows the old and the new place shows everything there is to say (review R2 N2).
+    pub fn is_place_only(&self) -> bool {
+        place_only(&self.reasons)
+    }
+}
+
+/// Only the place and the number of changes wait. What the person has changed may be the place too: it is shown.
+fn place_only(all: &[Reason]) -> bool {
+    all.contains(&Reason::Place)
+        && all.iter().all(|r| match r {
+            Reason::Place | Reason::Many => true,
+            Reason::Mine(f) => f.iter().all(|f| f.is_place()),
+            _ => false,
+        })
+}
+
+/// What "Use the team's" would do to a session that leads elsewhere here (review R2 N5).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Theirs {
+    /// The answer is for this version.
+    pub seen: String,
+    pub old: Place,
+    pub new: Place,
+    pub off: Vec<Add>,
+    pub by: Option<Key>,
+}
+
+/// Notes of a session that are the team's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Notes<'a> {
+    /// Who signed them, by the list of people.
+    pub by: Option<&'a str>,
+    /// The team has changed them and nobody has looked at them since.
+    pub changed: bool,
+}
+
+/// A session of the team, for whoever is to sign it (review R2 N3).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Signed {
+    pub id: String,
+    pub name: String,
+    pub place: Place,
+    pub by: Key,
+    /// When it came here (this computer's clock).
+    pub at: u64,
+    pub hash: String,
+    /// This person has opened it and uses it where the team says: it can be signed without another look.
+    pub again: bool,
+}
+
 /// An answer to one session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Choice {
     /// The version that waits.
     Take,
+    /// Its new place, from the question that shows a place and nothing else: refused when something else waits with it.
+    Place,
     /// Stays as it is here. For a removal: it becomes the person's own.
     Keep,
     /// A new one doesn't come in.
     LeaveOut,
     /// One that was left out or deleted here comes back.
     Show,
-    /// Everything the team shares, as it says it.
+    /// Everything the team shares, as it says it. When it leads elsewhere, for the version that was shown.
     Team,
     /// What went off with the old place goes on again.
     PutBack,
@@ -381,6 +435,8 @@ impl Names {
         let f = Former {
             name: name.to_owned(),
             place,
+            id: String::new(),
+            kept: false,
         };
         self.by.entry(fold(name)).or_default().push((id, f));
     }
@@ -461,6 +517,54 @@ impl Team {
         );
         add(b.notes.is_some() && e.notes != b.notes, Field::Notes);
         out
+    }
+
+    /// Whether this person has opened session `id` and goes where the team says: only that is ever signed again without
+    /// another look. What was refused or never opened would else get an honest signature (review R2 N3).
+    pub fn follows(&self, id: &str, sessions: &[Entry]) -> bool {
+        let base = self.sessions.get(id).filter(|h| !h.gone);
+        let base = base.and_then(|h| h.base.as_ref());
+        let Some((e, b)) = find(sessions, &self.id, id).zip(base) else {
+            return false;
+        };
+        mark(e).is_some_and(|m| m.ask == Ask::No) && Place::of(e).is(&Place::shared(b))
+    }
+
+    /// Sessions whose last version was signed by one of `who`, the newest first.
+    pub fn signed_by(&self, who: impl Fn(&Key) -> bool, sessions: &[Entry]) -> Vec<Signed> {
+        let mut out: Vec<Signed> = (self.sessions.iter())
+            .filter(|(_, h)| !h.gone)
+            .filter_map(|(id, h)| {
+                Some(Signed {
+                    id: id.clone(),
+                    name: h.name.clone(),
+                    place: Place::shared(h.base.as_ref()?),
+                    by: h.by.filter(|k| who(k))?,
+                    at: h.at,
+                    hash: h.hash.clone(),
+                    again: self.follows(id, sessions),
+                })
+            })
+            .collect();
+        out.sort_by_key(|s| std::cmp::Reverse(s.at));
+        out
+    }
+
+    /// Those signed by somebody who isn't in the team any more: newcomers don't get them.
+    pub fn orphans(&self, sessions: &[Entry]) -> Vec<Signed> {
+        self.signed_by(|k| !self.has(k), sessions)
+    }
+
+    /// The notes of `e`, when they are the team's and not the person's own (review R2 S12).
+    pub fn notes_of(&self, e: &Entry) -> Option<Notes<'_>> {
+        let h = self
+            .sessions
+            .get(&mark(e).filter(|m| m.team == self.id)?.id)?;
+        let team = h.base.as_ref()?.notes.as_ref()?;
+        (e.notes.as_ref() == Some(team)).then(|| Notes {
+            by: h.notes_by.as_ref().and_then(|k| self.person(k)),
+            changed: h.notes_new,
+        })
     }
 
     /// Writes the team's values into a session. `which`: the fields, all of a place together.
@@ -676,7 +780,6 @@ impl Team {
         h.name = d.name;
         (h.rev, h.hash, h.unknown, h.at) = (d.rev, d.hash, d.unknown, now);
         h.by = Some(d.by);
-        h.signers.insert(d.by);
         (h.waiting, h.held_back) = (None, false);
     }
 
@@ -688,7 +791,8 @@ impl Team {
         match (&d.body, at) {
             (None, Some(n)) => {
                 let e = list.remove(n);
-                self.remember(&e.name, Place::of(&e));
+                self.remember(id, &e.name, Place::of(&e), true);
+                self.keep_names(id);
             }
             (None, None) => {}
             (Some(b), None) => {
@@ -696,6 +800,7 @@ impl Team {
                     let prod = names.is_prod(&Place::shared(b), None);
                     list.extend(self.new_entry(id, b, prod, labels));
                 }
+                self.notes_came(id, &h, b, d.by, true);
             }
             (Some(b), Some(n)) => {
                 let was = list[n].clone();
@@ -719,17 +824,37 @@ impl Team {
                     strip(e);
                 }
                 if e.name != was.name || moved {
-                    self.remember(&was.name, Place::of(&was));
+                    self.remember(id, &was.name, Place::of(&was), !adds(&was).is_empty());
                 }
-                let off = (moved && !goes_off(&was).is_empty()).then(|| Box::new(was));
-                if let Some(h) = self.sessions.get_mut(id)
-                    && moved
-                {
-                    h.off = off.or(h.off.take());
+                self.notes_came(id, &h, b, d.by, false);
+                if moved {
+                    self.keep_off(id, was);
                 }
             }
         }
         self.settle_one(id, d, now.at);
+    }
+
+    /// Keeps what went off with an old place, to be put back.
+    fn keep_off(&mut self, id: &str, was: Entry) {
+        if goes_off(&was).is_empty() {
+            return;
+        }
+        if let Some(h) = self.sessions.get_mut(id) {
+            // Long texts of the team aren't among it.
+            h.off = Some(Box::new(Entry { notes: None, ..was }));
+        }
+    }
+
+    /// Notes to whose text the person will turn: who wrote them, and that they are others now.
+    fn notes_came(&mut self, id: &str, before: &Held, b: &Shared, by: Key, new: bool) {
+        let was = before.base.as_ref().and_then(|b| b.notes.as_ref());
+        if was == b.notes.as_ref() {
+            return;
+        }
+        let h = self.sessions.entry(id.to_owned()).or_default();
+        h.notes_by = b.notes.as_ref().map(|_| by);
+        h.notes_new = !new && b.notes.is_some();
     }
 }
 
@@ -760,8 +885,8 @@ impl State {
             }
         }
         t.marks(&mut list, ctx);
-        if !t.found.rest {
-            t.first = false;
+        if t.joining.as_ref().is_some_and(|j| j.is_empty()) {
+            (t.first, t.joining) = (false, None);
         }
         Changes::between(ctx.sessions, &list)
     }
@@ -793,6 +918,27 @@ impl State {
             .collect()
     }
 
+    /// What "Use the team's" would do to session `id`, when it would lead elsewhere. `None`: nothing to ask.
+    pub fn theirs(&self, team: &str, id: &str, ctx: &Ctx<'_>) -> Option<Theirs> {
+        let h = self.team(team)?.sessions.get(id).filter(|h| !h.gone)?;
+        let e = find(ctx.sessions, team, id)?;
+        let (old, new) = (Place::of(e), Place::shared(h.base.as_ref()?));
+        (!old.is(&new)).then(|| Theirs {
+            seen: h.hash.clone(),
+            old,
+            new,
+            off: goes_off(e),
+            by: h.by,
+        })
+    }
+
+    /// The notes of a session were looked at. `false`: there was nothing new.
+    pub fn notes_seen(&mut self, team: &str, id: &str) -> bool {
+        let t = self.teams.iter_mut().find(|t| t.id == team);
+        let h = t.and_then(|t| t.sessions.get_mut(id));
+        h.is_some_and(|h| std::mem::take(&mut h.notes_new))
+    }
+
     /// Does what the person answered. `seen`: the hash of the version that was shown.
     pub fn decide(
         &mut self,
@@ -821,8 +967,14 @@ impl State {
             }
         };
         match choice {
-            Choice::Take => {
+            Choice::Take | Choice::Place => {
                 let d = shown(&h)?;
+                if choice == Choice::Place {
+                    let e = n.map(|n| &list[n]).ok_or(Stale)?;
+                    if !place_only(&t.judge(&h, &d, Some(e), &names, ctx)) {
+                        return Err(Stale);
+                    }
+                }
                 let moved = match (&d.body, n) {
                     (Some(b), Some(n)) => !Place::of(&list[n]).is(&Place::shared(b)),
                     _ => false,
@@ -874,17 +1026,20 @@ impl State {
                 let was = list[n.ok_or(Stale)?].clone();
                 let place = Place::shared(b);
                 let moved = !Place::of(&was).is(&place);
+                // After "Keep mine" this is the very place the person has refused: only when they have just seen it.
+                if moved && seen != Some(h.hash.as_str()) {
+                    return Err(Stale);
+                }
                 let prod = names.is_prod(&place, Some(&was.id));
                 let e = &mut list[n.ok_or(Stale)?];
                 t.put(e, None, b, &|f| moved || !f.is_place(), prod, ctx.labels);
+                if e.name != was.name || moved {
+                    t.remember(id, &was.name, Place::of(&was), !adds(&was).is_empty());
+                }
                 if moved {
                     strip(e);
-                }
-                if let Some(h) = t.sessions.get_mut(id)
-                    && moved
-                    && !goes_off(&was).is_empty()
-                {
-                    h.off = Some(Box::new(was));
+                    quiet(e);
+                    t.keep_off(id, was);
                 }
             }
             Choice::PutBack => {
@@ -928,6 +1083,18 @@ impl State {
     /// Ends the membership. `keep`: the sessions become the person's own, except those nobody has opened; else they go.
     pub fn leave(&mut self, team: &str, keep: bool, ctx: &Ctx<'_>) -> Changes {
         self.forget(team);
+        // Names of sessions that go away with it stay taken: another team, or the next, could use them.
+        let known = |e: &&Entry| mark(e).is_some_and(|m| m.team == team && m.ask != Ask::New);
+        if !keep {
+            let names = ctx.sessions.iter().filter(known).map(|e| Former {
+                name: e.name.clone(),
+                place: Place::of(e),
+                id: String::new(),
+                kept: true,
+            });
+            self.former.extend(names);
+            self.trim();
+        }
         let mut list = ctx.sessions.to_vec();
         list.retain_mut(|e| {
             let Some(m) = mark(e).filter(|m| m.team == team) else {
@@ -941,16 +1108,64 @@ impl State {
     }
 
     /// The team was made again (review S13): sessions of the old one belong to the new one, with everything the person added.
-    /// Where the new team says something else, it waits as always.
-    pub fn follow_new(&mut self, old: &str, new: &str, ctx: &Ctx<'_>) -> Changes {
-        self.forget(old);
+    /// Where the new team says something else, it waits as always. Only after an invitation or the code: else whoever can
+    /// write into the folder could make a team there and be handed all sessions (review R2 S2).
+    ///
+    /// `only`: whoever made the new team knows which sessions they put into it. The others become the person's own, and those
+    /// nobody has opened go.
+    pub fn follow_new(
+        &mut self,
+        old: &str,
+        new: &str,
+        only: Option<&BTreeSet<String>>,
+        ctx: &Ctx<'_>,
+    ) -> Result<Changes, Stale> {
+        if !self.team(new).ok_or(Stale)?.checked || old == new {
+            return Err(Stale);
+        }
+        let before = self.forget(old).ok_or(Stale)?.root;
         let mut list = ctx.sessions.to_vec();
-        for e in &mut list {
-            if let Some(m) = e.team.as_mut().filter(|m| m.team == old) {
-                new.clone_into(&mut m.team);
+        let has: BTreeSet<String> = (list.iter().filter_map(mark))
+            .filter(|m| m.team == new && m.ask != Ask::New)
+            .map(|m| m.id.clone())
+            .collect();
+        let mut moved = BTreeSet::new();
+        list.retain_mut(|e| {
+            let Some(m) = e.team.as_mut().filter(|m| m.team == old) else {
+                return true;
+            };
+            if only.is_some_and(|o| !o.contains(&m.id)) || has.contains(&m.id) {
+                let stays = m.ask != Ask::New;
+                e.team = None;
+                return stays;
+            }
+            new.clone_into(&mut m.team);
+            moved.insert(m.id.clone());
+            true
+        });
+        // What has come from the new team meanwhile and nobody has opened makes room for the session the person knows.
+        let mine: BTreeSet<&str> = (ctx.sessions.iter())
+            .filter(|e| mark(e).is_some_and(|m| m.team == new))
+            .map(|e| e.id.as_str())
+            .collect();
+        list.retain(|e| {
+            !(mine.contains(e.id.as_str()) && mark(e).is_some_and(|m| moved.contains(&m.id)))
+        });
+        // The folder of the old one goes on, unless the new one has sessions in a folder of its own already.
+        let t = self.teams.iter_mut().find(|t| t.id == new);
+        if let Some(t) = t {
+            if has.is_empty() && !list.iter().any(|e| mine.contains(e.id.as_str())) {
+                t.root = before;
+            } else {
+                for e in &mut list {
+                    let ours = mark(e).is_some_and(|m| m.team == new);
+                    if let Some(f) = e.folder.first_mut().filter(|f| ours && **f == before) {
+                        f.clone_from(&t.root);
+                    }
+                }
             }
         }
-        Changes::between(ctx.sessions, &list)
+        Ok(Changes::between(ctx.sessions, &list))
     }
 }
 

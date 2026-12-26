@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 use toml::{Table, Value};
 
 pub const MAX_LISTS: usize = 256;
+/// So many of the last lists only take people off: whoever has a stolen key can't fill the file and stay (review R2 L2).
+pub const KEPT_FOR_REMOVALS: usize = 16;
 pub const MAX_PEOPLE: usize = 32;
 pub const MAX_OWNERS: usize = 3;
 pub const MAX_PERSON: usize = 40;
@@ -162,7 +164,10 @@ impl Chain {
             None => {
                 f.rev == 1 && f.prev.is_empty() && f.seed.as_ref().is_some_and(|s| is_hex(s, 32))
             }
-            Some(b) => f.rev == b.rev + 1 && f.prev == b.hash && f.seed.is_none(),
+            // The team's name stands in the questions: it stays the one people joined (review R2 L4).
+            Some(b) => {
+                f.rev == b.rev + 1 && f.prev == b.hash && f.seed.is_none() && f.team == b.team
+            }
         };
         if !people_ok(&f.people) || !plain_name(&f.team, MAX_TEAM_NAME) {
             return Err(BadList::People(f.rev));
@@ -262,6 +267,14 @@ impl Chain {
         &self.lists[0].hash
     }
 
+    /// The lists up to the one at `to`.
+    pub(crate) fn until(&self, to: usize) -> Chain {
+        let n = self.lists.len().min(to + 1);
+        Chain {
+            lists: self.lists[..n].to_vec(),
+        }
+    }
+
     pub fn hashes(&self) -> Vec<String> {
         self.lists.iter().map(|l| l.hash.clone()).collect()
     }
@@ -353,5 +366,32 @@ pub fn walk(held: &[String], chain: &Chain, yes: Option<&str>) -> Walk {
     Walk {
         to: Some(to),
         stop: Stop::No,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Review R2 L4: the name in the questions is the one the team was joined under.
+    #[test]
+    fn a_list_with_another_team_name_is_none() {
+        let k = Private::from_bytes(&[1; 32]).unwrap();
+        let mut c = Chain::found("Net ops", "Anna", &k, 1).unwrap();
+        let next = |c: &Chain, team: &str| Fields {
+            rev: c.last().rev + 1,
+            prev: c.last().hash.clone(),
+            seed: None,
+            team: team.into(),
+            people: c.last().people.clone(),
+            key: k.key(),
+            time: 2,
+        };
+        let f = next(&c, "Head office");
+        assert_eq!(c.add(&f, &k), Err(BadList::Chain(2)));
+        let f = next(&c, "Net ops");
+        assert_eq!(c.add(&f, &k), Ok(()));
+        assert_eq!(c.until(0).last().rev, 1);
+        assert_eq!(c.until(9), c);
     }
 }
