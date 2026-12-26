@@ -5126,6 +5126,11 @@ kind = "plain"
 src = "Links and special files aren't shown there. Click to stop sharing in this tab."
 files = ["apps/desktop/src/rdp_shares.rs"]
 
+[msg.2c13d2f6529b5b70]
+kind = "plain"
+src = "A host is offered while an SSH tab to it is open. Only servers with OpenSSH or Dropbear are offered, not Windows: it takes a Unix shell that can run tcpdump."
+files = ["apps/desktop/src/nettools_capture.rs"]
+
 [msg.2c29c4b6a165779f]
 kind = "plain"
 src = "Not changed: {e}."
@@ -28896,11 +28901,6 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "the proxy signs in with a stored password"
 files = ["apps/desktop/src/ssh_tab.rs"]
-
-[msg.f664097ba060ae9e]
-kind = "plain"
-src = "A host is offered while an SSH tab to it is open. Routers, switches and Windows servers are left out: they have no shell that could run tcpdump."
-files = ["apps/desktop/src/nettools_capture.rs"]
 
 [msg.f66b56e5d407a0be]
 kind = "safety"

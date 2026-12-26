@@ -5133,6 +5133,11 @@ src = "Links and special files aren't shown there. Click to stop sharing in this
 tgt = "链接和特殊文件不会在那里显示。点击可在此标签页中停止共享。"
 draft = "machine"
 
+[msg.2c13d2f6529b5b70]
+src = "A host is offered while an SSH tab to it is open. Only servers with OpenSSH or Dropbear are offered, not Windows: it takes a Unix shell that can run tcpdump."
+tgt = "主机的 SSH 标签页打开时才会列出。仅列出使用 OpenSSH 或 Dropbear 的服务器，不包括 Windows：需要能运行 tcpdump 的 Unix shell。"
+draft = "machine"
+
 [msg.2c29c4b6a165779f]
 src = "Not changed: {e}."
 tgt = "未更改：{e}。"
@@ -28893,11 +28898,6 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "代理使用已保存的密码登录"
-draft = "machine"
-
-[msg.f664097ba060ae9e]
-src = "A host is offered while an SSH tab to it is open. Routers, switches and Windows servers are left out: they have no shell that could run tcpdump."
-tgt = "主机的 SSH 标签页打开时才会列出。路由器、交换机和 Windows 服务器不会列出：它们没有可运行 tcpdump 的 shell。"
 draft = "machine"
 
 [msg.f66b56e5d407a0be]

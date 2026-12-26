@@ -513,7 +513,7 @@ impl CaptureView {
                     .gap_1()
                     .child(places)
                     .child(caption(tr!(
-                        "A host is offered while an SSH tab to it is open. Routers, switches and Windows servers are left out: they have no shell that could run tcpdump."
+                        "A host is offered while an SSH tab to it is open. Only servers with OpenSSH or Dropbear are offered, not Windows: it takes a Unix shell that can run tcpdump."
                     )))
                     .into_any_element(),
             ))
@@ -674,7 +674,9 @@ impl CaptureView {
     fn delete(&mut self, yes: bool, cx: &mut Context<Self>) {
         if !yes {
             self.drop_asked = true;
-        } else if let Some(file) = self.file.take().filter(|_| self.drop_asked) {
+        } else if self.drop_asked
+            && let Some(file) = self.file.take()
+        {
             self.drop_asked = false;
             match std::fs::remove_file(&file) {
                 Ok(()) => (self.state, self.error) = (State::Idle, None),

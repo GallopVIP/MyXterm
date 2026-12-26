@@ -5249,6 +5249,11 @@ src = "Links and special files aren't shown there. Click to stop sharing in this
 tgt = "Links e arquivos especiais não aparecem lá. Clique para parar de compartilhar nesta aba."
 draft = "machine"
 
+[msg.2c13d2f6529b5b70]
+src = "A host is offered while an SSH tab to it is open. Only servers with OpenSSH or Dropbear are offered, not Windows: it takes a Unix shell that can run tcpdump."
+tgt = "Um host é oferecido enquanto houver uma aba SSH aberta para ele. Só são oferecidos servidores com OpenSSH ou Dropbear, não Windows: é preciso um shell Unix que possa executar o tcpdump."
+draft = "machine"
+
 [msg.2c29c4b6a165779f]
 src = "Not changed: {e}."
 tgt = "Não alterado: {e}."
@@ -29463,11 +29468,6 @@ draft = "machine"
 [msg.f641eeb0182e26d8]
 src = "the proxy signs in with a stored password"
 tgt = "o proxy faz login com uma senha salva"
-draft = "machine"
-
-[msg.f664097ba060ae9e]
-src = "A host is offered while an SSH tab to it is open. Routers, switches and Windows servers are left out: they have no shell that could run tcpdump."
-tgt = "Um host é oferecido enquanto houver uma aba SSH aberta para ele. Roteadores, switches e servidores Windows ficam de fora: eles não têm um shell que possa executar o tcpdump."
 draft = "machine"
 
 [msg.f66b56e5d407a0be]
