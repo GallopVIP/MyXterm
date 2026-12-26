@@ -128,13 +128,13 @@ ssh -Y admin@build01.example.com</code></pre>
       <p data-i18n="fact">MyXterm for Windows works with an X server you already run on <code>localhost:0</code>. From version 1.0.0 it can also start its own <a class="src" href="#s-mx">[12]</a>:</p>
       <ul data-i18n="fact">
       <li><strong>Off until you switch it on</strong> for one session: Edit session › Advanced › X11 forwarding › <q>MyXterm's own X server (experimental)</q>. It needs MyXterm's SSH engine.</li>
-      <li><strong>In the .zip and the .msi, not in the Microsoft Store version.</strong> The Store version shows no such option.</li>
+      <li><strong>In the .zip, the .msi and the Microsoft Store version.</strong></li>
       <li><strong>What you allow:</strong> a program on the remote server can see this computer's screen. It can open a window without a title that covers the screen and looks like the Windows sign-in, and it gets what you type there. If a sign-in screen appears and you didn't lock the PC, press Ctrl+Alt+Del first: only Windows answers that.</li>
       <li><strong>What is fenced off:</strong> the X server runs as a separate program that Windows keeps from your files, clipboard, registry and network. That doesn't protect the screen, and files on FAT and exFAT drives have no such protection.</li>
       <li><strong>PROD asks each time,</strong> and after an automatic reconnect the X server stays off until you reconnect by hand.</li>
       <li><strong>Missing:</strong> sound, the clipboard, 3D (OpenGL), and keyboard layouts other than US, UK, German and French.</li>
       </ul>
-      <p data-i18n="fact"><strong>Tried</strong> on Windows 11 and Windows 10 (1809) from the <code>.zip</code>, with xterm, xeyes and xclock. <strong>Not tried:</strong> large programs, several screens, the copy that the <code>.msi</code> installs, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>. For the rest of MyXterm on Windows see <a href="/articles/myxterm-on-windows">the setup guide</a>.</p>
+      <p data-i18n="fact"><strong>Tried</strong> on Windows 11 and Windows 10 (1809) from the <code>.zip</code>, with xterm, xeyes and xclock. <strong>Not tried:</strong> large programs, several screens, the copy that the <code>.msi</code> installs, the Microsoft Store version with a real session, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: <a href="/articles/x11-forwarding-macos-26-xquartz">X11 forwarding on macOS 26</a>. For the rest of MyXterm on Windows see <a href="/articles/myxterm-on-windows">the setup guide</a>.</p>
       <p class="actions"><a class="btn btn-primary" href="/download">Download MyXterm</a> <a class="btn" href="/docs/features">Features and status</a></p>
 
       <h2 id="faq">FAQ</h2>

@@ -230,7 +230,7 @@ MyXterm has its own SSH engine and can also use the OpenSSH of your system. You 
 - **Reconnect**: R reconnects in the same pane and keeps the output above. Automatic reconnect is off by default, needs the built-in SSH engine and never touches PROD sessions. “Reconnect all dropped tabs” helps after a VPN change.
 - **Old devices**: SHA-1 key exchange, ssh-rsa host keys and CBC ciphers can be allowed for one session, one class at a time. For current servers the built-in engine offers post-quantum key exchange first.
 - **X11 programs**: X11 forwarding shows graphical programs of a server as windows here. You need an X server: XQuartz on a Mac, your desktop's own on Linux, VcXsrv or X410 on Windows.
-- **X server for Windows experimental off by default**: MyXterm's own X server, so VcXsrv is not needed. Switch it on per session under Advanced, X11 forwarding, and only for servers you trust: a program there can then see your screen. It is in the .zip and the .msi, not in the Microsoft Store version, and needs the built-in SSH engine.
+- **X server for Windows experimental off by default**: MyXterm's own X server, so VcXsrv is not needed. Switch it on per session under Advanced, X11 forwarding, and only for servers you trust: a program there can then see your screen. It needs the built-in SSH engine.
 - **Keys and known hosts**: Tools, SSH keys and known hosts: make Ed25519, ECDSA or RSA keys, see what the agent holds, put a public key on a server and remove old host keys.
 
 ### Move files
@@ -502,7 +502,7 @@ In short; [the tour](https://myxterm.org/features) says where to find each funct
 - The system's OpenSSH, or the built-in engine with sign-in inside the pane.
 - Passwords, keyboard-interactive, one-time codes, keys (OpenSSH, PEM, PuTTY), certificates and agents.
 - Jump hosts, SOCKS5, HTTP CONNECT and proxy commands. A failed proxy never falls back to a direct connection.
-- X11 forwarding, and an experimental X server on Windows (off by default, not in the Store version).
+- X11 forwarding, and an experimental X server on Windows (off by default).
 - Connection details with the step that failed, reconnect in the same pane, legacy algorithms per session.
 
 #### [Files](https://myxterm.org/features#files)
@@ -666,7 +666,7 @@ MobaXterm columns: Mobatek's own pages, read on 6 December 2026. Prices change; 
 
 ### What MobaXterm has and MyXterm lacks
 
-- **A mature X server.** MyXterm's own one for Windows is experimental, off by default, and missing from the Microsoft Store version. With VcXsrv, XQuartz or Xorg, X11 forwarding works on every system.
+- **A mature X server.** MyXterm's own one for Windows is experimental and off by default. With VcXsrv, XQuartz or Xorg, X11 forwarding works on every system.
 - **Recorded macros.** MyXterm has snippets that you write yourself.
 - **Plugins, built-in network servers such as TFTP, and a text editor.** None of the three exists in MyXterm.
 - **A bundled set of Unix commands on Windows.** MyXterm runs the shells you have: PowerShell, cmd, Git Bash, WSL.
@@ -709,7 +709,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Host keys | Validated at first connection; fingerprint shown on change. [changelog v10.4, v22.1, v24.0](https://mobaxterm.mobatek.net/download-home-edition.html) | A card with the fingerprint on the first connection. A changed key stops the connection; you can replace it after comparing old and new |
 | SFTP file browser | SSH browser with an option to follow the terminal's folder (“Follow SSH path”). [documentation §4.1](https://mobaxterm.mobatek.net/documentation.html#4_1) | Files panel on the tab's own connection, able to follow the folder of the terminal; a Commander with two panels; pause, resume, preview, comparison of two folders, single files as root |
 | SSH tunnels | Tunnel manager (MobaSSHTunnel); Home edition limited to 2 tunnels. [download page](https://mobaxterm.mobatek.net/download.html) | Local, remote and SOCKS, on a page of their own or saved with a session; on this computer only unless you allow the network; no cap |
-| X11 | Embedded X server. [features page](https://mobaxterm.mobatek.net/features.html) | X11 forwarding to the X server of your system (XQuartz, Xorg, VcXsrv), untrusted by default. MyXterm's own X server for Windows is experimental: off until you switch it on for a session, for servers you trust, and not in the Microsoft Store version |
+| X11 | Embedded X server. [features page](https://mobaxterm.mobatek.net/features.html) | X11 forwarding to the X server of your system (XQuartz, Xorg, VcXsrv), untrusted by default. MyXterm's own X server for Windows is experimental: off until you switch it on for a session, and only for servers you trust |
 | Type into many terminals | MultiExec. [documentation §1.3](https://mobaxterm.mobatek.net/documentation.html#1_3) | Multi-input: each pane says whether it receives your typing, and PROD panes are left out until you include them. Compose text sends several lines together. Run command on hosts shows every host first and runs PROD last |
 | Macros | Recorded macros; Home edition limited to 4. [download page](https://mobaxterm.mobatek.net/download.html) | No recorded macros yet. Snippets with fields such as `{{name}}`; a start command per session; becoming root after sign-in with `su -` or `sudo -i` |
 | Saved passwords | Stored, protected by a master password. [download page](https://mobaxterm.mobatek.net/download.html) | In the keychain of your system: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
@@ -757,7 +757,7 @@ Yes, by importing them. It reads a `.mxtsessions` export or `MobaXterm.ini`. Pas
 
 #### Does MyXterm have a built-in X server?
 
-On Windows it has an experimental one, in the .zip and .msi versions, off until you switch it on for a session. On macOS and Linux it uses the X server of the system. [More about X11](https://myxterm.org/features#ssh).
+On Windows it has an experimental one, off until you switch it on for a session. On macOS and Linux it uses the X server of the system. [More about X11](https://myxterm.org/features#ssh).
 
 #### Is MobaXterm available for Mac or Linux?
 
@@ -2050,7 +2050,7 @@ MobaXterm column: Mobatek's download, features and documentation pages [1] [3] [
 | Terminal sessions | SSH, Telnet, Rlogin, Mosh and serial, among others [4] | SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own |
 | SFTP | Automatic SFTP browser that can follow the terminal's folder [4] | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
 | SSH tunnels | SSH tunnels; Home Edition: at most 2 [1] | Local, remote and SOCKS forwards, no cap |
-| X11 | Full X server and X11 forwarding [1] | X11 forwarding to the X server of your system, such as XQuartz. MyXterm's own X server for Windows is experimental, off by default and not in the Microsoft Store version |
+| X11 | Full X server and X11 forwarding [1] | X11 forwarding to the X server of your system, such as XQuartz. MyXterm's own X server for Windows is experimental and off by default |
 | Remote desktop | RDP, VNC and XDMCP [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Macros and many terminals | Macros (Home Edition: 4) [1]; MultiExec types into all terminals at once [4] | No scripting and no recorded macros. Snippets with fields, a start command per session, one command on many hosts with a preview and one host first; typing into all panes of a tab |
 | Saved passwords | Protected by a master password [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
@@ -2635,7 +2635,7 @@ Portable means no installer and nothing in your user profile: sessions, settings
 
 MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the “Unknown publisher” warning for it, and the Store installs its updates: the built-in updater does not apply there.
 
-Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Two functions are not in the Store version: MyXterm's own X server (experimental) and administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi.
+Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi.
 
 #### Chocolatey
 
@@ -2707,7 +2707,7 @@ The program ends up in `target\release\myxterm.exe`. `--release` (fat LTO) is sl
 - **Shortcuts:** plain `Ctrl`+letter belongs to the shell, so app shortcuts use `Ctrl+Shift`, as in Windows Terminal: `Ctrl+Shift+T` new tab, `Ctrl+Shift+W` close tab, `Ctrl+Shift+K` command palette, `Ctrl+Shift+C` / `Ctrl+Shift+V` copy and paste (also `Ctrl+Insert` / `Shift+Insert`), `Ctrl+Shift+D` / `Ctrl+Shift+S` split right / down, `Alt+1`…`Alt+9` switch tabs.
 - **Local shells:** PowerShell by default; the shell picker also lists PowerShell 7 and 5, cmd, Git Bash, MSYS2, Cygwin and WSL distributions. Local tabs run over ConPTY.
 - **SSH:** new SSH sessions use the built-in SSH engine by default, because the OpenSSH client that ships with Windows can't share one connection between panes. The system OpenSSH (from `System32`) can still be chosen per session.
-- **X11 programs:** with VcXsrv or X410, or with MyXterm's own X server: experimental, off until you switch it on for a session, and not in the Microsoft Store version. Use it only with servers you trust, because a program there can see your screen.
+- **X11 programs:** with VcXsrv or X410, or with MyXterm's own X server: experimental, and off until you switch it on for a session. Use it only with servers you trust, because a program there can see your screen.
 - **Administrator shells:** a window marked ADMIN runs PowerShell or cmd with administrator rights. Only in the version installed with the .msi.
 - **Folders:** “Open folders in MyXterm…” in the search box adds MyXterm to the right-click menu of folders and drives.
 - **RDP and VNC:** RDP sessions open in a MyXterm tab by default, and the Windows key goes to the remote desktop while it has the keyboard; if you choose the system app (Settings, Remote desktop, or the session's **Open in**), they open in Remote Desktop Connection (`mstsc.exe`). VNC sessions open in a tab too, or in TigerVNC, TurboVNC, RealVNC, TightVNC or UltraVNC if you prefer an installed viewer. MyXterm never passes a password to a system client; the client asks.
@@ -3147,7 +3147,7 @@ The session editor's **Logging** tab sets, per session, whether to log automatic
 
 #### X11 forwarding
 
-Turn on **X11 forwarding** in a session's Advanced settings to show graphical programs from the server as windows here; it works with both SSH engines and is untrusted by default. You need an X server on this computer: XQuartz on macOS (right after installing it, the pane offers **Start XQuartz**), your desktop's Xorg or XWayland on Linux, VcXsrv or X410 on Windows. MyXterm for Windows also has an X server of its own: experimental, off until you switch it on for a session, only for servers you trust, and not in the Microsoft Store version. The server needs `X11Forwarding yes` and `xauth`. Details: [X11_FORWARDING.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md).
+Turn on **X11 forwarding** in a session's Advanced settings to show graphical programs from the server as windows here; it works with both SSH engines and is untrusted by default. You need an X server on this computer: XQuartz on macOS (right after installing it, the pane offers **Start XQuartz**), your desktop's Xorg or XWayland on Linux, VcXsrv or X410 on Windows. MyXterm for Windows also has an X server of its own: experimental, off until you switch it on for a session, and only for servers you trust. The server needs `X11Forwarding yes` and `xauth`. Details: [X11_FORWARDING.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/X11_FORWARDING.md).
 
 #### SSH keys and known hosts
 
@@ -3928,13 +3928,13 @@ MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager fo
 MyXterm for Windows works with an X server you already run on `localhost:0`. From version 1.0.0 it can also start its own [12]:
 
 - **Off until you switch it on** for one session: Edit session › Advanced › X11 forwarding › “MyXterm's own X server (experimental)”. It needs MyXterm's SSH engine.
-- **In the .zip and the .msi, not in the Microsoft Store version.** The Store version shows no such option.
+- **In the .zip, the .msi and the Microsoft Store version.**
 - **What you allow:** a program on the remote server can see this computer's screen. It can open a window without a title that covers the screen and looks like the Windows sign-in, and it gets what you type there. If a sign-in screen appears and you didn't lock the PC, press Ctrl+Alt+Del first: only Windows answers that.
 - **What is fenced off:** the X server runs as a separate program that Windows keeps from your files, clipboard, registry and network. That doesn't protect the screen, and files on FAT and exFAT drives have no such protection.
 - **PROD asks each time,** and after an automatic reconnect the X server stays off until you reconnect by hand.
 - **Missing:** sound, the clipboard, 3D (OpenGL), and keyboard layouts other than US, UK, German and French.
 
-**Tried** on Windows 11 and Windows 10 (1809) from the `.zip`, with xterm, xeyes and xclock. **Not tried:** large programs, several screens, the copy that the `.msi` installs, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: [X11 forwarding on macOS 26](https://myxterm.org/articles/x11-forwarding-macos-26-xquartz). For the rest of MyXterm on Windows see [the setup guide](https://myxterm.org/articles/myxterm-on-windows).
+**Tried** on Windows 11 and Windows 10 (1809) from the `.zip`, with xterm, xeyes and xclock. **Not tried:** large programs, several screens, the copy that the `.msi` installs, the Microsoft Store version with a real session, and VcXsrv, X410 or Xming together with MyXterm. On a Mac you need XQuartz instead: [X11 forwarding on macOS 26](https://myxterm.org/articles/x11-forwarding-macos-26-xquartz). For the rest of MyXterm on Windows see [the setup guide](https://myxterm.org/articles/myxterm-on-windows).
 
 ### FAQ
 
@@ -5223,7 +5223,7 @@ A comparison written by one of the contestants owes you this list.
 - **A longer track record.** Most tools in the table have many years of releases behind them. MyXterm's stable releases began in December 2026; the latest is v0.1.5.
 - **Phones and tablets.** Termius and electerm have mobile apps, and so does Royal Apps [3] [13] [6]. MyXterm is desktop only.
 - **Sync through a server.** Termius syncs through its cloud on paid plans [4], electerm to a gist or WebDAV server you own [13], Royal through a document file on a shared drive [6]. MyXterm syncs sessions, folders, labels and snippets through a folder you choose, without passwords; it is off by default.
-- **A proven X server in the box.** MobaXterm bundles one for Windows [1]. MyXterm's own X server for Windows is experimental, off by default and not in the Microsoft Store version.
+- **A proven X server in the box.** MobaXterm bundles one for Windows [1]. MyXterm's own X server for Windows is experimental and off by default.
 - **Scripting and vendor support.** SecureCRT sells both [5], and Ásbrú automates logins with Expect [15]. MyXterm has no scripting interface; from version 1.0.0 a command line can open saved sessions and workspaces.
 - **Remote desktops as the main job.** Royal TS, mRemoteNG and Remmina are built around RDP and VNC. So is Devolutions Remote Desktop Manager, which has a free edition for individual use [16]; it is left out of the table because SSH is a small part of it.
 - **Plugins.** Tabby has a plugin ecosystem [10]. A plugin system for MyXterm is [planned] `PLUG-001`.
@@ -5560,7 +5560,7 @@ If you look after switches and firewalls, you will need a COM port for the conso
 
 Windows has no X server of its own. To run a graphical Linux program over SSH you need one, such as VcXsrv, or WSLg inside WSL, and a client that forwards X11 to it, untrusted by default.
 
-**MyXterm:** X11 forwarding, trusted or untrusted, with detection of an X server running on the PC. It has an X server of its own, experimental, off by default and not in the Microsoft Store version; or you use one you install.
+**MyXterm:** X11 forwarding, trusted or untrusted, with detection of an X server running on the PC. It has an X server of its own, experimental and off by default; or you use one you install.
 
 #### RDP and VNC in a tab
 
@@ -7380,7 +7380,7 @@ A serial session opens a COM port such as `COM3`. The port list is read when you
 
 ### X11 forwarding and the experimental X server
 
-Programs of a Linux server can open their windows on your PC through an X server you install, such as VcXsrv. The `.msi` and the `.zip` of version 1.0.0 also contain MyXterm's own, experimental X server. It is off until you switch it on for a session, because a program on that server can then see your screen. The Microsoft Store version doesn't have it. [X11 forwarding on Windows](https://myxterm.org/articles/x-server-windows-x11-forwarding) compares the choices and explains the risk.
+Programs of a Linux server can open their windows on your PC through an X server you install, such as VcXsrv. Version 1.0.0 also contains MyXterm's own, experimental X server. It is off until you switch it on for a session, because a program on that server can then see your screen. [X11 forwarding on Windows](https://myxterm.org/articles/x-server-windows-x11-forwarding) compares the choices and explains the risk.
 
 ### Keyboard shortcuts on Windows
 
@@ -7987,7 +7987,7 @@ Install it as a portable `.zip` (no administrator rights; sessions and settings 
 
 If one of these is part of your day, keep MobaXterm for it, or pick another tool from the list above.
 
-- **The X server is experimental.** It is off by default, missing from the Microsoft Store version, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. [X servers for Windows compared](https://myxterm.org/articles/x-server-windows-x11-forwarding) has the details.
+- **The X server is experimental.** It is off by default, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. [X servers for Windows compared](https://myxterm.org/articles/x-server-windows-x11-forwarding) has the details.
 - **No recorded macros and no scripting,** no plugins, and no TFTP or other network daemons.
 - **RDP has gaps.** No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone.
 - **The import leaves some things behind.** Passwords saved for RDP, VNC and FTP, sessions through a gateway, and types such as SFTP, FTP and Mosh. The summary counts them.
@@ -8556,7 +8556,7 @@ Since the first version of this page, which described 0.1.5, MyXterm has got ([r
 - **Sign-in:** SSH certificates, one-time codes from the keychain, encrypted PuTTY keys.
 - **Remote desktop:** sound and shared folders over RDP, both off by default.
 - **Sessions:** import from Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, and sync through a folder.
-- **X11:** an experimental X server for Windows, off by default and not in the Microsoft Store version.
+- **X11:** an experimental X server for Windows, off by default.
 
 Many of these have automated tests only so far; the release notes name what was tried by hand.
 
