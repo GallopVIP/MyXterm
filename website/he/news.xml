@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS ו־Linux: סגירת לשונית בזמן שה־shell שלה עדיין עלה הייתה עלולה להקפיא את התוכנה כולה.&lt;/li&gt;
 &lt;li&gt;Windows נייד: העדכון מתוך התוכנה סגר אותה ולא שינה דבר (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;שמות בקירילית ובכתבים אחרים מ־MobaXterm הופיעו משובשים (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;איך-היא-משתווה-לאחרות&quot;&gt;איך היא משתווה לאחרות&lt;/h2&gt;
 &lt;ul&gt;
@@ -104,6 +103,8 @@
 &lt;h2 id=&quot;שאלות&quot;&gt;שאלות&lt;/h2&gt;
 &lt;h3 id=&quot;האם-myxterm-1-0-יציבה&quot;&gt;האם MyXterm 1.0 יציבה?&lt;/h3&gt;
 &lt;p&gt;כן. זו הגרסה היציבה, שלמה לעבודה יומיומית. כל שינוי בתוכנה נבדק ב־macOS, ב־Windows וב־Linux, עם כ־4,900 בדיקות אוטומטיות (4,600 ב־Windows), והפונקציות העיקריות נוסו ידנית. לא נעשתה ביקורת אבטחה חיצונית.&lt;/p&gt;
+&lt;h3 id=&quot;האם-myxterm-חינמית-לחברות&quot;&gt;האם MyXterm חינמית לחברות?&lt;/h3&gt;
+&lt;p&gt;כן, על כל מספר של מחשבים. יש מהדורה אחת ברישיון Apache-2.0, עם כל הפונקציות. אין מפתח רישיון ואין חשבון.&lt;/p&gt;
 &lt;h3 id=&quot;האם-myxterm-מחליפה-את-mobaxterm-ב-mac&quot;&gt;האם MyXterm מחליפה את MobaXterm ב־Mac?&lt;/h3&gt;
 &lt;p&gt;ל־SSH, SFTP, tunnels, RDP, VNC וקונסולות טוריות, כן. היא רצה ישירות ב־macOS ומייבאת את ה־sessions שלכם מ־MobaXterm. אין בה מאקרואים מוקלטים ואין תוספים. גם &lt;a href=&quot;https://myxterm.org/he/articles/mobaxterm-for-mac&quot;&gt;תוכנות אחרות ל־Mac&lt;/a&gt; מושוות.&lt;/p&gt;
 &lt;h3 id=&quot;איך-מייבאים-את-ה-sessions&quot;&gt;איך מייבאים את ה־sessions?&lt;/h3&gt;

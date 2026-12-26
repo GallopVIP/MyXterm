@@ -45,14 +45,14 @@
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-two-monitors-1-0.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/remote/rdp-two-monitors-1-0.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-two-monitors-1-0.png&quot; width=&quot;2560&quot; height=&quot;800&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;One Windows Server 2022 desktop on two monitors: Notepad on the left one, File Explorer on the right one, each under a MyXterm strip that names the gateway and the computer.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h3 id=&quot;watch-your-servers&quot;&gt;Watch your servers&lt;/h3&gt;
 &lt;ul&gt;
-&lt;li&gt;&lt;strong&gt;Host monitor&lt;/strong&gt;: CPU, memory, disk and network of a Linux server at the bottom of the window while you work in its terminal. A click opens the panel with load, every disk and the busiest processes. &lt;a href=&quot;https://myxterm.org/articles/monitor-linux-server-over-ssh&quot;&gt;Nothing is installed on the server&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Host monitor&lt;/strong&gt;: CPU, memory, disk and network of a Linux server at the bottom of the window while you work. A click opens load, every disk and the busiest processes. &lt;a href=&quot;https://myxterm.org/articles/monitor-linux-server-over-ssh&quot;&gt;Nothing is installed on the server&lt;/a&gt;.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Containers and tmux&lt;/strong&gt;: shells and logs of docker and podman containers, and the tmux sessions of a host, each in a tab.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-monitor-dark.png&quot; width=&quot;1120&quot; height=&quot;733&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;The monitor of MyXterm beside a terminal: processor, load, memory, network and disks of a Linux host.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h3 id=&quot;move-files&quot;&gt;Move files&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;FTP, FTPS and S3 storage&lt;/strong&gt; in the two-panel Commander (&lt;a href=&quot;https://myxterm.org/articles/ftp-s3-client-with-ssh&quot;&gt;how to&lt;/a&gt;, &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Transfers pause, resume and retry. An interrupted SFTP download goes on where it stopped, and folders with many small files copy much faster.&lt;/li&gt;
+&lt;li&gt;Transfers pause, resume and retry, an interrupted SFTP download goes on, and folders with many small files copy much faster.&lt;/li&gt;
 &lt;li&gt;Preview of text and pictures, comparison of two folders, and files as root on an SSH host.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;An FTPS server in a MyXterm tab: the files of this computer on the left, the server on the right.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS and Linux: closing a tab while its shell was still starting could freeze the whole program.&lt;/li&gt;
 &lt;li&gt;Windows portable: the update from inside the program closed it and changed nothing (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Cyrillic and other names from MobaXterm came out garbled (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;how-it-compares&quot;&gt;How it compares&lt;/h2&gt;
 &lt;ul&gt;
@@ -95,7 +94,7 @@
 &lt;p&gt;We had announced this release as 0.1.6. There is no 0.1.6.&lt;/p&gt;
 &lt;h2 id=&quot;what-isn-t-tested&quot;&gt;What isn&#x27;t tested&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac much of the rest of what is new has automated tests only.&lt;/li&gt;
+&lt;li&gt;The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac much of the rest has automated tests only.&lt;/li&gt;
 &lt;li&gt;The gateway was tried with a real Windows Server 2022, from a Mac and from Windows 11, and several monitors on Windows 11 with two. On macOS several monitors have automated tests only; on Linux they don&#x27;t work.&lt;/li&gt;
 &lt;li&gt;Sound and shared folders were tried with one computer, the X server with small programs only.&lt;/li&gt;
 &lt;li&gt;Sync was not tried with real cloud programs, nor between two real computers. Serial ports were not tried with a real adapter.&lt;/li&gt;
@@ -104,10 +103,12 @@
 &lt;h2 id=&quot;questions&quot;&gt;Questions&lt;/h2&gt;
 &lt;h3 id=&quot;is-myxterm-1-0-stable&quot;&gt;Is MyXterm 1.0 stable?&lt;/h3&gt;
 &lt;p&gt;Yes. It is the stable release and complete for daily work. Every change to the program is tested on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on Windows), and the main functions were tried by hand. No outside security audit has been done.&lt;/p&gt;
+&lt;h3 id=&quot;is-myxterm-free-for-companies&quot;&gt;Is MyXterm free for companies?&lt;/h3&gt;
+&lt;p&gt;Yes, on any number of computers. One edition under the Apache-2.0 licence holds every function, with no license key and no account.&lt;/p&gt;
 &lt;h3 id=&quot;does-myxterm-replace-mobaxterm-on-a-mac&quot;&gt;Does MyXterm replace MobaXterm on a Mac?&lt;/h3&gt;
 &lt;p&gt;For SSH, SFTP, tunnels, RDP, VNC and serial consoles, yes. It runs on macOS itself and imports your MobaXterm sessions. It has no recorded macros and no plugins. &lt;a href=&quot;https://myxterm.org/articles/mobaxterm-for-mac&quot;&gt;Other programs for a Mac&lt;/a&gt; are compared too.&lt;/p&gt;
 &lt;h3 id=&quot;how-do-i-import-my-sessions&quot;&gt;How do I import my sessions?&lt;/h3&gt;
-&lt;p&gt;Press &lt;strong&gt;Import sessions&lt;/strong&gt; on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords are not copied, except those from MobaXterm, and only if you ask for it.&lt;/p&gt;
+&lt;p&gt;Press &lt;strong&gt;Import sessions&lt;/strong&gt; on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords stay behind, except those from MobaXterm if you ask for them.&lt;/p&gt;
 &lt;h3 id=&quot;is-myxterm-safe-to-install&quot;&gt;Is MyXterm safe to install?&lt;/h3&gt;
 &lt;p&gt;The macOS files are signed and notarized by Apple. The Windows and Linux files on GitHub are not code-signed yet, so Windows may warn; the Microsoft Store version is signed by Microsoft. Every file has a SHA-256 sum: &lt;a href=&quot;https://myxterm.org/articles/is-myxterm-safe-to-install&quot;&gt;how to check it&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Something wrong or missing? Write in &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; or &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;open an issue&lt;/a&gt;. We usually fix in hours to days.&lt;/p&gt;</content>

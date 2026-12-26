@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS et Linux : fermer un onglet pendant que son shell démarrait encore pouvait figer tout le programme.&lt;/li&gt;
 &lt;li&gt;Windows portable : la mise à jour depuis le programme le fermait sans rien changer (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Les noms en cyrillique et dans d’autres écritures venant de MobaXterm ressortaient illisibles (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;comparaison-avec-les-autres-programmes&quot;&gt;Comparaison avec les autres programmes&lt;/h2&gt;
 &lt;ul&gt;
@@ -104,6 +103,8 @@
 &lt;h2 id=&quot;questions&quot;&gt;Questions&lt;/h2&gt;
 &lt;h3 id=&quot;myxterm-1-0-est-il-stable&quot;&gt;MyXterm 1.0 est-il stable ?&lt;/h3&gt;
 &lt;p&gt;Oui. C’est la version stable, complète pour le travail quotidien. Chaque modification du programme est testée sous macOS, Windows et Linux, avec environ 4 900 tests automatisés (4 600 sous Windows), et les fonctions principales ont été essayées à la main. Aucun audit de sécurité externe n’a été réalisé.&lt;/p&gt;
+&lt;h3 id=&quot;myxterm-est-il-gratuit-pour-les-entreprises&quot;&gt;MyXterm est-il gratuit pour les entreprises ?&lt;/h3&gt;
+&lt;p&gt;Oui, sur autant d’ordinateurs que vous voulez. Il n’y a qu’une édition, sous la licence Apache-2.0, avec toutes les fonctions. Il n’y a ni clé de licence ni compte.&lt;/p&gt;
 &lt;h3 id=&quot;myxterm-remplace-t-il-mobaxterm-sur-un-mac&quot;&gt;MyXterm remplace-t-il MobaXterm sur un Mac ?&lt;/h3&gt;
 &lt;p&gt;Pour SSH, SFTP, les tunnels, RDP, VNC et les consoles série, oui. Il tourne directement sous macOS et importe vos sessions MobaXterm. Il n’a ni macros enregistrées ni plugins. &lt;a href=&quot;https://myxterm.org/fr/articles/mobaxterm-for-mac&quot;&gt;D’autres programmes pour Mac&lt;/a&gt; sont aussi comparés.&lt;/p&gt;
 &lt;h3 id=&quot;comment-importer-mes-sessions&quot;&gt;Comment importer mes sessions ?&lt;/h3&gt;

@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS und Linux: Wurde ein Tab geschlossen, während seine Shell noch startete, konnte das ganze Programm einfrieren.&lt;/li&gt;
 &lt;li&gt;Windows portable: Das Update aus dem Programm heraus schloss es und änderte nichts (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Kyrillische und andere Namen aus MobaXterm kamen verstümmelt an (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;im-vergleich&quot;&gt;Im Vergleich&lt;/h2&gt;
 &lt;ul&gt;
@@ -104,6 +103,8 @@
 &lt;h2 id=&quot;fragen&quot;&gt;Fragen&lt;/h2&gt;
 &lt;h3 id=&quot;ist-myxterm-1-0-stabil&quot;&gt;Ist MyXterm 1.0 stabil?&lt;/h3&gt;
 &lt;p&gt;Ja. Es ist das stabile Release und vollständig für die tägliche Arbeit. Jede Änderung am Programm wird unter macOS, Windows und Linux getestet, mit rund 4.900 automatisierten Tests (4.600 unter Windows), und die Hauptfunktionen wurden von Hand ausprobiert. Ein Sicherheitsaudit durch Dritte hat nicht stattgefunden.&lt;/p&gt;
+&lt;h3 id=&quot;ist-myxterm-für-firmen-kostenlos&quot;&gt;Ist MyXterm für Firmen kostenlos?&lt;/h3&gt;
+&lt;p&gt;Ja, auf beliebig vielen Computern. Es gibt eine Edition unter der Apache-2.0-Lizenz mit allen Funktionen. Es gibt keinen Lizenzschlüssel und kein Konto.&lt;/p&gt;
 &lt;h3 id=&quot;ersetzt-myxterm-mobaxterm-auf-dem-mac&quot;&gt;Ersetzt MyXterm MobaXterm auf dem Mac?&lt;/h3&gt;
 &lt;p&gt;Für SSH, SFTP, Tunnel, RDP, VNC und serielle Konsolen ja. Es läuft direkt unter macOS und importiert Ihre MobaXterm-Sessions. Es hat keine aufgezeichneten Makros und keine Plugins. Auch &lt;a href=&quot;https://myxterm.org/de/articles/mobaxterm-for-mac&quot;&gt;andere Programme für den Mac&lt;/a&gt; werden verglichen.&lt;/p&gt;
 &lt;h3 id=&quot;wie-importiere-ich-meine-sessions&quot;&gt;Wie importiere ich meine Sessions?&lt;/h3&gt;

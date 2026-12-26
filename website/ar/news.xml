@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS وLinux: كان إغلاق علامة تبويب أثناء بدء الصدفة قد يجمّد البرنامج كله.&lt;/li&gt;
 &lt;li&gt;Windows المحمول: كان التحديث من داخل البرنامج يغلقه ولا يغيّر شيئًا (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;كانت الأسماء بالحروف السيريلية وغيرها من MobaXterm تظهر مشوّهة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;كيف-يقارن-بغيره&quot;&gt;كيف يقارن بغيره&lt;/h2&gt;
 &lt;ul&gt;
@@ -104,6 +103,8 @@
 &lt;h2 id=&quot;أسئلة&quot;&gt;أسئلة&lt;/h2&gt;
 &lt;h3 id=&quot;هل-myxterm-1-0-مستقر&quot;&gt;هل MyXterm 1.0 مستقر؟&lt;/h3&gt;
 &lt;p&gt;نعم. إنه الإصدار المستقر، ومكتمل للعمل اليومي. يُختبر كل تغيير في البرنامج على macOS وWindows وLinux، بنحو 4,900 اختبار آلي (4,600 على Windows)، وجُرّبت الوظائف الرئيسية يدويًا. ولم يُجرَ أي تدقيق أمني خارجي.&lt;/p&gt;
+&lt;h3 id=&quot;هل-myxterm-مجاني-للشركات&quot;&gt;هل MyXterm مجاني للشركات؟&lt;/h3&gt;
+&lt;p&gt;نعم، على أي عدد من الحواسيب. هناك إصدار واحد بترخيص Apache-2.0، وفيه كل الوظائف. لا مفتاح ترخيص ولا حساب.&lt;/p&gt;
 &lt;h3 id=&quot;هل-يحل-myxterm-محل-mobaxterm-على-mac&quot;&gt;هل يحلّ MyXterm محل MobaXterm على Mac؟&lt;/h3&gt;
 &lt;p&gt;نعم، في SSH وSFTP والأنفاق وRDP وVNC ووحدات التحكم التسلسلية. يعمل على macOS نفسه ويستورد جلساتك من MobaXterm. وليس فيه وحدات ماكرو مسجَّلة ولا إضافات. وتجري مقارنة &lt;a href=&quot;https://myxterm.org/ar/articles/mobaxterm-for-mac&quot;&gt;برامج أخرى لنظام Mac&lt;/a&gt; أيضًا.&lt;/p&gt;
 &lt;h3 id=&quot;كيف-أستورد-جلساتي&quot;&gt;كيف أستورد جلساتي؟&lt;/h3&gt;

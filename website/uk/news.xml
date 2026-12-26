@@ -79,7 +79,6 @@
 &lt;ul&gt;
 &lt;li&gt;macOS і Linux: якщо закрити вкладку, поки її shell ще запускався, могла зависнути вся програма.&lt;/li&gt;
 &lt;li&gt;Портативна версія для Windows: оновлення з самої програми закривало її й нічого не змінювало (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/435&quot;&gt;#435&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;Кириличні та інші імена з MobaXterm перетворювалися на нечитабельний набір символів (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/431&quot;&gt;#431&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;порівняння-з-іншими&quot;&gt;Порівняння з іншими&lt;/h2&gt;
 &lt;ul&gt;
@@ -104,6 +103,8 @@
 &lt;h2 id=&quot;запитання&quot;&gt;Запитання&lt;/h2&gt;
 &lt;h3 id=&quot;чи-стабільний-myxterm-1-0&quot;&gt;Чи стабільний MyXterm 1.0?&lt;/h3&gt;
 &lt;p&gt;Так. Це стабільний реліз, повний для щоденної роботи. Кожна зміна програми тестується на macOS, Windows і Linux, це приблизно 4900 автоматичних тестів (4600 у Windows), а основні функції пробували вручну. Стороннього аудиту безпеки не проводили.&lt;/p&gt;
+&lt;h3 id=&quot;чи-безкоштовний-myxterm-для-компаній&quot;&gt;Чи безкоштовний MyXterm для компаній?&lt;/h3&gt;
+&lt;p&gt;Так, на будь-якій кількості комп’ютерів. Редакція одна, за ліцензією Apache-2.0, з усіма функціями. Ні ліцензійного ключа, ні облікового запису немає.&lt;/p&gt;
 &lt;h3 id=&quot;чи-замінює-myxterm-mobaxterm-на-mac&quot;&gt;Чи замінює MyXterm MobaXterm на Mac?&lt;/h3&gt;
 &lt;p&gt;Для SSH, SFTP, тунелів, RDP, VNC і консолей через послідовний порт — так. Він працює безпосередньо в macOS та імпортує ваші сесії MobaXterm. У ньому немає записаних макросів і плагінів. Є також порівняння &lt;a href=&quot;https://myxterm.org/uk/articles/mobaxterm-for-mac&quot;&gt;інших програм для Mac&lt;/a&gt;.&lt;/p&gt;
 &lt;h3 id=&quot;як-імпортувати-свої-сесії&quot;&gt;Як імпортувати свої сесії?&lt;/h3&gt;

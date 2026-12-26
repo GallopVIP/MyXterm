@@ -49,7 +49,7 @@
   <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 1.0 稳定版：新内容", "description": "MyXterm 1.0 是稳定版：免费开源，适用于 macOS、Windows 和 Linux。介绍新内容、更新方法、未测试的部分和常见问题。", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/zh-cn/news/myxterm-1-0-0", "mainEntityOfPage": "https://myxterm.org/zh-cn/news/myxterm-1-0-0", "inLanguage": "zh-CN", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "新闻", "item": "https://myxterm.org/zh-cn/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 1.0 稳定版：新内容", "item": "https://myxterm.org/zh-cn/news/myxterm-1-0-0"}]}</script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "zh-CN", "mainEntity": [{"@type": "Question", "name": "MyXterm 1.0 稳定吗？", "acceptedAnswer": {"@type": "Answer", "text": "是的。它是稳定版，可完成日常工作。每项改动都会在 macOS、Windows 和 Linux 上测试，约有 4,900 个自动化测试（Windows 上为 4,600 个），主要功能也手动试过。尚未做过外部安全审计。"}}, {"@type": "Question", "name": "在 Mac 上，MyXterm 能替代 MobaXterm 吗？", "acceptedAnswer": {"@type": "Answer", "text": "对 SSH、SFTP、隧道、RDP、VNC 和串口控制台来说，可以。它直接在 macOS 上运行，并可导入你的 MobaXterm 会话。它没有录制宏，也没有插件。适用于 Mac 的其他程序也有对比。"}}, {"@type": "Question", "name": "如何导入我的会话？", "acceptedAnswer": {"@type": "Answer", "text": "在首页点击导入会话，选择你原来使用的程序。MyXterm 会读取它的导出文件或设置，并保留文件夹。密码不会复制，MobaXterm 的密码除外，且仅在你要求时复制。"}}, {"@type": "Question", "name": "MyXterm 可以放心安装吗？", "acceptedAnswer": {"@type": "Answer", "text": "macOS 文件已签名并经 Apple 公证。GitHub 上的 Windows 和 Linux 文件尚未做代码签名，因此 Windows 可能发出警告；Microsoft Store 版本由 Microsoft 签名。每个文件都有 SHA-256 校验值：如何校验。"}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "zh-CN", "mainEntity": [{"@type": "Question", "name": "MyXterm 1.0 稳定吗？", "acceptedAnswer": {"@type": "Answer", "text": "是的。它是稳定版，可完成日常工作。每项改动都会在 macOS、Windows 和 Linux 上测试，约有 4,900 个自动化测试（Windows 上为 4,600 个），主要功能也手动试过。尚未做过外部安全审计。"}}, {"@type": "Question", "name": "公司使用 MyXterm 免费吗？", "acceptedAnswer": {"@type": "Answer", "text": "免费，电脑数量不限。只有一个版本，采用 Apache-2.0 许可证，包含全部功能。无需许可证密钥，无需账户。"}}, {"@type": "Question", "name": "在 Mac 上，MyXterm 能替代 MobaXterm 吗？", "acceptedAnswer": {"@type": "Answer", "text": "对 SSH、SFTP、隧道、RDP、VNC 和串口控制台来说，可以。它直接在 macOS 上运行，并可导入你的 MobaXterm 会话。它没有录制宏，也没有插件。适用于 Mac 的其他程序也有对比。"}}, {"@type": "Question", "name": "如何导入我的会话？", "acceptedAnswer": {"@type": "Answer", "text": "在首页点击导入会话，选择你原来使用的程序。MyXterm 会读取它的导出文件或设置，并保留文件夹。密码不会复制，MobaXterm 的密码除外，且仅在你要求时复制。"}}, {"@type": "Question", "name": "MyXterm 可以放心安装吗？", "acceptedAnswer": {"@type": "Answer", "text": "macOS 文件已签名并经 Apple 公证。GitHub 上的 Windows 和 Linux 文件尚未做代码签名，因此 Windows 可能发出警告；Microsoft Store 版本由 Microsoft 签名。每个文件都有 SHA-256 校验值：如何校验。"}}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -145,7 +145,6 @@
 <ul>
 <li>macOS 和 Linux：在 Shell 仍在启动时关闭标签页，可能导致整个程序卡死。</li>
 <li>Windows 便携版：程序内的更新会关闭程序，却什么都没有改变（<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>）。</li>
-<li>来自 MobaXterm 的西里尔字母及其他文字的名称显示为乱码（<a href="https://github.com/adramelech/MyXterm/issues/431">#431</a>）。</li>
 </ul>
 <h2 id="与其他程序对比">与其他程序对比</h2>
 <ul>
@@ -170,6 +169,8 @@
 <h2 id="常见问题">常见问题</h2>
 <h3 id="myxterm-1-0-稳定吗">MyXterm 1.0 稳定吗？</h3>
 <p>是的。它是稳定版，可完成日常工作。每项改动都会在 macOS、Windows 和 Linux 上测试，约有 4,900 个自动化测试（Windows 上为 4,600 个），主要功能也手动试过。尚未做过外部安全审计。</p>
+<h3 id="公司使用-myxterm-免费吗">公司使用 MyXterm 免费吗？</h3>
+<p>免费，电脑数量不限。只有一个版本，采用 Apache-2.0 许可证，包含全部功能。无需许可证密钥，无需账户。</p>
 <h3 id="在-mac-上-myxterm-能替代-mobaxterm-吗">在 Mac 上，MyXterm 能替代 MobaXterm 吗？</h3>
 <p>对 SSH、SFTP、隧道、RDP、VNC 和串口控制台来说，可以。它直接在 macOS 上运行，并可导入你的 MobaXterm 会话。它没有录制宏，也没有插件。<a href="/zh-cn/articles/mobaxterm-for-mac">适用于 Mac 的其他程序</a>也有对比。</p>
 <h3 id="如何导入我的会话">如何导入我的会话？</h3>

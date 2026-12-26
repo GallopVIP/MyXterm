@@ -47,7 +47,7 @@
   <script src="/assets/lightbox.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "MyXterm 1.0, the stable release: what is new", "description": "MyXterm 1.0 is the stable release: free, open source, for macOS, Windows and Linux. What is new, how to update, what isn't tested, and common questions.", "datePublished": "2026-12-27", "dateModified": "2026-12-27", "url": "https://myxterm.org/news/myxterm-1-0-0", "mainEntityOfPage": "https://myxterm.org/news/myxterm-1-0-0", "inLanguage": "en", "image": "https://myxterm.org/assets/og-card-1-0.png", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "News", "item": "https://myxterm.org/news"}, {"@type": "ListItem", "position": 2, "name": "MyXterm 1.0, the stable release: what is new", "item": "https://myxterm.org/news/myxterm-1-0-0"}]}</script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Is MyXterm 1.0 stable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is the stable release and complete for daily work. Every change to the program is tested on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on Windows), and the main functions were tried by hand. No outside security audit has been done."}}, {"@type": "Question", "name": "Does MyXterm replace MobaXterm on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "For SSH, SFTP, tunnels, RDP, VNC and serial consoles, yes. It runs on macOS itself and imports your MobaXterm sessions. It has no recorded macros and no plugins. Other programs for a Mac are compared too."}}, {"@type": "Question", "name": "How do I import my sessions?", "acceptedAnswer": {"@type": "Answer", "text": "Press Import sessions on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords are not copied, except those from MobaXterm, and only if you ask for it."}}, {"@type": "Question", "name": "Is MyXterm safe to install?", "acceptedAnswer": {"@type": "Answer", "text": "The macOS files are signed and notarized by Apple. The Windows and Linux files on GitHub are not code-signed yet, so Windows may warn; the Microsoft Store version is signed by Microsoft. Every file has a SHA-256 sum: how to check it."}}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Is MyXterm 1.0 stable?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is the stable release and complete for daily work. Every change to the program is tested on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on Windows), and the main functions were tried by hand. No outside security audit has been done."}}, {"@type": "Question", "name": "Is MyXterm free for companies?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on any number of computers. One edition under the Apache-2.0 licence holds every function, with no license key and no account."}}, {"@type": "Question", "name": "Does MyXterm replace MobaXterm on a Mac?", "acceptedAnswer": {"@type": "Answer", "text": "For SSH, SFTP, tunnels, RDP, VNC and serial consoles, yes. It runs on macOS itself and imports your MobaXterm sessions. It has no recorded macros and no plugins. Other programs for a Mac are compared too."}}, {"@type": "Question", "name": "How do I import my sessions?", "acceptedAnswer": {"@type": "Answer", "text": "Press Import sessions on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords stay behind, except those from MobaXterm if you ask for them."}}, {"@type": "Question", "name": "Is MyXterm safe to install?", "acceptedAnswer": {"@type": "Answer", "text": "The macOS files are signed and notarized by Apple. The Windows and Linux files on GitHub are not code-signed yet, so Windows may warn; the Microsoft Store version is signed by Microsoft. Every file has a SHA-256 sum: how to check it."}}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -108,14 +108,14 @@
 <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-two-monitors-1-0.png"><picture><source type="image/webp" srcset="/assets/remote/rdp-two-monitors-1-0.webp"><img src="/assets/remote/rdp-two-monitors-1-0.png" width="2560" height="800" loading="lazy" decoding="async" alt="One Windows Server 2022 desktop on two monitors: Notepad on the left one, File Explorer on the right one, each under a MyXterm strip that names the gateway and the computer."></picture></a></figure>
 <h3 id="watch-your-servers">Watch your servers</h3>
 <ul>
-<li><strong>Host monitor</strong>: CPU, memory, disk and network of a Linux server at the bottom of the window while you work in its terminal. A click opens the panel with load, every disk and the busiest processes. <a href="/articles/monitor-linux-server-over-ssh">Nothing is installed on the server</a>.</li>
+<li><strong>Host monitor</strong>: CPU, memory, disk and network of a Linux server at the bottom of the window while you work. A click opens load, every disk and the busiest processes. <a href="/articles/monitor-linux-server-over-ssh">Nothing is installed on the server</a>.</li>
 <li><strong>Containers and tmux</strong>: shells and logs of docker and podman containers, and the tmux sessions of a host, each in a tab.</li>
 </ul>
 <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-monitor-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-monitor-dark.webp"><img src="/assets/shots1120/v1-monitor-dark.png" width="1120" height="733" loading="lazy" decoding="async" alt="The monitor of MyXterm beside a terminal: processor, load, memory, network and disks of a Linux host."></picture></a></figure>
 <h3 id="move-files">Move files</h3>
 <ul>
 <li><strong>FTP, FTPS and S3 storage</strong> in the two-panel Commander (<a href="/articles/ftp-s3-client-with-ssh">how to</a>, <a href="https://github.com/adramelech/MyXterm/issues/474">#474</a>).</li>
-<li>Transfers pause, resume and retry. An interrupted SFTP download goes on where it stopped, and folders with many small files copy much faster.</li>
+<li>Transfers pause, resume and retry, an interrupted SFTP download goes on, and folders with many small files copy much faster.</li>
 <li>Preview of text and pictures, comparison of two folders, and files as root on an SSH host.</li>
 </ul>
 <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-ftp-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-ftp-dark.webp"><img src="/assets/shots1120/v1-ftp-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="An FTPS server in a MyXterm tab: the files of this computer on the left, the server on the right."></picture></a></figure>
@@ -142,7 +142,6 @@
 <ul>
 <li>macOS and Linux: closing a tab while its shell was still starting could freeze the whole program.</li>
 <li>Windows portable: the update from inside the program closed it and changed nothing (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>).</li>
-<li>Cyrillic and other names from MobaXterm came out garbled (<a href="https://github.com/adramelech/MyXterm/issues/431">#431</a>).</li>
 </ul>
 <h2 id="how-it-compares">How it compares</h2>
 <ul>
@@ -158,7 +157,7 @@
 <p>We had announced this release as 0.1.6. There is no 0.1.6.</p>
 <h2 id="what-isn-t-tested">What isn't tested</h2>
 <ul>
-<li>The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac much of the rest of what is new has automated tests only.</li>
+<li>The main functions were tried by hand on macOS, Windows 11 and Linux, and most of what is new on Windows 11. On a Mac much of the rest has automated tests only.</li>
 <li>The gateway was tried with a real Windows Server 2022, from a Mac and from Windows 11, and several monitors on Windows 11 with two. On macOS several monitors have automated tests only; on Linux they don't work.</li>
 <li>Sound and shared folders were tried with one computer, the X server with small programs only.</li>
 <li>Sync was not tried with real cloud programs, nor between two real computers. Serial ports were not tried with a real adapter.</li>
@@ -167,10 +166,12 @@
 <h2 id="questions">Questions</h2>
 <h3 id="is-myxterm-1-0-stable">Is MyXterm 1.0 stable?</h3>
 <p>Yes. It is the stable release and complete for daily work. Every change to the program is tested on macOS, Windows and Linux, with about 4,900 automated tests (4,600 on Windows), and the main functions were tried by hand. No outside security audit has been done.</p>
+<h3 id="is-myxterm-free-for-companies">Is MyXterm free for companies?</h3>
+<p>Yes, on any number of computers. One edition under the Apache-2.0 licence holds every function, with no license key and no account.</p>
 <h3 id="does-myxterm-replace-mobaxterm-on-a-mac">Does MyXterm replace MobaXterm on a Mac?</h3>
 <p>For SSH, SFTP, tunnels, RDP, VNC and serial consoles, yes. It runs on macOS itself and imports your MobaXterm sessions. It has no recorded macros and no plugins. <a href="/articles/mobaxterm-for-mac">Other programs for a Mac</a> are compared too.</p>
 <h3 id="how-do-i-import-my-sessions">How do I import my sessions?</h3>
-<p>Press <strong>Import sessions</strong> on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords are not copied, except those from MobaXterm, and only if you ask for it.</p>
+<p>Press <strong>Import sessions</strong> on the first page and choose the program you come from. MyXterm reads its export file or its settings and keeps the folders. Passwords stay behind, except those from MobaXterm if you ask for them.</p>
 <h3 id="is-myxterm-safe-to-install">Is MyXterm safe to install?</h3>
 <p>The macOS files are signed and notarized by Apple. The Windows and Linux files on GitHub are not code-signed yet, so Windows may warn; the Microsoft Store version is signed by Microsoft. Every file has a SHA-256 sum: <a href="/articles/is-myxterm-safe-to-install">how to check it</a>.</p>
 <p>Something wrong or missing? Write in <a href="https://github.com/adramelech/MyXterm/discussions">GitHub Discussions</a> or <a href="https://github.com/adramelech/MyXterm/issues">open an issue</a>. We usually fix in hours to days.</p>
