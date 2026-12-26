@@ -1272,6 +1272,9 @@ impl Workspace {
                     &g.target.user,
                     &g.target.jump,
                 ) == (&target.host, target.port, &target.user, &target.jump)
+                // The same address on another route is another machine.
+                && crate::place::Via::of(&g.target.options)
+                    == crate::place::Via::of(&target.options)
         }) else {
             return false;
         };

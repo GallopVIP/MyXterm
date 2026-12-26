@@ -522,6 +522,13 @@ fn close_child(cx: &mut TestAppContext) {
             !ws.tmux_show_again(&target(), Some("prod"), 3, window, cx),
             "opened without that session's mark"
         );
+        // The same address through a proxy is another machine: its session 3 isn't this one.
+        let mut other = target();
+        other.options.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        assert!(
+            !ws.tmux_show_again(&other, None, 3, window, cx),
+            "another route"
+        );
         assert!(ws.tmux_show_again(&target(), None, 3, window, cx));
     });
     until(&ws, cx, "all of them", has("[1] | 2* 3 | 4 | 5"));
