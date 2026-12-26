@@ -73,6 +73,21 @@ struct Asked {
 }
 
 impl Group {
+    /// Whether the connection shows the session these tabs are for: the one they had, or the one that was asked for.
+    fn is_ours(&self, m: &Model) -> bool {
+        let command = self.target.options.remote_command.as_deref();
+        match (&self.known, command.and_then(myxterm_tmux::target_of)) {
+            // A new server counts its sessions anew, and on the old one a session may have ended and another been made
+            // with its name, which is what a tab opened by name asks for.
+            (Some((id, name)), _) => {
+                *name == m.name || (*id == m.session && self.server == m.server)
+            }
+            (None, Some(myxterm_tmux::Target::Name(name))) => myxterm_tmux::shown(&name) == m.name,
+            (None, Some(myxterm_tmux::Target::Id(id))) => id == m.session,
+            (None, None) => false,
+        }
+    }
+
     fn over(&self) -> bool {
         self.client.model().end.is_some()
     }
@@ -372,7 +387,8 @@ impl Workspace {
         }
         if let Some(end) = &model.end {
             // It may have come and gone between two looks: a reconnect must still know which session it was.
-            if model.ready && self.tmux[gi].known.is_none() {
+            let g = &self.tmux[gi];
+            if model.ready && g.known.is_none() && g.is_ours(&model) {
                 self.tmux[gi].known = Some((model.session, model.name.clone()));
                 self.tmux[gi].server = model.server;
             }
@@ -389,23 +405,18 @@ impl Workspace {
         if !model.ready {
             return;
         }
-        let anew = self.tmux[gi].server != model.server;
-        let other = self.tmux[gi]
-            .known
-            .as_ref()
-            // A new server counts its sessions anew, and on the old one a session may have ended and another been made
-            // with its name, which is what a tab opened by name asks for.
-            .is_some_and(|(id, name)| *name != model.name && (anew || *id != model.session));
-        let next =
-            anew || (self.tmux[gi].known.as_ref()).is_some_and(|(id, _)| *id != model.session);
-        if other {
+        let g = &self.tmux[gi];
+        let anew = g.server != model.server;
+        if !g.is_ours(&model) {
             // tmux has put us into another session, whose windows would silently take the place of these.
-            client.leave(match anew {
+            client.leave(match anew && g.known.is_some() {
                 true => tr!("tmux was started anew on the host. Choose the session again in “tmux sessions of this host”."),
                 false => tr!("tmux has gone over to another session. Choose one again in “tmux sessions of this host”."),
             });
             return;
         }
+        client.accept();
+        let next = anew || (g.known.as_ref()).is_some_and(|(id, _)| *id != model.session);
         self.tmux[gi].known = Some((model.session, model.name.clone()));
         if next {
             // Another session, or a server that counts its windows anew: the tabs of the old one stand for nothing there.
