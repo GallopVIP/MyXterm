@@ -420,9 +420,16 @@ pub struct State {
 
 impl State {
     pub fn to_bytes(&self) -> Vec<u8> {
-        let s = State {
+        #[derive(Serialize)]
+        struct Written<'a> {
+            format: u8,
+            teams: &'a [Team],
+            former: &'a [Former],
+        }
+        let s = Written {
             format: FORMAT,
-            ..self.clone()
+            teams: &self.teams,
+            former: &self.former,
         };
         serde_json::to_vec(&s).unwrap_or_default()
     }

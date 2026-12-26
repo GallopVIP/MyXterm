@@ -267,7 +267,7 @@ impl Changes {
 
 /// The session here with a mark for `id`. When a copy carries the same mark, the first.
 pub fn find<'a>(sessions: &'a [Entry], team: &str, id: &str) -> Option<&'a Entry> {
-    (sessions.iter()).find(|e| mark(e).is_some_and(|m| m.team == team && m.id == id))
+    (sessions.iter()).find(|e| mark(e).is_some_and(|m| m.id == id && m.team == team))
 }
 
 fn mark(e: &Entry) -> Option<&TeamMark> {
@@ -275,7 +275,7 @@ fn mark(e: &Entry) -> Option<&TeamMark> {
 }
 
 fn at(sessions: &[Entry], team: &str, id: &str) -> Option<usize> {
-    (sessions.iter()).position(|e| mark(e).is_some_and(|m| m.team == team && m.id == id))
+    (sessions.iter()).position(|e| mark(e).is_some_and(|m| m.id == id && m.team == team))
 }
 
 /// Everything this computer adds to a session that gives its host power, whatever its scope (review M4), from one session to

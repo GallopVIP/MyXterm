@@ -13,6 +13,7 @@ use myxterm_team::publish::{Item, Me};
 use myxterm_team::session::Shared;
 use myxterm_team::state::State;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
@@ -502,7 +503,7 @@ fn refused_child(cx: &mut TestAppContext) {
     click("team-theirs-0", cx);
     wait(cx);
     ws.update(cx, |ws, _| {
-        let t = &mut ws.teams.state.teams[0];
+        let t = &mut Arc::make_mut(&mut ws.teams.state).teams[0];
         t.sessions.get_mut(&id).unwrap().hash = "0".repeat(64);
     });
     click("team-ask-new", cx);
@@ -999,8 +1000,9 @@ fn agents_child(cx: &mut TestAppContext) {
     ws.read_with(cx, |ws, _| assert!(!ws.team_lets_agents(&e)));
     ws.update(cx, |ws, _| {
         let code = ws.teams.state.teams[0].code();
-        assert!(!ws.teams.state.teams[0].check("AAAA-BBBB"));
-        assert!(ws.teams.state.teams[0].check(&code));
+        let t = &mut Arc::make_mut(&mut ws.teams.state).teams[0];
+        assert!(!t.check("AAAA-BBBB"));
+        assert!(t.check(&code));
     });
     ws.read_with(cx, |ws, _| assert!(ws.team_lets_agents(&e)));
     #[cfg(feature = "agents")]

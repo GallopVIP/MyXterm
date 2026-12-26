@@ -71,14 +71,18 @@ impl Disk {
     }
 
     pub fn save(&self, state: &State) -> Result<(), String> {
-        let bytes = state.to_bytes();
+        self.save_bytes(&state.to_bytes())
+    }
+
+    /// `bytes`: of [`State::to_bytes`], made where they had time.
+    pub fn save_bytes(&self, bytes: &[u8]) -> Result<(), String> {
         // What couldn't be read again isn't written.
         if bytes.is_empty() || bytes.len() as u64 > MAX_STATE {
             return Err(
                 tr!("Your teams hold more than MyXterm can keep. Leave one of them.").into(),
             );
         }
-        myxterm_paths::store::write_atomic(&self.dir.join(STATE), &bytes, false)
+        myxterm_paths::store::write_atomic(&self.dir.join(STATE), bytes, false)
             .map_err(|e| e.to_string())
     }
 
