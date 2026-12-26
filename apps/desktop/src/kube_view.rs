@@ -323,7 +323,8 @@ fn full(p: &Pod) -> String {
     format!("{}/{}", p.namespace.as_str(), p.name.as_str())
 }
 
-fn state_of(p: &Pod, c: &kube::Part) -> String {
+/// The state, and how often it was restarted.
+fn state_of(p: &Pod, c: &kube::Part) -> (String, String) {
     let state = match (p.is_leaving(), c.state.as_str()) {
         (true, _) | (_, "") => p.status.clone(),
         (_, s) => s.to_owned(),
@@ -333,15 +334,16 @@ fn state_of(p: &Pod, c: &kube::Part) -> String {
     if not_ready {
         v.push(tr!(ctx = "a container of a pod", "not ready").into());
     }
-    if c.restarts > 0 {
-        v.push(trn!(
+    let restarts = match c.restarts {
+        0 => String::new(),
+        n => trn!(
             ctx = "a container of a pod",
-            n = c.restarts as usize,
+            n = n as usize,
             one = "{n} restart",
             other = "{n} restarts"
-        ));
-    }
-    v.join(" \u{b7} ")
+        ),
+    };
+    (v.join(" \u{b7} "), restarts)
 }
 
 /// Whether the pod with this UID is still there.
@@ -479,7 +481,7 @@ impl Source for Kube {
                 .collect(),
             Page::Pods => (self.parts())
                 .map(|(p, c)| {
-                    let state = state_of(p, c);
+                    let (state, restarts) = state_of(p, c);
                     let age = p.since.map_or(String::new(), |s| kube::age(s, self.now));
                     let done = c.state == "Completed";
                     let col = match () {
@@ -497,14 +499,24 @@ impl Source for Kube {
                         env: None,
                         cells: vec![
                             Cell::name(0.42, full(p)),
-                            Cell::name(0.18, c.name.as_str()),
-                            Cell::new(0.22, state.clone()),
-                            Cell::new(0.12, p.node.clone()),
+                            Cell::name(0.16, c.name.as_str()),
+                            Cell {
+                                end: match restarts.is_empty() {
+                                    true => String::new(),
+                                    false => format!("\u{b7} {restarts}"),
+                                },
+                                ..Cell::new(0.25, state.clone())
+                            },
+                            Cell::new(0.11, p.node.clone()),
                             Cell::new(0.06, age.clone()),
                         ],
                         whole: [
                             format!("{} \u{203a} {}", full(p), c.name.as_str()),
-                            state,
+                            [state, restarts]
+                                .into_iter()
+                                .filter(|t| !t.is_empty())
+                                .collect::<Vec<_>>()
+                                .join(" \u{b7} "),
                             p.node.clone(),
                             after,
                             age,

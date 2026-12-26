@@ -703,6 +703,12 @@ impl Tab {
             // The focused pane's kind, in the same glyph family as the sidebar (SESSION_TREE_R1 §3.3).
             Tab::Terminal(t) => match t.pane().view.read(cx).identity() {
                 Identity::Local { .. } => kind_icon(Kind::Local),
+                i if i
+                    .container()
+                    .is_some_and(|p| p.what == myxterm_containers::What::Logs) =>
+                {
+                    "list"
+                }
                 Identity::Ssh(t) if t.container.is_some() => "dev-container",
                 Identity::Pod { .. } => "dev-container",
                 Identity::Ssh(_) => kind_icon(Kind::Ssh),
@@ -6619,9 +6625,7 @@ impl Workspace {
             };
         }
         match (saved, v.identity().container()) {
-            (Some(e), Some(p)) => {
-                format!("{} \u{203a} {}", e.name, crate::connect::container_words(p))
-            }
+            (Some(e), Some(p)) => crate::connect::container_title(&e.name, p),
             (Some(e), None) => e.name.clone(),
             (None, _) => v.identity().default_title(),
         }

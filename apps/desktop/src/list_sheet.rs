@@ -25,6 +25,8 @@ pub(super) struct Cell {
     /// The part of the row it takes.
     pub part: f32,
     pub text: String,
+    /// Follows the text and stays whole when that is cut.
+    pub end: String,
     pub mono: bool,
     pub color: u32,
 }
@@ -34,6 +36,7 @@ impl Cell {
         Cell {
             part,
             text: text.into(),
+            end: String::new(),
             mono: false,
             color: color::TEXT_SECONDARY,
         }
@@ -609,8 +612,8 @@ impl<S: Source> ListSheet<S> {
     fn row(&self, pos: usize, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         let l = self.lines.get(*self.shown.get(pos)?)?;
         let (on, tints) = (self.at == pos && !self.lost, theme::tints());
-        // The plate stands in the widest cell, so that the columns stay in line.
-        let wide = (l.cells.iter().enumerate())
+        // The plate stands in the widest cell, the first of those, so that the columns stay in line.
+        let wide = (l.cells.iter().enumerate().rev())
             .max_by(|a, b| a.1.part.total_cmp(&b.1.part))
             .map(|(i, _)| i);
         let cell = |(i, x): (usize, &Cell)| {
@@ -633,6 +636,16 @@ impl<S: Source> ListSheet<S> {
                     (l.env.as_deref().filter(|_| wide == Some(i))).map(|e| env_plate(e, true)),
                 )
                 .child(text)
+                .when(!x.end.is_empty(), |d| {
+                    // One word space, as if it were one text.
+                    d.gap(px(4.0)).child(
+                        div()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_color(c(x.color))
+                            .child(x.end.clone()),
+                    )
+                })
         };
         Some(
             div()
@@ -778,7 +791,14 @@ impl<S: Source> ListSheet<S> {
                 tr!(safety, "Type its name to go on: {name}", name = a.q.name),
                 color::TEXT,
             ));
-            v.push(a.typed.clone().into_any_element());
+            // The body cuts at its edges: room for the ring.
+            v.push(
+                div()
+                    .pl(px(2.0))
+                    .pb(px(2.0))
+                    .child(a.typed.clone())
+                    .into_any_element(),
+            );
         }
         v
     }
@@ -827,18 +847,28 @@ impl<S: Source> ListSheet<S> {
         for p in row {
             d = d.child(self.button(p, cx));
         }
-        d = d.child(div().flex_1());
+        // Together: where there isn't room for all, Close goes down with the others and not alone.
+        let mut right = div()
+            .flex()
+            .flex_wrap()
+            .flex_grow(1.0)
+            .justify_end()
+            .items_center()
+            .gap_2();
         for p in all {
-            d = d.child(self.button(p, cx));
+            right = right.child(self.button(p, cx));
         }
         d.child(
-            Workspace::button(
-                "list-sheet-close",
-                "",
-                tr!(ctx = "notifications", "Close"),
-                false,
-            )
-            .on_click(cx.listener(|_, _, _, cx| cx.emit(Closed))),
+            right.child(
+                Workspace::button(
+                    "list-sheet-close",
+                    "",
+                    tr!(ctx = "notifications", "Close"),
+                    false,
+                )
+                .debug_selector(|| "list-sheet-close".into())
+                .on_click(cx.listener(|_, _, _, cx| cx.emit(Closed))),
+            ),
         )
     }
 }

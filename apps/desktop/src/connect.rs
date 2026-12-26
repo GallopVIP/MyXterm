@@ -35,6 +35,24 @@ pub(crate) fn container_words(p: &myxterm_containers::Place) -> String {
     }
 }
 
+/// The title of a container's tab on `host`. A tab shows the first words only, and those of a pod's whole way are the
+/// same for all of them: the pod comes first there, then its log, then the way from the inside out.
+pub(crate) fn container_title(host: &str, p: &myxterm_containers::Place) -> String {
+    let myxterm_containers::Inside::Pod(pod) = &p.inside else {
+        return format!("{host} \u{203a} {}", container_words(p));
+    };
+    let first = container_words(&myxterm_containers::Place {
+        name: pod.pod.as_str().to_owned(),
+        ..p.clone()
+    });
+    let (of, space, cluster) = (
+        pod.container.as_str(),
+        pod.namespace.as_str(),
+        pod.context.as_str(),
+    );
+    format!("{first} \u{203a} {of} \u{203a} {space} \u{203a} {cluster} \u{203a} {host}")
+}
+
 impl SshTarget {
     /// Where a pane is, for every place that names one: [`Self::label`], and the container it is in
     /// ("ops@web-1 › nginx").

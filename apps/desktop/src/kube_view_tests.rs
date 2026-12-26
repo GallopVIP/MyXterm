@@ -620,7 +620,7 @@ fn prod_child(cx: &mut TestAppContext) {
         assert!(is_prod(ws, i, cx) && !is_prod(ws, j, cx));
         assert_eq!(
             ws.tab_title(&ws.tabs[i], cx),
-            "a \u{203a} shop-prod \u{203a} apps/web-1 \u{203a} app"
+            "web-1 \u{203a} app \u{203a} apps \u{203a} shop-prod \u{203a} a"
         );
         ws.rebind_open(cx);
         assert!(is_prod(ws, i, cx), "the session says lab, the cluster PROD");
