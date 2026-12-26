@@ -3361,8 +3361,11 @@ impl Workspace {
                     ws.queue_event(window, cx);
                     cx.notify()
                 }
-                // The pane's Files panel subscribes to this itself (ensure_files).
-                TerminalEvent::CwdChanged | TerminalEvent::Submitted => {}
+                // The pane's Files panel subscribes to this itself (ensure_files), but a tmux tab's goes from pane to
+                // pane.
+                TerminalEvent::CwdChanged | TerminalEvent::Submitted => {
+                    ws.tmux_files_hear(view, ev, cx)
+                }
                 TerminalEvent::FilesWanted => {
                     if let Some(fc) = ws.file_conn_of(view, cx) {
                         view.update(cx, |v, cx| v.upload_connection(fc, cx));
@@ -3518,7 +3521,8 @@ impl Workspace {
     /// The user acted on the active tab (came to it, moved to another pane of its split, switched the setting):
     /// the automatic Files rule is read for its focused pane now. Besides a pane's opening this is the only place
     /// that writes it, so the dock never appears or disappears behind a running program (BUG-075).
-    fn settle_dock(&mut self, s: usize, cx: &App) {
+    fn settle_dock(&mut self, s: usize, cx: &mut Context<Self>) {
+        self.tmux_files_to_front(self.active_of(s), cx);
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
             return;
         };
@@ -5277,6 +5281,9 @@ impl Workspace {
         let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) else {
             return None;
         };
+        // The panes of a tmux window have one between them.
+        let has = |t: &TermTab| t.panes.iter().position(|p| p.conn.is_some());
+        let pi = t.tmux.as_ref().and_then(|_| has(t)).unwrap_or(pi);
         let pane = &mut t.panes[pi];
         if pane.conn.is_none() {
             let link = pane.link.clone();
@@ -5295,6 +5302,9 @@ impl Workspace {
         else {
             return; // the tab closed meanwhile
         };
+        if self.tmux_files_to_front(ti, cx) {
+            return;
+        }
         // The environment of *this pane's* session, looked up before the tab is borrowed mutably. Never the tab's
         // (the most severe across its panes): in a LAB + PROD split, Files opened from the LAB pane must not say PROD,
         // nor the PROD pane's say LAB (APP_REVIEW_R1 #1).
@@ -5337,6 +5347,7 @@ impl Workspace {
         });
         pane.files = Some(panel.clone());
         self.wire_files(view, &panel, cx);
+        self.tmux_files_to_front(ti, cx);
         cx.notify();
     }
 
@@ -5351,6 +5362,9 @@ impl Workspace {
         let weak = panel.downgrade();
         self._subs
             .push(cx.subscribe(view, move |_, view, ev: &TerminalEvent, cx| {
+                if view.read(cx).tmux().is_some() {
+                    return; // tmux_files_hear
+                }
                 if matches!(ev, TerminalEvent::CwdChanged)
                     && let Some(wd) = view.read(cx).cwd().cloned()
                 {
@@ -5360,38 +5374,37 @@ impl Workspace {
                     let _ = weak.update(cx, |p, cx| p.terminal_submitted(cx));
                 }
             }));
-        let source = view.downgrade();
+        let first = view.downgrade();
         let mut root_seen = None;
-        let sub =
-            self.hub_subscribe(
-                panel,
-                cx,
-                move |ws, panel, ev: &FilesEvent, window, cx| match ev {
-                    FilesEvent::OpenTerminalHere(dir) => {
-                        if let Some(view) = source.upgrade() {
-                            ws.open_terminal_here(&view, dir, window, cx);
-                        }
+        let sub = self.hub_subscribe(panel, cx, move |ws, panel, ev: &FilesEvent, window, cx| {
+            // In a tmux tab it goes from pane to pane.
+            let source = ws.view_with_files(panel).unwrap_or_else(|| first.clone());
+            match ev {
+                FilesEvent::OpenTerminalHere(dir) => {
+                    if let Some(view) = source.upgrade() {
+                        ws.open_terminal_here(&view, dir, window, cx);
                     }
-                    // Nothing moves: not the dock (files_auto, BUG-075), not the keyboard.
-                    FilesEvent::SftpChanged => ws.sftp_changed(&source, cx),
-                    FilesEvent::OpenCommander => {
-                        if let Some(view) = source.upgrade() {
-                            ws.open_commander_for(&view, window, cx);
-                        }
+                }
+                // Nothing moves: not the dock (files_auto, BUG-075), not the keyboard.
+                FilesEvent::SftpChanged => ws.sftp_changed(&source, cx),
+                FilesEvent::OpenCommander => {
+                    if let Some(view) = source.upgrade() {
+                        ws.open_commander_for(&view, window, cx);
                     }
-                    FilesEvent::Preview(path) => {
-                        if let Some(view) = source.upgrade() {
-                            ws.open_preview(&view, path, window, cx);
-                        }
+                }
+                FilesEvent::Preview(path) => {
+                    if let Some(view) = source.upgrade() {
+                        ws.open_preview(&view, path, window, cx);
                     }
-                    FilesEvent::Menu { at, keyboard } => {
-                        let shown = FilesPanel::shown(panel, cx);
-                        ws.open_files_menu(&shown, *at, *keyboard, window, cx)
-                    }
-                    FilesEvent::RootChanged => ws.root_changed(&source, panel, &mut root_seen, cx),
-                    FilesEvent::RootOver => {}
-                },
-            );
+                }
+                FilesEvent::Menu { at, keyboard } => {
+                    let shown = FilesPanel::shown(panel, cx);
+                    ws.open_files_menu(&shown, *at, *keyboard, window, cx)
+                }
+                FilesEvent::RootChanged => ws.root_changed(&source, panel, &mut root_seen, cx),
+                FilesEvent::RootOver => {}
+            }
+        });
         self._subs.push(sub);
     }
 

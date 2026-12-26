@@ -1283,10 +1283,7 @@ impl Reading {
             .filter(|(s, id)| *s == server && list.iter().any(|w| w.all.has(*id)))
             .map(|b| b.1);
         let first = again.or(first);
-        self.inner.change(|m| {
-            m.windows = list;
-            m.ready = true;
-        });
+        self.inner.change(|m| m.windows = list);
         self.settle();
         let seat = lock(&self.inner.first).take();
         if let Some(seat) = seat {
@@ -1302,6 +1299,8 @@ impl Reading {
                 }
             }
         }
+        // Last: who sees it ready also sees which pane the connection's own terminal has.
+        self.inner.change(|m| m.ready = true);
     }
 
     fn layout(&mut self, window: u32, all: &str, shown: &str) {
