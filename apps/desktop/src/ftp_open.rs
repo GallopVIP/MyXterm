@@ -104,6 +104,12 @@ impl Workspace {
                 });
                 let made_for = made_for.map(crate::place::of).unwrap_or_default();
                 ws.assign_remembered(session, &made_for, credential, label, cx);
+                // It wasn't written (a read-only file, a session edited meanwhile): the tab follows what is saved, or
+                // it would refuse its own login from now on.
+                let real = ws.entry_by_id(session).and_then(|e| e.credential.clone());
+                if real.as_ref() != Some(credential) {
+                    fc.update(cx, |fc, _| fc.login_not_assigned(credential, real));
+                }
             }
         });
         self._subs.push(sub);

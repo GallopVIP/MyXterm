@@ -1001,6 +1001,9 @@ pub struct RdpView {
     credential: Named,
     /// Whether the session still leads here and names `credential`.
     still: myxterm_sshterm::broker::Still,
+    /// What `still` said, while the sign-in card is being drawn: it reads the sessions file, and drawing asks about ten
+    /// times. `None` at every other moment, so whatever sends a password asks anew.
+    drawing: std::cell::Cell<Option<bool>>,
     /// The session as it was edited since this attempt began ([`RdpView::set_entry`]).
     edited: Option<Box<Entry>>,
     /// It was imported, and no server has accepted it yet (read when the tab opens).
@@ -1356,6 +1359,7 @@ impl RdpView {
             save_task: None,
             sequence: None,
             still: still_of(entry, &login.credential),
+            drawing: std::cell::Cell::new(None),
             credential: login.credential,
             edited: None,
             phase: Phase::Card,
@@ -2908,7 +2912,9 @@ impl RdpView {
     /// The saved credential, as long as the session leads to this computer and names it. The session may have been edited
     /// since the tab was opened, and "Change password" keeps the credential's id (GHSA-46cm-f6wh-mw2h).
     fn login(&self) -> Option<&(String, String, Option<String>)> {
-        self.credential.as_ref().filter(|_| self.still.holds())
+        self.credential
+            .as_ref()
+            .filter(|_| self.drawing.get().unwrap_or_else(|| self.still.holds()))
     }
 
     /// The login the next Connect uses.
@@ -4935,7 +4941,12 @@ impl Render for RdpView {
 
         let overlay = match &self.phase {
             Phase::Connected => None,
-            Phase::Card => Some(self.sign_in_card(cx)),
+            Phase::Card => {
+                self.drawing.set(Some(self.still.holds()));
+                let card = self.sign_in_card(cx);
+                self.drawing.set(None);
+                Some(card)
+            }
             Phase::Connecting(s) => Some(self.connecting_card(*s, cx)),
             Phase::Share(dial) => Some(self.share_card(dial, cx)),
             Phase::Trust(info) => Some(self.trust_card(info, cx)),

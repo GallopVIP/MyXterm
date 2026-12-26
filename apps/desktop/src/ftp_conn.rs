@@ -155,6 +155,13 @@ impl FileConn {
         self.login.as_ref()
     }
 
+    /// [`SignIn::not_assigned`].
+    pub(crate) fn login_not_assigned(&mut self, new: &str, real: Option<String>) {
+        if let Some(l) = &mut self.login {
+            l.not_assigned(new, real);
+        }
+    }
+
     /// What the back end can guarantee, where it says so (not over SSH).
     pub(crate) fn login_caps(&self) -> Option<Caps> {
         Some(self.login.as_ref()?.signed()?.caps)

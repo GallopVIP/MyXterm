@@ -713,6 +713,16 @@ impl SignIn {
         new
     }
 
+    /// The session doesn't name the login `new` after all ([`Kept::Assign`] couldn't be written): it names `real`. The
+    /// next connect asks for what the session names, and nothing else would be given out.
+    pub fn not_assigned(&mut self, new: &str, real: Option<String>) {
+        for t in std::iter::once(&mut self.target).chain(&mut self.next) {
+            if t.credential.as_deref() == Some(new) {
+                t.credential.clone_from(&real);
+            }
+        }
+    }
+
     /// Whether the session, edited while the sign-in ran, still means the login `user` that just worked.
     fn still_for(&self, user: &str) -> bool {
         let Some(next) = &self.next else { return true };
@@ -1498,6 +1508,30 @@ mod tests {
         ));
         let l = started(s.begin(false));
         assert!(matches!(l.password, FtpPassword::Stored { .. }));
+    }
+
+    /// The saved login was made, but the session's file couldn't be written: the tab goes on as the session says.
+    #[test]
+    fn a_login_that_could_not_be_assigned_is_not_the_sessions() {
+        for before in [None, Some("old".to_string())] {
+            for mut e in entries() {
+                e.credential.clone_from(&before);
+                let dir = tempfile::tempdir().unwrap();
+                let mut s = signin(&e, dir.path());
+                s.begin(false);
+                s.typed(typed(), false);
+                let kept = worked(&mut s, Some(Ok(("new".into(), "label".into())))).unwrap();
+                assert!(matches!(kept, Kept::Assign { .. }));
+                s.not_assigned("another", None);
+                assert_eq!(s.target().credential.as_deref(), Some("new"));
+                s.not_assigned("new", before.clone());
+                assert_eq!(
+                    s.target(),
+                    &Target::of(&e).unwrap(),
+                    "what the session says"
+                );
+            }
+        }
     }
 
     /// "Remember" belongs to the session as it was when the button was pressed.
