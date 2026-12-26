@@ -304,6 +304,10 @@ class NewsBuild(unittest.TestCase):
 
 
 class Drafts(unittest.TestCase):
+    def test_release_post_first_on_its_day(self):
+        day = [p.slug for p in news.load_posts() if str(p.date) == "2026-12-27"]
+        self.assertEqual(day[0], "myxterm-1-0-0")
+
     def test_lint(self):
         r = subprocess.run([sys.executable, str(HERE / "news.py"), "lint"], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)

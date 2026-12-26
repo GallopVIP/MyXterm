@@ -243,7 +243,8 @@ def load_posts():
         if p.slug in seen:
             raise NewsError(f"slug {p.slug!r} is used by {seen[p.slug].name} and {p.path.name}")
         seen[p.slug] = p.path
-    return sorted(posts, key=lambda p: (p.date, p.slug), reverse=True)  # newest first
+    # newest first; on one day a release post stands before the others
+    return sorted(posts, key=lambda p: (p.date, p.kind == "release", p.slug), reverse=True)
 
 
 # ---------------------------------------------------------------- Markdown subset
