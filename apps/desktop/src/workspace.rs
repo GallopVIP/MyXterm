@@ -4141,6 +4141,9 @@ impl Workspace {
     }
 
     fn focus_pane(&mut self, delta: isize, window: &mut Window, cx: &mut Context<Self>) {
+        if self.asks_in(window) {
+            return;
+        }
         let s = self.strip_in(window);
         let ti = self.active_of(s);
         self.tmux_unzoom(ti, cx);
@@ -5069,6 +5072,9 @@ impl Workspace {
     }
 
     fn refocus_active(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.keep_sheet(false, window, cx) {
+            return;
+        }
         match self.tabs.get(self.active_in(window)) {
             Some(Tab::Terminal(t)) => window.focus(&t.pane().view.focus_handle(cx), cx),
             Some(Tab::Home) => window.focus(&self.home_focus, cx),
@@ -5150,7 +5156,8 @@ impl Workspace {
             self.agents.page.draft = None;
         }
         // A two-step include armed in one tab never confirms in another (MULTI_HOST_SPLIT.md §2.4).
-        if self.active_of(s) != i {
+        let moved = self.active_of(s) != i;
+        if moved {
             self.disarm(cx);
         }
         self.set_active(s, i);
@@ -5201,6 +5208,7 @@ impl Workspace {
             Tab::Cold(t) => t.take_keyboard(window, cx),
             Tab::Home => window.focus(&self.home_focus, cx),
         }
+        self.keep_sheet(moved, window, cx);
         // Hidden RDP tabs draw nothing and ask their server to stop sending (RDP_EMBED_R1 Q4, P-10). Only this
         // window's: another window shows its own active tab.
         let range = self.strip_range(s);
@@ -8327,10 +8335,16 @@ impl Workspace {
                 ws.duplicate_tab_with(ws.active_in(window), false, window, cx)
             }))
             .on_action(cx.listener(|ws, _: &NextTab, window, cx| {
+                if ws.asks_in(window) {
+                    return;
+                }
                 let next = ws.strip_step(ws.strip_in(window), 1);
                 ws.activate(next, window, cx)
             }))
             .on_action(cx.listener(|ws, _: &PrevTab, window, cx| {
+                if ws.asks_in(window) {
+                    return;
+                }
                 let prev = ws.strip_step(ws.strip_in(window), -1);
                 ws.activate(prev, window, cx)
             }))
@@ -13098,6 +13112,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.asks_in(window) {
+            return;
+        }
         let here = self.strips[self.strip_in(window)].win;
         self.drop_floating_elsewhere(here, cx);
         self.menu = None;

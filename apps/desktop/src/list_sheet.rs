@@ -963,6 +963,10 @@ impl Workspace {
         let sheet = cx.new(|cx| ListSheet::new(s, me, win, cx));
         let focus = sheet.focus_handle(cx);
         self.open_sheet(sheet.clone(), &focus, window, cx);
+        if let Some(open) = self.sheet.as_mut() {
+            let sheet = sheet.clone();
+            open.focus = Box::new(move |cx| sheet.focus_handle(cx));
+        }
         Some(sheet)
     }
 }

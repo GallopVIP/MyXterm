@@ -6664,3 +6664,16 @@ status = "fixed"
 # Root cause: the secret was saved as an ordinary password in credentials.toml. The vault kept it from every other host, but gave it to an SSH
 # session with the Proxmox host itself.
 notes = "Token secrets have an index (virtual-host-tokens.toml) and a kind of keychain record of their own. Tests: a_server_is_added_and_removed_with_its_secret, a_token_is_no_password_whatever_an_index_says."
+
+[[bug]]
+id = "BUG-276"
+title = "What is typed goes into the terminal behind an open sheet after the search was closed"
+source = "Hand test of the Kubernetes sheet on Linux (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "1.0.0-rc.15"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the search, a tab change and a pane step gave the keyboard to the tab in front without looking for a sheet, a
+# question or the session editor over it. They do nothing now while one is open (Workspace::asks_in).
+notes = "Test: what_is_typed_stays_in_the_sheet (apps/desktop/src/kube_view_tests.rs)."

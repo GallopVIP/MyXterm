@@ -254,6 +254,72 @@ fn the_longest_names_still_fit_into_a_command_the_connection_sends() {
     }
 }
 
+/// BUG-276, seen by hand in 1.0.0-rc.15: after the search was closed, what was typed went into the shell behind the
+/// sheet, and Escape no longer closed the sheet.
+#[test]
+fn what_is_typed_stays_in_the_sheet() {
+    in_profile(&format!("{CHILD}keyboard_child"));
+}
+
+#[gpui::test]
+fn keyboard_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 0);
+    let tabs = ["web-1", "web-2"].map(|session| {
+        ws.update_in(cx, |ws, window, cx| {
+            let key = live_tab_in(ws, session, None, None, cx);
+            ws.containers_fake = Some(Arc::new(Fake::default()) as Arc<dyn Channels>);
+            ws.activate(ws.tab_index(key).expect("tab"), window, cx);
+            key
+        })
+    });
+    ws.update_in(cx, |ws, window, cx| ws.open_kube(window, cx));
+    cx.run_until_parked();
+    let v = sheet(&ws, cx).expect("open");
+    let held = |what: &str, cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        let held = cx.update(|w, app| v.focus_handle(app).contains_focused(w, app));
+        assert!(held, "{what}");
+    };
+    held("opened", cx);
+    // Neither the search nor the keys for the next tab and pane work over it.
+    ws.update_in(cx, |ws, window, cx| {
+        ws.open_palette(window, cx);
+        assert!(ws.palette.is_none());
+        window.dispatch_action(Box::new(super::super::NextTab), cx);
+        ws.focus_pane(1, window, cx);
+    });
+    held("the search and the keys", cx);
+    ws.update_in(cx, |ws, window, cx| {
+        assert_eq!(ws.tabs[ws.active_in(window)].key(), tabs[1]);
+    });
+    // Another tab comes to the front by itself.
+    ws.update_in(cx, |ws, window, cx| {
+        ws.activate(ws.tab_index(tabs[0]).expect("tab"), window, cx)
+    });
+    held("another tab", cx);
+    // Escape reaches the sheet, and then the tab in front has the keyboard, not the one from before.
+    keys("escape", cx);
+    if sheet(&ws, cx).is_some() {
+        keys("escape", cx);
+    }
+    assert!(sheet(&ws, cx).is_none());
+    ws.update_in(cx, |ws, window, cx| {
+        let i = ws.active_in(window);
+        assert_eq!(ws.tabs[i].key(), tabs[0]);
+        let Tab::Terminal(t) = &ws.tabs[i] else {
+            panic!("a terminal")
+        };
+        assert!(t.pane().view.focus_handle(cx).is_focused(window));
+        // The same over the session editor.
+        ws.open_editor(None, Vec::new(), window, cx);
+        ws.open_palette(window, cx);
+        assert!(ws.palette.is_none() && ws.editor.is_some());
+        ws.close_editor(window, cx);
+        ws.open_palette(window, cx);
+        assert!(ws.palette.is_some());
+    });
+}
+
 #[test]
 fn the_cluster_is_chosen_first_and_always_named() {
     in_profile(&format!("{CHILD}choose_child"));
