@@ -651,12 +651,18 @@ fn another_gateway_waits_and_drops_the_saved_credential() {
         ("gw2.example", None)
     );
 
+    // The computer's password would go to the gateway too: that is another way, and no saved login goes along.
+    b.edit_session("x", |e| e.credential = Some("anywhere".into()));
     a.edit_session("x", |e| {
         e.desktop.gateway.as_mut().expect("gateway").same_user = true;
     });
     a.pass();
-    assert!(!b.pass().rows.is_empty());
+    let row = one(&b.pass().rows).clone();
+    assert_eq!(row.reasons, [Reason::Route]);
     assert!(!at(&b).same_user);
+    b.take(&row);
+    assert!(at(&b).same_user);
+    assert_eq!(b.session("x").expect("x").credential, None);
 }
 
 #[test]

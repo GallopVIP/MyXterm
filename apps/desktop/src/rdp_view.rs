@@ -1567,6 +1567,8 @@ impl RdpView {
         // The host, port and login of another protocol are not this tab's.
         if entry.kind == self.entry.kind {
             self.edited = (self.entry != *entry).then(|| Box::new(entry.clone()));
+        } else {
+            self.edited = None;
         }
         self.settle_edit(cx);
     }
@@ -2738,6 +2740,14 @@ impl RdpView {
         self.ended_system_first = false;
         self.pending_remember = None;
         self.vault_task = None;
+        // An edit that waited: the card shows where the session leads now, and Connect is pressed for that.
+        let was = self.endpoint.clone();
+        self.settle_edit(cx);
+        if self.endpoint != was {
+            self.phase = Phase::Card;
+            cx.notify();
+            return;
+        }
         if let Err(e) = tab_supported(&self.entry) {
             self.card_error = Some(e);
             cx.notify();
@@ -3525,6 +3535,13 @@ impl RdpView {
                 cx.notify();
             });
         }));
+    }
+
+    /// Cancel or Back on a certificate's card: the sign-in card, for the computer the session leads to now.
+    fn leave_certificate(&mut self, cx: &mut Context<Self>) {
+        self.phase = Phase::Card;
+        self.settle_edit(cx);
+        cx.notify();
     }
 
     fn cancel(&mut self, cx: &mut Context<Self>) {
@@ -4868,10 +4885,7 @@ impl RdpView {
                     )
                     .child(
                         crate::workspace::Workspace::button("rdp-trust-cancel", "", tr!(button, ctx = "card button", "Cancel"), false)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.phase = Phase::Card;
-                                cx.notify();
-                            })),
+                            .on_click(cx.listener(|this, _, _, cx| this.leave_certificate(cx))),
                     ),
             );
         self.card_frame(
@@ -5060,10 +5074,7 @@ impl RdpView {
             ))
             .child(
                 crate::workspace::Workspace::button("rdp-changed-back", "", tr!(button, "Back"), false).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        this.phase = Phase::Card;
-                        cx.notify();
-                    }),
+                    cx.listener(|this, _, _, cx| this.leave_certificate(cx)),
                 ),
             );
         self.card_frame(
@@ -7285,6 +7296,45 @@ mod pane_ui_tests {
                 v.vault_failed("the session changed meanwhile".into(), cx);
                 assert!(matches!(v.phase, Phase::Ended { error: true, .. }));
                 assert_eq!(v.address(), "192.0.2.99:3389");
+            });
+        });
+    }
+
+    /// Review GHSA-46cm R5, S4: Cancel on a certificate's card showed the sign-in for the old computer.
+    #[gpui::test]
+    fn leaving_a_certificate_shows_the_computer_the_session_leads_to_now(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let mut e = cx.update(|_, cx| rdp.read(cx).entry.clone());
+        e.host = "192.0.2.99".into();
+        cx.update(|_, cx| {
+            rdp.update(cx, |v, cx| {
+                v.password.update(cx, |p, cx| p.set_for_test("typed", cx));
+                v.set_entry(&e, cx);
+                v.end_attempt();
+                assert_ne!(v.address(), "192.0.2.99:3389");
+                v.leave_certificate(cx);
+                assert!(matches!(v.phase, Phase::Card));
+                assert_eq!(v.address(), "192.0.2.99:3389");
+                assert!(v.password.read(cx).is_empty());
+            });
+        });
+    }
+
+    /// Review GHSA-46cm R5: Connect pressed while an edit waits shows the new computer and dials nothing.
+    #[gpui::test]
+    fn connect_is_for_the_computer_the_card_shows(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let mut e = cx.update(|_, cx| rdp.read(cx).entry.clone());
+        e.host = "192.0.2.99".into();
+        cx.update(|window, cx| {
+            rdp.update(cx, |v, cx| {
+                v.set_entry(&e, cx);
+                v.end_attempt();
+                v.phase = Phase::Card;
+                v.connect(window, cx);
+                assert_eq!(v.address(), "192.0.2.99:3389");
+                assert!(matches!(v.phase, Phase::Card) && v.client.is_none());
+                assert!(v.card_error.is_none());
             });
         });
     }

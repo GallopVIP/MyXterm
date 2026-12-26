@@ -750,3 +750,56 @@ fn the_gateways_login_follows_no_edit_and_no_other_user(cx: &mut TestAppContext)
         assert!(v.gateway_shape().is_some_and(|g| !g.credential));
     });
 }
+
+/// Review GHSA-46cm R5, S1 and S2: somebody else's sign-in at the gateway neither replaces a saved password nor gets it.
+#[gpui::test]
+fn a_gateways_saved_password_stays_with_its_user(cx: &mut TestAppContext) {
+    let (tab, cx) = card(gateway("gw.lab.example", false), cx);
+    crate::ssh_tab::mark_rejected("rdg-ann");
+    for (who, replaced) in [("LAB\\bob", false), ("LAB\\ann", true)] {
+        view(&tab, cx, |v, cx| {
+            v.saved = true;
+            v.notice = None;
+            let g = v.gateway.cfg.as_mut().expect("gateway");
+            g.user = None;
+            v.gateway.credential = Some(("rdg-ann".into(), "Gate".into(), Some("LAB\\ann".into())));
+            v.gateway.still = Default::default();
+            v.gateway.remember = true;
+            v.gateway.user.update(cx, |u, cx| u.set_text(who, cx));
+        });
+        type_in(&tab, "for-gw", "for-pc", cx);
+        start(&tab, cx).expect("ready");
+        view(&tab, cx, |v, cx| {
+            v.gateway_password_requested(7, cx);
+            assert_eq!(v.gateway.pending.is_some(), replaced, "{who}");
+            assert_eq!(v.notice.is_some(), !replaced, "{who}");
+        });
+    }
+
+    let (dir, mut store) = vault("update");
+    let mut g = gateway("gw.lab.example", false);
+    let saved = save_gateway_password(&mut store, &g, &held(None)).expect("saved");
+    let update = |username: &str| PendingRemember {
+        username: username.into(),
+        update: Some(saved.clone()),
+        ..held(None)
+    };
+    g.user = None;
+    let said = save_gateway_password(&mut store, &g, &update("LAB\\bob")).expect_err("another's");
+    assert!(said.contains("edge") && said.contains("bob"), "{said}");
+    save_gateway_password(&mut store, &g, &update("LAB\\edge")).expect("its own");
+    std::fs::remove_dir_all(&dir).ok();
+
+    let who = |sent: &str, own: Option<&str>| Who {
+        sent: sent.into(),
+        own: own.map(Into::into),
+    };
+    let ann = Some("LAB\\ann".to_string());
+    assert!(who("LAB\\bob", None).refuses(&ann).is_some());
+    assert!(who("LAB\\ann", None).refuses(&ann).is_none());
+    assert!(
+        who("bob", Some("bob")).refuses(&ann).is_none(),
+        "saved with the session"
+    );
+    assert!(who("bob", None).refuses(&None).is_none(), "nobody's");
+}

@@ -149,7 +149,7 @@ fn message_text(text: &str) -> Message {
 
 fn destination(host: &str, prod: bool) -> myxterm_vault::Destination<'_> {
     myxterm_vault::Destination {
-        // Whose it is was judged in `gateway_request`, where a name with and without its domain can be one account.
+        // Judged in `gateway_request` and `release`: a name with and without its domain can be one account.
         user: None,
         host,
         encrypted: true,
@@ -161,10 +161,29 @@ fn destination(host: &str, prod: bool) -> myxterm_vault::Destination<'_> {
     }
 }
 
+/// Who signs in at the gateway: the name sent, and the one saved with the session (or its gateway).
+struct Who {
+    sent: String,
+    own: Option<String>,
+}
+
+impl Who {
+    /// Why the saved password of user `of` isn't for this one.
+    fn refuses(&self, of: &Option<String>) -> Option<String> {
+        other_user(of, &self.own, &self.sent).map(|of| {
+            tr!(
+                "The saved credential can't be used: {e}",
+                e = tr!("it is for user {user}", user = of)
+            )
+        })
+    }
+}
+
 /// A saved password for the gateway `host`, as text, unless the session was changed meanwhile. Blocks on the keychain.
 fn release(
     id: &str,
     still: &myxterm_sshterm::broker::Still,
+    who: &Who,
     host: &str,
     prod: bool,
 ) -> Result<Zeroizing<String>, String> {
@@ -181,6 +200,10 @@ fn release(
         ),
         Some(e) => tr!("The saved credential can't be used: {e}", e = e),
     })?;
+    // The tab may have been opened before the record could be read.
+    if let Some(said) = who.refuses(&rel.username) {
+        return Err(said);
+    }
     String::from_utf8(rel.secret.expose().to_vec())
         .map(Zeroizing::new)
         .map_err(|_| tr!("the saved password isn't valid text").to_string())
@@ -397,10 +420,18 @@ impl RdpView {
                 return self.back_to_card(Some(tr!("the saved credential is gone").into()), cx);
             };
             let (host, prod) = (g.host.trim().to_string(), self.prod);
+            let who = Who {
+                sent: self.gateway.sent_user.clone(),
+                own: if g.same_user {
+                    self.entry.user.clone()
+                } else {
+                    g.user.clone()
+                },
+            };
             let generation = self.gate.generation();
             let read = cx
                 .background_executor()
-                .spawn(async move { release(&id, &still, &host, prod) });
+                .spawn(async move { release(&id, &still, &who, &host, prod) });
             self.gateway.task = Some(cx.spawn(async move |this, cx| {
                 let result = read.await;
                 let _ = this.update(cx, |v, cx| {
@@ -433,12 +464,21 @@ impl RdpView {
         }
         self.gateway.typed_sent = true;
         if !g.same_user && self.saved && self.gateway.remember {
-            self.gateway.pending = Some(PendingRemember {
-                username: self.gateway.sent_user.clone(),
-                password: password.clone(),
-                update: self.gateway.refused(),
-                gateway: None,
-            });
+            let (update, sent) = (self.gateway.refused(), self.gateway.sent_user.clone());
+            let of = self.gateway.login().and_then(|c| c.2.clone());
+            match &update {
+                Some((_, label)) if let Some(of) = other_user(&of, &g.user, &sent) => {
+                    self.notice = Some((other_user_text(label, &of, &sent), false));
+                }
+                _ => {
+                    self.gateway.pending = Some(PendingRemember {
+                        username: sent,
+                        password: password.clone(),
+                        update,
+                        gateway: None,
+                    });
+                }
+            }
         }
         self.send_gateway_password(nonce, password, cx);
     }
@@ -507,7 +547,7 @@ impl RdpView {
             self.shares.end();
         }
         if self.gateway.sends_saved
-            && let Some((id, _, _)) = self.gateway.credential.clone()
+            && let Some((id, _, _)) = self.gateway.login().cloned()
         {
             cx.background_executor()
                 .spawn(async move { crate::ssh_tab::credential_accepted(&id) })
@@ -540,7 +580,8 @@ impl RdpView {
                 let connected = matches!(v.phase, Phase::Connected);
                 v.notice = Some(remember_notice(&saved, connected));
                 if let Ok((id, label)) = saved {
-                    if crate::place::of(&v.entry) == made_for {
+                    let same = v.gw().is_some_and(|now| now.user == g.user);
+                    if same && crate::place::of(&v.entry) == made_for {
                         v.gateway.credential = Some((id.clone(), label.clone(), Some(username)));
                         v.gateway.follow(&v.entry);
                         v.gateway.use_credential = true;
@@ -818,7 +859,12 @@ pub(super) fn save_gateway_password<S: myxterm_vault::SecretStore>(
     g: &RdpGateway,
     p: &PendingRemember,
 ) -> Result<(String, String), String> {
-    if p.update.is_some() {
+    if let Some((id, label)) = &p.update {
+        // The record may name a user this tab didn't know of.
+        let of = store.details(id).map_err(|e| e.to_string())?.username;
+        if let Some(of) = other_user(&of, &g.user, &p.username) {
+            return Err(other_user_text(label, &of, &p.username));
+        }
         return save_held(store, "", "", p);
     }
     // l10n: not-ui the name of a credential, as "RDP <session>"
