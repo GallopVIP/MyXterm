@@ -113,7 +113,7 @@
             <tr><th scope="row">远程桌面</th><td data-label="MobaXterm（据 Mobatek）">RDP、VNC 和 XDMCP <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm 目前">RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输</td></tr>
             <tr><th scope="row">宏和多终端</th><td data-label="MobaXterm（据 Mobatek）">宏（Home 版：4 个）<a class="src" href="#s-moba-dl">[1]</a>；MultiExec 可同时向所有终端输入 <a class="src" href="#s-moba-doc">[4]</a></td><td data-label="MyXterm 目前">没有脚本功能，也没有录制宏。带字段的片段、每个会话的启动命令、在多台主机上执行一条命令（带预览并先在一台主机上执行）；可向标签页的所有窗格输入</td></tr>
             <tr><th scope="row">保存的密码</th><td data-label="MobaXterm（据 Mobatek）">由主密码保护 <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm 目前">只保存在系统钥匙串中：macOS 钥匙串、Windows 凭据管理器、Linux Secret Service</td></tr>
-            <tr><th scope="row">插件和网络服务器</th><td data-label="MobaXterm（据 Mobatek）">插件；网络守护进程包括 TFTP、NFS 和 Cron <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm 目前">无</td></tr>
+            <tr><th scope="row">插件和网络服务器</th><td data-label="MobaXterm（据 Mobatek）">插件；网络守护进程包括 TFTP、NFS 和 Cron <a class="src" href="#s-moba-dl">[1]</a></td><td data-label="MyXterm 目前">没有插件；用 TFTP 和 HTTP 提供一个文件夹</td></tr>
           </tbody>
         </table>
       </div>
@@ -122,7 +122,7 @@
       <h2 id="stay">什么时候 MobaXterm 是更好的选择？</h2>
       <ul data-i18n="fact">
         <li><strong>你需要 Windows 上成熟的 X 服务器。</strong>MobaXterm 自带一个。MyXterm 自带的是实验性的；它也可以把 X11 转发到你自己安装的 X 服务器。</li>
-        <li><strong>你会用到录制宏、插件或内置网络服务器。</strong>MyXterm 这些都没有。</li>
+        <li><strong>你会用到录制宏、插件，或 NFS 和 Cron 之类的服务器。</strong>MyXterm 这些都没有。</li>
         <li><strong>你想要一个发布历史多年的程序。</strong>MyXterm 从 2026年12月起才有稳定版。</li>
         <li><strong>Home 版已经够用：</strong>一个人使用，自己安装，不超出它的限制。那样 MobaXterm 也不会花你一分钱 <a class="src" href="#s-moba-lic">[2]</a>。</li>
       </ul>

@@ -8,6 +8,14 @@
   <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <entry>
+    <title>How to load firmware into a router or switch with a TFTP server on your computer</title>
+    <id>tag:myxterm.org,2026-12-27:articles/tftp-server-router-switch-firmware</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/tftp-server-router-switch-firmware"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Load firmware into a router or switch by TFTP or HTTP from a Mac, Windows or Linux computer: commands, ports, firewalls, and the checksum at the end.</summary>
+  </entry>
+  <entry>
     <title>How to use one RDP session on two or more monitors, on a Mac or Windows</title>
     <id>tag:myxterm.org,2026-12-27:articles/rdp-multiple-monitors-mac-windows</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/rdp-multiple-monitors-mac-windows"/>

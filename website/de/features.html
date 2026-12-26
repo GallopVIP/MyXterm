@@ -88,6 +88,7 @@
             <tr><th scope="row">Dateien</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Desktops</th><td>RDP in einem Tab, auch über ein Remotedesktopgateway und auf mehreren Monitoren (macOS und Windows), VNC in einem Tab, X11-Weiterleitung</td></tr>
             <tr><th scope="row">Server</th><td>Host-Monitor für Linux, docker- und podman-Container, tmux-Sessions, Tunnel, ein Befehl auf vielen Hosts</td></tr>
+            <tr><th scope="row">Dateiserver</th><td>Ein Ordner für Netzwerkgeräte, per TFTP oder HTTP</td></tr>
             <tr><th scope="row">Importiert aus</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp-Dateien, CSV-Tabellen, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Systeme</th><td>macOS (Apple Silicon und Intel), Windows 10 und 11 (x64), Linux (x64 und 64-Bit-ARM)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Tunnel</dt><dd>Lokale, entfernte und SOCKS-Weiterleitungen auf einer eigenen Seite, mit einer Anmeldekarte für Passwörter und Codes. Sie lauschen nur auf diesem Computer, sofern Sie nicht das Netzwerk erlauben.</dd>
         <dt>Weiterleitungen einer Session</dt><dd>Eine gespeicherte SSH-Session kann eigene Weiterleitungen mitbringen. Das Menü des Tabs listet sie auf und kann jede stoppen, starten und kopieren.</dd>
         <dt>Welches Programm belegt einen Port</dt><dd>Network tools, Local ports listet die lauschenden Ports dieses Computers und das Programm hinter jedem auf.</dd>
+        <dt>Dateiserver <span class="plate plate-muted">standardmäßig aus</span></dt><dd>Netzwerktools, Dateiserver bietet Switches, Routern und anderen Geräten einen Ordner per TFTP oder HTTP an. Geräte können auch Dateien senden, wenn Sie es erlauben. Er endet von selbst nach einer Stunde oder nach einer Zeit, die Sie wählen. <a href="/de/articles/tftp-server-router-switch-firmware">So laden Sie damit Firmware</a>.</dd>
         <dt>Ping, Traceroute, DNS, Portprüfung, Wake-on-LAN</dt><dd>Die täglichen Prüfungen in einem Tab, ohne das Programm zu verlassen.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Aufzeichnung und Wiedergabe von Sessions</li>
         <li data-status-of="APP-110=planned">Eine Sperre für das Programm nach einiger Leerlaufzeit</li>
         <li data-status-of="TEAM-001=planned">Gemeinsame Sessions für ein Team</li>
-        <li data-status-of="SRV-001=planned">TFTP und andere eingebaute Server</li>
+        <li data-status-of="SRV-001=partial">Eingebaute FTP- und NFS-Server</li>
         <li data-status-of="MOB-001=planned">Apps für iOS und Android</li>
       </ul>
       <p data-i18n="fact">Viele vorhandene Funktionen tun noch nicht alles, was wir für sie planen. <a href="/de/docs/features">Funktionsstand nach ID</a> zeigt den Stand jeder einzelnen.</p>

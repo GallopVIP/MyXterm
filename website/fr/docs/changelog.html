@@ -118,6 +118,7 @@
         <li><strong>Passerelle Bureau à distance&nbsp;:</strong> essayée avec une passerelle réelle, Windows Server 2022, depuis macOS et Windows 11. Les comptes d’un domaine, les autres versions de Windows et une passerelle derrière un proxy ne sont pas testés. Les passerelles qui exigent Kerberos, une carte à puce, Microsoft Entra ID ou un second facteur ne fonctionnent pas.</li>
         <li><strong>Plusieurs écrans&nbsp;:</strong> sur macOS et Windows, pas sous Linux. L’ordinateur distant doit avoir Windows 8.1, Windows Server 2012 R2 ou plus récent. Essayé sous Windows 11 avec deux écrans, à travers une passerelle réelle vers Windows Server 2022&nbsp;; sous macOS, tests automatisés seulement.</li>
         <li><strong>Les conteneurs</strong> ont été essayés avec podman, pas avec docker.</li>
+        <li><strong>Serveur de fichiers&nbsp;:</strong> testé avec les programmes TFTP de Linux et de macOS, curl et wget, pas avec un vrai commutateur ou routeur. La réception de fichiers n’a que des tests automatiques. TFTP et HTTP n’ont ni authentification ni chiffrement.</li>
         <li><strong>Les ports série</strong> n’ont pas été essayés avec un vrai adaptateur.</li>
         <li><strong>Les méthodes de saisie chinoise, japonaise et coréenne</strong> n’ont pas été testées dans les terminaux sous Windows et Linux.</li>
         <li>L’enregistrement de session, un verrouillage de l’application et le presse-papiers VNC ne sont pas encore là. <a href="/fr/features#missing">La liste complète</a>.</li>
@@ -144,6 +145,7 @@
         <li><strong>Onglets&nbsp;:</strong> faites-en glisser un sur un terminal pour diviser l’écran (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>) ou vers l’extérieur dans sa propre fenêtre (<a href="https://github.com/adramelech/MyXterm/issues/342">#342</a>).</li>
         <li><strong>Apparence et touches&nbsp;:</strong> une image de fond (APP-123) et vos propres raccourcis clavier (APP-009, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>Vos données&nbsp;:</strong> sauvegardes et sessions supprimées récemment (APP-104), synchronisation par un dossier, désactivée par défaut (SYNC-001), mode hors ligne et une page qui liste tous les fichiers que MyXterm conserve (APP-011).</li>
+        <li><strong>Serveur de fichiers&nbsp;:</strong> un dossier pour les commutateurs, routeurs et autres équipements, en TFTP ou HTTP, éteint jusqu’à ce que vous le démarriez (SRV-001).</li>
         <li><strong>Pages d’aide</strong> dans le programme, avec une recherche (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Modifications</h3>

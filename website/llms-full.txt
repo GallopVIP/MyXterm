@@ -23,6 +23,7 @@ MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, 
 - [FTP, FTPS and S3](https://myxterm.org/articles/ftp-s3-client-with-ssh) in the two-panel Commander, next to SFTP
 - [SSH certificates and one-time codes](https://myxterm.org/features#ssh) the code waits in your keychain until you press the button
 - [Snippets](https://myxterm.org/features#many) commands you keep, with fields that are asked for each time
+- [File server](https://myxterm.org/articles/tftp-server-router-switch-firmware) firmware for switches and routers, over TFTP or HTTP
 - [Nine more imports](https://myxterm.org/features#sessions) among them Xshell, WindTerm, mRemoteNG, Remmina and Tabby
 
 Also new: transfers that pause and resume, comparison of two folders, a background picture, your own keyboard shortcuts, backups. [MyXterm 1.0 in detail](https://myxterm.org/news/myxterm-1-0-0), with what isn't tested.
@@ -212,6 +213,7 @@ v1.0.0 is the current stable release, published on 27 December 2026. macOS build
 | Files | SFTP, SCP, FTP, FTPS, S3, ZMODEM |
 | Desktops | RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding |
 | Servers | Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts |
+| File server | One folder for network devices, over TFTP or HTTP |
 | Imports from | MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config` |
 | Systems | macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM) |
 
@@ -314,6 +316,7 @@ Under Tools.
 - **Tunnels**: Local, remote and SOCKS forwards on a page of their own, with a sign-in card for passwords and codes. They listen on this computer only unless you allow the network.
 - **Forwards of a session**: A saved SSH session can carry its own forwards. The tab's menu lists them and can stop, start and copy each one.
 - **Which program holds a port**: Network tools, Local ports lists the listening ports of this computer and the program behind each.
+- **File server off by default**: Network tools, File server offers one folder to switches, routers and other devices, over TFTP or HTTP. Devices can send files too, if you allow it. It ends by itself after an hour or a time you choose. [How to load firmware with it](https://myxterm.org/articles/tftp-server-router-switch-firmware).
 - **Ping, traceroute, DNS, port check, Wake-on-LAN**: The everyday checks, in a tab, without leaving the program.
 
 ### Work on many hosts at once
@@ -381,7 +384,7 @@ These are not in the program today. The order says nothing about dates.
 - Session recording and replay
 - A lock for the program after some idle time
 - Shared sessions for a team
-- TFTP and other built-in servers
+- Built-in FTP and NFS servers
 - Apps for iOS and Android
 
 Many functions that are there do not do everything we plan for them. [Feature status by ID](https://myxterm.org/docs/features) has the state of each one.
@@ -455,6 +458,14 @@ Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desk
 
 MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
 
+### Servers and networks
+
+#### Is there a TFTP server in MyXterm?
+
+Yes, from version 1.0.0, on macOS, Windows and Linux. Network tools, File server offers one folder to switches and routers over TFTP or HTTP. It is off until you press Start and ends by itself after an hour, unless you choose another time. Devices can send files to it over TFTP, if you allow that.
+
+[Step by step](https://myxterm.org/articles/tftp-server-router-switch-firmware).
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -497,8 +508,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 30 | 4 | 46 | 27 | 0 |
-| P2 | 65 | 40 | 3 | 14 | 8 | 0 |
-| All | 270 | 84 | 10 | 136 | 40 | 0 |
+| P2 | 65 | 39 | 3 | 15 | 8 | 0 |
+| All | 270 | 83 | 10 | 137 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -685,7 +696,8 @@ MobaXterm columns: Mobatek's own pages, read on 6 December 2026. Prices change; 
 
 - **A mature X server.** MyXterm's own one for Windows is experimental and off by default. With VcXsrv, XQuartz or Xorg, X11 forwarding works on every system.
 - **Recorded macros.** MyXterm has snippets that you write yourself.
-- **Plugins, built-in network servers such as TFTP, and a text editor.** None of the three exists in MyXterm.
+- **Plugins and a text editor.** Neither exists in MyXterm.
+- **More network servers,** such as NFS and Cron. MyXterm serves files over TFTP and HTTP only.
 - **A bundled set of Unix commands on Windows.** MyXterm runs the shells you have: PowerShell, cmd, Git Bash, WSL.
 - **XDMCP and Rsh sessions**, and in the VNC tab clipboard and file transfer.
 - **Facts about MyXterm.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
@@ -732,7 +744,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Saved passwords | Stored, protected by a master password. [download page](https://mobaxterm.mobatek.net/download.html) | In the keychain of your system: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
 | Network tools | Command-line network tools in the local terminal. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | Ping, traceroute, DNS, TCP port check, Wake-on-LAN, and which program holds a port of this computer |
 | Text editor | MobaTextEditor. [documentation §2.4](https://mobaxterm.mobatek.net/documentation.html#2_4) | Not built in. F4 opens a remote file in your own editor and offers to upload it when you save |
-| Embedded servers | Network servers such as TFTP; in the Home edition, TFTP, NFS and Cron stop after 360 s. [download page](https://mobaxterm.mobatek.net/download.html) | None yet |
+| Embedded servers | Network servers such as TFTP; in the Home edition, TFTP, NFS and Cron stop after 360 s. [download page](https://mobaxterm.mobatek.net/download.html) | TFTP and HTTP for one folder, off until you start it, for as long as you choose |
 | Remote monitoring | Monitoring bar under SSH terminals. [changelog v10.6, v25.2](https://mobaxterm.mobatek.net/download-home-edition.html) | CPU, memory, disks, network and processes of a Linux host, in a panel and in the status bar; it can be turned off for each session. Docker and podman containers and tmux sessions of the host |
 | Plugins | Official plugins. [plugins page](https://mobaxterm.mobatek.net/plugins.html) | None yet |
 | Terminal font and colours | Font choice and size, colour schemes you can customise. [documentation §3.2](https://mobaxterm.mobatek.net/documentation.html#3_2) | Any fixed-width font of your computer (JetBrains Mono built in), size 8 to 32, colour schemes apart from the theme, your own 16 ANSI colours, a background image |
@@ -2071,14 +2083,14 @@ MobaXterm column: Mobatek's download, features and documentation pages [1] [3] [
 | Remote desktop | RDP, VNC and XDMCP [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Macros and many terminals | Macros (Home Edition: 4) [1]; MultiExec types into all terminals at once [4] | No scripting and no recorded macros. Snippets with fields, a start command per session, one command on many hosts with a preview and one host first; typing into all panes of a tab |
 | Saved passwords | Protected by a master password [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
-| Plugins and network servers | Plugins; TFTP, NFS and Cron among the network daemons [1] | None |
+| Plugins and network servers | Plugins; TFTP, NFS and Cron among the network daemons [1] | No plugins; TFTP and HTTP for one folder |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
 ### When is MobaXterm the better choice?
 
 - **You need a mature X server on Windows.** MobaXterm bundles one. MyXterm's own is experimental; it also forwards X11 to an X server you install yourself.
-- **You use recorded macros, plugins or the built-in network servers.** MyXterm has none of these.
+- **You use recorded macros, plugins or servers such as NFS and Cron.** MyXterm has none of these.
 - **You want a program with many years of releases.** MyXterm has had stable releases since December 2026.
 - **The Home Edition already covers you:** one person, installed by yourself, within its limits. Then MobaXterm costs you nothing either [2].
 
@@ -3597,7 +3609,7 @@ MyXterm is a free, open-source (Apache-2.0) connection manager and terminal for 
 | Old SSH | Legacy algorithms per host, never silently | SHA-1 key exchange, ssh-rsa and CBC allowed for one session, one class at a time |
 | Bulk commands | Preview, canary, per-device results | Run command on hosts with one host first and grouped results; typing into several panes at once |
 | Evidence | Logs with timestamps and name templates; loud failure | Session logs with name templates; line times; highlighting with your own words |
-| Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection; SCP for devices without SFTP; ZMODEM. No XMODEM, no built-in TFTP server |
+| Files | SFTP, SCP fallback, ZMODEM | SFTP on the tab's connection; SCP for devices without SFTP; ZMODEM; a built-in TFTP and HTTP server. No XMODEM |
 | Login steps | Send the pager command after login | A start command per session, and becoming root after sign-in; no script that waits for prompts |
 | GUI tools | X11 forwarding, untrusted by default | X11 forwarding to your system's X server; an experimental X server for Windows, off by default |
 
@@ -4099,6 +4111,117 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 3. Remmina source, the data folder: [gitlab.com/Remmina/Remmina](https://gitlab.com/Remmina/Remmina/-/blob/master/src/remmina_file_manager.c)
 4. Apple App Store, Windows App (it connects through a Remote Desktop Gateway): [apps.apple.com](https://apps.apple.com/us/app/windows-app/id1295203466)
 5. MyXterm user guide, importing sessions (file places and what comes over): [docs/user/IMPORT.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/IMPORT.md)
+
+## TFTP or HTTP server for router and switch firmware: commands, ports, firewall, checksum: How to load firmware into a router or switch with a TFTP server on your computer
+
+URL: https://myxterm.org/articles/tftp-server-router-switch-firmware · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Put the image into a folder of its own, serve that folder on the address the device can reach, let the device fetch it, compare the checksum and stop the server. Take HTTP instead of TFTP when the device offers both: it needs one port and passes firewalls more easily. MyXterm 1.0.0 has both servers built in, on macOS, Windows and Linux.
+
+### TFTP, HTTP or SCP: which one to use
+
+| Protocol | Port | Protection | Good for |
+|---|---|---|---|
+| SCP or SFTP | TCP 22 | Sign-in and encryption of SSH | Every device that has it; no server on your computer is needed |
+| HTTP | One TCP port, for example 8080 | None | Large images, and a firewall or NAT in between |
+| TFTP | UDP 69 for the request, another port for the data [1] | None: no login and no access control [1] | Boot loaders, phones and old devices that know nothing else |
+
+TFTP is slow by design: it sends 512 bytes and waits for an answer [1]. Larger blocks [2] and several blocks per answer [3] came later, and both sides have to know them. MyXterm's server does.
+
+### Serve the image from MyXterm, step by step
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager. The file server is part of version 1.0.0 [4].
+
+1. Put the image into a folder with nothing else in it. Everybody who reaches the server can read that folder.
+2. Open **Network tools**, **File server** and choose the folder. Whole disks and your home folder are refused.
+3. Choose the address that the device can reach. The first choice, **This computer only**, serves no other device.
+4. Choose TFTP, HTTP or both and press **Start**. The status bar says SERVING for as long as it runs.
+5. Type the copy command on the device. The page shows the address to use.
+6. Press **Stop** when the copy is done. If you forget, it ends by itself after an hour.
+
+On a Cisco IOS switch the command is one of these two; other makers have their own words for it:
+
+```
+copy tftp://192.0.2.17/c2960.bin flash:
+copy http://192.0.2.17:8080/c2960.bin flash:
+```
+
+Under the buttons, MyXterm lists every transfer with the address of the device, how far it is, and why a request was refused. Your SSH or serial session to the same switch stays open in the next tab.
+
+### Check the image before you restart the device
+
+A broken image can leave a switch without a system. Compare the checksum of the copy with the one the maker publishes:
+
+```
+# on the switch (Cisco IOS)
+verify /md5 flash:c2960.bin
+
+# on your computer
+md5 c2960.bin                            # macOS
+md5sum c2960.bin                         # Linux
+Get-FileHash c2960.bin -Algorithm MD5    # Windows PowerShell
+```
+
+### Save a configuration to your computer
+
+The same page can take files from devices, over TFTP only. Switch on **Devices may also send files here (TFTP)**, press Start, and type on the switch:
+
+```
+copy running-config tftp://192.0.2.17/sw-31.cfg
+```
+
+A file that is already there is replaced only if you allow that too, and an upload that breaks off leaves nothing behind. A configuration holds passwords or their hashes and travels in clear text, so do this on a management network, or use SCP.
+
+### When the device finds no server
+
+- **Wrong address.** Ping the address of your computer from the device first. A computer with Wi-Fi and a cable has two.
+- **A firewall or NAT in between.** TFTP answers from a new port, and many firewalls drop that. HTTP goes through.
+- **Windows** asks once whether MyXterm may take connections from the network. Without a yes nothing arrives.
+- **macOS** needs a yes under System Settings, Privacy & Security, Local Network.
+- **Linux** keeps port 69 for administrators. Use port 6969 if the device can be told a port. If not, let an administrator pass port 69 on until the next restart:
+
+```
+sudo iptables -t nat -A PREROUTING -p udp -d 192.0.2.17 --dport 69 -j DNAT --to 192.0.2.17:6969
+```
+
+The same line with `-D` instead of `-A` takes it back.
+
+### Limits
+
+- It is made for a transfer, not for a whole year. For phones that load their system from a server at every start, set up a service on a Linux machine.
+- It answers private addresses and the network of the chosen address, or a list that you write. Requests from the internet get no answer.
+- It was tested with tftp-hpa, BusyBox, curl, wget and the tftp command of macOS, not with a real switch. Receiving files has automated tests only. If yours behaves differently, please [open an issue](https://github.com/adramelech/MyXterm/issues).
+
+Related: [SSH, serial and Telnet for network engineers](https://myxterm.org/docs/guides/network-engineer-ssh-serial-telnet), [a Cisco console from a Mac](https://myxterm.org/articles/cisco-console-mac-usb-serial) and [old switches that offer only ssh-rsa](https://myxterm.org/articles/ssh-no-matching-host-key-type-ssh-rsa).
+
+### FAQ
+
+#### Is TFTP safe?
+
+Only on a network you control. TFTP has no sign-in and no encryption, so everybody who reaches the server can read its files. Run it for one transfer, on a management network, and stop it afterwards.
+
+#### Can TFTP copy files larger than 32 MB?
+
+Yes, if both sides use larger blocks or let the block number start again. The original protocol counts blocks of 512 bytes with 16 bits, which ends at 32 MB. MyXterm's server supports larger blocks.
+
+#### Does a TFTP server need administrator rights?
+
+On Linux it does for port 69, because the system keeps low ports for administrators. On macOS and Windows MyXterm starts it as a normal user; Windows asks once about the firewall.
+
+#### Can I load firmware without a TFTP server?
+
+Often yes. Many devices accept HTTP or SCP too. HTTP needs one port, and SCP uses the SSH connection you already have.
+
+### Sources
+
+All read on 26 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. RFC 1350, The TFTP Protocol: [rfc-editor.org/rfc/rfc1350](https://www.rfc-editor.org/rfc/rfc1350)
+2. RFC 2348, TFTP Blocksize Option: [rfc-editor.org/rfc/rfc2348](https://www.rfc-editor.org/rfc/rfc2348)
+3. RFC 7440, TFTP Windowsize Option: [rfc-editor.org/rfc/rfc7440](https://www.rfc-editor.org/rfc/rfc7440)
+4. MyXterm user guide, file server: [docs/user/FILE_SERVER.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/FILE_SERVER.md)
 
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 
@@ -5723,7 +5846,7 @@ If you are unsure, ask Mobatek through the contact page on its site before rolli
 
 MyXterm is our free, open-source SSH client and connection manager, licensed under Apache-2.0. It is free for commercial use, with no editions, no per-user licences, no session caps and no licence keys, so IT can deploy it to everyone. It runs on Windows, macOS and Linux and imports MobaXterm sessions with their folders.
 
-It does not do everything MobaXterm does. Its latest stable release is v1.0.0; its Windows and Linux builds are not code-signed; it has no recorded macros and no embedded network servers, and its own X server for Windows is experimental and off by default. The [MobaXterm comparison](https://myxterm.org/mobaxterm-alternative) sets out, feature by feature, where it matches and where it is behind.
+It does not do everything MobaXterm does. Its latest stable release is v1.0.0; its Windows and Linux builds are not code-signed; it has no recorded macros, it serves files over TFTP and HTTP only, and its own X server for Windows is experimental and off by default. The [MobaXterm comparison](https://myxterm.org/mobaxterm-alternative) sets out, feature by feature, where it matches and where it is behind.
 
 What MobaXterm Professional costs, next to a free option with no license key: [MobaXterm price](https://myxterm.org/mobaxterm-license-key). Why MyXterm is free: [Free forever](https://myxterm.org/free).
 
@@ -5743,7 +5866,7 @@ At most 12 saved sessions, 2 SSH tunnels and 4 macros, and TFTP, NFS and Cron st
 
 #### Is there a free MobaXterm alternative for commercial use?
 
-MyXterm is free and open source under Apache-2.0, including for companies, with one edition and no session limits. It runs on Windows, macOS and Linux and imports MobaXterm sessions. It lacks some MobaXterm features, such as recorded macros and network servers.
+MyXterm is free and open source under Apache-2.0, including for companies, with one edition and no session limits. It runs on Windows, macOS and Linux and imports MobaXterm sessions. It lacks some MobaXterm features, such as recorded macros and plugins.
 
 ### Sources
 
@@ -5827,7 +5950,7 @@ From the [changelog of version 1.0.0](https://github.com/adramelech/MyXterm/blob
 - **No X server inside on a Mac.** MobaXterm embeds one [1]; MyXterm needs XQuartz installed. Its own experimental X server is for Windows only.
 - **VNC has gaps.** No VNC clipboard, file transfer or remembered VNC password yet.
 - **RDP is narrower.** No sign-in with a smart card, no printers and no microphone. The gateway was tried with one Windows Server 2022. Sound and shared folders were tried with one Windows 10 computer only.
-- **No recorded macros, plugins, text editor or embedded servers.** The last three are planned.
+- **No recorded macros, plugins or text editor.** Of the embedded servers there are TFTP and HTTP.
 - **The import leaves some session types behind.** SSH, Telnet, RDP, VNC and serial sessions come over. Sessions through an RDP or VNC gateway, FTP, SFTP, Mosh and the rest are counted, not imported.
 - **Maturity.** Stable releases only since December 2026, and many features have had little use outside automated tests. No third-party security audit has been done.
 
@@ -7957,7 +8080,7 @@ Most people use a few of these every day and never touch the rest. Spend five mi
 | RDP and VNC | Remote Desktop Connection (`mstsc.exe`) and a VNC viewer, or a manager that opens them in tabs |
 | Serial and Telnet | PuTTY, or a terminal that has COM ports and Telnet built in |
 | Multi-execution and macros | Broadcast input in some clients; for repeatable changes, a script or an automation tool |
-| TFTP, NFS and other daemons | A dedicated small server, started only when you need it |
+| TFTP, NFS and other daemons | The file server of MyXterm for TFTP and HTTP; for NFS a dedicated small server |
 
 ### What to check in a MobaXterm alternative for Windows
 
@@ -8005,7 +8128,7 @@ Install it as a portable `.zip` (no administrator rights; sessions and settings 
 If one of these is part of your day, keep MobaXterm for it, or pick another tool from the list above.
 
 - **The X server is experimental.** It is off by default, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. [X servers for Windows compared](https://myxterm.org/articles/x-server-windows-x11-forwarding) has the details.
-- **No recorded macros and no scripting,** no plugins, and no TFTP or other network daemons.
+- **No recorded macros and no scripting,** no plugins, and no network daemons other than TFTP and HTTP.
 - **RDP has gaps.** No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone.
 - **The import leaves some things behind.** Passwords saved for RDP, VNC and FTP, sessions through a gateway, and types such as SFTP, FTP and Mosh. The summary counts them.
 - **Not tested:** serial with a real adapter. There is no ARM64 build for Windows.
@@ -8597,7 +8720,7 @@ Found something wrong or out of date here, or a tool we should add? Open a [GitH
 - NyaTerm: a chat assistant built in, SPICE, hardware security keys, tmux windows in the tab, images, volumes and Compose for Docker, and sync over WebDAV, S3 or GitHub Gist.
 - Termius: apps for iOS and Android, and a vault shared by a team.
 - SecureCRT: scripts and vendor support.
-- MobaXterm: a mature X server, recorded macros, plugins and embedded servers. The X server of MyXterm is for Windows, experimental and off by default.
+- MobaXterm: a mature X server, recorded macros, plugins and more embedded servers. The X server of MyXterm is for Windows, experimental and off by default.
 - **MyXterm itself:** stable releases exist since December 2026, Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
 
 ### Sources

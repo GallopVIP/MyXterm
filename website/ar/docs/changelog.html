@@ -118,6 +118,7 @@
         <li><strong><bdi dir="ltr">Remote Desktop Gateway</bdi>:</strong> جُرّب مع بوابة حقيقية، <bdi dir="ltr">Windows Server 2022</bdi>، من <bdi dir="ltr">macOS</bdi> ومن <bdi dir="ltr">Windows 11</bdi>. ولم تُختبر حسابات النطاق، ولا إصدارات <bdi dir="ltr">Windows</bdi> الأخرى، ولا بوابة خلف وكيل. والبوابات التي تحتاج إلى <bdi dir="ltr">Kerberos</bdi> أو بطاقة ذكية أو <bdi dir="ltr">Microsoft Entra ID</bdi> أو عامل ثانٍ لا تعمل.</li>
         <li><strong>عدة شاشات:</strong> على <bdi dir="ltr">macOS</bdi> و<bdi dir="ltr">Windows</bdi>، لا على <bdi dir="ltr">Linux</bdi>. يجب أن يكون الحاسوب البعيد <bdi dir="ltr">Windows 8.1</bdi> أو <bdi dir="ltr">Windows Server 2012 R2</bdi> أو أحدث. جُرّب على <bdi dir="ltr">Windows 11</bdi> بشاشتين، عبر بوابة حقيقية إلى <bdi dir="ltr">Windows Server 2022</bdi>؛ وعلى <bdi dir="ltr">macOS</bdi> اختبارات آلية فقط.</li>
         <li><strong>الحاويات</strong> جُرّبت مع <bdi dir="ltr">podman</bdi>، لا مع <bdi dir="ltr">docker</bdi>.</li>
+        <li><strong>خادم الملفات:</strong> اختُبر مع برامج <bdi dir="ltr">TFTP</bdi> في <bdi dir="ltr">Linux</bdi> و<bdi dir="ltr">macOS</bdi> ومع <bdi dir="ltr">curl</bdi> و<bdi dir="ltr">wget</bdi>، لا مع محوّل أو موجّه حقيقي. استقبال الملفات خضع لاختبارات آلية فقط. ليس في <bdi dir="ltr">TFTP</bdi> و<bdi dir="ltr">HTTP</bdi> تسجيل دخول ولا تشفير.</li>
         <li><strong>المنافذ التسلسلية</strong> لم تُجرَّب بمحوّل حقيقي.</li>
         <li><strong>أساليب إدخال الصينية واليابانية والكورية</strong> لم تُختبر في الطرفيات على <bdi dir="ltr">Windows</bdi> و<bdi dir="ltr">Linux</bdi>.</li>
         <li>تسجيل الجلسات وقفل التطبيق وحافظة <bdi dir="ltr">VNC</bdi> غير متاحة بعد. <a href="/ar/features#missing">القائمة الكاملة</a>.</li>
@@ -144,6 +145,7 @@
         <li><strong>علامات التبويب:</strong> اسحب واحدة إلى طرفية لتقسيم الشاشة (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>) أو إلى الخارج في نافذة خاصة بها (<a href="https://github.com/adramelech/MyXterm/issues/342">#342</a>).</li>
         <li><strong>المظهر والمفاتيح:</strong> صورة خلفية <bdi dir="ltr">(APP-123)</bdi>، واختصارات لوحة مفاتيح خاصة بك (<bdi dir="ltr">APP-009</bdi>، <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>بياناتك:</strong> النسخ الاحتياطية والجلسات المحذوفة مؤخرًا <bdi dir="ltr">(APP-104)</bdi>، والمزامنة عبر مجلد، متوقفة افتراضيًا <bdi dir="ltr">(SYNC-001)</bdi>، ووضع عدم الاتصال، وصفحة تسرد كل ملف يحتفظ به <bdi dir="ltr">MyXterm (APP-011)</bdi>.</li>
+        <li><strong>خادم الملفات:</strong> مجلد واحد للمحوّلات والموجّهات وغيرها من الأجهزة، عبر <bdi dir="ltr">TFTP</bdi> أو <bdi dir="ltr">HTTP</bdi>، متوقف حتى تشغّله <bdi dir="ltr">(SRV-001)</bdi>.</li>
         <li><strong>صفحات مساعدة</strong> داخل البرنامج، مع بحث <bdi dir="ltr">(APP-108)</bdi>.</li>
       </ul>
       <h3 id="v1.0.0-changed">ما تغيّر</h3>

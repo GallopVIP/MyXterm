@@ -88,6 +88,7 @@
             <tr><th scope="row">Archivos</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Escritorios</th><td>RDP en una pestaña, también a través de una puerta de enlace de Escritorio remoto y en varios monitores (macOS y Windows), VNC en una pestaña, reenvío X11</td></tr>
             <tr><th scope="row">Servidores</th><td>Monitor de host para Linux, contenedores docker y podman, sesiones de tmux, túneles, un comando en muchos hosts</td></tr>
+            <tr><th scope="row">Servidor de archivos</th><td>Una carpeta para dispositivos de red, por TFTP o HTTP</td></tr>
             <tr><th scope="row">Importa de</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, archivos .rdp, tablas CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Sistemas</th><td>macOS (Apple silicon e Intel), Windows 10 y 11 (x64), Linux (x64 y ARM de 64 bits)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Túneles</dt><dd>Reenvíos locales, remotos y SOCKS en una página propia, con una tarjeta de inicio de sesión para contraseñas y códigos. Escuchan solo en este equipo salvo que se permita la red.</dd>
         <dt>Reenvíos de una sesión</dt><dd>Una sesión SSH guardada puede llevar sus propios reenvíos. El menú de la pestaña los enumera y puede detener, iniciar y copiar cada uno.</dd>
         <dt>Qué programa ocupa un puerto</dt><dd>Network tools, Local ports enumera los puertos en escucha de este equipo y el programa que hay detrás de cada uno.</dd>
+        <dt>Servidor de archivos <span class="plate plate-muted">desactivado de forma predeterminada</span></dt><dd>Herramientas de red, Servidor de archivos ofrece una carpeta a switches, routers y otros dispositivos, por TFTP o HTTP. Los dispositivos también pueden enviar archivos, si se permite. Termina solo al cabo de una hora o del tiempo que se elija. <a href="/es/articles/tftp-server-router-switch-firmware">Cómo cargar firmware con él</a>.</dd>
         <dt>Ping, traceroute, DNS, comprobación de puertos, Wake-on-LAN</dt><dd>Las comprobaciones de cada día, en una pestaña, sin salir del programa.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Grabación y reproducción de sesiones</li>
         <li data-status-of="APP-110=planned">Un bloqueo del programa tras un tiempo de inactividad</li>
         <li data-status-of="TEAM-001=planned">Sesiones compartidas para un equipo de trabajo</li>
-        <li data-status-of="SRV-001=planned">TFTP y otros servidores integrados</li>
+        <li data-status-of="SRV-001=partial">Servidores FTP y NFS integrados</li>
         <li data-status-of="MOB-001=planned">Aplicaciones para iOS y Android</li>
       </ul>
       <p data-i18n="fact">Muchas de las funciones que existen no hacen todo lo que está previsto para ellas. <a href="/es/docs/features">Estado de las funciones por ID</a> muestra el estado de cada una.</p>

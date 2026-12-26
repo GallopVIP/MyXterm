@@ -84,6 +84,7 @@
             <tr><th scope="row">Files</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Desktops</th><td>RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding</td></tr>
             <tr><th scope="row">Servers</th><td>Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts</td></tr>
+            <tr><th scope="row">File server</th><td>One folder for network devices, over TFTP or HTTP</td></tr>
             <tr><th scope="row">Imports from</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Systems</th><td>macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM)</td></tr>
           </tbody>
@@ -197,6 +198,7 @@
         <dt>Tunnels</dt><dd>Local, remote and SOCKS forwards on a page of their own, with a sign-in card for passwords and codes. They listen on this computer only unless you allow the network.</dd>
         <dt>Forwards of a session</dt><dd>A saved SSH session can carry its own forwards. The tab's menu lists them and can stop, start and copy each one.</dd>
         <dt>Which program holds a port</dt><dd>Network tools, Local ports lists the listening ports of this computer and the program behind each.</dd>
+        <dt>File server <span class="plate plate-muted">off by default</span></dt><dd>Network tools, File server offers one folder to switches, routers and other devices, over TFTP or HTTP. Devices can send files too, if you allow it. It ends by itself after an hour or a time you choose. <a href="/articles/tftp-server-router-switch-firmware">How to load firmware with it</a>.</dd>
         <dt>Ping, traceroute, DNS, port check, Wake-on-LAN</dt><dd>The everyday checks, in a tab, without leaving the program.</dd>
       </dl>
 
@@ -271,7 +273,7 @@
         <li data-status-of="REC-001=planned">Session recording and replay</li>
         <li data-status-of="APP-110=planned">A lock for the program after some idle time</li>
         <li data-status-of="TEAM-001=planned">Shared sessions for a team</li>
-        <li data-status-of="SRV-001=planned">TFTP and other built-in servers</li>
+        <li data-status-of="SRV-001=partial">Built-in FTP and NFS servers</li>
         <li data-status-of="MOB-001=planned">Apps for iOS and Android</li>
       </ul>
       <p data-i18n="fact">Many functions that are there do not do everything we plan for them. <a href="/docs/features">Feature status by ID</a> has the state of each one.</p>

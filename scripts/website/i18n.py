@@ -141,6 +141,7 @@ TEMPLATES = {
     "articles/vnc-client-mac-windows-linux": ("articles/vnc-client-mac-windows-linux", "articles/vnc-client-mac-windows-linux.html"),
     "articles/ai-coding-agent-ssh-access-mcp": ("articles/ai-coding-agent-ssh-access-mcp", "articles/ai-coding-agent-ssh-access-mcp.html"),
     "articles/ftp-s3-client-with-ssh": ("articles/ftp-s3-client-with-ssh", "articles/ftp-s3-client-with-ssh.html"),
+    "articles/tftp-server-router-switch-firmware": ("articles/tftp-server-router-switch-firmware", "articles/tftp-server-router-switch-firmware.html"),
     "articles/rd-gateway-client-mac-windows-linux": ("articles/rd-gateway-client-mac-windows-linux", "articles/rd-gateway-client-mac-windows-linux.html"),
     "articles/rdp-multiple-monitors-mac-windows": ("articles/rdp-multiple-monitors-mac-windows", "articles/rdp-multiple-monitors-mac-windows.html"),
     "articles/free-rdp-client-mac": ("articles/free-rdp-client-mac", "articles/free-rdp-client-mac.html"),

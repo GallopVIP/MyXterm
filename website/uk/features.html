@@ -88,6 +88,7 @@
             <tr><th scope="row">Файли</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Робочі столи</th><td>RDP у вкладці, також через шлюз віддалених робочих столів і на кількох моніторах (macOS і Windows), VNC у вкладці, переспрямування X11</td></tr>
             <tr><th scope="row">Сервери</th><td>Монітор хоста для Linux, контейнери docker і podman, сесії tmux, тунелі, одна команда на багатьох хостах</td></tr>
+            <tr><th scope="row">Файловий сервер</th><td>Одна папка для мережевих пристроїв, через TFTP або HTTP</td></tr>
             <tr><th scope="row">Імпорт з</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, файли .rdp, таблиці CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Системи</th><td>macOS (Apple silicon і Intel), Windows 10 і 11 (x64), Linux (x64 і 64-бітний ARM)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Тунелі</dt><dd>Локальні, віддалені та SOCKS-переспрямування на власній сторінці з карткою входу для паролів і кодів. Вони слухають лише на цьому комп’ютері, доки ви не дозволите мережу.</dd>
         <dt>Переспрямування сесії</dt><dd>Збережена SSH-сесія може мати власні переспрямування. Меню вкладки перелічує їх і дає зупинити, запустити та скопіювати кожне.</dd>
         <dt>Яка програма тримає порт</dt><dd>Network tools, Local ports перелічує порти цього комп’ютера, що слухають, і програму за кожним.</dd>
+        <dt>Файловий сервер <span class="plate plate-muted">типово вимкнено</span></dt><dd>«Мережеві інструменти», «Файловий сервер» віддає одну папку комутаторам, маршрутизаторам та іншим пристроям через TFTP або HTTP. Пристрої можуть і надсилати файли, якщо ви дозволите. Він сам вимикається за годину або за вибраний вами час. <a href="/uk/articles/tftp-server-router-switch-firmware">Як завантажити з його допомогою прошивку</a>.</dd>
         <dt>Ping, traceroute, DNS, перевірка порту, Wake-on-LAN</dt><dd>Щоденні перевірки у вкладці, не виходячи з програми.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Запис і відтворення сесій</li>
         <li data-status-of="APP-110=planned">Блокування програми після певного часу бездіяльності</li>
         <li data-status-of="TEAM-001=planned">Спільні сесії для команди</li>
-        <li data-status-of="SRV-001=planned">TFTP та інші вбудовані сервери</li>
+        <li data-status-of="SRV-001=partial">Вбудовані сервери FTP і NFS</li>
         <li data-status-of="MOB-001=planned">Застосунки для iOS і Android</li>
       </ul>
       <p data-i18n="fact">Багато наявних функцій роблять ще не все, що ми для них запланували. <a href="/uk/docs/features">Стан функцій за ID</a> показує стан кожної.</p>

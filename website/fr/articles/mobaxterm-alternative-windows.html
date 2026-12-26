@@ -102,7 +102,7 @@
           <tr><th scope="row">RDP et VNC</th><td data-label="Où le trouver sous Windows">Connexion Bureau à distance (<code>mstsc.exe</code>) et un visualiseur VNC, ou un gestionnaire qui les ouvre dans des onglets</td></tr>
           <tr><th scope="row">Série et Telnet</th><td data-label="Où le trouver sous Windows">PuTTY, ou un terminal qui intègre les ports COM et Telnet</td></tr>
           <tr><th scope="row">Multi-execution et macros</th><td data-label="Où le trouver sous Windows">La saisie diffusée de certains clients&nbsp;; pour des changements reproductibles, un script ou un outil d’automatisation</td></tr>
-          <tr><th scope="row">TFTP, NFS et autres démons</th><td data-label="Où le trouver sous Windows">Un petit serveur dédié, lancé seulement quand vous en avez besoin</td></tr>
+          <tr><th scope="row">TFTP, NFS et autres démons</th><td data-label="Où le trouver sous Windows">Le serveur de fichiers de MyXterm pour TFTP et HTTP&nbsp;; pour NFS, un petit serveur dédié</td></tr>
         </tbody>
         </table>
       </div>
@@ -151,7 +151,7 @@
       <p>Si l’un de ces points fait partie de votre quotidien, gardez MobaXterm pour cela, ou choisissez un autre outil dans la liste ci-dessus.</p>
       <ul data-i18n="fact">
         <li><strong>Le serveur X est expérimental.</strong> Il est désactivé par défaut, sans OpenGL ni presse-papiers. Il a été essayé sous Windows 11 et Windows 10 avec de petits programmes. Un programme du serveur peut voir votre écran à travers lui. <a href="/fr/articles/x-server-windows-x11-forwarding">Les serveurs X pour Windows comparés</a> donne les détails.</li>
-        <li><strong>Pas de macros enregistrées ni de scripts,</strong> pas de plugins, ni de TFTP ou d’autres démons réseau.</li>
+        <li><strong>Pas de macros enregistrées ni de scripts,</strong> pas de plugins, ni de démons réseau autres que TFTP et HTTP.</li>
         <li><strong>RDP a des manques.</strong> Pas de connexion par carte à puce ni par Microsoft Entra ID, pas d’imprimantes ni de microphone.</li>
         <li><strong>L’import laisse certaines choses de côté.</strong> Les mots de passe enregistrés pour RDP, VNC et FTP, les sessions passant par une passerelle, et des types comme SFTP, FTP et Mosh. Le récapitulatif les compte.</li>
         <li><strong>Non testé&nbsp;:</strong> la console série avec un vrai adaptateur. Il n’existe pas de build ARM64 pour Windows.</li>

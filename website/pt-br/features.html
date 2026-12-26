@@ -88,6 +88,7 @@
             <tr><th scope="row">Arquivos</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Áreas de trabalho</th><td>RDP em uma aba, também por um Gateway de Área de Trabalho Remota e em vários monitores (macOS e Windows), VNC em uma aba, encaminhamento X11</td></tr>
             <tr><th scope="row">Servidores</th><td>Monitor de host para Linux, contêineres docker e podman, sessões tmux, túneis, um comando em muitos hosts</td></tr>
+            <tr><th scope="row">Servidor de arquivos</th><td>Uma pasta para equipamentos de rede, por TFTP ou HTTP</td></tr>
             <tr><th scope="row">Importa de</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, arquivos .rdp, tabelas CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Sistemas</th><td>macOS (Apple silicon e Intel), Windows 10 e 11 (x64), Linux (x64 e ARM de 64 bits)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Túneis</dt><dd>Redirecionamentos local, remoto e SOCKS em uma página própria, com um cartão de login para senhas e códigos. Eles escutam somente neste computador, a menos que você permita a rede.</dd>
         <dt>Redirecionamentos de uma sessão</dt><dd>Uma sessão SSH salva pode ter os próprios redirecionamentos. O menu da aba os lista e pode parar, iniciar e copiar cada um.</dd>
         <dt>Qual programa está usando uma porta</dt><dd>Network tools, Local ports lista as portas em escuta deste computador e o programa por trás de cada uma.</dd>
+        <dt>Servidor de arquivos <span class="plate plate-muted">desativado por padrão</span></dt><dd>Ferramentas de rede, Servidor de arquivos oferece uma pasta a switches, roteadores e outros equipamentos, por TFTP ou HTTP. Os equipamentos também podem enviar arquivos, se você permitir. Ele termina sozinho depois de uma hora ou do tempo que você escolher. <a href="/pt-br/articles/tftp-server-router-switch-firmware">Como carregar firmware com ele</a>.</dd>
         <dt>Ping, traceroute, DNS, verificação de porta, Wake-on-LAN</dt><dd>As verificações do dia a dia, em uma aba, sem sair do programa.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Gravação e reprodução de sessões</li>
         <li data-status-of="APP-110=planned">Bloqueio do programa após um tempo de inatividade</li>
         <li data-status-of="TEAM-001=planned">Sessões compartilhadas para uma equipe</li>
-        <li data-status-of="SRV-001=planned">TFTP e outros servidores integrados</li>
+        <li data-status-of="SRV-001=partial">Servidores FTP e NFS integrados</li>
         <li data-status-of="MOB-001=planned">Apps para iOS e Android</li>
       </ul>
       <p data-i18n="fact">Muitas funções que existem não fazem tudo o que planejamos para elas. <a href="/pt-br/docs/features">Status dos recursos por ID</a> traz o estado de cada uma.</p>

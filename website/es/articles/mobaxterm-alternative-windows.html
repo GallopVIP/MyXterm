@@ -102,7 +102,7 @@
           <tr><th scope="row">RDP y VNC</th><td data-label="Dónde conseguirlo en Windows">Conexión a Escritorio remoto (<code>mstsc.exe</code>) y un visor VNC, o un gestor que los abra en pestañas</td></tr>
           <tr><th scope="row">Serie y Telnet</th><td data-label="Dónde conseguirlo en Windows">PuTTY, o un terminal con puertos COM y Telnet integrados</td></tr>
           <tr><th scope="row">Ejecución múltiple y macros</th><td data-label="Dónde conseguirlo en Windows">Envío simultáneo de la entrada en algunos clientes; para cambios repetibles, un script o una herramienta de automatización</td></tr>
-          <tr><th scope="row">TFTP, NFS y otros demonios</th><td data-label="Dónde conseguirlo en Windows">Un pequeño servidor dedicado, que se arranca solo cuando hace falta</td></tr>
+          <tr><th scope="row">TFTP, NFS y otros demonios</th><td data-label="Dónde conseguirlo en Windows">El servidor de archivos de MyXterm para TFTP y HTTP; para NFS, un pequeño servidor dedicado</td></tr>
         </tbody>
         </table>
       </div>
@@ -151,7 +151,7 @@
       <p>Si alguna de estas cosas forma parte del día a día, conviene mantener MobaXterm para ella o elegir otra herramienta de la lista anterior.</p>
       <ul data-i18n="fact">
         <li><strong>El servidor X es experimental.</strong> Está desactivado por defecto y no tiene OpenGL ni portapapeles. Se probó en Windows 11 y Windows 10 con programas pequeños. Un programa del servidor puede ver la pantalla a través de él. <a href="/es/articles/x-server-windows-x11-forwarding">Servidores X para Windows comparados</a> tiene los detalles.</li>
-        <li><strong>Sin macros grabadas ni scripts,</strong> sin plugins y sin TFTP ni otros demonios de red.</li>
+        <li><strong>Sin macros grabadas ni scripts,</strong> sin plugins y sin demonios de red aparte de TFTP y HTTP.</li>
         <li><strong>RDP tiene carencias.</strong> No hay inicio de sesión con tarjeta inteligente ni con Microsoft Entra ID, ni impresoras ni micrófono.</li>
         <li><strong>La importación deja algunas cosas fuera.</strong> Las contraseñas guardadas para RDP, VNC y FTP, las sesiones a través de un gateway y tipos como SFTP, FTP y Mosh. El resumen los cuenta.</li>
         <li><strong>Sin probar:</strong> el puerto serie con un adaptador real. No hay compilación ARM64 para Windows.</li>

@@ -115,7 +115,8 @@
       <ul data-i18n="fact">
         <li data-status-of="SSH-018=partial"><strong>成熟的 X 服务器。</strong>MyXterm 在 Windows 上自带的 X 服务器是实验性的，默认关闭。配合 VcXsrv、XQuartz 或 Xorg，X11 转发在各系统上都可用。</li>
         <li data-status-of="AUTO-001=partial"><strong>录制宏。</strong>MyXterm 有你自己编写的片段。</li>
-        <li data-status-of="PLUG-001=planned SRV-001=planned EDIT-001=planned"><strong>插件、TFTP 等内置网络服务器，以及文本编辑器。</strong>这三样 MyXterm 都没有。</li>
+        <li data-status-of="PLUG-001=planned EDIT-001=planned"><strong>插件和文本编辑器。</strong>MyXterm 两者都没有。</li>
+        <li data-status-of="SRV-001=partial"><strong>更多网络服务器，</strong>例如 NFS 和 Cron。MyXterm 只通过 TFTP 和 HTTP 提供文件。</li>
         <li><strong>Windows 上捆绑的一套 Unix 命令。</strong>MyXterm 运行你已有的 Shell：PowerShell、cmd、Git Bash、WSL。</li>
         <li data-status-of="PROTO-004=in_progress"><strong>XDMCP 和 Rsh 会话</strong>，以及 VNC 标签页中的剪贴板和文件传输。</li>
         <li><strong>关于 MyXterm 的事实。</strong>稳定版自 2026年12月起才有。Windows 和 Linux 版本尚未做代码签名，也没有做过第三方安全审计。</li>
@@ -162,7 +163,7 @@
             <tr><th scope="row">保存的密码</th><td data-label="MobaXterm">存储后由主密码保护。<a class="src" href="https://mobaxterm.mobatek.net/download.html">下载页面</a></td><td data-label="MyXterm">在系统钥匙串中：macOS 钥匙串、Windows 凭据管理器或 Linux 的 Secret Service</td></tr>
             <tr><th scope="row">网络工具</th><td data-label="MobaXterm">本地终端中的命令行网络工具。<a class="src" href="https://mobaxterm.mobatek.net/documentation.html#2_3">文档 §2.3</a></td><td data-label="MyXterm">Ping、traceroute、DNS、TCP 端口检查、Wake-on-LAN，以及本机端口被哪个程序占用</td></tr>
             <tr><th scope="row">文本编辑器</th><td data-label="MobaXterm">MobaTextEditor。<a class="src" href="https://mobaxterm.mobatek.net/documentation.html#2_4">文档 §2.4</a></td><td data-label="MyXterm">没有内置。F4 用你自己的编辑器打开远程文件，保存时提示上传</td></tr>
-            <tr><th scope="row">内嵌服务器</th><td data-label="MobaXterm">TFTP 等网络服务器；在 Home 版中，TFTP、NFS 和 Cron 会在 360&nbsp;秒后停止。<a class="src" href="https://mobaxterm.mobatek.net/download.html">下载页面</a></td><td data-label="MyXterm">暂无</td></tr>
+            <tr><th scope="row">内嵌服务器</th><td data-label="MobaXterm">TFTP 等网络服务器；在 Home 版中，TFTP、NFS 和 Cron 会在 360&nbsp;秒后停止。<a class="src" href="https://mobaxterm.mobatek.net/download.html">下载页面</a></td><td data-label="MyXterm">用 TFTP 和 HTTP 提供一个文件夹，在你启动之前保持关闭，运行多久由你选择</td></tr>
             <tr><th scope="row">远程监控</th><td data-label="MobaXterm">SSH 终端下方的监控栏。<a class="src" href="https://mobaxterm.mobatek.net/download-home-edition.html">变更日志 v10.6、v25.2</a></td><td data-label="MyXterm">Linux 主机的 CPU、内存、磁盘、网络和进程，显示在面板和状态栏中；可为每个会话单独关闭。主机上的 docker 和 podman 容器以及 tmux 会话</td></tr>
             <tr><th scope="row">插件</th><td data-label="MobaXterm">官方插件。<a class="src" href="https://mobaxterm.mobatek.net/plugins.html">插件页面</a></td><td data-label="MyXterm">暂无</td></tr>
             <tr><th scope="row">终端字体和颜色</th><td data-label="MobaXterm">可选字体和字号，配色方案可自定义。<a class="src" href="https://mobaxterm.mobatek.net/documentation.html#3_2">文档 §3.2</a></td><td data-label="MyXterm">电脑上任意等宽字体（内置 JetBrains Mono），字号 8 到 32，独立于主题的配色方案，自定义 16 种 ANSI 颜色，背景图片</td></tr>

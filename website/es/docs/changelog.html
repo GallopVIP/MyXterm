@@ -118,6 +118,7 @@
         <li><strong>Puerta de enlace de Escritorio remoto:</strong> probada con una puerta de enlace real, Windows Server 2022, desde macOS y Windows 11. No están probadas las cuentas de un dominio, otras versiones de Windows ni una puerta de enlace detrás de un proxy. Las que exigen Kerberos, una tarjeta inteligente, Microsoft Entra ID o un segundo factor no funcionan.</li>
         <li><strong>Varios monitores:</strong> en macOS y Windows, no en Linux. El equipo remoto debe tener Windows 8.1, Windows Server 2012 R2 o posterior. Probado en Windows 11 con dos monitores, a través de una puerta de enlace real hasta Windows Server 2022; en macOS solo pruebas automatizadas.</li>
         <li><strong>Los contenedores</strong> se probaron con podman, no con docker.</li>
+        <li><strong>Servidor de archivos:</strong> probado con los programas TFTP de Linux y macOS, curl y wget, no con un switch o router real. La recepción de archivos solo tiene pruebas automáticas. TFTP y HTTP no tienen inicio de sesión ni cifrado.</li>
         <li><strong>Los puertos serie</strong> no se probaron con un adaptador real.</li>
         <li><strong>Los métodos de entrada de chino, japonés y coreano</strong> no se han probado en los terminales de Windows y Linux.</li>
         <li>Todavía no hay grabación de sesiones, bloqueo de la aplicación ni portapapeles VNC. <a href="/es/features#missing">La lista completa</a>.</li>
@@ -144,6 +145,7 @@
         <li><strong>Pestañas:</strong> arrastrar una sobre un terminal para dividir la pantalla (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>) o fuera, a una ventana propia (<a href="https://github.com/adramelech/MyXterm/issues/342">#342</a>).</li>
         <li><strong>Aspecto y teclas:</strong> una imagen de fondo (APP-123) y atajos de teclado propios (APP-009, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>Datos del usuario:</strong> copias de seguridad y sesiones eliminadas recientemente (APP-104), sincronización a través de una carpeta, desactivada por defecto (SYNC-001), modo sin conexión y una página que enumera todos los archivos que guarda MyXterm (APP-011).</li>
+        <li><strong>Servidor de archivos:</strong> una carpeta para switches, routers y otros dispositivos, por TFTP o HTTP, apagado hasta que se inicia (SRV-001).</li>
         <li><strong>Páginas de ayuda</strong> dentro del programa, con búsqueda (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Cambiado</h3>

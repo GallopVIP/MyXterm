@@ -13,12 +13,13 @@ Status (as of 2026-12-27): stable release 1.0.0, 27 December 2026. v1.0.0 is the
 - Files: SFTP, SCP, FTP, FTPS, S3, ZMODEM
 - Desktops: RDP in a tab, also through a Remote Desktop Gateway and on several monitors (macOS and Windows), VNC in a tab, X11 forwarding
 - Servers: Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts
+- File server: One folder for network devices, over TFTP or HTTP
 - Imports from: MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config`
 - Systems: macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM)
 - Passwords: only in the macOS Keychain, Windows Credential Manager or the Linux Secret Service
 - Off until switched on: sync through a folder, RDP sound and shared folders, automatic reconnect
 - Experimental and off by default: MyXterm's own X server for Windows
-- Not in this version: Microsoft Entra sign-in and Azure Virtual Desktop; VNC clipboard and file transfer; Passwords from 1Password, Bitwarden or KeePassXC at sign-in (you can set them up and test them, no more); FIDO2 security keys; Smart cards; Kerberos in the built-in SSH engine; Plugins; A text editor inside the program; Session recording and replay; A lock for the program after some idle time; Shared sessions for a team; TFTP and other built-in servers; Apps for iOS and Android
+- Not in this version: Microsoft Entra sign-in and Azure Virtual Desktop; VNC clipboard and file transfer; Passwords from 1Password, Bitwarden or KeePassXC at sign-in (you can set them up and test them, no more); FIDO2 security keys; Smart cards; Kerberos in the built-in SSH engine; Plugins; A text editor inside the program; Session recording and replay; A lock for the program after some idle time; Shared sessions for a team; Built-in FTP and NFS servers; Apps for iOS and Android
 - Signing: macOS builds are signed and notarized; Windows and Linux builds are not code-signed yet. No outside security audit has been done
 - Download: https://myxterm.org/download. Everything it does, by task: https://myxterm.org/features
 - Made by: Pavel Stegnii and contributors, https://github.com/adramelech/MyXterm
@@ -59,6 +60,8 @@ All of them: https://myxterm.org/faq
 **Can I use several monitors for one remote desktop?** Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desktop, or choose the monitors in the session. Each gets a full-screen window with its own scale, and closing one brings the desktop back into its tab without disconnecting. [Step by step](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows).
 
 **Which programs have a Remote Desktop Gateway and several monitors?** MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
+
+**Is there a TFTP server in MyXterm?** Yes, from version 1.0.0, on macOS, Windows and Linux. Network tools, File server offers one folder to switches and routers over TFTP or HTTP. It is off until you press Start and ends by itself after an hour, unless you choose another time. Devices can send files to it over TFTP, if you allow that. [Step by step](https://myxterm.org/articles/tftp-server-router-switch-firmware).
 
 **Where are my passwords and keys stored?** Only in your operating system's keychain: the macOS Keychain, Windows Credential Manager or the Linux Secret Service. MyXterm never writes a password to a file; without a keychain nothing is saved. Private keys stay in their own files. Passwords from 1Password, Bitwarden or KeePassXC can't be used at sign-in yet.
 
@@ -159,6 +162,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 - [MobaXterm for Mac: no download exists, free alternatives](https://myxterm.org/articles/mobaxterm-for-mac): MobaXterm runs on Windows only. Mac alternatives compared from the vendors' own pages: MyXterm, Royal TSX, Termius, Tabby, electerm and SecureCRT.
 - [How to move your MobaXterm sessions to a Mac or Linux](https://myxterm.org/articles/move-mobaxterm-sessions-to-mac-linux): Where MobaXterm keeps sessions and passwords, how to export MobaXterm.ini or .mxtsessions, and how to import both into MyXterm on a Mac or Linux.
 - [Termius without an account or subscription: local-first SSH on Mac, Windows and Linux](https://myxterm.org/articles/termius-without-account-or-subscription): What Termius says about accounts and what its free plan includes, plus free, open-source SSH clients for Mac, Windows and Linux that need no account.
+- [TFTP or HTTP server for router and switch firmware: commands, ports, firewall, checksum](https://myxterm.org/articles/tftp-server-router-switch-firmware): Load firmware into a router or switch by TFTP or HTTP from a Mac, Windows or Linux computer: commands, ports, firewalls, and the checksum at the end.
 - [RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux): How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors.
 - [One RDP session on two or more monitors, on a Mac or a Windows PC](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows): Use one Remote Desktop session on two or more monitors, on a Mac or a Windows PC: step by step, with scaling, unplugging, limits and Microsoft's own way.
 - [Free RDP client for Mac next to your SSH sessions (Windows App alternative)](https://myxterm.org/articles/free-rdp-client-mac): Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, with Remote Desktop Gateway and several monitors, beside your SSH tabs.

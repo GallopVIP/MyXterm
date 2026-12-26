@@ -98,7 +98,7 @@
           <tr><th scope="row">RDP and VNC</th><td data-label="Where to get it on Windows">Remote Desktop Connection (<code>mstsc.exe</code>) and a VNC viewer, or a manager that opens them in tabs</td></tr>
           <tr><th scope="row">Serial and Telnet</th><td data-label="Where to get it on Windows">PuTTY, or a terminal that has COM ports and Telnet built in</td></tr>
           <tr><th scope="row">Multi-execution and macros</th><td data-label="Where to get it on Windows">Broadcast input in some clients; for repeatable changes, a script or an automation tool</td></tr>
-          <tr><th scope="row">TFTP, NFS and other daemons</th><td data-label="Where to get it on Windows">A dedicated small server, started only when you need it</td></tr>
+          <tr><th scope="row">TFTP, NFS and other daemons</th><td data-label="Where to get it on Windows">The file server of MyXterm for TFTP and HTTP; for NFS a dedicated small server</td></tr>
         </tbody>
         </table>
       </div>
@@ -147,7 +147,7 @@
       <p>If one of these is part of your day, keep MobaXterm for it, or pick another tool from the list above.</p>
       <ul data-i18n="fact">
         <li><strong>The X server is experimental.</strong> It is off by default, has no OpenGL and no clipboard. It was tried on Windows 11 and Windows 10 with small programs. A program on the server can see your screen through it. <a href="/articles/x-server-windows-x11-forwarding">X servers for Windows compared</a> has the details.</li>
-        <li><strong>No recorded macros and no scripting,</strong> no plugins, and no TFTP or other network daemons.</li>
+        <li><strong>No recorded macros and no scripting,</strong> no plugins, and no network daemons other than TFTP and HTTP.</li>
         <li><strong>RDP has gaps.</strong> No sign-in with a smart card or Microsoft Entra ID, no printers and no microphone.</li>
         <li><strong>The import leaves some things behind.</strong> Passwords saved for RDP, VNC and FTP, sessions through a gateway, and types such as SFTP, FTP and Mosh. The summary counts them.</li>
         <li><strong>Not tested:</strong> serial with a real adapter. There is no ARM64 build for Windows.</li>

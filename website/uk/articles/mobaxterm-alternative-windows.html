@@ -102,7 +102,7 @@
           <tr><th scope="row">RDP і VNC</th><td data-label="Де взяти у Windows">«Підключення до віддаленого робочого стола» (Remote Desktop Connection, <code>mstsc.exe</code>) і VNC-переглядач або менеджер, який відкриває їх у вкладках</td></tr>
           <tr><th scope="row">Serial і Telnet</th><td data-label="Де взяти у Windows">PuTTY або термінал із вбудованою підтримкою COM-портів і Telnet</td></tr>
           <tr><th scope="row">Одночасне виконання (multi-execution) і макроси</th><td data-label="Де взяти у Windows">Трансляція введення в деяких клієнтах; для повторюваних змін&nbsp;— скрипт або інструмент автоматизації</td></tr>
-          <tr><th scope="row">TFTP, NFS та інші служби</th><td data-label="Де взяти у Windows">Окремий невеликий сервер, який запускають лише тоді, коли він потрібен</td></tr>
+          <tr><th scope="row">TFTP, NFS та інші служби</th><td data-label="Де взяти у Windows">Файловий сервер MyXterm для TFTP і HTTP; для NFS окремий невеликий сервер</td></tr>
         </tbody>
         </table>
       </div>
@@ -151,7 +151,7 @@
       <p>Якщо щось із цього&nbsp;— частина вашого робочого дня, залиште для цього MobaXterm або виберіть інший інструмент зі списку вище.</p>
       <ul data-i18n="fact">
         <li><strong>X-сервер експериментальний.</strong> Він типово вимкнений, не має OpenGL і буфера обміну. Його пробували у Windows 11 і Windows 10 з невеликими програмами. Програма на сервері може бачити через нього ваш екран. Подробиці в статті <a href="/uk/articles/x-server-windows-x11-forwarding">порівняння X-серверів для Windows</a>.</li>
-        <li><strong>Немає записаних макросів і скриптів,</strong> немає плагінів, TFTP чи інших мережевих служб.</li>
+        <li><strong>Немає записаних макросів і скриптів,</strong> немає плагінів і немає мережевих служб, крім TFTP і HTTP.</li>
         <li><strong>У RDP є прогалини.</strong> Немає входу зі смарт-карткою чи через Microsoft Entra ID, немає принтерів і мікрофона.</li>
         <li><strong>Імпорт дещо залишає.</strong> Паролі, збережені для RDP, VNC і FTP, сесії через шлюз і такі типи, як SFTP, FTP і Mosh. Підсумок їх підраховує.</li>
         <li><strong>Не перевірено:</strong> serial із реальним адаптером. Збірки для Windows на ARM64 немає.</li>

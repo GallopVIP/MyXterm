@@ -54,8 +54,10 @@
 &lt;li&gt;在双面板 Commander 中使用 &lt;strong&gt;FTP、FTPS 和 S3 存储&lt;/strong&gt;（&lt;a href=&quot;https://myxterm.org/zh-cn/articles/ftp-s3-client-with-ssh&quot;&gt;操作方法&lt;/a&gt;，&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/474&quot;&gt;#474&lt;/a&gt;）。&lt;/li&gt;
 &lt;li&gt;传输可暂停、继续和重试。中断的 SFTP 下载会从中断处继续，包含大量小文件的文件夹复制速度大幅提升。&lt;/li&gt;
 &lt;li&gt;文本和图片预览、两个文件夹的比较，以及在 SSH 主机上以 root 身份操作文件。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;文件服务器&lt;/strong&gt;：通过 TFTP 或 HTTP，从你的文件夹向交换机和路由器提供固件（&lt;a href=&quot;https://myxterm.org/zh-cn/articles/tftp-server-router-switch-firmware&quot;&gt;操作方法&lt;/a&gt;）。&lt;/li&gt;
 &lt;/ul&gt;
 &lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-ftp-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;MyXterm 标签页中的 FTPS 服务器：左侧是本机文件，右侧是服务器。&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-file-server-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-file-server-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-file-server-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;MyXterm 的文件服务器：通过 TFTP 和 HTTP 提供一个固件文件夹，并列出各次传输。&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h3 id=&quot;登录和运行命令&quot;&gt;登录和运行命令&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;SSH 证书&lt;/strong&gt;，以及保存在系统钥匙串中、等你按下按钮才发送的&lt;strong&gt;一次性验证码&lt;/strong&gt;。&lt;/li&gt;

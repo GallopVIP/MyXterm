@@ -102,7 +102,7 @@
           <tr><th scope="row">RDP 和 VNC</th><td data-label="在 Windows 上从哪里获得">远程桌面连接（<code>mstsc.exe</code>）加一个 VNC 查看器，或者能在标签页中打开它们的管理器</td></tr>
           <tr><th scope="row">串口和 Telnet</th><td data-label="在 Windows 上从哪里获得">PuTTY，或者内置 COM 端口和 Telnet 的终端</td></tr>
           <tr><th scope="row">多主机执行和宏</th><td data-label="在 Windows 上从哪里获得">部分客户端提供的广播输入；对于可重复的变更，请用脚本或自动化工具</td></tr>
-          <tr><th scope="row">TFTP、NFS 和其他守护进程</th><td data-label="在 Windows 上从哪里获得">一台专用的小型服务器，只在需要时启动</td></tr>
+          <tr><th scope="row">TFTP、NFS 和其他守护进程</th><td data-label="在 Windows 上从哪里获得">MyXterm 的文件服务器用于 TFTP 和 HTTP；NFS 则用一个专门的小型服务器</td></tr>
         </tbody>
         </table>
       </div>
@@ -151,7 +151,7 @@
       <p>如果下面某一项是你日常工作的一部分，请继续用 MobaXterm 来完成它，或者从上面的列表中另选一款工具。</p>
       <ul data-i18n="fact">
         <li><strong>X 服务器是实验性的。</strong>默认关闭，不支持 OpenGL，也没有剪贴板。在 Windows 11 和 Windows 10 上用小程序试过。服务器上的程序能通过它看到你的屏幕。详情见<a href="/zh-cn/articles/x-server-windows-x11-forwarding">Windows X 服务器对比</a>。</li>
-        <li><strong>没有宏录制和脚本功能，</strong>没有插件，也没有 TFTP 或其他网络守护进程。</li>
+        <li><strong>没有宏录制和脚本功能，</strong>没有插件，除 TFTP 和 HTTP 外也没有其他网络守护进程。</li>
         <li><strong>RDP 仍有欠缺。</strong>不支持用智能卡或 Microsoft Entra ID 登录，不支持打印机和麦克风。</li>
         <li><strong>导入时有些内容不会带过来。</strong>为 RDP、VNC 和 FTP 保存的密码、经过网关的会话，以及 SFTP、FTP 和 Mosh 等类型。摘要会统计它们。</li>
         <li><strong>未测试：</strong>用真实适配器的串口。没有适用于 Windows 的 ARM64 构建。</li>

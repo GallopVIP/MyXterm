@@ -88,6 +88,7 @@
             <tr><th scope="row">Файлы</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Рабочие столы</th><td>RDP во вкладке, в том числе через шлюз удалённых рабочих столов и на нескольких мониторах (macOS и Windows), VNC во вкладке, проброс X11</td></tr>
             <tr><th scope="row">Серверы</th><td>Монитор хоста для Linux, контейнеры docker и podman, сессии tmux, туннели, одна команда на многих хостах</td></tr>
+            <tr><th scope="row">Файловый сервер</th><td>Одна папка для сетевых устройств, по TFTP или HTTP</td></tr>
             <tr><th scope="row">Импорт из</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, файлы .rdp, таблицы CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Системы</th><td>macOS (Apple silicon и Intel), Windows 10 и 11 (x64), Linux (x64 и 64-битный ARM)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Туннели</dt><dd>Локальные, удалённые и SOCKS-пробросы на отдельной странице, с карточкой входа для паролей и кодов. Они слушают только на этом компьютере, пока вы не разрешите доступ из сети.</dd>
         <dt>Пробросы сессии</dt><dd>Сохранённая SSH-сессия может нести свои пробросы. Меню вкладки показывает их список и позволяет остановить, запустить и скопировать каждый.</dd>
         <dt>Какая программа занимает порт</dt><dd>Network tools, Local ports перечисляет прослушиваемые порты этого компьютера и программу за каждым.</dd>
+        <dt>Файловый сервер <span class="plate plate-muted">по умолчанию выключен</span></dt><dd>«Сетевые инструменты», «Файловый сервер» отдаёт одну папку коммутаторам, маршрутизаторам и другим устройствам по TFTP или HTTP. Устройства могут и присылать файлы, если вы разрешите. Сервер сам выключается через час или через выбранное вами время. <a href="/ru/articles/tftp-server-router-switch-firmware">Как загрузить с его помощью прошивку</a>.</dd>
         <dt>Ping, traceroute, DNS, проверка портов, Wake-on-LAN</dt><dd>Повседневные проверки во вкладке, не выходя из программы.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Запись и воспроизведение сессий</li>
         <li data-status-of="APP-110=planned">Блокировка программы после простоя</li>
         <li data-status-of="TEAM-001=planned">Общие сессии для команды</li>
-        <li data-status-of="SRV-001=planned">TFTP и другие встроенные серверы</li>
+        <li data-status-of="SRV-001=partial">Встроенные серверы FTP и NFS</li>
         <li data-status-of="MOB-001=planned">Приложения для iOS и Android</li>
       </ul>
       <p data-i18n="fact">Многие имеющиеся функции делают не всё, что мы для них планируем. Состояние каждой указано на странице <a href="/ru/docs/features">Состояние функций по ID</a>.</p>

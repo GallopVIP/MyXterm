@@ -88,6 +88,7 @@
             <tr><th scope="row"><bdi dir="ltr">Files</bdi></th><td><bdi dir="ltr">SFTP</bdi>, <bdi dir="ltr">SCP</bdi>, <bdi dir="ltr">FTP</bdi>, <bdi dir="ltr">FTPS</bdi>, <bdi dir="ltr">S3</bdi>, <bdi dir="ltr">ZMODEM</bdi></td></tr>
             <tr><th scope="row">שולחנות עבודה</th><td><bdi dir="ltr">RDP</bdi> בלשונית, גם דרך <bdi dir="ltr">Remote Desktop Gateway</bdi> ועל כמה מסכים (<bdi dir="ltr">macOS</bdi> ו־<bdi dir="ltr">Windows</bdi>), <bdi dir="ltr">VNC</bdi> בלשונית, הפניית <bdi dir="ltr">X11</bdi></td></tr>
             <tr><th scope="row">שרתים</th><td>ניטור <bdi dir="ltr">host</bdi> ל־<bdi dir="ltr">Linux</bdi>, קונטיינרים של <bdi dir="ltr">docker</bdi> ו־<bdi dir="ltr">podman</bdi>, <bdi dir="ltr">sessions</bdi> של <bdi dir="ltr">tmux</bdi>, <bdi dir="ltr">tunnels</bdi>, פקודה אחת על הרבה <bdi dir="ltr">hosts</bdi></td></tr>
+            <tr><th scope="row">שרת קבצים</th><td>תיקייה אחת למכשירי רשת, דרך <bdi dir="ltr">TFTP</bdi> או <bdi dir="ltr">HTTP</bdi></td></tr>
             <tr><th scope="row">מייבא מ־</th><td><bdi dir="ltr">MobaXterm</bdi>, <bdi dir="ltr">PuTTY</bdi>, <bdi dir="ltr">KiTTY</bdi>, <bdi dir="ltr">SuperPuTTY</bdi>, <bdi dir="ltr">SecureCRT</bdi>, <bdi dir="ltr">Xshell</bdi>, <bdi dir="ltr">WindTerm</bdi>, <bdi dir="ltr">mRemoteNG</bdi>, <bdi dir="ltr">Remmina</bdi>, <bdi dir="ltr">Tabby</bdi>, <bdi dir="ltr">electerm</bdi>, <bdi dir="ltr">Remote Desktop Connection Manager</bdi>, קבצי <bdi dir="ltr">.rdp</bdi>, טבלאות <bdi dir="ltr">CSV</bdi>, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">מערכות</th><td><bdi dir="ltr">macOS</bdi> (<bdi dir="ltr">Apple silicon</bdi> ו־<bdi dir="ltr">Intel</bdi>), <bdi dir="ltr">Windows 10</bdi> ו־<bdi dir="ltr">11 (x64)</bdi>, <bdi dir="ltr">Linux</bdi> (<bdi dir="ltr">x64</bdi> ו־<bdi dir="ltr">ARM</bdi> של 64 ביט)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt><bdi dir="ltr">Tunnels</bdi></dt><dd>הפניות מקומיות, מרוחקות ו־<bdi dir="ltr">SOCKS</bdi> בדף משלהן, עם כרטיס כניסה לסיסמאות ולקודים. הן מאזינות במחשב הזה בלבד אלא אם תאפשרו את הרשת.</dd>
         <dt>הפניות של <bdi dir="ltr">session</bdi></dt><dd><bdi dir="ltr">session</bdi> שמור של <bdi dir="ltr">SSH</bdi> יכול לשאת הפניות משלו. תפריט הלשונית מציג אותן ויכול לעצור, להפעיל ולהעתיק כל אחת.</dd>
         <dt>איזו תוכנית מחזיקה פורט</dt><dd><bdi dir="ltr">Network tools</bdi>, <bdi dir="ltr">Local ports</bdi> מציג את הפורטים המאזינים של המחשב הזה ואת התוכנית שמאחורי כל אחד.</dd>
+        <dt>שרת קבצים <span class="plate plate-muted">כבוי כברירת מחדל</span></dt><dd><bdi dir="ltr">Network tools</bdi>, <bdi dir="ltr">File server</bdi> מגיש תיקייה אחת למתגים, לנתבים ולמכשירים אחרים, דרך <bdi dir="ltr">TFTP</bdi> או <bdi dir="ltr">HTTP</bdi>. מכשירים יכולים גם לשלוח קבצים, אם תאפשרו. הוא נעצר מעצמו אחרי שעה או אחרי הזמן שתבחרו. <a href="/he/articles/tftp-server-router-switch-firmware">איך טוענים איתו קושחה</a>.</dd>
         <dt><bdi dir="ltr">Ping</bdi>, <bdi dir="ltr">traceroute</bdi>, <bdi dir="ltr">DNS</bdi>, בדיקת פורט, <bdi dir="ltr">Wake-on-LAN</bdi></dt><dd>הבדיקות היומיומיות, בלשונית, בלי לצאת מהתוכנית.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">הקלטה והשמעה חוזרת של <bdi dir="ltr">session</bdi></li>
         <li data-status-of="APP-110=planned">נעילה של התוכנית אחרי זמן ללא פעילות</li>
         <li data-status-of="TEAM-001=planned"><bdi dir="ltr">sessions</bdi> משותפים לצוות</li>
-        <li data-status-of="SRV-001=planned"><bdi dir="ltr">TFTP</bdi> ושרתים מובנים אחרים</li>
+        <li data-status-of="SRV-001=partial">שרתי <bdi dir="ltr">FTP</bdi> ו־<bdi dir="ltr">NFS</bdi> מובנים</li>
         <li data-status-of="MOB-001=planned">אפליקציות ל־<bdi dir="ltr">iOS</bdi> ול־<bdi dir="ltr">Android</bdi></li>
       </ul>
       <p data-i18n="fact">הרבה פונקציות קיימות לא עושות את כל מה שאנחנו מתכננים עבורן. <a href="/he/docs/features">סטטוס יכולות לפי מזהה</a> מציג את המצב של כל אחת.</p>

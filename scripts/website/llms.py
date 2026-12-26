@@ -106,6 +106,7 @@ INDEX = [
         ("articles/mobaxterm-for-mac.html", "MobaXterm for Mac: no download exists, free alternatives"),
         ("articles/move-mobaxterm-sessions-to-mac-linux.html", "How to move your MobaXterm sessions to a Mac or Linux"),
         ("articles/termius-without-account-or-subscription.html", "Termius without an account or subscription: local-first SSH on Mac, Windows and Linux"),
+        ("articles/tftp-server-router-switch-firmware.html", "TFTP or HTTP server for router and switch firmware: commands, ports, firewall, checksum"),
         ("articles/rd-gateway-client-mac-windows-linux.html", "RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it"),
         ("articles/rdp-multiple-monitors-mac-windows.html", "One RDP session on two or more monitors, on a Mac or a Windows PC"),
         ("articles/free-rdp-client-mac.html", "Free RDP client for Mac next to your SSH sessions (Windows App alternative)"),
@@ -144,6 +145,7 @@ FULL_PAGES = ["index.html", "features.html", "faq.html", "docs/features.html", "
               "articles/monitor-linux-server-over-ssh.html",
               "articles/x-server-windows-x11-forwarding.html",
               "articles/move-mremoteng-rdcman-remmina-sessions.html",
+              "articles/tftp-server-router-switch-firmware.html",
               "articles/rd-gateway-client-mac-windows-linux.html",
               "articles/rdp-multiple-monitors-mac-windows.html",
               "articles/vnc-client-mac-windows-linux.html",
@@ -496,7 +498,7 @@ def facts():
 
 # The questions of faq.html that llms.txt answers itself, by their ids there, in this order.
 QUESTIONS = ["status", "free", "platforms", "mobaxterm", "mac-linux", "rd-gateway", "rdp-monitors",
-             "rdp-others", "passwords"]
+             "rdp-others", "tftp-server", "passwords"]
 
 
 def release_day():

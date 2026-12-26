@@ -102,7 +102,7 @@
           <tr><th scope="row">RDP und VNC</th><td data-label="Wo Sie es unter Windows bekommen">Remotedesktopverbindung (<code>mstsc.exe</code>) und ein VNC-Viewer oder ein Manager, der beides in Tabs öffnet</td></tr>
           <tr><th scope="row">Seriell und Telnet</th><td data-label="Wo Sie es unter Windows bekommen">PuTTY oder ein Terminal mit eingebauten COM-Ports und Telnet</td></tr>
           <tr><th scope="row">Multi-Execution und Makros</th><td data-label="Wo Sie es unter Windows bekommen">Eingabe an mehrere Sessions gleichzeitig (Broadcast) in manchen Clients; für wiederholbare Änderungen ein Skript oder ein Automatisierungstool</td></tr>
-          <tr><th scope="row">TFTP, NFS und andere Daemons</th><td data-label="Wo Sie es unter Windows bekommen">Ein eigener kleiner Server, den Sie nur bei Bedarf starten</td></tr>
+          <tr><th scope="row">TFTP, NFS und andere Daemons</th><td data-label="Wo Sie es unter Windows bekommen">Der Dateiserver von MyXterm für TFTP und HTTP; für NFS ein eigener kleiner Server</td></tr>
         </tbody>
         </table>
       </div>
@@ -151,7 +151,7 @@
       <p>Wenn etwas davon zu Ihrem Alltag gehört, behalten Sie MobaXterm dafür oder wählen Sie ein anderes Tool aus der Liste oben.</p>
       <ul data-i18n="fact">
         <li><strong>Der X-Server ist experimentell.</strong> Er ist standardmäßig ausgeschaltet und hat weder OpenGL noch Zwischenablage. Er wurde unter Windows 11 und Windows 10 mit kleinen Programmen ausprobiert. Ein Programm auf dem Server kann darüber Ihren Bildschirm sehen. Details stehen im Artikel <a href="/de/articles/x-server-windows-x11-forwarding">X-Server für Windows im Vergleich</a>.</li>
-        <li><strong>Keine aufgezeichneten Makros und kein Scripting,</strong> keine Plugins und weder TFTP noch andere Netzwerk-Daemons.</li>
+        <li><strong>Keine aufgezeichneten Makros und kein Scripting,</strong> keine Plugins und keine Netzwerk-Daemons außer TFTP und HTTP.</li>
         <li><strong>RDP hat Lücken.</strong> Keine Anmeldung mit Smartcard oder Microsoft Entra ID, keine Drucker und kein Mikrofon.</li>
         <li><strong>Der Import lässt einiges zurück.</strong> Gespeicherte Passwörter für RDP, VNC und FTP, Sessions über ein Gateway und Typen wie SFTP, FTP und Mosh. Die Zusammenfassung zählt sie.</li>
         <li><strong>Nicht getestet:</strong> seriell mit einem echten Adapter. Für Windows gibt es keinen ARM64-Build.</li>

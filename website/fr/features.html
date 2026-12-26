@@ -88,6 +88,7 @@
             <tr><th scope="row">Fichiers</th><td>SFTP, SCP, FTP, FTPS, S3, ZMODEM</td></tr>
             <tr><th scope="row">Bureaux</th><td>RDP dans un onglet, aussi par une passerelle Bureau à distance et sur plusieurs écrans (macOS et Windows), VNC dans un onglet, redirection X11</td></tr>
             <tr><th scope="row">Serveurs</th><td>Moniteur d’hôte pour Linux, conteneurs docker et podman, sessions tmux, tunnels, une commande sur plusieurs hôtes</td></tr>
+            <tr><th scope="row">Serveur de fichiers</th><td>Un dossier pour les équipements réseau, en TFTP ou HTTP</td></tr>
             <tr><th scope="row">Importe depuis</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, fichiers .rdp, tableaux CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Systèmes</th><td>macOS (Apple silicon et Intel), Windows 10 et 11 (x64), Linux (x64 et ARM 64 bits)</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>Tunnels</dt><dd>Redirections locales, distantes et SOCKS sur une page dédiée, avec une fiche de connexion pour les mots de passe et les codes. Elles n’écoutent que sur cet ordinateur, sauf si vous autorisez le réseau.</dd>
         <dt>Redirections d’une session</dt><dd>Une session SSH enregistrée peut porter ses propres redirections. Le menu de l’onglet les liste et permet d’arrêter, de démarrer et de copier chacune.</dd>
         <dt>Quel programme occupe un port</dt><dd>Network tools, Local ports liste les ports en écoute sur cet ordinateur et le programme derrière chacun.</dd>
+        <dt>Serveur de fichiers <span class="plate plate-muted">désactivé par défaut</span></dt><dd>Outils réseau, Serveur de fichiers propose un dossier aux commutateurs, routeurs et autres équipements, en TFTP ou HTTP. Les équipements peuvent aussi envoyer des fichiers, si vous l’autorisez. Il s’arrête de lui-même après une heure ou une durée de votre choix. <a href="/fr/articles/tftp-server-router-switch-firmware">Comment charger un firmware avec lui</a>.</dd>
         <dt>Ping, traceroute, DNS, test de port, Wake-on-LAN</dt><dd>Les vérifications de tous les jours, dans un onglet, sans quitter le programme.</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">Enregistrement et relecture des sessions</li>
         <li data-status-of="APP-110=planned">Un verrouillage du programme après un temps d’inactivité</li>
         <li data-status-of="TEAM-001=planned">Des sessions partagées en équipe</li>
-        <li data-status-of="SRV-001=planned">TFTP et autres serveurs intégrés</li>
+        <li data-status-of="SRV-001=partial">Serveurs FTP et NFS intégrés</li>
         <li data-status-of="MOB-001=planned">Des applications pour iOS et Android</li>
       </ul>
       <p data-i18n="fact">Beaucoup de fonctions présentes ne font pas encore tout ce que nous prévoyons pour elles. <a href="/fr/docs/features">État des fonctions par ID</a> donne l’état de chacune.</p>

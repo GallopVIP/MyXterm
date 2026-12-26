@@ -118,6 +118,7 @@
         <li><strong>Gateway de Área de Trabalho Remota:</strong> experimentado com um gateway real, Windows Server 2022, a partir do macOS e do Windows 11. Contas de um domínio, outras versões do Windows e um gateway atrás de um proxy não foram testados. Gateways que precisam de Kerberos, cartão inteligente, Microsoft Entra ID ou um segundo fator não funcionam.</li>
         <li><strong>Vários monitores:</strong> no macOS e no Windows, não no Linux. O computador remoto precisa ter Windows 8.1, Windows Server 2012 R2 ou posterior. Experimentado no Windows 11 com dois monitores, por um gateway real até o Windows Server 2022; no macOS, apenas testes automatizados.</li>
         <li><strong>Os contêineres</strong> foram testados com podman, não com docker.</li>
+        <li><strong>Servidor de arquivos:</strong> testado com os programas TFTP do Linux e do macOS, com curl e wget, não com um switch ou roteador real. O recebimento de arquivos só tem testes automáticos. TFTP e HTTP não têm login nem criptografia.</li>
         <li><strong>As portas seriais</strong> não foram testadas com um adaptador real.</li>
         <li><strong>Métodos de entrada de chinês, japonês e coreano</strong> não foram testados em terminais no Windows e no Linux.</li>
         <li>Gravação de sessão, bloqueio do aplicativo e a área de transferência VNC ainda não existem. <a href="/pt-br/features#missing">A lista completa</a>.</li>
@@ -144,6 +145,7 @@
         <li><strong>Abas:</strong> arraste uma para um terminal para dividir a tela (<a href="https://github.com/adramelech/MyXterm/issues/213">#213</a>) ou para fora, em uma janela própria (<a href="https://github.com/adramelech/MyXterm/issues/342">#342</a>).</li>
         <li><strong>Aparência e teclas:</strong> uma imagem de fundo (APP-123) e atalhos de teclado próprios (APP-009, <a href="https://github.com/adramelech/MyXterm/issues/201">#201</a>).</li>
         <li><strong>Seus dados:</strong> backups e sessões excluídas recentemente (APP-104), sincronização por uma pasta, desativada por padrão (SYNC-001), modo offline e uma página que lista todos os arquivos que o MyXterm mantém (APP-011).</li>
+        <li><strong>Servidor de arquivos:</strong> uma pasta para switches, roteadores e outros equipamentos, por TFTP ou HTTP, desligado até você iniciar (SRV-001).</li>
         <li><strong>Páginas de ajuda</strong> dentro do programa, com busca (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Alterado</h3>

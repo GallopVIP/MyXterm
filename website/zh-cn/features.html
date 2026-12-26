@@ -88,6 +88,7 @@
             <tr><th scope="row">文件</th><td>SFTP、SCP、FTP、FTPS、S3、ZMODEM</td></tr>
             <tr><th scope="row">桌面</th><td>标签页中的 RDP（也可经远程桌面网关，并支持多显示器，限 macOS 和 Windows）、标签页中的 VNC、X11 转发</td></tr>
             <tr><th scope="row">服务器</th><td>Linux 主机监视器、docker 和 podman 容器、tmux 会话、隧道、一条命令在多台主机上运行</td></tr>
+            <tr><th scope="row">文件服务器</th><td>通过 TFTP 或 HTTP 向网络设备提供一个文件夹</td></tr>
             <tr><th scope="row">可从以下导入</th><td>MobaXterm、PuTTY、KiTTY、SuperPuTTY、SecureCRT、Xshell、WindTerm、mRemoteNG、Remmina、Tabby、electerm、Remote Desktop Connection Manager、.rdp 文件、CSV 表格、<code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">系统</th><td>macOS（Apple 芯片和 Intel）、Windows 10 和 11（x64）、Linux（x64 和 64 位 ARM）</td></tr>
           </tbody>
@@ -201,6 +202,7 @@
         <dt>隧道</dt><dd>本地、远程和 SOCKS 转发，有单独的页面，并带用于密码和验证码的登录卡片。除非你允许网络访问，否则它们只监听本机。</dd>
         <dt>会话的转发</dt><dd>已保存的 SSH 会话可以带自己的转发。标签页菜单会列出它们，并可分别停止、启动和复制。</dd>
         <dt>哪个程序占用了端口</dt><dd>“网络工具”中的“本机端口”列出本机的监听端口及其对应的程序。</dd>
+        <dt>文件服务器 <span class="plate plate-muted">默认关闭</span></dt><dd>网络工具中的“文件服务器”通过 TFTP 或 HTTP 向交换机、路由器和其他设备提供一个文件夹。如果你允许，设备也可以发送文件。它会在一小时后或你选择的时间后自动停止。<a href="/zh-cn/articles/tftp-server-router-switch-firmware">如何用它加载固件</a>。</dd>
         <dt>Ping、traceroute、DNS、端口检查、Wake-on-LAN</dt><dd>日常检查在标签页中完成，无需离开程序。</dd>
       </dl>
 
@@ -275,7 +277,7 @@
         <li data-status-of="REC-001=planned">会话录制和回放</li>
         <li data-status-of="APP-110=planned">闲置一段时间后锁定程序</li>
         <li data-status-of="TEAM-001=planned">团队共享会话</li>
-        <li data-status-of="SRV-001=planned">TFTP 和其他内置服务器</li>
+        <li data-status-of="SRV-001=partial">内置 FTP 和 NFS 服务器</li>
         <li data-status-of="MOB-001=planned">iOS 和 Android 应用</li>
       </ul>
       <p data-i18n="fact">已有的许多功能还没有实现我们计划的全部内容。<a href="/zh-cn/docs/features">按 ID 查看功能状态</a>列出了每项功能的状态。</p>
