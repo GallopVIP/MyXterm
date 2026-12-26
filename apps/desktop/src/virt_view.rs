@@ -12,8 +12,9 @@ use crate::auth_card::TYPE_AHEAD_GRACE;
 use crate::secure_input::SecureInput;
 use crate::text_input::TextInput;
 use myxterm_tlstrust::pins::PinStore;
-use myxterm_vault::Secret;
+use myxterm_vault::api_tokens::ApiTokens;
 use myxterm_vault::credentials::{Credential, Kind as SecretKind};
+use myxterm_vault::{CredentialStore, Secret};
 use myxterm_virt::{
     self as virt, Act, At, CertInfo, CertPin, Client, Done, Form as Shape, Guest, GuestId,
     Inventory, PIN_SCOPE, PROXMOX_PORT, Server, State, Token, Trouble, Trust, Wrong,
@@ -182,10 +183,12 @@ impl No {
     }
 }
 
-/// The store of the token secrets: the same keychain as the passwords, with an index of its own.
-fn tokens() -> Result<crate::credentials_view::Store, String> {
+type Tokens = CredentialStore<ApiTokens<Box<dyn myxterm_vault::SecretStore>>>;
+
+/// The store of the token secrets: the same keychain as the passwords, with an index and records of its own.
+fn tokens() -> Result<Tokens, String> {
     let (dir, secrets) = crate::credentials_view::store_place()?;
-    myxterm_vault::CredentialStore::load(dir.join(TOKENS), secrets).map_err(|e| e.to_string())
+    CredentialStore::load(dir.join(TOKENS), ApiTokens(secrets)).map_err(|e| e.to_string())
 }
 
 /// The server with its secret and its trusted certificate, for one request. Blocks on the keychain.
@@ -242,7 +245,6 @@ fn save(file: PathBuf, mut s: Server, secret: Secret) -> Result<Server, String> 
     let mut hosts = virt::Store::load(&file).map_err(|e| e.to_string())?;
     let mut vault = tokens()?;
     let mut c = Credential::new(&format!("{LABEL}{}", s.name), SecretKind::Password);
-    c.username = Some(s.token.clone());
     c.hosts = vec![s.host.clone()];
     s.credential = vault.add(c, &secret).map_err(|e| e.to_string())?;
     match hosts.add(s.clone()) {
