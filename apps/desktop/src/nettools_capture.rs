@@ -421,7 +421,7 @@ impl CaptureView {
             Trouble::NoProgram if cfg!(windows) => tr!("Wireshark isn't installed on this computer. Install it from wireshark.org together with Npcap, which its installer offers.").into(),
             Trouble::NoProgram => tr!("Neither tcpdump nor Wireshark's dumpcap is on this computer. Install one of them.").into(),
             Trouble::NoRights if !here && self.sudo => tr!("Not even sudo may capture packets on this host.").into(),
-            Trouble::NoRights if !here => tr!("Your user on this host may not capture packets. Switch on sudo below if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump").into(),
+            Trouble::NoRights if !here => tr!("Your user on this host may not capture packets. Switch on sudo above if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump").into(),
             Trouble::NoRights if cfg!(target_os = "macos") => tr!("macOS lets only administrators capture packets. Wireshark's installer has \u{201c}ChmodBPF\u{201d}, which allows it for your user. MyXterm doesn't ask for more rights by itself.").into(),
             Trouble::NoRights if cfg!(windows) => tr!("Windows doesn't let your user capture packets: Npcap was installed for administrators only. Install it again without that choice.").into(),
             Trouble::NoRights => tr!("Your user may not capture packets. Add it to the group \u{201c}wireshark\u{201d} and sign in again (Debian: first dpkg-reconfigure wireshark-common). MyXterm doesn't ask for more rights by itself.").into(),

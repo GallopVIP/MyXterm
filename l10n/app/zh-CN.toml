@@ -1547,6 +1547,11 @@ src = "This attempt can't be retried with the certificate. Reconnect to see it a
 tgt = "无法用该证书重试此次尝试。请重新连接以再次查看它。"
 draft = "machine"
 
+[msg.0d105b8ed4343405]
+src = "Your user on this host may not capture packets. Switch on sudo above if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
+tgt = "您在此主机上的用户无权抓包。如果您的 sudo 无需密码，请在上方开启，或请主机管理员运行：setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
+draft = "machine"
+
 [msg.0d24b30397017e63]
 src = "This server takes no temporary file. If the upload is interrupted, this file is left incomplete and what was there before is lost."
 tgt = "此服务器不接受临时文件。如果上传中断，该文件将不完整，原有内容将丢失。"
@@ -9131,11 +9136,6 @@ draft = "machine"
 ctx = "toast action"
 src = "Not now"
 tgt = "暂不"
-draft = "machine"
-
-[msg.4dbc5e1698db6c1d]
-src = "Your user on this host may not capture packets. Switch on sudo below if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
-tgt = "您在此主机上的用户无权抓包。如果您的 sudo 无需密码，请在下方开启，或请主机管理员运行：setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
 draft = "machine"
 
 [msg.4dc25114bd760032]

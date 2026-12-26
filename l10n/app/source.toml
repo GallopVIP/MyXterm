@@ -1538,6 +1538,11 @@ kind = "plain"
 src = "This attempt can't be retried with the certificate. Reconnect to see it again."
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.0d105b8ed4343405]
+kind = "plain"
+src = "Your user on this host may not capture packets. Switch on sudo above if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
+files = ["apps/desktop/src/nettools_capture.rs"]
+
 [msg.0d24b30397017e63]
 kind = "safety"
 src = "This server takes no temporary file. If the upload is interrupted, this file is left incomplete and what was there before is lost."
@@ -9126,11 +9131,6 @@ kind = "plain"
 ctx = "toast action"
 src = "Not now"
 files = ["apps/desktop/src/toasts.rs"]
-
-[msg.4dbc5e1698db6c1d]
-kind = "plain"
-src = "Your user on this host may not capture packets. Switch on sudo below if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
-files = ["apps/desktop/src/nettools_capture.rs"]
 
 [msg.4dc25114bd760032]
 kind = "plain"

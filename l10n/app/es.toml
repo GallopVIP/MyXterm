@@ -1593,6 +1593,11 @@ src = "This attempt can't be retried with the certificate. Reconnect to see it a
 tgt = "Este intento no se puede repetir con el certificado. Vuelva a conectarse para verlo de nuevo."
 draft = "machine"
 
+[msg.0d105b8ed4343405]
+src = "Your user on this host may not capture packets. Switch on sudo above if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
+tgt = "Su usuario no puede capturar paquetes en este host. Active sudo arriba si le funciona sin contraseña, o pida al administrador del host que ejecute: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
+draft = "machine"
+
 [msg.0d24b30397017e63]
 src = "This server takes no temporary file. If the upload is interrupted, this file is left incomplete and what was there before is lost."
 tgt = "Este servidor no admite un archivo temporal. Si la subida se interrumpe, este archivo queda incompleto y lo que había antes se pierde."
@@ -9313,11 +9318,6 @@ draft = "machine"
 ctx = "toast action"
 src = "Not now"
 tgt = "Ahora no"
-draft = "machine"
-
-[msg.4dbc5e1698db6c1d]
-src = "Your user on this host may not capture packets. Switch on sudo below if it works without a password for you, or let the host's administrator run: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
-tgt = "Su usuario no puede capturar paquetes en este host. Active sudo abajo si le funciona sin contraseña, o pida al administrador del host que ejecute: setcap cap_net_raw,cap_net_admin+eip /usr/sbin/tcpdump"
 draft = "machine"
 
 [msg.4dc25114bd760032]
