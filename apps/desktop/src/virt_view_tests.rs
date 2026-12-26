@@ -393,7 +393,9 @@ fn form_child(cx: &mut TestAppContext) {
         prod: false,
         exact_scope: true,
         confirmed: true,
+        user: None,
     };
+    let still = myxterm_sshterm::broker::Still::default();
     let own = |host| tokens().expect("read").release_to(&s.credential, &to(host));
     assert_eq!(
         own(HOST).expect("the secret").secret.expose(),
@@ -406,7 +408,7 @@ fn form_child(cx: &mut TestAppContext) {
     let passwords = crate::credentials_view::open_store().expect("read");
     assert!(passwords.get(&s.credential).is_none());
     for host in [HOST, "other.example.test"] {
-        assert!(crate::ssh_tab::release_to(&s.credential, &to(host)).is_err());
+        assert!(crate::ssh_tab::release_to(&s.credential, &still, &to(host)).is_err());
     }
     let use_ = myxterm_vault::AgentUse::SshHop;
     assert!((passwords.release_for_agent(&s.credential, HOST, &s.token, use_)).is_err());

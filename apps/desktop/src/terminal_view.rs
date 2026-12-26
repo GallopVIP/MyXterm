@@ -449,7 +449,10 @@ pub fn is_device_of(identity: &Identity, e: &myxterm_sessions::Entry) -> bool {
             e.kind == myxterm_sessions::Kind::Serial
                 && *port == myxterm_serial::preferred_path(e.serial.port.trim())
         }
-        Identity::Local { .. } | Identity::Ssh(_) | Identity::Mosh { .. } => false,
+        Identity::Local { .. }
+        | Identity::Ssh(_)
+        | Identity::Mosh { .. }
+        | Identity::Pod { .. } => false,
     }
 }
 
@@ -465,7 +468,10 @@ pub(crate) fn is_scope_of(identity: &Identity, scope: &str) -> bool {
                 && (name == open
                     || myxterm_serial::preferred_path(&format!("{dir}{name}")) == *port)
         }),
-        Identity::Local { .. } | Identity::Ssh(_) | Identity::Mosh { .. } => false,
+        Identity::Local { .. }
+        | Identity::Ssh(_)
+        | Identity::Mosh { .. }
+        | Identity::Pod { .. } => false,
     }
 }
 

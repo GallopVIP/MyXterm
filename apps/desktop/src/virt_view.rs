@@ -228,6 +228,8 @@ fn client(
         exact_scope: true,
         // "Connect" and the question before a change name the server.
         confirmed: true,
+        // Tokens have no user name; server and secret come from one record, which can only be added or removed.
+        user: None,
     };
     let rel = tokens().and_then(|t| {
         t.release_to(&s.credential, &to_it)
