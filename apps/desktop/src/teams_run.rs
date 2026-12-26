@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::teams_disk::{self, Disk, POLICY, Stamp};
-use myxterm_team::folder::Storage;
+use myxterm_team::folder::{Folder, Storage};
 use myxterm_team::keys::Private;
 use myxterm_team::look::{BUDGET, Lists};
 use myxterm_team::plan::{Changes, Choice, Ctx};
@@ -25,6 +25,9 @@ const LOOK_AGAIN: Duration = Duration::from_secs(10);
 const TAKEN: Duration = Duration::from_secs(5);
 /// "Look now" reads this many times what a look by itself reads.
 const BY_HAND: usize = 16;
+/// The first looks at a folder follow each other until everything was read, but no more than this many: a folder whose files
+/// are touched all the time must not keep this computer busy (review R2 S13).
+const IN_A_ROW: usize = 100;
 
 /// How many looks have run.
 #[cfg(test)]
@@ -36,6 +39,8 @@ pub(crate) struct Teams {
     /// `teams.json` was read, and how it was then.
     read: bool,
     stamp: Stamp,
+    /// Why it can't be used, in words. Nothing is written until it can be read.
+    broken: Option<String>,
     /// Counts what was decided or written here: a look that began before is out of date.
     epoch: u64,
     looking: bool,
@@ -46,6 +51,8 @@ pub(crate) struct Teams {
     /// The session editor was open: its save must not write over what comes in.
     later: bool,
     looked: Option<Instant>,
+    /// Looks that followed right after each other because there was more to read.
+    row: usize,
     /// The store's revision when the last look was written: with it and the folder unchanged there is nothing to do.
     settled: Option<u64>,
     /// Folders that couldn't be read at the last look: team, and the system's words.
@@ -58,6 +65,23 @@ pub(crate) struct Teams {
 }
 
 impl Teams {
+    /// Why nothing is known of the teams, in words.
+    pub(super) fn broken(&self) -> Option<&str> {
+        self.broken.as_deref()
+    }
+
+    /// Takes what was read from `teams.json`. What can't be read changes nothing: the sessions keep their marks and their
+    /// questions, and the file stays as it is.
+    fn learn(&mut self, stamp: Stamp, state: Result<Option<State>, String>) {
+        (self.read, self.stamp) = (true, stamp);
+        match state {
+            Ok(s) => (self.state, self.broken) = (s.unwrap_or_default(), None),
+            Err(why) => (self.state, self.broken) = (State::default(), Some(why)),
+        }
+        self.epoch += 1;
+        self.settled = None;
+    }
+
     /// Another number: something about the teams may have changed.
     pub(super) fn epoch(&self) -> u64 {
         self.epoch
@@ -75,6 +99,7 @@ struct Look {
 fn looked_at(mut team: Team, yes: Option<&str>, budget: usize, now: u64) -> Look {
     let mut before = team.clone();
     let done = teams_disk::open(&team.folder)
+        .map_err(|e| teams_words::bad_folder(&e))
         .and_then(|f| team.look(&f, yes, budget, now).map_err(|e| e.to_string()));
     before.found.clone_from(&team.found);
     Look {
@@ -82,6 +107,11 @@ fn looked_at(mut team: Team, yes: Option<&str>, budget: usize, now: u64) -> Look
         failed: done.err(),
         team,
     }
+}
+
+/// The folder of a team, for a job that writes or joins.
+pub(super) fn folder(path: &str) -> Result<Folder, Refused> {
+    teams_disk::open(path).map_err(|e| Refused::Folder(teams_words::bad_folder(&e)))
 }
 
 /// A team's folder and what this computer knows, for a job that writes.
@@ -101,7 +131,7 @@ impl Bench<'_> {
         let t = (self.state.teams.iter_mut()).find(|t| t.id == team);
         let t = t.ok_or(Refused::NoTeam)?;
         let key = teams_disk::key(&t.secret).map_err(Refused::System)?;
-        let folder = teams_disk::open(&t.folder).map_err(Refused::Folder)?;
+        let folder = folder(&t.folder)?;
         f(t, &folder, &key, now)
     }
 }
@@ -135,6 +165,24 @@ impl Workspace {
     }
 
     pub(super) fn teams_begin(&mut self, cx: &mut Context<Self>) {
+        // Read off the interface's thread, once: later it is read again only when another MyXterm has written it.
+        let read = cx.background_spawn(async {
+            let disk = Disk::here().ok()?;
+            Some((disk.stamp(), disk.state()))
+        });
+        cx.spawn(async move |this, cx| {
+            let read = read.await;
+            let _ = this.update(cx, |ws, cx| {
+                if let Some((stamp, state)) = read.filter(|_| !ws.teams.read) {
+                    ws.teams.learn(stamp, state);
+                }
+                ws.teams_go_on(cx);
+            });
+        })
+        .detach();
+    }
+
+    fn teams_go_on(&mut self, cx: &mut Context<Self>) {
         if self.teams_fresh().is_ok() && !self.teams.state.teams.is_empty() {
             #[cfg(feature = "agents")]
             self.agents_sync_profiles(cx);
@@ -150,14 +198,13 @@ impl Workspace {
         let disk = Disk::here()?;
         let stamp = disk.stamp();
         if !self.teams.read || stamp != self.teams.stamp {
-            // What can't be read is as if it had never been; the sessions keep their marks and their questions.
-            let state = disk.state()?.unwrap_or_default();
-            let t = &mut self.teams;
-            (t.state, t.read, t.stamp) = (state, true, stamp);
-            t.epoch += 1;
-            t.settled = None;
+            let state = disk.state();
+            self.teams.learn(stamp, state);
         }
-        Ok(disk)
+        match &self.teams.broken {
+            None => Ok(disk),
+            Some(why) => Err(why.clone()),
+        }
     }
 
     /// The team of a session, when it is known here.
@@ -195,6 +242,7 @@ impl Workspace {
 
     /// Looks at every team's folder.
     pub(super) fn teams_look(&mut self, by_hand: bool, cx: &mut Context<Self>) {
+        self.teams.row = 0;
         self.teams_look_with(by_hand, None, cx);
     }
 
@@ -257,7 +305,9 @@ impl Workspace {
             let (hand, yes) = again.unwrap_or_default();
             return self.teams_look_with(hand, yes, cx);
         }
-        let rest = (looks.iter()).any(|l| l.failed.is_none() && l.team.first && l.team.found.rest);
+        let more = |l: &Look| l.team.joining.as_ref().is_some_and(|j| !j.is_empty());
+        let rest = looks.iter().any(|l| l.failed.is_none() && more(l)) && self.teams.row < IN_A_ROW;
+        self.teams.row += 1;
         let revision = self.store.as_ref().map(|s| s.revision());
         let quiet = looks.iter().all(|l| l.same || l.failed.is_some());
         let mut next = self.teams.state.clone();
@@ -339,7 +389,7 @@ impl Workspace {
         if !ch.is_empty() {
             self.teams_write_sessions(&disk, &next, &ch, cx)?;
         }
-        if next.to_bytes() != self.teams.state.to_bytes() {
+        if next != self.teams.state {
             // The marks in the sessions hold without it, and the next look finds the same again.
             disk.save(&next)?;
         }
@@ -349,7 +399,10 @@ impl Workspace {
         if !ch.is_empty() {
             self.sync_safety(cx);
             #[cfg(feature = "agents")]
-            self.agents_sync_profiles(cx);
+            {
+                self.agents_rerouted(&[ch.rerouted(), ch.gone()].concat());
+                self.agents_sync_profiles(cx);
+            }
             cx.refresh_windows();
         }
         cx.notify();
@@ -502,11 +555,69 @@ impl Workspace {
         self.teams.permit.contains(id)
     }
 
-    /// The sidebar's mark for a session of a team that nobody has opened, or that the team has moved.
+    /// What the editor says under the notes of a team's session, and whether the team has changed them since they were seen
+    /// (review R2 S12): "the address has moved, connect to … by hand" is an attack that needs no other field.
+    pub(super) fn team_notes_text(&self, e: &Entry) -> Option<(String, bool)> {
+        let t = self.team_of(e)?;
+        let n = t.notes_of(e)?;
+        let team = teams_words::plain(&t.name);
+        let who = match n.by.map(teams_words::plain) {
+            Some(p) => tr!(
+                "These notes are from your team \u{201c}{team}\u{201d}, signed by {person}.",
+                team = team,
+                person = p
+            ),
+            None => tr!(
+                "These notes are from your team \u{201c}{team}\u{201d}.",
+                team = team
+            ),
+        };
+        let changed = tr!("They have changed since you looked at them last.");
+        Some(if n.changed {
+            (format!("{who} {changed}"), true)
+        } else {
+            (who, false)
+        })
+    }
+
+    /// The person has seen the notes of session `id` as they are now.
+    pub(super) fn teams_notes_seen(&mut self, id: &str, cx: &mut Context<Self>) {
+        let mark = self.entry_by_id(id).and_then(|e| e.team.clone());
+        let Some(m) = mark.filter(|_| !self.teams.writing) else {
+            return;
+        };
+        let mut next = self.teams.state.clone();
+        if !next.notes_seen(&m.team, &m.id) {
+            return;
+        }
+        if let Err(e) = self.teams_write(cx, |ctx| Ok((next, ctx.sessions.to_vec()))) {
+            eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
+        }
+    }
+
+    /// Whether the team has removed this session, and it is here all the same: an older file of the sessions was put back.
+    pub(super) fn team_removed(&self, e: &Entry) -> bool {
+        let m = e.team.as_ref();
+        (m.and_then(|m| self.team_of(e)?.sessions.get(&m.id))).is_some_and(|h| h.gone)
+    }
+
+    /// The sidebar's mark for a session of a team that nobody has opened, or that the team has moved, removed or written
+    /// other notes for.
     pub(super) fn team_mark(&self, e: &Entry) -> Option<gpui::Stateful<gpui::Div>> {
         use myxterm_sessions::Ask;
         let m = e.team.as_ref()?;
+        let notes = || self.team_of(e).and_then(|t| t.notes_of(e));
         let (text, tip) = match m.ask {
+            Ask::No if self.team_removed(e) => (
+                tr!(ctx = "team mark", "Removed"),
+                tr!(
+                    "Removed by the team. It is still here because an older file of your sessions came back."
+                ),
+            ),
+            Ask::No if notes().is_some_and(|n| n.changed) => (
+                tr!(ctx = "team mark", "Notes"),
+                tr!("Your team has changed the notes of this session."),
+            ),
             Ask::No => return None,
             Ask::New => (
                 tr!(ctx = "sync mark", "New"),
@@ -552,6 +663,43 @@ impl Workspace {
                 eprintln!("myxterm: teams: {e}"); // l10n: not-ui stderr log
             }
             self.teams.stamp = disk.stamp();
+        }
+    }
+
+    /// The top folders among the sessions.
+    pub(super) fn teams_tops(&self) -> HashSet<String> {
+        (self.store.as_ref().into_iter())
+            .flat_map(|s| s.folders())
+            .filter_map(|f| f.first().cloned())
+            .collect()
+    }
+
+    /// A change of the session list was undone; `before`: its top folders until then. A team's folder that got its old name
+    /// back with that has it for new sessions too.
+    pub(super) fn teams_undone(&mut self, before: &HashSet<String>) {
+        if self.teams.state.teams.is_empty() {
+            return;
+        }
+        let now = self.teams_tops();
+        let new: Vec<&String> = now.difference(before).collect();
+        let back: Vec<(String, String)> = (self.teams.state.teams.iter())
+            .filter(|t| before.contains(&t.root) && !now.contains(&t.root))
+            .filter_map(|t| {
+                let ours = |e: &&Entry| e.team.as_ref().is_some_and(|m| m.team == t.id);
+                let tops: HashSet<&String> = (self.saved_entries().iter())
+                    .filter(ours)
+                    .filter_map(|e| e.folder.first())
+                    .collect();
+                let to = match (tops.len(), &new[..]) {
+                    (1, _) => tops.into_iter().next()?,
+                    (0, [one]) => one,
+                    _ => return None,
+                };
+                (new.contains(&to)).then(|| (t.root.clone(), to.clone()))
+            })
+            .collect();
+        for (from, to) in back {
+            self.teams_folder_renamed(&[from], &to);
         }
     }
 }

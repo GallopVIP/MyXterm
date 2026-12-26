@@ -2168,9 +2168,14 @@ impl Workspace {
         let Some(item) = self.tree.undo.pop() else {
             return;
         };
+        let tops = self.teams_tops();
+        let Some(store) = self.store.as_mut() else {
+            return;
+        };
         match store.undo(item.undo) {
             Ok(()) => {
                 let rev = store.revision();
+                self.teams_undone(&tops);
                 // The state now equals the one right after the previous operation.
                 if let Some(prev) = self.tree.undo.last_mut() {
                     prev.after = rev;

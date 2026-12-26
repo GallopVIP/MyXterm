@@ -3,7 +3,8 @@
 //! the name means by itself.
 
 use myxterm_l10n::tr;
-use myxterm_sessions::{Entry, Kind};
+use myxterm_sessions::{Engine, Entry, Kind};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// For all names of one session together.
@@ -19,18 +20,35 @@ pub(crate) struct Resolved {
     pub user: String,
     /// `ProxyJump` or `ProxyCommand`.
     pub through: Option<String>,
+    /// What else it does with this name that a person would want to know (review R2 S7): "RemoteCommand tmux".
+    pub adds: Vec<String>,
 }
 
 fn parse(text: &str) -> Option<Resolved> {
     let mut r = Resolved::default();
+    let mut local = (None, false);
     for (k, v) in text.lines().filter_map(|l| l.split_once(' ')) {
         match k {
+            "stricthostkeychecking" if matches!(v, "no" | "off" | "false") => {
+                r.adds.push("StrictHostKeyChecking no".to_owned());
+            }
+            "remotecommand" if v != "none" => r.adds.push(format!("RemoteCommand {v}")),
+            "localcommand" if v != "none" => local.0 = Some(v),
+            "permitlocalcommand" => local.1 = v == "yes",
+            // The language is in the config of nearly every system.
+            "sendenv" if !matches!(v.split('_').next(), Some("LANG" | "LC")) => {
+                r.adds.push(format!("SendEnv {v}"));
+            }
+            "setenv" => r.adds.push(format!("SetEnv {v}")),
             "hostname" => v.clone_into(&mut r.host),
             "port" => v.clone_into(&mut r.port),
             "user" => v.clone_into(&mut r.user),
             "proxyjump" | "proxycommand" if v != "none" => r.through = Some(v.to_owned()),
             _ => {}
         }
+    }
+    if let (Some(v), true) = local {
+        r.adds.push(format!("LocalCommand {v}"));
     }
     (!r.host.is_empty() && !r.port.is_empty()).then_some(r)
 }
@@ -50,10 +68,14 @@ fn ask(ssh: &str, host: &str, config: Option<&str>, until: Instant) -> Option<Re
     )?)
 }
 
-/// The host names a session connects to, in the order of the way, each once.
+/// The host names a session connects to, in the order of the way, each once. None for the built-in engine: it reads no config.
 fn names(e: &Entry) -> Vec<String> {
     let mut out = Vec::new();
-    if !matches!(e.kind, Kind::Ssh | Kind::Mosh) {
+    let reads = match e.kind {
+        Kind::Ssh => e.ssh.engine == Engine::System,
+        kind => kind == Kind::Mosh,
+    };
+    if !reads {
         return out;
     }
     let hops = e.jump.as_deref().unwrap_or_default().split(',');
@@ -89,10 +111,46 @@ pub(crate) fn rewritten(e: &Entry, config: Option<&str>) -> Option<Vec<Rewritten
 }
 
 fn rewritten_by(ssh: &str, e: &Entry, config: Option<&str>) -> Option<Vec<Rewritten>> {
+    Some(asked_by(ssh, e, config)?.names)
+}
+
+/// What the question before a connection says about this computer's part.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Asked {
+    pub names: Vec<Rewritten>,
+    /// Name and option.
+    pub adds: Vec<(String, String)>,
+    /// Where the session itself leads in the end: what a host key would be kept under.
+    pub end: Option<(String, u16)>,
+}
+
+/// `None`: ssh couldn't be asked. Runs processes: off the interface's thread.
+pub(crate) fn asked(e: &Entry) -> Option<Asked> {
+    asked_by(&crate::platform::ssh_program(), e, None)
+}
+
+/// Whether this computer has a host key for where `e` leads. `None`: it has none to have, or the file can't be read.
+pub(crate) fn has_key(e: &Entry, asked: Option<&Asked>, file: Option<&Path>) -> Option<bool> {
+    if !matches!(e.kind, Kind::Ssh | Kind::Mosh) {
+        return None;
+    }
+    let own = || (e.host.trim().to_owned(), e.port.unwrap_or(22));
+    let (host, port) = asked.and_then(|a| a.end.clone()).unwrap_or_else(own);
+    let known = myxterm_ssh::KnownHosts::load(&[file?.to_owned()]).ok()?;
+    Some(!known.known_algorithms(&host, port).is_empty())
+}
+
+fn asked_by(ssh: &str, e: &Entry, config: Option<&str>) -> Option<Asked> {
     let until = Instant::now() + LIMIT;
-    let mut out = Vec::new();
+    let (mut out, mut adds, mut end) = (Vec::new(), Vec::new(), None);
     for name in names(e) {
         let with = ask(ssh, &name, config, until)?;
+        let all = with.adds.iter().map(|a| (name.clone(), a.clone()));
+        adds.extend(all);
+        if name == e.host {
+            let port = e.port.or_else(|| with.port.parse().ok());
+            end = Some((with.host.clone(), port.unwrap_or(22)));
+        }
         let bare = ask(ssh, &name, Some("none"), until)?;
         let host = !with.host.eq_ignore_ascii_case(&bare.host);
         // A port of the session's own is stronger than the config's.
@@ -107,7 +165,33 @@ fn rewritten_by(ssh: &str, e: &Entry, config: Option<&str>) -> Option<Vec<Rewrit
             });
         }
     }
-    Some(out)
+    Some(Asked {
+        names: out,
+        adds,
+        end,
+    })
+}
+
+/// "Your ssh config also sets for db1: RemoteCommand tmux." One line for each name.
+pub(crate) fn adds_words(all: &[(String, String)]) -> Vec<String> {
+    let plain = |s: &str| myxterm_sync::names::plain(s, 120);
+    let mut by: Vec<(&str, Vec<String>)> = Vec::new();
+    for (name, what) in all {
+        match by.last_mut().filter(|(n, _)| n == name) {
+            Some((_, v)) => v.push(plain(what)),
+            None => by.push((name, vec![plain(what)])),
+        }
+    }
+    (by.into_iter())
+        .map(|(name, what)| {
+            tr!(
+                safety,
+                "Your ssh config also sets for {name}: {options}.",
+                name = plain(name),
+                options = what.join("; ")
+            )
+        })
+        .collect()
 }
 
 /// "Your ssh config sends db1 to 192.0.2.7." for the question.
@@ -149,6 +233,10 @@ mod tests {
         Entry {
             name: "db".into(),
             host: host.into(),
+            ssh: myxterm_sessions::SshOptions {
+                engine: Engine::System,
+                ..Default::default()
+            },
             ..Entry::default()
         }
     }
@@ -189,6 +277,59 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Review R2 S7: what the config does with the host is said, and whether a key of it is known.
+    #[test]
+    fn what_the_config_adds_and_a_known_key_are_said() {
+        let r = parse(
+            "hostname 192.0.2.7\nport 22\nstricthostkeychecking false\nremotecommand tmux attach\n\
+             localcommand touch x\npermitlocalcommand no\nsendenv LANG\nsendenv LC_*\nsendenv TOKEN\nsetenv A=b\n",
+        )
+        .unwrap();
+        let said = [
+            "StrictHostKeyChecking no",
+            "RemoteCommand tmux attach",
+            "SendEnv TOKEN",
+            "SetEnv A=b",
+        ];
+        assert_eq!(r.adds, said);
+        let r = parse(
+            "hostname h\nport 22\nlocalcommand touch x\npermitlocalcommand yes\nstricthostkeychecking ask\n",
+        );
+        assert_eq!(r.unwrap().adds, ["LocalCommand touch x"]);
+        let two = [
+            ("db1".to_owned(), "A".to_owned()),
+            ("db1".into(), "B".into()),
+        ];
+        assert_eq!(
+            adds_words(&two),
+            ["Your ssh config also sets for db1: A; B."]
+        );
+
+        let dir = std::env::temp_dir().join(format!("myxterm-team-key-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("known_hosts");
+        let key =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g";
+        std::fs::write(&file, format!("192.0.2.7 {key}\n[db1]:2222 {key}\n")).unwrap();
+        let has = |e: &Entry, a: Option<&Asked>| has_key(e, a, Some(&file));
+        assert_eq!(has(&session("db1"), None), Some(false));
+        let other = Entry {
+            port: Some(2222),
+            ..session("db1")
+        };
+        assert_eq!(has(&other, None), Some(true));
+        // Under the name the config makes of it.
+        let to = Asked {
+            end: Some(("192.0.2.7".into(), 22)),
+            ..Asked::default()
+        };
+        assert_eq!(has(&session("db1"), Some(&to)), Some(true));
+        let mut web = session("db1");
+        web.kind = Kind::Web;
+        assert_eq!(has(&web, None), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn nothing_odd_is_handed_to_ssh() {
         for h in ["-oProxyCommand=x", "a$(id)", "a b", "", "a;b"] {
@@ -197,5 +338,9 @@ mod tests {
         let mut rdp = session("db1");
         rdp.kind = Kind::Rdp;
         assert!(names(&rdp).is_empty());
+        // The built-in engine reads no config.
+        let mut own = session("db1");
+        own.ssh.engine = Engine::Builtin;
+        assert!(names(&own).is_empty());
     }
 }

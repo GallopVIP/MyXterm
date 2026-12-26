@@ -3,7 +3,9 @@
 
 use myxterm_l10n::{tr, trn};
 use myxterm_sessions::Kind;
+use myxterm_team::folder::BadFolder;
 use myxterm_team::list::{BadList, Role};
+use myxterm_team::look::OwnerChange;
 use myxterm_team::plan::{Field, Reason};
 use myxterm_team::publish::Refused;
 use myxterm_team::session::Unfit;
@@ -178,6 +180,61 @@ pub(super) fn unfit_text(u: Unfit) -> String {
     unfit(u).to_owned()
 }
 
+pub(super) fn bad_folder(e: &BadFolder) -> String {
+    match e {
+        BadFolder::Root => tr!("Choose a folder on the drive, not the whole drive.").into(),
+        BadFolder::Own => {
+            tr!("This folder belongs to MyXterm or holds your keys. Choose another one.").into()
+        }
+        BadFolder::Missing => tr!("This folder can't be opened.").into(),
+        BadFolder::Moved => tr!(
+            safety,
+            "The folder has moved: something else is in its place now. Choose it again."
+        )
+        .into(),
+        BadFolder::System(e) => plain(e),
+    }
+}
+
+/// Names of files, for one line.
+pub(super) fn files(all: &[String]) -> String {
+    let all: Vec<String> = all.iter().take(8).map(|n| plain(n)).collect();
+    all.join(", ")
+}
+
+/// One thing that a new list of people does to the owners (review R2 N4). Whoever wrote the list chose the names in it, so each
+/// comes with the code of its key.
+pub(super) fn owner_change(o: &OwnerChange) -> String {
+    match o {
+        OwnerChange::New(p) => tr!(
+            safety,
+            "New owner: {person}, key {code}.",
+            person = plain(&p.name),
+            code = p.key.code()
+        ),
+        OwnerChange::Gone(p) => tr!(
+            safety,
+            "No longer an owner: {person}, key {code}.",
+            person = plain(&p.name),
+            code = p.key.code()
+        ),
+        OwnerChange::OtherKey { now, before } => tr!(
+            safety,
+            "\u{201c}{person}\u{201d} has another key than the one you have under this name: {new}, not {old}. It may be somebody else.",
+            person = plain(&now.name),
+            new = now.key.code(),
+            old = before.code()
+        ),
+        OwnerChange::Renamed { now, before } => tr!(
+            safety,
+            "The key {code}, which you have as \u{201c}{old}\u{201d}, is called \u{201c}{person}\u{201d} now.",
+            code = now.key.code(),
+            old = plain(before),
+            person = plain(&now.name)
+        ),
+    }
+}
+
 fn bad_list(b: &BadList) -> &'static str {
     match b {
         BadList::Newer => {
@@ -211,6 +268,16 @@ pub(super) fn refused(r: &Refused) -> String {
         .into(),
         Refused::Already => tr!("This computer is in this team already.").into(),
         Refused::TooManyTeams => tr!("This computer is in as many teams as it can be.").into(),
+        Refused::Two(all) => tr!(
+            safety,
+            "There is more than one list of people in the folder, and they don't follow from each other: {files}. Ask an owner which one is right.",
+            files = files(all)
+        ),
+        Refused::NotYours => tr!(
+            safety,
+            "You haven't opened this session here, or it leads elsewhere here. Look at its place in Settings > Teams before you sign it."
+        )
+        .into(),
         Refused::NotAllowed => tr!("You aren't allowed to do that in this team.").into(),
         Refused::Changed => tr!(
             "Somebody else has changed it meanwhile. Look at their version first; nothing was written."

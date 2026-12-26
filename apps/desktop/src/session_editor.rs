@@ -1130,6 +1130,10 @@ pub struct SessionEditor {
     agent_notes: Entity<TextInput>,
     /// See [`Self::set_agent_notes_allowed`].
     agent_notes_allowed: bool,
+    /// The notes are a team's (TEAM-001): who wrote them, and whether they are others than those that were seen last.
+    team_notes: Option<(String, bool)>,
+    /// The page with the notes was drawn.
+    notes_drawn: std::cell::Cell<bool>,
     workdir: Entity<TextInput>,
     shell_path: Entity<TextInput>,
     serial_port: Entity<TextInput>,
@@ -2125,6 +2129,8 @@ impl SessionEditor {
             notes,
             agent_notes,
             agent_notes_allowed: false,
+            team_notes: None,
+            notes_drawn: std::cell::Cell::new(false),
             workdir,
             shell_path,
             error: None,
@@ -2163,6 +2169,17 @@ impl SessionEditor {
                 (id, k)
             });
         }
+    }
+
+    /// The notes came from a team: said under them, a warning when they have changed.
+    pub fn set_team_notes(&mut self, text: String, changed: bool) {
+        self.team_notes = Some((text, changed));
+    }
+
+    /// The session whose changed notes of a team the person has had in front of them.
+    pub fn notes_of_whom(&self) -> Option<String> {
+        let changed = self.team_notes.as_ref().is_some_and(|(_, c)| *c);
+        (changed && self.notes_drawn.get()).then(|| self.base.id.clone())
     }
 
     /// Settings > Remote desktop > VNC client is Built-in and the engine is installed: only then can a VNC session's
@@ -4324,8 +4341,21 @@ impl SessionEditor {
             }
             Page::Logging => self.logging_page(cx),
             Page::Bookmark => {
+                self.notes_drawn.set(true);
                 body.child(Self::row(tr!(ctx = "session editor", "Icon"), self.icon_button(cx), None))
                     .child(Self::row(tr!("Notes"), self.input(Field::Notes), None))
+                    .children(self.team_notes.as_ref().map(|(text, changed)| {
+                        div()
+                            .debug_selector(|| "editor-team-notes".into())
+                            .pl(px(162.0))
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(if *changed {
+                                color::WARN
+                            } else {
+                                color::TEXT_TERTIARY
+                            }))
+                            .child(text.clone())
+                    }))
                     .when(self.agent_notes_shown(), |d| {
                         d.child(Self::row(
                             tr!("Notes for AI agents"),

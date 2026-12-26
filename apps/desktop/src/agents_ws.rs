@@ -451,6 +451,13 @@ impl Workspace {
         h.profiles.set(map);
     }
 
+    /// A person has taken a new place for these sessions: what agents still do at the old one ends.
+    pub(crate) fn agents_rerouted(&self, ids: &[String]) {
+        if let Some(h) = &self.agents.host {
+            ids.iter().for_each(|id| h.service.end_profile(id));
+        }
+    }
+
     /// Opens the start-up review (from the plate, or right after the switch was turned on).
     pub(crate) fn agents_open_review(&mut self, cx: &mut Context<Self>) {
         let Some(h) = self.agents.host.as_ref() else {

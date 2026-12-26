@@ -2,7 +2,7 @@
 //! team's folder. No window. What reads or writes a team's folder may take long, so it is called off the interface's thread.
 
 use myxterm_l10n::tr;
-use myxterm_team::folder::Folder;
+use myxterm_team::folder::{BadFolder, Folder};
 use myxterm_team::keys::Private;
 use myxterm_team::state::State;
 use myxterm_vault::Secret;
@@ -51,18 +51,34 @@ impl Disk {
         Some((m.len(), m.modified().ok()?))
     }
 
-    /// `Ok(None)`: there is none, or it can't be used. The marks in the sessions hold either way.
+    /// `Ok(None)`: there is none. One that can't be used is an error: taken for none, the next write would forget every team,
+    /// what was checked and every name (review R2 S5). The marks in the sessions hold either way.
     pub fn state(&self) -> Result<Option<State>, String> {
         let path = self.dir.join(STATE);
+        let unusable = || {
+            tr!(
+                "What MyXterm knows of your teams can't be read, so nothing is changed: {file}. Put a backup of this file back, or move it away and join the teams again. Your sessions stay.",
+                file = path.display().to_string()
+            )
+        };
         if std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_STATE) {
-            return Ok(None);
+            return Err(unusable());
         }
         let bytes = myxterm_paths::store::read(&path).map_err(|e| e.to_string())?;
-        Ok(bytes.as_deref().and_then(State::parse))
+        (bytes.as_deref())
+            .map(|b| State::parse(b).ok_or_else(unusable))
+            .transpose()
     }
 
     pub fn save(&self, state: &State) -> Result<(), String> {
-        myxterm_paths::store::write_atomic(&self.dir.join(STATE), &state.to_bytes(), false)
+        let bytes = state.to_bytes();
+        // What couldn't be read again isn't written.
+        if bytes.is_empty() || bytes.len() as u64 > MAX_STATE {
+            return Err(
+                tr!("Your teams hold more than MyXterm can keep. Leave one of them.").into(),
+            );
+        }
+        myxterm_paths::store::write_atomic(&self.dir.join(STATE), &bytes, false)
             .map_err(|e| e.to_string())
     }
 
@@ -92,8 +108,10 @@ impl Disk {
     }
 }
 
-pub(crate) fn open(folder: &str) -> Result<Folder, String> {
-    Folder::open(Path::new(folder)).map_err(|e| e.to_string())
+/// A team's folder, for one look or one job. `folder`: as it was found when it was chosen.
+pub(crate) fn open(folder: &str) -> Result<Folder, BadFolder> {
+    let own = Disk::here().map_err(BadFolder::System)?.private();
+    Folder::again(Path::new(folder), &own)
 }
 
 /// A new key of this computer for one team, and where its private half is in the keychain.

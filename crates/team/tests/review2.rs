@@ -708,7 +708,8 @@ fn a_name_that_means_the_published_address_is_no_difference() {
     mine.folder = vec!["Net ops".into()];
     w.anna.list.push(mine);
     let id = w.anna.publish(&w.m, None, &at("192.0.2.7")).unwrap();
-    w.anna.with(|s, team, ctx| (s.published(team, &id, "own", ctx), ()));
+    w.anna
+        .with(|s, team, ctx| (s.published(team, &id, "own", ctx), ()));
     w.anna.pass(&w.m);
     let list = w.anna.list.clone();
     let differs = |w: &World, list: &[Entry]| {

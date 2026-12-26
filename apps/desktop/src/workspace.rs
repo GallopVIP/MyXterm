@@ -10338,6 +10338,7 @@ impl Workspace {
         let consent = self.forward_consent.clone();
         let agents_on = self.agents_enabled;
         let update_checks = self.upd.checks_by_itself();
+        let team_notes = entry.as_ref().and_then(|e| self.team_notes_text(e));
         let editor = cx.new(|cx| {
             let creds = crate::credentials_view::labels();
             let mut ed = SessionEditor::new(entry.as_ref(), folder, folders, creds, window, cx);
@@ -10347,6 +10348,9 @@ impl Workspace {
             ed.set_agent_notes_allowed(cfg!(feature = "agents") && agents_on);
             ed.set_forward_consent(&consent);
             ed.set_update_checks(update_checks);
+            if let Some((text, changed)) = team_notes {
+                ed.set_team_notes(text, changed);
+            }
             if entry.as_ref().is_some_and(|e| e.id.is_empty()) {
                 ed.mark_new();
             }
@@ -10416,7 +10420,10 @@ impl Workspace {
     }
 
     fn close_editor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.editor = None;
+        let read = (self.editor.take()).and_then(|e| e.read(cx).notes_of_whom());
+        if let Some(id) = read {
+            self.teams_notes_seen(&id, cx);
+        }
         self.activate(self.active_in(window), window, cx);
     }
 
