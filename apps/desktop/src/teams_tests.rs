@@ -625,6 +625,20 @@ fn unreadable_child(cx: &mut TestAppContext) {
         // The mark in the session holds without it.
         assert_eq!(ask(&get(&ws, "core-sw", cx)), Some(Ask::New));
     }
+    // Held for a moment by another program: the file is the same afterwards, also in size and time (review R3 S3).
+    std::fs::write(&file, vec![b'x'; good.len()]).unwrap();
+    ws.update(cx, |ws, _| assert!(ws.teams_fresh().is_err()));
+    let time = std::fs::metadata(&file).unwrap().modified().unwrap();
+    std::fs::write(&file, &good).unwrap();
+    let f = std::fs::File::options().write(true).open(&file).unwrap();
+    f.set_modified(time).unwrap();
+    drop(f);
+    ws.update(cx, |ws, cx| {
+        ws.teams_activated(cx);
+        assert!(ws.teams.broken().is_none());
+        assert_eq!(ws.teams.state.teams.len(), 1);
+    });
+    cx.run_until_parked();
     // Put back, it is there again without a restart.
     std::fs::write(&file, good).unwrap();
     ws.update(cx, |ws, cx| {

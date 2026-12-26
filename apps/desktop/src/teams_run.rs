@@ -289,7 +289,8 @@ impl Workspace {
         }
         let disk = Disk::here()?;
         let stamp = disk.stamp();
-        if !self.teams.read || stamp != self.teams.stamp {
+        // One that couldn't be read is tried again: another program may only have held it for a moment (review R3 S3).
+        if !self.teams.read || stamp != self.teams.stamp || self.teams.broken.is_some() {
             let state = disk.state();
             self.teams.learn(stamp, state);
         }
@@ -313,7 +314,7 @@ impl Workspace {
 
     /// The main window came to the front.
     pub(super) fn teams_activated(&mut self, cx: &mut Context<Self>) {
-        if self.teams.state.teams.is_empty() {
+        if self.teams.state.teams.is_empty() && self.teams.broken.is_none() {
             return;
         }
         let now = Instant::now();
