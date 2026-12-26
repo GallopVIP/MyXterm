@@ -32,13 +32,18 @@ Add a **second owner**, or your own second computer. Without an owner's key nobo
 gives none, and stays on your computer.
 
 Without an invitation you can join too, but then nobody has proved that this is your team. The page keeps saying so until you paste
-an invitation or type the code that an owner reads to you, and AI agents get none of its sessions.
+an invitation or type the code that an owner reads to you, and AI agents get none of its sessions. If you were in another team in
+the same folder, its sessions stay with that team until then.
+
+**What a newcomer can't know:** your MyXterm remembers what it has seen, so it notices an old file that somebody puts back. A computer
+that joins for the first time has seen nothing yet. Somebody who can write to the folder could show it a session the team has removed,
+or an address from last year, with a signature that was right at the time. The first connection asks: read the address.
 
 ## What is shared, and what never is
 
 | Shared | Only when you tick it, each time | Never |
 |---|---|---|
-| Name, folder, type (SSH, Mosh, Telnet, RDP, VNC, web), host, port, jump hosts, environment, the PROD mark, web address, terminal type, compression, keep-alive, connect timeout | User name, notes, what stands after `?` in a web address | Passwords, keys, one-time codes, start commands, proxy commands, environment variables, port forwards, agent and X11 forwarding, shared RDP folders, looks, session logs, notes for AI agents |
+| Name, folder, type (SSH, Mosh, Telnet, RDP, VNC, web), host, port, jump hosts, environment, the PROD mark, web address, terminal type, keep-alive, connect timeout | User name, notes, what stands after `?` in a web address | Passwords, keys, one-time codes, start commands, proxy commands, environment variables, port forwards, agent and X11 forwarding, shared RDP folders, looks, session logs, notes for AI agents |
 
 Notes that look as if they held a password stay on your computer even when you tick them. Don't rely on that: read them first.
 
@@ -47,13 +52,27 @@ Not offered yet: local shells, serial lines, FTP, S3, and sessions that go throu
 If your `~/.ssh/config` turns a name into another address, the others would end up elsewhere. MyXterm says so and offers to publish
 the real address. If your config adds a way of its own (`ProxyJump`, `ProxyCommand`), write it into the session as a jump host first.
 
+## Your ssh config and the team's hosts
+
+With the system's ssh your own `~/.ssh/config` applies to the team's hosts too, for example your keys and your ways through a jump
+host. What would give such a host power over your computer doesn't: agent and X11 forwarding, port forwards, Kerberos delegation and
+`Tunnel` from the config are switched off, unless you have turned forwarding on in the session itself. If the session has port
+forwards of its own, or a tunnel of the Tunnels page goes through it, ssh can't leave out only those of the config. Then MyXterm asks
+ssh first (`ssh -G`) and doesn't connect when the config adds any: it names the line. Change the config for this host, or turn on
+**Built-in SSH engine** in the session, which reads no config. If your config has a `Match exec`, ssh runs that command when it is asked,
+as it does at every connection.
+
 ## Your own part
 
 You can add to a session of the team what you like: your sign-in, a start command, port forwards, a colour. It stays yours, also when
 the team changes the session.
 
 If you change something that is shared, such as the port, the page says that your session differs from the team. **Use the team's**
-goes back to theirs. If you may edit, you can publish yours instead.
+goes back to theirs; when that leads to another host or port, you see both first. If you may edit, you can publish yours instead.
+
+Notes that came from the team say so in the session editor, with who signed them. When the team changes them, the session is marked in
+the list until you have looked at them. A line such as "the address has moved, connect to …" in the notes is only text that somebody
+wrote: ask them.
 
 Deleting a session of the team only hides it for you. **Bring it here** gets it back.
 
@@ -61,15 +80,20 @@ The team's PROD mark can't be taken off on your computer.
 
 ## The two questions
 
-**The first time** you connect to a new session, MyXterm shows where it leads and who signed it. Press **Connect** if that is right.
+**The first time** you connect to a new session, MyXterm shows where it leads and who signed it, which of your own sessions lead to the
+same host, whether your computer has a host key for it, and what your ssh config adds. Press **Connect** if that is right.
 
 **When the team has moved a session** to another host, port, jump host or type, it shows the old and the new place and asks:
 
 - **Use the new place**: everything you had added that would give the new host power goes off for this session: the saved password,
-  agent and X11 forwarding, the start command, port forwards and more. The question names each. **Put it back on** in
-  Settings › Teams brings it back once you have made sure.
-- **Connect to the old one**: nothing changes.
+  agent and X11 forwarding, the start command, port forwards and more. The question names each. Tunnels that go through it stay at
+  the old place until then. One that is running stays there until you stop it; its next start goes to the new place. Settings › Teams lists what went off, with the new place, and can put it back.
+- **Connect to the old one**: this time. The question comes again.
+- **Keep the old place**: from now on, until the team moves it again.
 - **Cancel**.
+
+When more has changed than the place, such as the PROD mark or the user name, the question doesn't take it. **Decide in Settings ›
+Teams** leads to the row that shows all of it.
 
 Nothing is chosen beforehand. There is no way around the questions: opening a whole folder, workspaces, running a command on several
 hosts, tunnels and AI agents leave such a session out until you have opened it yourself.
@@ -95,22 +119,30 @@ Most changes come in by themselves. The status bar says **Teams: 2 to review** w
 | Publishes and removes sessions | yes | yes | no |
 | Changes the list of people | yes | no | no |
 
-To let somebody edit: they press **I want to edit** and send you the line they get. You paste it and press **Add as editor**. Compare
-the short code of the key with them.
+To let somebody edit: they press **I want to edit** and send you the line they get. You paste it and press **Next**. MyXterm shows the
+name and the short code of the key: compare the code with them, by phone or in person, then press **Add as editor**. The name in the
+line is what the sender typed.
 
-To stop somebody: **Take off…**. Their changes don't count any more, for everybody, as soon as the new list has arrived. What came from
-them and you had taken is signed again by you; the rest is listed. **Take away their access to the folder too.** What they know, and
-what is on their computer, stays with them. In git it also stays in the history.
+To stop somebody: **Take off…**. MyXterm first lists what they have signed. Sessions that you have opened and use as they are will be
+signed again by you. The others, which you never opened or where you refused their place, are shown with their address: remove them for
+everybody, or sign them yourself, one by one. Then **Take them off the list**. Their changes don't count any more, for everybody, as
+soon as the new list has arrived. **Take away their access to the folder too.** What they know, and what is on their computer, stays with
+them. In git it also stays in the history.
 
-When the **owners** change, every member is asked once. Ask an owner you know before you agree.
+When the **owners** change, every member is asked once. The question names each key that is new, gone or different, and who signed the
+list. Whoever wrote the list chose the names in it: ask an owner you know and compare the codes before you agree.
 
-If all owners' keys are lost, somebody makes the team again in the same folder and sends new invitations. Your sessions and what you
-added stay; places that differ ask.
+If all owners' keys are lost, somebody makes the team again in the same folder and sends new invitations. Only the sessions which that
+person uses go into the new team by themselves, the others when they are ticked. Your sessions and what you added stay once you have
+used the new invitation; places that differ ask.
+
+The list of people can change 255 times, the last ones only to take somebody off. The page says so when the end is near.
 
 ## What somebody who can write to the folder can do
 
 Without a key: hide or delete files, or hold back updates. Your sessions stay as they are, and the page says when the last change came.
-They can't change a session, put an old one back unnoticed, or write anywhere outside the folder.
+They can't change a session or put an old one back unnoticed on a computer that has seen the newer one, and MyXterm writes nothing outside
+the folder for them.
 
 With an editor's key, for example from a stolen computer: add new sessions, and propose changes. A known session can't be sent
 elsewhere without your answer. A new one with a harmless name can lead to a foreign host, which is why the first connection asks.
@@ -129,7 +161,11 @@ changed. If you are on the list of people, ask an owner to take you off.
 | Somebody changed it meanwhile | Look at the change, then publish yours again if it is still right |
 | Two versions, unsigned, or older than what you have | Usually a conflict of a cloud app or of git. An editor presses **Publish my version again** |
 | The list of people is gone or damaged | The one MyXterm knows still holds. An owner presses **Put my list back** |
+| There are lists of people that don't follow from each other | Usually a conflict of a cloud app. The page names the files; an owner deletes the wrong one |
+| Another list is in the folder that isn't used | Somebody who has left may have written it. An owner deletes the file it names |
 | Another team is in this folder | If your team was made again, join it with the new invitation. Otherwise ask |
+| The folder has moved: something else is in its place now | The path is a link now or leads elsewhere. Find out why, then **Choose folder…** |
+| What MyXterm knows of your teams can't be read | Nothing is written over. Put a backup of the named file back, or move it away and join again |
 
 With git, MyXterm never runs git: pull and push as you are used to. When git reports a conflict in a session file, take one side
 whole; a mixture isn't signed.

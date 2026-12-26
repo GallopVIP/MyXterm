@@ -20,12 +20,17 @@ leaving means a new passphrase for all.
 4. **What is shared is one small struct**, not a table of exceptions: what isn't in it can't be sent.
 5. **A session of a team carries a mark** in `sessions.toml` (format 6). Older versions refuse the file instead of connecting without
    the question. The functions that build a connection refuse a session that still has to ask.
-6. **After a new place is taken, everything that gives the host power goes off**, whatever its scope, and one press puts it back.
+6. **After a new place is taken, everything that gives the host power goes off**, whatever its scope, and one press puts it back. The
+   question takes a place only when nothing else waits with it; otherwise it leads to the page that shows every reason.
+   The person's own ssh config gives a team's host no forwards and no delegation: when ssh can't switch them off alone, the
+   final arguments go through `ssh -G` first and a connection that would forward is refused.
 7. **The folder is used through directory handles**, no link is followed, and only `team.toml` and `<id>.toml` are written.
 8. **MyXterm never runs git, never watches and has no timer.** It looks when the window comes to the front, or when asked.
 
 ## Consequences
 - A former editor's signatures end with the new list, but what they know stays with them.
+- An old signed file put back is noticed only by a computer that has seen the newer one. A newcomer, or somebody whose state was lost,
+  can't tell; the first connection asks. A list of ids and numbers signed by an owner would close this, later.
 - Updates can be held back by the storage; the page shows the date of the last change and can't prove more.
 - A new session with a harmless name can lead to a foreign host. The first connection asks, and AI agents never get such a session.
 - With the last owner's key gone the team is made again; session ids stay, so people keep their own part.
