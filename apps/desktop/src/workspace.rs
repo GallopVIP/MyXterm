@@ -8224,6 +8224,21 @@ impl Workspace {
 }
 
 impl Workspace {
+    /// The handler of a command that does nothing while its window asks something (BUG-276): it would act behind the
+    /// question, and a tab, pane or page it brings forward would take what is typed next. Not for the few commands of
+    /// [`Self::bind_actions`] that change neither, or that must always work, such as stopping every agent.
+    fn unasked<A: gpui::Action>(
+        cx: &mut Context<Self>,
+        run: impl Fn(&mut Self, &A, &mut Window, &mut Context<Self>) + 'static,
+    ) -> impl Fn(&A, &mut Window, &mut App) + 'static {
+        cx.listener(move |ws, a: &A, window, cx| {
+            let win = ws.strips[ws.strip_in(window)].win;
+            if !ws.asks_in(window) && ws.palette.as_ref().is_none_or(|p| p.win != win) {
+                run(ws, a, window, cx)
+            }
+        })
+    }
+
     /// Every workspace action, bound on a window's root (issue #342: the main window's and each detached window's).
     /// Each handler acts on the strip of the window it runs in.
     fn bind_actions(root: gpui::Div, cx: &mut Context<Self>) -> gpui::Div {
@@ -8260,8 +8275,10 @@ impl Workspace {
                 }
                 cx.stop_propagation();
             }))
-            .on_action(cx.listener(|ws, _: &NewTab, window, cx| ws.open_local(window, cx)))
-            .on_action(cx.listener(|ws, _: &CloseTab, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &NewTab, window, cx| {
+                ws.open_local(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &CloseTab, window, cx| {
                 // Split tab: close the focused pane; otherwise the tab.
                 let ti = ws.active_in(window);
                 match ws.tabs.get(ti) {
@@ -8272,77 +8289,97 @@ impl Workspace {
                     _ => ws.request_close(vec![ti], window, cx),
                 }
             }))
-            .on_action(
-                cx.listener(|ws, _: &SplitRight, window, cx| ws.split(Layout::Columns, window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &SplitDown, window, cx| ws.split(Layout::Rows, window, cx)),
-            )
+            .on_action(Self::unasked(cx, |ws, _: &SplitRight, window, cx| {
+                ws.split(Layout::Columns, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SplitDown, window, cx| {
+                ws.split(Layout::Rows, window, cx)
+            }))
             // Issue #342: the active tab's focused pane out into a tab of its own (also in the tab menu).
-            .on_action(cx.listener(|ws, _: &MovePaneToTab, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &MovePaneToTab, window, cx| {
                 ws.pane_to_new_tab(ws.active_in(window), window, cx)
             }))
             // Issue #213: the tabs the active one can be joined with.
-            .on_action(
-                cx.listener(|ws, _: &SplitWithTab, window, cx| ws.open_join_menu(window, cx)),
-            )
+            .on_action(Self::unasked(cx, |ws, _: &SplitWithTab, window, cx| {
+                ws.open_join_menu(window, cx)
+            }))
             // Issue #342 step 2b: the active tab into a window of its own, and back.
-            .on_action(cx.listener(|ws, _: &MoveTabToNewWindow, window, cx| {
-                ws.move_tab_to_new_window(ws.active_in(window), window, cx)
-            }))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &MoveTabToNewWindow, window, cx| {
+                    ws.move_tab_to_new_window(ws.active_in(window), window, cx)
+                },
+            ))
             .on_action(cx.listener(|ws, _: &ToggleDropTerminal, _, cx| ws.drop_toggle(cx)))
-            .on_action(cx.listener(|ws, _: &MoveTabToMainWindow, window, cx| {
-                ws.move_tab_to_main(ws.active_in(window), window, cx)
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &MoveTabToMainWindow, window, cx| {
+                    ws.move_tab_to_main(ws.active_in(window), window, cx)
+                },
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &NextPane, window, cx| {
+                ws.focus_pane(1, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &NextPane, window, cx| ws.focus_pane(1, window, cx)))
-            .on_action(cx.listener(|ws, _: &PrevPane, window, cx| ws.focus_pane(-1, window, cx)))
-            .on_action(cx.listener(|ws, _: &CycleLayout, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &PrevPane, window, cx| {
+                ws.focus_pane(-1, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &CycleLayout, window, cx| {
                 ws.cycle_layout(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &ResizePaneLeft, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ResizePaneLeft, window, cx| {
                 ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Left, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ResizePaneRight, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ResizePaneRight, window, cx| {
                 ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Right, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ResizePaneUp, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ResizePaneUp, window, cx| {
                 ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Up, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ResizePaneDown, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ResizePaneDown, window, cx| {
                 ws.nudge_split(ws.strip_in(window), crate::splits::Dir::Down, cx)
             }))
-            .on_action(cx.listener(|ws, _: &EqualPaneSizes, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &EqualPaneSizes, window, cx| {
                 ws.equal_splits(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &ToggleMultiInput, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleMultiInput, window, cx| {
                 ws.toggle_broadcast(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &OpenSelectionSplit, window, cx| {
-                ws.open_tree_selection_split(false, window, cx)
-            }))
-            .on_action(cx.listener(|ws, _: &OpenSelectionShared, window, cx| {
-                ws.open_tree_selection_split(true, window, cx)
-            }))
-            .on_action(cx.listener(|ws, _: &MultiInputIncludePane, window, cx| {
-                ws.palette_include_pane(window, cx)
-            }))
-            .on_action(cx.listener(|ws, _: &MultiInputNotNow, window, cx| {
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &OpenSelectionSplit, window, cx| {
+                    ws.open_tree_selection_split(false, window, cx)
+                },
+            ))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &OpenSelectionShared, window, cx| {
+                    ws.open_tree_selection_split(true, window, cx)
+                },
+            ))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &MultiInputIncludePane, window, cx| ws.palette_include_pane(window, cx),
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &MultiInputNotNow, window, cx| {
                 ws.dismiss_ready(ws.active_in(window), cx);
                 ws.refocus_active(window, cx);
             }))
-            .on_action(cx.listener(|ws, _: &MultiInputExcludePane, window, cx| {
-                if let Some(Tab::Terminal(t)) = ws.tabs.get(ws.active_in(window))
-                    && t.broadcast == Broadcast::On
-                    && t.pane().member.is_in()
-                {
-                    let id = t.pane().view.entity_id().as_u64();
-                    ws.exclude_pane(ws.strip_in(window), id, cx);
-                }
-            }))
-            .on_action(cx.listener(|ws, _: &ToggleLogging, window, cx| {
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &MultiInputExcludePane, window, cx| {
+                    if let Some(Tab::Terminal(t)) = ws.tabs.get(ws.active_in(window))
+                        && t.broadcast == Broadcast::On
+                        && t.pane().member.is_in()
+                    {
+                        let id = t.pane().view.entity_id().as_u64();
+                        ws.exclude_pane(ws.strip_in(window), id, cx);
+                    }
+                },
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &ToggleLogging, window, cx| {
                 ws.toggle_logging(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &SaveOutput, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveOutput, window, cx| {
                 let s = ws.strip_in(window);
                 ws.save_output(
                     s,
@@ -8351,7 +8388,7 @@ impl Workspace {
                     cx,
                 )
             }))
-            .on_action(cx.listener(|ws, _: &SaveOutputHtml, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveOutputHtml, window, cx| {
                 let s = ws.strip_in(window);
                 ws.save_output(
                     s,
@@ -8360,7 +8397,7 @@ impl Workspace {
                     cx,
                 )
             }))
-            .on_action(cx.listener(|ws, _: &SaveScreen, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveScreen, window, cx| {
                 let s = ws.strip_in(window);
                 ws.save_output(
                     s,
@@ -8369,7 +8406,7 @@ impl Workspace {
                     cx,
                 )
             }))
-            .on_action(cx.listener(|ws, _: &SaveOutputAnsi, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveOutputAnsi, window, cx| {
                 let s = ws.strip_in(window);
                 ws.save_output(
                     s,
@@ -8378,7 +8415,7 @@ impl Workspace {
                     cx,
                 )
             }))
-            .on_action(cx.listener(|ws, _: &SaveSelection, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveSelection, window, cx| {
                 let s = ws.strip_in(window);
                 ws.save_output(
                     s,
@@ -8387,44 +8424,50 @@ impl Workspace {
                     cx,
                 )
             }))
-            .on_action(cx.listener(|ws, _: &ReconnectDropped, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ReconnectDropped, window, cx| {
                 // On PROD the first press asks and the second connects: never one press held (BUG-241).
                 if crate::held_key::shortcut_repeats(cx) {
                     return;
                 }
                 ws.reconnect_dropped(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &ReconnectAllDropped, window, cx| {
-                ws.reconnect_all_dropped(window, cx)
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &ReconnectAllDropped, window, cx| ws.reconnect_all_dropped(window, cx),
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &OpenCredentials, window, cx| {
+                ws.open_credentials(window, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &OpenCredentials, window, cx| ws.open_credentials(window, cx)),
-            )
             .on_action(cx.listener(|ws, _: &OpenPalette, window, cx| ws.open_palette(window, cx)))
-            .on_action(cx.listener(|_ws, _: &OpenAgentsPage, _window, _cx| {
-                #[cfg(feature = "agents")]
-                _ws.open_agents_page(_window, _cx);
-            }))
+            .on_action(Self::unasked(
+                cx,
+                |_ws, _: &OpenAgentsPage, _window, _cx| {
+                    #[cfg(feature = "agents")]
+                    _ws.open_agents_page(_window, _cx);
+                },
+            ))
             .on_action(cx.listener(|_ws, _: &StopAllAgents, _window, _cx| {
                 #[cfg(feature = "agents")]
                 _ws.agents_stop_all(_window, _cx);
             }))
-            .on_action(cx.listener(|ws, _: &ShowOpenTabs, window, cx| ws.open_tab_list(window, cx)))
-            .on_action(cx.listener(|ws, _: &MoveTabLeft, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ShowOpenTabs, window, cx| {
+                ws.open_tab_list(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &MoveTabLeft, window, cx| {
                 ws.move_tab_step(ws.active_in(window), true, cx)
             }))
-            .on_action(cx.listener(|ws, _: &MoveTabRight, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &MoveTabRight, window, cx| {
                 ws.move_tab_step(ws.active_in(window), false, cx)
             }))
-            .on_action(cx.listener(|ws, _: &RenameTab, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &RenameTab, window, cx| {
                 if let Some(key) = ws.tabs.get(ws.active_in(window)).map(Tab::key) {
                     ws.start_tab_rename(key, window, cx);
                 }
             }))
-            .on_action(cx.listener(|ws, _: &ToggleTitleLock, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleTitleLock, window, cx| {
                 ws.toggle_title_lock(ws.active_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &TabActions, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &TabActions, window, cx| {
                 if let Some(key) = ws.tabs.get(ws.active_in(window)).map(Tab::key) {
                     ws.open_tab_menu_by_key(key, window, cx);
                 }
@@ -8449,143 +8492,183 @@ impl Workspace {
                 ws.tab_nav = true;
                 window.focus_prev(cx)
             }))
-            .on_action(cx.listener(|ws, _: &OpenTunnels, window, cx| ws.open_tunnels(window, cx)))
-            .on_action(cx.listener(|ws, _: &SaveWorkspace, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &OpenTunnels, window, cx| {
+                ws.open_tunnels(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SaveWorkspace, window, cx| {
                 ws.open_name_sheet(workspaces_view::NameMode::SaveWorkspace, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &SaveTemplate, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SaveTemplate, window, cx| {
                 ws.open_name_sheet(workspaces_view::NameMode::SaveTemplate, window, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &OpenWorkspaces, window, cx| {
-                    ws.open_workspaces_page(window, cx)
-                }),
-            )
-            .on_action(
-                cx.listener(|ws, _: &CommandHistory, window, cx| ws.open_history(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &ConnectColdTabs, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &OpenWorkspaces, window, cx| {
+                ws.open_workspaces_page(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &CommandHistory, window, cx| {
+                ws.open_history(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ConnectColdTabs, window, cx| {
                 ws.connect_all_eligible(window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &EditInLocalEditor, window, cx| {
-                ws.edit_in_local_editor(ws.strip_in(window), cx)
-            }))
-            .on_action(cx.listener(|ws, _: &crate::PreviewFile, window, cx| {
-                ws.preview_file(ws.strip_in(window), cx)
-            }))
-            .on_action(cx.listener(|ws, _: &crate::PauseTransfers, window, cx| {
-                ws.pause_transfers(ws.strip_in(window), cx)
-            }))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &EditInLocalEditor, window, cx| {
+                    ws.edit_in_local_editor(ws.strip_in(window), cx)
+                },
+            ))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &crate::PreviewFile, window, cx| ws.preview_file(ws.strip_in(window), cx),
+            ))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &crate::PauseTransfers, window, cx| {
+                    ws.pause_transfers(ws.strip_in(window), cx)
+                },
+            ))
             .on_action(cx.listener(|ws, _: &Quit, window, cx| {
                 if ws.request_quit(window, cx) {
                     quit_app(cx);
                 }
             }))
-            .on_action(cx.listener(|ws, _: &ToggleCommandBar, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleCommandBar, window, cx| {
                 ws.bar_pinned = !ws.bar_pinned;
                 ws.bar_peek = false;
                 ws.save_settings();
                 ws.refocus_active(window, cx);
                 cx.notify();
             }))
-            .on_action(cx.listener(|ws, _: &ToggleCommandBarLabels, _, cx| {
-                ws.bar_labels = !ws.bar_labels;
-                ws.save_settings();
-                cx.notify();
-            }))
-            .on_action(cx.listener(|ws, _: &ShowCommandBar, _, cx| {
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &ToggleCommandBarLabels, _, cx| {
+                    ws.bar_labels = !ws.bar_labels;
+                    ws.save_settings();
+                    cx.notify();
+                },
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &ShowCommandBar, _, cx| {
                 if !ws.bar_pinned {
                     ws.bar_peek = !ws.bar_peek;
                     cx.notify();
                 }
             }))
-            .on_action(cx.listener(|ws, _: &OpenNetTools, window, cx| ws.open_nettools(window, cx)))
-            .on_action(cx.listener(|ws, _: &OpenSshKeys, window, cx| ws.open_keys(window, cx)))
-            .on_action(cx.listener(|ws, _: &RunOnHosts, window, cx| ws.open_run_on(window, cx)))
-            .on_action(cx.listener(|ws, _: &OpenSettings, window, cx| ws.open_settings(window, cx)))
-            .on_action(cx.listener(|ws, _: &OpenUpdates, window, cx| ws.open_updates(window, cx)))
-            .on_action(cx.listener(|ws, _: &CheckForUpdates, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &OpenNetTools, window, cx| {
+                ws.open_nettools(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenSshKeys, window, cx| {
+                ws.open_keys(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &RunOnHosts, window, cx| {
+                ws.open_run_on(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenSettings, window, cx| {
+                ws.open_settings(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenUpdates, window, cx| {
+                ws.open_updates(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &CheckForUpdates, window, cx| {
                 ws.open_updates(window, cx);
                 ws.updates_run(myxterm_update::schedule::Trigger::Manual, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &OpenCommander, window, cx| ws.open_commander(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &DuplicateTab, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &OpenCommander, window, cx| {
+                ws.open_commander(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &DuplicateTab, window, cx| {
                 ws.duplicate_tab_with(ws.active_in(window), true, window, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &TmuxSessions, window, cx| ws.open_tmux_picker(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &TmuxZoom, window, cx| ws.tmux_zoom(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &TmuxEndWindow, window, cx| ws.request_tmux_kill(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &SerialLines, window, cx| ws.open_port_lines(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &PasteHistory, window, cx| ws.open_paste_history(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &ComposeText, window, cx| ws.open_compose(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &ConnectionDetails, window, cx| {
-                    ws.open_conn_details(window, cx)
-                }),
-            )
-            .on_action(
-                cx.listener(|ws, _: &HostContainers, window, cx| ws.open_containers(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &KubePods, window, cx| ws.open_kube(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &TailnetDevices, window, cx| ws.open_tailnet(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &VirtualMachines, window, cx| ws.open_virt(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &TerminalColours, window, cx| ws.open_scheme_float(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &DuplicateTabNewSignIn, window, cx| {
-                ws.duplicate_tab_with(ws.active_in(window), false, window, cx)
+            .on_action(Self::unasked(cx, |ws, _: &TmuxSessions, window, cx| {
+                ws.open_tmux_picker(window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &NextTab, window, cx| {
-                if ws.asks_in(window) {
-                    return;
-                }
+            .on_action(Self::unasked(cx, |ws, _: &TmuxZoom, window, cx| {
+                ws.tmux_zoom(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &TmuxEndWindow, window, cx| {
+                ws.request_tmux_kill(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SerialLines, window, cx| {
+                ws.open_port_lines(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &PasteHistory, window, cx| {
+                ws.open_paste_history(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ComposeText, window, cx| {
+                ws.open_compose(window, cx)
+            }))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &ConnectionDetails, window, cx| ws.open_conn_details(window, cx),
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &HostContainers, window, cx| {
+                ws.open_containers(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &KubePods, window, cx| {
+                ws.open_kube(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &TailnetDevices, window, cx| {
+                ws.open_tailnet(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &VirtualMachines, window, cx| {
+                ws.open_virt(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &TerminalColours, window, cx| {
+                ws.open_scheme_float(window, cx)
+            }))
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &DuplicateTabNewSignIn, window, cx| {
+                    ws.duplicate_tab_with(ws.active_in(window), false, window, cx)
+                },
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &NextTab, window, cx| {
                 let next = ws.strip_step(ws.strip_in(window), 1);
                 ws.activate(next, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &PrevTab, window, cx| {
-                if ws.asks_in(window) {
-                    return;
-                }
+            .on_action(Self::unasked(cx, |ws, _: &PrevTab, window, cx| {
                 let prev = ws.strip_step(ws.strip_in(window), -1);
                 ws.activate(prev, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &SelectTab1, window, cx| ws.select_nth(0, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab2, window, cx| ws.select_nth(1, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab3, window, cx| ws.select_nth(2, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab4, window, cx| ws.select_nth(3, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab5, window, cx| ws.select_nth(4, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab6, window, cx| ws.select_nth(5, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab7, window, cx| ws.select_nth(6, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab8, window, cx| ws.select_nth(7, window, cx)))
-            .on_action(cx.listener(|ws, _: &SelectTab9, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab1, window, cx| {
+                ws.select_nth(0, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab2, window, cx| {
+                ws.select_nth(1, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab3, window, cx| {
+                ws.select_nth(2, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab4, window, cx| {
+                ws.select_nth(3, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab5, window, cx| {
+                ws.select_nth(4, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab6, window, cx| {
+                ws.select_nth(5, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab7, window, cx| {
+                ws.select_nth(6, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab8, window, cx| {
+                ws.select_nth(7, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &SelectTab9, window, cx| {
                 let last = ws.strip_range(ws.strip_in(window)).end.saturating_sub(1);
                 ws.activate(last, window, cx)
             }))
             .on_action(cx.listener(|_, _: &Minimize, window, _| window.minimize_window()))
             // Issue #337: the window's own full screen (macOS: its own Space). The layout follows the new size.
             .on_action(cx.listener(|_, _: &ToggleFullScreen, window, _| window.toggle_fullscreen()))
-            .on_action(cx.listener(|ws, _: &ToggleSidebar, _, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleSidebar, _, cx| {
                 ws.sidebar_open = !ws.sidebar_open;
                 // Issue #212 item 6: the next start opens the same way.
                 ws.save_settings();
                 cx.notify();
             }))
-            .on_action(cx.listener(|ws, _: &WidenSidebar, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &WidenSidebar, window, cx| {
                 ws.step_sidebar(sidebar_size::STEP, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &SortTopLevel, _, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SortTopLevel, _, cx| {
                 if ws.arranged_by_hand(&[]) {
                     ws.sort_by_name(&[], cx);
                 } else {
@@ -8593,23 +8676,26 @@ impl Workspace {
                     cx.notify();
                 }
             }))
-            .on_action(cx.listener(|ws, _: &NarrowSidebar, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &NarrowSidebar, window, cx| {
                 ws.step_sidebar(-sidebar_size::STEP, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ToggleFiles, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleFiles, window, cx| {
                 ws.toggle_files(ws.strip_in(window), cx)
             }))
-            .on_action(cx.listener(|ws, _: &crate::FilesAsRoot, window, cx| {
-                ws.files_as_root(ws.strip_in(window), cx)
+            .on_action(Self::unasked(
+                cx,
+                |ws, _: &crate::FilesAsRoot, window, cx| ws.files_as_root(ws.strip_in(window), cx),
+            ))
+            .on_action(Self::unasked(cx, |ws, _: &ToggleHistoryPanel, _, cx| {
+                ws.toggle_history_panel(cx)
             }))
-            .on_action(cx.listener(|ws, _: &ToggleHistoryPanel, _, cx| ws.toggle_history_panel(cx)))
-            .on_action(cx.listener(|ws, _: &ToggleMonitorPanel, _, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleMonitorPanel, _, cx| {
                 ws.toggle_side_panel(sidebar_history::Side::Monitor, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ToggleSnippetsPanel, _, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleSnippetsPanel, _, cx| {
                 ws.toggle_side_panel(sidebar_history::Side::Snippets, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ToggleFilesAuto, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ToggleFilesAuto, window, cx| {
                 ws.files_auto = !ws.files_auto;
                 if ws.files_auto {
                     // Switched on: the dock follows SFTP again, whatever it was closed by hand before.
@@ -8619,83 +8705,93 @@ impl Workspace {
                 ws.save_settings();
                 cx.notify();
             }))
-            .on_action(
-                cx.listener(|ws, _: &ShowShortcuts, window, cx| ws.open_shortcuts(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &ChangeShortcuts, window, cx| ws.open_keys_page(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &OwnHighlighting, window, cx| ws.open_own_rules(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &TypeClipboard, window, cx| ws.type_clipboard(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &ShowNotices, window, cx| ws.open_notices(window, cx)))
-            .on_action(cx.listener(|ws, _: &OpenAbout, window, cx| ws.open_about(window, cx)))
-            .on_action(
-                cx.listener(|ws, _: &OpenHelp, window, cx| ws.open_help(HelpAt::Pages, window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &OpenMyData, window, cx| {
-                    ws.open_help(HelpAt::Data, window, cx)
-                }),
-            )
-            .on_action(
-                cx.listener(|ws, _: &ImportMobaXterm, window, cx| ws.import_mobaxterm(window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &ImportPutty, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ShowShortcuts, window, cx| {
+                ws.open_shortcuts(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ChangeShortcuts, window, cx| {
+                ws.open_keys_page(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OwnHighlighting, window, cx| {
+                ws.open_own_rules(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &TypeClipboard, window, cx| {
+                ws.type_clipboard(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ShowNotices, window, cx| {
+                ws.open_notices(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenAbout, window, cx| {
+                ws.open_about(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenHelp, window, cx| {
+                ws.open_help(HelpAt::Pages, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &OpenMyData, window, cx| {
+                ws.open_help(HelpAt::Data, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ImportMobaXterm, window, cx| {
+                ws.import_mobaxterm(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ImportPutty, window, cx| {
                 ws.import_sessions(ImportSource::Putty, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ImportSecureCrt, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ImportSecureCrt, window, cx| {
                 ws.import_sessions(ImportSource::SecureCrt, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ImportXshell, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ImportXshell, window, cx| {
                 ws.import_sessions(ImportSource::Xshell, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ImportWindTerm, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ImportWindTerm, window, cx| {
                 ws.import_sessions(ImportSource::WindTerm, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ExternalTools, window, cx| ws.open_tools(window, cx)))
-            .on_action(cx.listener(|ws, _: &DesktopShortcut, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ExternalTools, window, cx| {
+                ws.open_tools(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &DesktopShortcut, window, cx| {
                 ws.make_desktop_shortcut(window, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &FolderMenu, window, cx| ws.open_folder_menu(window, cx)),
-            )
-            .on_action(
-                cx.listener(|ws, _: &AddMany, window, cx| ws.open_add_many(None, window, cx)),
-            )
-            .on_action(cx.listener(|ws, _: &ImportCsv, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &FolderMenu, window, cx| {
+                ws.open_folder_menu(window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &AddMany, window, cx| {
+                ws.open_add_many(None, window, cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &ImportCsv, window, cx| {
                 ws.import_sessions(ImportSource::Csv, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ImportOther, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ImportOther, window, cx| {
                 ws.import_sessions(ImportSource::Other, window, cx)
             }))
-            .on_action(cx.listener(|ws, _: &ExportCsv, _, cx| ws.export_csv(cx)))
-            .on_action(cx.listener(|ws, _: &CheckHosts, _, cx| ws.check_selected_hosts(cx)))
-            .on_action(cx.listener(|ws, _: &RecentlyDeleted, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &ExportCsv, _, cx| {
+                ws.export_csv(cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &CheckHosts, _, cx| {
+                ws.check_selected_hosts(cx)
+            }))
+            .on_action(Self::unasked(cx, |ws, _: &RecentlyDeleted, window, cx| {
                 ws.open_settings(window, cx);
                 ws.show_settings_section("Backups", cx); // l10n: not-ui key
             }))
-            .on_action(cx.listener(|ws, _: &ShowHosts, window, cx| ws.activate(0, window, cx)))
+            .on_action(Self::unasked(cx, |ws, _: &ShowHosts, window, cx| {
+                ws.activate(0, window, cx)
+            }))
             .on_action(
                 // R3 P4: one box. "Connect" opens it with a connect-first placeholder.
                 cx.listener(|ws, _: &QuickConnect, window, cx| {
                     ws.open_palette_with(connect_placeholder(), "", window, cx)
                 }),
             )
-            .on_action(cx.listener(|ws, _: &EditSession, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &EditSession, window, cx| {
                 if let Some(id) = ws.selected.clone().filter(|id| id != "local") {
                     ws.open_editor(Some(id), Vec::new(), window, cx)
                 }
             }))
-            .on_action(cx.listener(|ws, _: &DuplicateSession, _, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &DuplicateSession, _, cx| {
                 if let Some(id) = ws.selected.clone() {
                     ws.duplicate_session(&id, cx);
                 }
             }))
-            .on_action(cx.listener(|ws, _: &SessionActions, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &SessionActions, window, cx| {
                 // Shift+F10 in the tree: the cursor row's menu (folders too, R1 §1.8), anchored at the row.
                 if ws.tree.focus.is_focused(window) && ws.open_cursor_menu(window, cx) {
                     return;
@@ -8706,12 +8802,12 @@ impl Workspace {
                     ws.open_menu(MenuTarget::Session(id), at, cx)
                 }
             }))
-            .on_action(cx.listener(|ws, _: &NewSession, window, cx| {
+            .on_action(Self::unasked(cx, |ws, _: &NewSession, window, cx| {
                 ws.open_editor(None, Vec::new(), window, cx)
             }))
-            .on_action(
-                cx.listener(|ws, _: &NewFolder, window, cx| ws.start_new_folder(None, window, cx)),
-            )
+            .on_action(Self::unasked(cx, |ws, _: &NewFolder, window, cx| {
+                ws.start_new_folder(None, window, cx)
+            }))
     }
 }
 
