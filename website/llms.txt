@@ -184,7 +184,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 
 ## Optional
 
-- [News and development log](https://myxterm.org/news): MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit.
+- [News and development log](https://myxterm.org/news): MyXterm news: posts about what works and what changed, plus the full development log generated from git with a link to every commit.
 - [Releases (read live from GitHub)](https://myxterm.org/releases): Every MyXterm release and preview build, read live from the public GitHub Releases API.
 
 ## News

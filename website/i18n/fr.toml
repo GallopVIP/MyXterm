@@ -15199,22 +15199,26 @@ pages = ["news"]
 src = "News and development log | MyXterm"
 tgt = "Actualités et journal de développement | MyXterm"
 
-[segments.3131f4162626]
+[segments.a3238359675b]
 pages = ["news"]
 fact = true
-src = "MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit."
+src = "MyXterm news: posts about what works and what changed, plus the full development log generated from git with a link to every commit."
 tgt = "Actualités de MyXterm&nbsp;: un article par semaine sur ce qui marche et ce qui change, et le journal de développement complet tiré de git."
+stale_since = 2026-12-26
+old_src = "MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit."
 
 [segments.f08b17da220c]
 pages = ["news"]
 src = "News and development log"
 tgt = "Actualités et journal de développement"
 
-[segments.2192db3571db]
+[segments.8a819335d9ed]
 pages = ["news"]
 fact = true
-src = '''A post every week about something that works in MyXterm, with links to the commits behind it, and below it everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
+src = '''Posts about what is new in MyXterm and what works, with links to the commits behind them, and below them everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
 tgt = '''Chaque semaine, un article sur une fonction de MyXterm qui marche, avec des liens vers les commits concernés, et en dessous tout ce qui est arrivé dans le projet, jour par jour, d’après l’historique git. <a href="/news.xml">Flux Atom</a>'''
+stale_since = 2026-12-26
+old_src = '''A post every week about something that works in MyXterm, with links to the commits behind it, and below it everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
 
 [segments.6c980eef7b5a]
 pages = ["news"]

@@ -15152,22 +15152,26 @@ pages = ["news"]
 src = "News and development log | MyXterm"
 tgt = "新闻与开发日志 | MyXterm"
 
-[segments.3131f4162626]
+[segments.a3238359675b]
 pages = ["news"]
 fact = true
-src = "MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit."
+src = "MyXterm news: posts about what works and what changed, plus the full development log generated from git with a link to every commit."
 tgt = "MyXterm 新闻：每周一篇文章，介绍哪些功能可用、有哪些变化；另有由 git 生成的完整开发日志，每个提交都附有链接。"
+stale_since = 2026-12-26
+old_src = "MyXterm news: weekly posts about what works and what changed, plus the full development log generated from git with a link to every commit."
 
 [segments.f08b17da220c]
 pages = ["news"]
 src = "News and development log"
 tgt = "新闻与开发日志"
 
-[segments.2192db3571db]
+[segments.8a819335d9ed]
 pages = ["news"]
 fact = true
-src = '''A post every week about something that works in MyXterm, with links to the commits behind it, and below it everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
+src = '''Posts about what is new in MyXterm and what works, with links to the commits behind them, and below them everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
 tgt = '''每周一篇文章，介绍 MyXterm 中已经可用的某项功能，并附上相关提交的链接；文章下方按天列出项目 git 历史中所有已合并的内容。<a href="/news.xml">Atom 订阅源</a>'''
+stale_since = 2026-12-26
+old_src = '''A post every week about something that works in MyXterm, with links to the commits behind it, and below it everything that landed, day by day, from the project’s git history. <a href="/news.xml">Atom feed</a>'''
 
 [segments.6c980eef7b5a]
 pages = ["news"]
