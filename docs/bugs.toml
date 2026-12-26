@@ -6399,3 +6399,55 @@ status = "fixed"
 # Root cause: a new line scrolled the list of lines, but not the card around it, which scrolls too in a very low pane.
 # Fix: opening the box and every step that gives another line the keyboard scroll both, as Tab does.
 notes = "Test: the_line_being_written_is_in_sight_in_a_very_low_pane."
+
+[[bug]]
+id = "BUG-262"
+title = "macOS, Linux: closing a tab could freeze the whole app when its shell was still starting or ignored the hang-up"
+source = "A test that hung on the Linux runner (2026-12-26); 7 of the first runs of a stress loop hung, with stacks"
+report_date = "2026-12-26"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the PTY's thread hands the PTY back when it ends. The session still held the thread's handle at that moment, so the
+# UI thread dropped the PTY; alacritty's drop hangs the child up once and waits for it without end, with the terminal still open.
+# Fix: nobody keeps the handle, so the thread itself drops it; and a child still running 3 s after the hang-up is killed.
+notes = "Tests: a_child_that_ignores_the_hang_up_is_killed, a_child_that_ends_is_not_waited_for_longer (crates/pty-tap)."
+
+[[bug]]
+id = "BUG-263"
+title = "Windows: a name being typed in the session list wasn't saved by a click into the terminal"
+source = "Windows tests of the builds f6a3e2f2 and 96610af7 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "low"
+status = "open"
+# The terminal had the keyboard, but the field's "lost the keyboard" event didn't come. Why it doesn't come on Windows isn't known.
+# Fix: the window looks at each redraw whether the field still has the keyboard, and saves the name when it hasn't.
+notes = "Test: the rename part of the local-group test in sidebar_tree.rs, with the event taken away. To be seen on Windows."
+
+[[bug]]
+id = "BUG-264"
+title = "MyXterm's own X server: the arrows, Home to Delete, the right Ctrl and Alt and the keypad's Enter didn't work"
+source = "Windows test of the build 96610af7 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "open"
+# Root cause: the keymaps were compiled with evdev's key numbers; XWin sends the older xfree86 ones (hw/xwin/winkeynames.h). The
+# main block has the same numbers in both, so letters and digits were right. Fix: compiled with xfree86's numbers.
+notes = "Test: the_keys_have_the_numbers_the_server_sends. To be seen on Windows."
+
+[[bug]]
+id = "BUG-265"
+title = "Sign-in cards: a long note was cut off at the card's edge, among them the warning before MyXterm's X server starts"
+source = "Windows test of the build 96610af7 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the note's text could not shrink below its full width in its row, so it didn't wrap.
+notes = "Test: a_long_note_wraps_inside_the_card."
