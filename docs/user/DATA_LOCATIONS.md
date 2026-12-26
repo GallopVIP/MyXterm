@@ -16,7 +16,7 @@ shows it in the file manager. The page reads names and sizes only and connects t
 | [Backups](BACKUP.md) of the settings files (never passwords) | `history` in the folder above | `history` in the folder above | `history` in the folder above |
 | What this computer knows about its [sync](SYNC.md) folder, only while sync is on: host names, user names and snippets as last seen, never the passphrase or the key (`sync-state.json`, `sync.lock`) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
 | Session logs (default folder) | `…/MyXterm/logs` | `%APPDATA%\MyXterm\logs` | `~/.config/myxterm/logs` |
-| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
+| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`; in the Microsoft Store version a copy of the X server's program, in `xserver-program`) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
 | Known SSH hosts | `~/.ssh/known_hosts` | `%USERPROFILE%\.ssh\known_hosts` | `~/.ssh/known_hosts` |
 | Saved passwords | macOS Keychain | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 
@@ -162,5 +162,5 @@ delete `MyXterm.portable` to go back to `~/Library/Application Support/MyXterm`)
   with the banner, as on the other systems.
 - An update replaces `MyXterm.app` only; `MyXterm.portable` and `MyXterm Data` stay.
 
-Not checked by hand yet: a signed and notarized `MyXterm.app` in portable mode on a real Mac, on a USB stick, and
-from the mounted `.dmg`. The rules above are covered by unit tests.
+The signed and notarized `MyXterm.app` of 0.1.5 was started in portable mode on a real Mac. Not checked yet: on a USB stick,
+and from the mounted `.dmg`. The rules above are covered by unit tests.

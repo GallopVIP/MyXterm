@@ -157,11 +157,6 @@ kind = "plain"
 src = "Open the RDP or VNC tab to type into first."
 files = ["apps/desktop/src/type_text.rs"]
 
-[msg.01a4866e3d0edb2a]
-kind = "plain"
-src = "The Monitor panel reads a host's load with a shell command of its own. On a PROD host it always waits for Start, in each tab and after each new connection. Off: never on PROD hosts."
-files = ["apps/desktop/src/settings_page.rs"]
-
 [msg.01a545a45736d91b]
 kind = "plain"
 src = "A credential's password is the secret access key. It signs requests and is never sent. Without a credential the key is asked for when you connect, and MyXterm can remember it."
@@ -200,7 +195,7 @@ src_other = "Delete, including {n} items"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.01e913d3ac2e91a9]
-kind = "button"
+kind = "plain"
 ctx = "snippets"
 src = "New…"
 files = ["apps/desktop/src/sidebar_snippets.rs"]
@@ -250,7 +245,7 @@ src = "Include this pane in multi-input: press, then press again after half a se
 files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.0296cb6b3ffe97aa]
-kind = "button"
+kind = "plain"
 src = "Generate"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -463,7 +458,7 @@ src = "Remove from the list"
 files = ["apps/desktop/src/notices.rs"]
 
 [msg.043130a0f3a5dcec]
-kind = "button"
+kind = "plain"
 ctx = "toast action"
 src = "OK"
 files = ["apps/desktop/src/toasts.rs"]
@@ -472,7 +467,7 @@ files = ["apps/desktop/src/toasts.rs"]
 kind = "button"
 ctx = "password sheet"
 src = "Save new password"
-files = ["apps/desktop/src/password_change.rs"]
+files = ["apps/desktop/src/password_change.rs", "apps/desktop/src/session_editor.rs"]
 
 [msg.0458c43916ac8099]
 kind = "plain"
@@ -740,6 +735,11 @@ kind = "safety"
 src = "{key} copies only outside PROD sessions:"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.06b77a9242d15427]
+kind = "plain"
+src = "Connecting to the Remote Desktop Gateway…"
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.06f38015332e45a1]
 kind = "plain"
 src = "log folder can't contain control characters"
@@ -912,7 +912,7 @@ files = ["apps/desktop/src/credentials_view.rs"]
 [msg.083afbb15ed02948]
 kind = "plain"
 src = "Couldn't hand the password to the RDP engine."
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.083ba7b9db18e92b]
 kind = "plain"
@@ -1023,6 +1023,12 @@ kind = "safety"
 src = "It has other names (hard links): they keep the old content."
 files = ["apps/desktop/src/root_panel.rs"]
 
+[msg.0935e29c8eedc10c]
+kind = "plain"
+ctx = "folder menu"
+src = "Close"
+files = ["apps/desktop/src/folder_menu.rs"]
+
 [msg.093af99bf1ab1c81]
 kind = "plain"
 src = "Couldn't start XQuartz: {e}"
@@ -1116,6 +1122,11 @@ files = ["apps/desktop/src/root_conn.rs"]
 kind = "plain"
 src = "connect timeout must be 1–3600 seconds"
 files = ["apps/desktop/src/connect.rs"]
+
+[msg.0a3c568b5ac47e7f]
+kind = "plain"
+src = "Monitor {n} · {w}×{h} · main"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
 
 [msg.0a4864a237a1e7ec]
 kind = "plain"
@@ -1231,7 +1242,7 @@ src = "This session no longer exists."
 files = ["apps/desktop/src/agents_grant.rs"]
 
 [msg.0b7cde0c965d9a5e]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Reset"
 files = ["apps/desktop/src/keys_page.rs"]
@@ -1262,7 +1273,7 @@ src = "Sessions here use this label."
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.0bd588579cfae5b2]
-kind = "button"
+kind = "plain"
 ctx = "label list"
 src = "Add"
 files = ["apps/desktop/src/env_labels_page.rs"]
@@ -1399,6 +1410,12 @@ kind = "plain"
 src = "The audit log could not be opened: {e}"
 files = ["apps/desktop/src/agents_ws.rs"]
 
+[msg.0cf689989b03af46]
+kind = "plain"
+ctx = "session field"
+src = "Gateway port"
+files = ["apps/desktop/src/sync_page.rs"]
+
 [msg.0cf7ccffdf8255c5]
 kind = "button"
 src = "Revert when I quit"
@@ -1485,7 +1502,7 @@ src = "No saved session is chosen for “+” yet (Settings → New tab button):
 files = ["apps/desktop/src/tab_menu_view.rs"]
 
 [msg.0e21687c26848f81]
-kind = "button"
+kind = "plain"
 ctx = "drop-down terminal"
 src = "Copy command"
 files = ["apps/desktop/src/drop_terminal.rs"]
@@ -1725,6 +1742,11 @@ ctx = "network tool"
 src = "Ping"
 files = ["apps/desktop/src/nettools_view.rs"]
 
+[msg.1107457608e625ab]
+kind = "plain"
+src = "Selected monitors"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
+
 [msg.110acbbb910175a3]
 kind = "plain"
 src = "“Run command on hosts” is busy: its command was left as it is."
@@ -1756,7 +1778,7 @@ files = ["apps/desktop/src/tab_history.rs"]
 [msg.113e0ea1272737e0]
 kind = "plain"
 src = "The saved credential can't be used: {e}"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.113f07645f1499d2]
 kind = "plain"
@@ -1817,7 +1839,7 @@ src = "Interface font"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.11e12ef0540e8574]
-kind = "button"
+kind = "plain"
 src = "Copy version info"
 files = ["apps/desktop/src/about.rs"]
 
@@ -1969,6 +1991,11 @@ kind = "safety"
 src = "Restarting stops what is running"
 files = ["apps/desktop/src/update_view.rs"]
 
+[msg.1348ca77399de935]
+kind = "plain"
+src = "Only one monitor is connected: the desktop stays in this tab."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.1353fc250e5e72b5]
 kind = "plain"
 src = "Moved {what}. This folder now keeps your order; its menu has {sort}."
@@ -1995,7 +2022,7 @@ src = "Settings…"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.13ba767c871b7093]
-kind = "plain"
+kind = "button"
 ctx = "button: {name} is a container"
 src = "Start {name}"
 files = ["apps/desktop/src/containers_view.rs"]
@@ -2134,7 +2161,7 @@ src = "Command history…"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.14da8f5448b65fb6]
-kind = "button"
+kind = "plain"
 src = "Cancel the rest"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -2148,6 +2175,16 @@ kind = "plain"
 src = "Import Xshell sessions (.xsh or Sessions folder)"
 files = ["apps/desktop/src/import_view.rs"]
 
+[msg.150741a5e806ec1d]
+kind = "plain"
+src = "Accept and continue"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
+[msg.15107f53cb8f100c]
+kind = "plain"
+src = "gateway port"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
+
 [msg.15120b8e1ac02678]
 kind = "plain"
 src = "Save output as HTML…"
@@ -2159,7 +2196,7 @@ src = "the server's port is given twice"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.151fd6e4df5a6b81]
-kind = "button"
+kind = "plain"
 ctx = "reconnect bar"
 src = "Close"
 files = ["apps/desktop/src/conn_details_view.rs", "apps/desktop/src/terminal_view.rs"]
@@ -2241,7 +2278,7 @@ src = "Connect"
 files = ["apps/desktop/src/command_bar.rs"]
 
 [msg.15c748d9c5adf680]
-kind = "button"
+kind = "plain"
 ctx = "snippet sheet"
 src = "Insert"
 files = ["apps/desktop/src/snippet_sheet.rs"]
@@ -2367,6 +2404,11 @@ ctx = "panel title"
 src = "Snippets"
 files = ["apps/desktop/src/sidebar_history.rs"]
 
+[msg.1708cec298276e38]
+kind = "plain"
+src = "The policy of the gateway says so. Its administrator can change it."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.17149b7f1616e4c6]
 kind = "plain"
 src = "That can't be a folder: it has characters that don't show."
@@ -2401,6 +2443,12 @@ files = ["apps/desktop/src/telnet_via.rs"]
 kind = "plain"
 src = "Files as root isn't for a tab in a container: open a tab on the host itself."
 files = ["apps/desktop/src/root_panel.rs"]
+
+[msg.179773a928af60a8]
+kind = "button"
+ctx = "reset all shortcuts"
+src = "Reset all"
+files = ["apps/desktop/src/keys_page.rs"]
 
 [msg.179f6b41b91d3b43]
 kind = "plain"
@@ -2534,7 +2582,7 @@ src = "The saved address isn't valid"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.18c854ccaf358c35]
-kind = "button"
+kind = "plain"
 src = "Upload files…"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -2665,7 +2713,7 @@ src = "Choose MobaXterm's exported .reg file"
 files = ["apps/desktop/src/moba_passwords.rs"]
 
 [msg.19fa8477e1192b06]
-kind = "button"
+kind = "plain"
 ctx = "network tools"
 src = "Stop"
 files = ["apps/desktop/src/nettools_view.rs"]
@@ -2856,6 +2904,12 @@ kind = "plain"
 src = "MyXterm keeps copies of your settings on this computer. Inside are sessions, folders, tunnels, snippets, workspaces, environment labels and settings; never passwords or keys. A copy is made after the start, before an import, and after changes at most every 30 minutes. The newest 20 stay, and one a day for 30 more days."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.1bc98631bb229646]
+kind = "button"
+ctx = "session editor question"
+src = "Cancel"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.1bcf179332ce72bd]
 kind = "plain"
 src = "Connect all eligible tabs"
@@ -3003,7 +3057,7 @@ files = ["apps/desktop/src/platform.rs"]
 kind = "button"
 ctx = "typing keys"
 src = "Close"
-files = ["apps/desktop/src/folder_menu.rs", "apps/desktop/src/port_lines.rs", "apps/desktop/src/type_text.rs"]
+files = ["apps/desktop/src/type_text.rs"]
 
 [msg.1ce4a66fb7214489]
 kind = "button"
@@ -3044,7 +3098,7 @@ src = "Not chosen"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.1d1cb9b2ded1acc5]
-kind = "button"
+kind = "plain"
 ctx = "updates page"
 src = "Try again"
 files = ["apps/desktop/src/update_view.rs"]
@@ -3619,7 +3673,7 @@ src = "Tab name"
 files = ["apps/desktop/src/tab_menu_view.rs"]
 
 [msg.224e6f2f65a431b5]
-kind = "button"
+kind = "plain"
 src = "Resume recording"
 files = ["apps/desktop/src/cmd_history.rs"]
 
@@ -3637,7 +3691,7 @@ src = "{list}, {item}"
 files = ["apps/desktop/src/lang.rs"]
 
 [msg.228d4fbf37c355eb]
-kind = "button"
+kind = "plain"
 ctx = "label list"
 src = "Export…"
 files = ["apps/desktop/src/env_labels_page.rs"]
@@ -3693,7 +3747,7 @@ src = "Open"
 files = ["apps/desktop/src/files_menu.rs"]
 
 [msg.22e540b21f8e2dbe]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Verify chain"
 files = ["apps/desktop/src/agents_page.rs"]
@@ -3713,11 +3767,6 @@ kind = "plain"
 ctx = "port state"
 src = "filtered"
 files = ["apps/desktop/src/nettools_view.rs"]
-
-[msg.233661ff6af8d84b]
-kind = "plain"
-src = "Offer the host monitor on PROD hosts"
-files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.2339686673a5da8e]
 kind = "plain"
@@ -3989,7 +4038,7 @@ src = "Real path then"
 files = ["apps/desktop/src/agent_tab_view/file_block.rs"]
 
 [msg.2501b11548704a85]
-kind = "button"
+kind = "plain"
 ctx = "web"
 src = "Retry"
 files = ["apps/desktop/src/web_tab.rs"]
@@ -4071,7 +4120,7 @@ src = "No answer from the host. Asking once more…"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
 
 [msg.25f235e07b6ee86f]
-kind = "button"
+kind = "plain"
 src = "Turn on"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -4103,6 +4152,11 @@ src_one = "{n} snippet"
 src_other = "{n} snippets"
 files = ["apps/desktop/src/backup_page.rs"]
 
+[msg.264f68d71fc31faf]
+kind = "plain"
+src = "Full screen, from the next connection. MyXterm tab only; the computer must be Windows 8.1, Server 2012 R2 or later."
+files = ["apps/desktop/src/session_editor/monitors.rs"]
+
 [msg.265009eccacba41c]
 kind = "plain"
 src = "BREAK length"
@@ -4124,7 +4178,7 @@ src = "New passphrase…"
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.2689f4cac126f7c2]
-kind = "button"
+kind = "plain"
 ctx = "empty folder"
 src = "Show hidden files"
 files = ["apps/desktop/src/files_panel.rs"]
@@ -4182,6 +4236,11 @@ ctx = "hosts page title"
 src = "Hosts"
 files = ["apps/desktop/src/workspace.rs"]
 
+[msg.271ec5aeb04a8fa7]
+kind = "plain"
+src = "Choose at least two that are connected; otherwise the desktop stays in this window."
+files = ["apps/desktop/src/session_editor/monitors.rs"]
+
 [msg.27341a8abf125146]
 kind = "button"
 src = "Bring back the last sync…"
@@ -4214,6 +4273,11 @@ kind = "plain"
 ctx = "setting search words"
 src = "ctrl+c, copy, interrupt, selection, clipboard, windows terminal, shortcut, keyboard"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.27772eb29a873fb1]
+kind = "plain"
+src = "The gateway's address, port or user name can't be used."
+files = ["apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/remote_desktop.rs", "apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.278196bc38c37fa0]
 kind = "plain"
@@ -4412,6 +4476,11 @@ src_one = "{n} session is PROD."
 src_other = "{n} sessions are PROD."
 files = ["apps/desktop/src/sidebar_tree.rs"]
 
+[msg.28f41c0088eb05cd]
+kind = "plain"
+src = "The gateway needs a user name and a password. Nothing was sent."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.2900e105062d054f]
 kind = "plain"
 src = "App setting (new file)"
@@ -4479,6 +4548,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "safety"
 src = "In Full mode the remote programs can use every function of the X server, so a hostile one has more ways to attack it and, through it, this computer. Use Full mode?"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.29bd9d0f937d7cd3]
+kind = "plain"
+src = "Monitor {n} · {w}×{h}"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
 
 [msg.29cda253f040567b]
 kind = "plain"
@@ -4552,6 +4626,12 @@ kind = "plain"
 src = "sudo is being asked for Files as root. Until that is done, nothing you type in the terminal is sent."
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.2a4fdc54b625a9e0]
+kind = "plain"
+ctx = "session field"
+src = "Same password for the gateway"
+files = ["apps/desktop/src/sync_page.rs"]
+
 [msg.2a5359ee2e20ed74]
 kind = "plain"
 src = "Looking for shells…"
@@ -4606,13 +4686,13 @@ src = "missing session"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.2b246a4d5c63e10d]
-kind = "button"
+kind = "plain"
 ctx = "failure card"
 src = "Details"
 files = ["apps/desktop/src/auth_card.rs"]
 
 [msg.2b30d8148b62d893]
-kind = "button"
+kind = "plain"
 ctx = "host monitor"
 src = "Show in the status bar"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
@@ -4816,7 +4896,7 @@ src = "Forward"
 files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.2cf85204eaa95db4]
-kind = "button"
+kind = "plain"
 src = "Ask the agent"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -5133,12 +5213,12 @@ src = "Require TLS (VeNCrypt with a certificate)"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.2ffd42284df682ed]
-kind = "button"
+kind = "plain"
 src = "Copy command"
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.3007767ccbc05b61]
-kind = "button"
+kind = "plain"
 src = "Your own words…"
 files = ["apps/desktop/src/settings_page.rs"]
 
@@ -5274,11 +5354,6 @@ files = ["apps/desktop/src/sync_page.rs"]
 kind = "plain"
 src = "No new client id could be made. Try again."
 files = ["apps/desktop/src/agents_page.rs"]
-
-[msg.31665331155aa595]
-kind = "plain"
-src = "Saving…"
-files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.316c34e242715fe5]
 kind = "plain"
@@ -5501,7 +5576,7 @@ src = "Not checked: too many checks in the last 5 minutes. You can still decide.
 files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.331d642183d4f81b]
-kind = "button"
+kind = "plain"
 src = "In a week"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -5542,7 +5617,7 @@ src = "Proxy password"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.33b44d348ef7b96c]
-kind = "button"
+kind = "plain"
 ctx = "tunnels"
 src = "Open"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -5600,7 +5675,7 @@ src = "MyXterm can't read which VNC hosts used TLS before ({file}): {e}. Without
 files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.3455d0fac1f2fa05]
-kind = "button"
+kind = "plain"
 src = "Mute for 7 days"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -5643,6 +5718,11 @@ files = ["apps/desktop/src/file_conn.rs"]
 kind = "safety"
 src = "opens as PROD: its tunnel session is PROD"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.34dc3fe62215a1df]
+kind = "plain"
+src = "Through a Remote Desktop Gateway"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.34e3a10ca3a5917e]
 kind = "safety"
@@ -5702,7 +5782,7 @@ src = "the path has a control or invisible character"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.357f024e836d4cd5]
-kind = "button"
+kind = "plain"
 src = "Revert…"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -5745,7 +5825,7 @@ src_other = "{n} asking who signs in"
 files = ["apps/desktop/src/cold.rs"]
 
 [msg.36148af993928675]
-kind = "button"
+kind = "plain"
 src = "Copy lines for zsh"
 files = ["apps/desktop/src/tab_history.rs"]
 
@@ -5808,7 +5888,7 @@ src = "To close without this question: Settings > Terminal > Confirm closing liv
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.36887ce9c0a29448]
-kind = "button"
+kind = "plain"
 ctx = "toast action"
 src = "Undo"
 files = ["apps/desktop/src/toasts.rs"]
@@ -5836,7 +5916,7 @@ src_other = "{n} already saved: left as they are."
 files = ["apps/desktop/src/import_view.rs"]
 
 [msg.3726a7cd410b168c]
-kind = "button"
+kind = "plain"
 src = "Add folder…"
 files = ["apps/desktop/src/session_editor/shares.rs"]
 
@@ -5980,7 +6060,7 @@ src_other = "Import {n} sessions from {source}?"
 files = ["apps/desktop/src/import_view.rs"]
 
 [msg.386cda52e2b349e9]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Add grant…"
 files = ["apps/desktop/src/agents_page.rs"]
@@ -6056,7 +6136,7 @@ src = "Lock the session tree"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.3909a8e358620a18]
-kind = "button"
+kind = "plain"
 ctx = "toast action"
 src = "Turn off"
 files = ["apps/desktop/src/toasts.rs"]
@@ -6283,7 +6363,7 @@ src = "Paused, {n} waiting"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.3b2c757a6a4079f9]
-kind = "button"
+kind = "plain"
 src = "Don't revert"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -6408,7 +6488,7 @@ src = "This computer"
 files = ["apps/desktop/src/commander.rs"]
 
 [msg.3c5a9a206c7b4c6a]
-kind = "button"
+kind = "plain"
 src = "Save tunnel"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
@@ -6449,6 +6529,12 @@ files = ["apps/desktop/src/backup_page.rs"]
 kind = "plain"
 src = "terminal type: letters, digits and . _ + - only, up to 64, starting with a letter or digit"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.3cd3583f67a93f14]
+kind = "button"
+ctx = "sync question"
+src = "Cancel"
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.3cd90cf7eb045488]
 kind = "plain"
@@ -6550,7 +6636,7 @@ src = "No address, link, hash or path on the screen"
 files = ["apps/desktop/src/copy_view.rs"]
 
 [msg.3db0e3bfc23ab6c7]
-kind = "button"
+kind = "plain"
 ctx = "keys section"
 src = "Reload"
 files = ["apps/desktop/src/keys_view.rs"]
@@ -6608,7 +6694,7 @@ src = "{what}: at most {max}"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.3e01c6264b71d0af]
-kind = "button"
+kind = "plain"
 ctx = "hosts page"
 src = "New session"
 files = ["apps/desktop/src/workspace.rs"]
@@ -6714,7 +6800,7 @@ src = "Save output with colours…"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.3f001bc5fbf27d60]
-kind = "button"
+kind = "plain"
 ctx = "tunnels"
 src = "Start"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -6734,6 +6820,12 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "file name in ~/.ssh"
 files = ["apps/desktop/src/keys_view.rs"]
+
+[msg.3f11b4b6c3db4464]
+kind = "plain"
+src_one = "This desktop is on {n} monitor now."
+src_other = "This desktop is on {n} monitors now."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.3f2e60fba866b42f]
 kind = "button"
@@ -7172,6 +7264,11 @@ kind = "plain"
 src = "Nothing new."
 files = ["apps/desktop/src/sync_run.rs"]
 
+[msg.42c0ed3332d79767]
+kind = "plain"
+src = "Show the host's load (CPU, memory, disks, network)"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.42cf3fccb3e5f9b3]
 kind = "plain"
 src = "Drag to resize · double-click for the default height"
@@ -7204,6 +7301,11 @@ kind = "button"
 ctx = "changed certificate card"
 src = "Back"
 files = ["apps/desktop/src/ftp_card.rs"]
+
+[msg.430e757323a6dc7a]
+kind = "plain"
+src = "A monitor was disconnected: the desktop is in one window again."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.4319c13b7927ddb5]
 kind = "plain"
@@ -7469,6 +7571,11 @@ src_one = "{n} backup file is damaged or from a newer MyXterm, and isn't listed.
 src_other = "{n} backup files are damaged or from a newer MyXterm, and aren't listed."
 files = ["apps/desktop/src/backup_page.rs"]
 
+[msg.45e69e2920ea37e0]
+kind = "plain"
+src = "Type the gateway's address."
+files = ["apps/desktop/src/session_editor/gateway.rs"]
+
 [msg.45ecce19789c1703]
 kind = "safety"
 src = "known_hosts marks the key this host presented as @revoked. This can mean an attack. Verify with the host owner."
@@ -7587,6 +7694,11 @@ kind = "plain"
 src = "{font} (bundled)"
 files = ["apps/desktop/src/term_settings.rs"]
 
+[msg.46d3308ba8dfd684]
+kind = "plain"
+src = "Host monitor on PROD hosts"
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.4701f1b94c6a7df0]
 kind = "plain"
 src = "Lines that couldn't be read: {n}"
@@ -7661,6 +7773,12 @@ ctx = "connection step"
 src = "sign-in"
 files = ["apps/desktop/src/conn_details.rs"]
 
+[msg.4753673564dbce97]
+kind = "button"
+ctx = "card button"
+src = "Disconnect"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.47557e4591ba7184]
 kind = "plain"
 src = "Files aren't available for this tab yet"
@@ -7729,7 +7847,7 @@ src = "sudo on {host} only works in a terminal (requiretty), so Files as root ca
 files = ["apps/desktop/src/root_conn.rs"]
 
 [msg.47c25dd7543bbe33]
-kind = "button"
+kind = "plain"
 src = "Read this file"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -7753,6 +7871,11 @@ files = ["apps/desktop/src/who_view.rs"]
 kind = "plain"
 src = "The remote computer doesn't accept shared folders. Its administrator may have switched drive redirection off."
 files = ["apps/desktop/src/rdp_shares.rs"]
+
+[msg.47d1c6da02b44754]
+kind = "safety"
+src = "the computer's password is sent to the gateway too"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.47d9fd3971948710]
 kind = "plain"
@@ -8021,11 +8144,6 @@ kind = "plain"
 src = "Filter by command or keys"
 files = ["apps/desktop/src/keys_page.rs"]
 
-[msg.49f5711a1a2e9248]
-kind = "plain"
-src = "Press Start in the panel to see this host's load here."
-files = ["apps/desktop/src/sidebar_monitor.rs"]
-
 [msg.4a02d00f0b00665e]
 kind = "plain"
 ctx = "palette search words"
@@ -8061,7 +8179,7 @@ files = ["apps/desktop/src/agent_tab_view.rs"]
 [msg.4a3b5ba6b1c8298e]
 kind = "plain"
 src = "the saved password isn't valid text"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.4a7160110e3bd158]
 kind = "plain"
@@ -8085,7 +8203,7 @@ src = "runs as root on some hosts"
 files = ["apps/desktop/src/run_on_view.rs"]
 
 [msg.4ac45ad0c68c4ed9]
-kind = "button"
+kind = "plain"
 src = "Download and install when I quit"
 files = ["apps/desktop/src/updates.rs"]
 
@@ -8240,6 +8358,12 @@ files = ["apps/desktop/src/backup_page.rs"]
 kind = "plain"
 src = "This tab uses the system's ssh. MyXterm sees only what ssh prints in the terminal, not its steps or their times."
 files = ["apps/desktop/src/conn_details_view.rs"]
+
+[msg.4bfed6e8412f5080]
+kind = "button"
+ctx = "web certificate"
+src = "Cancel"
+files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.4c00009cf3eb3215]
 kind = "plain"
@@ -8409,10 +8533,10 @@ src = "Send keys ▾"
 files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.4d6770b43f87af02]
-kind = "button"
+kind = "plain"
 ctx = "session editor"
 src = "Cancel"
-files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/session_editor/code.rs"]
+files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.4d726df163123b39]
 kind = "plain"
@@ -8445,6 +8569,12 @@ files = ["apps/desktop/src/toasts.rs"]
 kind = "plain"
 src = "No password was stored: {e}"
 files = ["apps/desktop/src/moba_passwords.rs"]
+
+[msg.4dc3b5fc5594864f]
+kind = "plain"
+ctx = "session field"
+src = "Remote Desktop Gateway"
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.4dc9b597a587463b]
 kind = "plain"
@@ -8485,7 +8615,7 @@ src = "They become again what they were before, here and on your other computers
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.4e24e4bc2e661847]
-kind = "button"
+kind = "plain"
 ctx = "setting help"
 src = "More"
 files = ["apps/desktop/src/settings_page.rs"]
@@ -8621,6 +8751,12 @@ kind = "safety"
 src = "By this computer's clock the server's certificate is valid only from {date}."
 files = ["apps/desktop/src/auth_card/authority.rs"]
 
+[msg.4f5f102199ea398b]
+kind = "button"
+ctx = "leaving HTTPS"
+src = "Stay"
+files = ["apps/desktop/src/web_tab.rs"]
+
 [msg.4f705ae1ef8bb177]
 kind = "plain"
 src = "Word or phrase, e.g. BGP or customer-7"
@@ -8719,6 +8855,11 @@ ctx = "permissions"
 src = "Others"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.508051a99660f818]
+kind = "plain"
+src = "Sign in to the gateway as the same user as on the computer"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
+
 [msg.50d25db99c9c50ac]
 kind = "plain"
 ctx = "toast action"
@@ -8790,6 +8931,12 @@ ctx = "group of keyboard shortcuts"
 src = "Sessions sidebar"
 files = ["apps/desktop/src/keys_page.rs"]
 
+[msg.51749cb36b1725cf]
+kind = "button"
+ctx = "card button"
+src = "Edit session…"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.5186a5f931becf27]
 kind = "plain"
 src = "Snippets you saved"
@@ -8812,10 +8959,15 @@ src_other = "{n} running tunnels (connections through them drop)"
 files = ["apps/desktop/src/close_sheet.rs"]
 
 [msg.51b26a0d2a979ea2]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Copied"
 files = ["apps/desktop/src/agents_page.rs"]
+
+[msg.51bf0b24277ad08b]
+kind = "plain"
+src = "MyXterm can't tell Remmina or FreeRDP about the session's Remote Desktop Gateway. Open it in a MyXterm tab."
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.51dfe1f2c80176a6]
 kind = "plain"
@@ -8827,6 +8979,11 @@ kind = "plain"
 ctx = "sync: this computer adds"
 src = "a saved password or key"
 files = ["apps/desktop/src/sync_page.rs"]
+
+[msg.51e7a0e666c98763]
+kind = "plain"
+src = "The gateway doesn't allow shared folders"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.51f89a009d0bc78b]
 kind = "plain"
@@ -9180,7 +9337,7 @@ src = "Upload the picture from the clipboard to {host}?"
 files = ["apps/desktop/src/paste_upload.rs"]
 
 [msg.54cb50332e83326e]
-kind = "button"
+kind = "plain"
 ctx = "drag out notice"
 src = "Download to…"
 files = ["apps/desktop/src/files_panel.rs"]
@@ -9269,10 +9426,15 @@ src = "Show passphrase"
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.558802f80d33b5ca]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Add"
 files = ["apps/desktop/src/keys_page.rs"]
+
+[msg.55903e641aca8706]
+kind = "plain"
+src = "Shows this desktop on several monitors, full screen. Which ones: Edit session."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.55b268aa709e4f46]
 kind = "plain"
@@ -9312,6 +9474,11 @@ kind = "plain"
 src = """Files as root needs the built-in SSH engine: tick "Built-in SSH engine" in this session's Advanced SSH settings and connect again."""
 files = ["apps/desktop/src/root_panel.rs"]
 
+[msg.55f3ea0ad74d2666]
+kind = "plain"
+src = "ends after {m} min without input"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.55ffe02fe4b607ea]
 kind = "plain"
 ctx = "window control"
@@ -9324,7 +9491,7 @@ src = "Your key files, your agent's keys and the hosts you trust. Shortcuts on t
 files = ["apps/desktop/src/keys_view.rs"]
 
 [msg.5618694dc7b16ed0]
-kind = "button"
+kind = "plain"
 src = "Remove from tab"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -9372,7 +9539,7 @@ src = "continued at {size} · {note}"
 files = ["apps/desktop/src/file_conn.rs"]
 
 [msg.5669d868aa5cc7f3]
-kind = "button"
+kind = "plain"
 ctx = "snippet sheet"
 src = "Cancel"
 files = ["apps/desktop/src/snippet_sheet.rs"]
@@ -9408,7 +9575,7 @@ src = "This is a PROD host."
 files = ["apps/desktop/src/containers_view.rs"]
 
 [msg.56ab553e11481b7b]
-kind = "button"
+kind = "plain"
 ctx = "workspace sheet"
 src = "Cancel"
 files = ["apps/desktop/src/workspaces_view.rs"]
@@ -9683,6 +9850,12 @@ kind = "plain"
 src = "Region"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.59192fee30c4a24b]
+kind = "plain"
+ctx = "session field"
+src = "Doesn't show the host's load"
+files = ["apps/desktop/src/sync_page.rs"]
+
 [msg.595b178fcf5e17d9]
 kind = "plain"
 src = "Multi-input: exclude pane"
@@ -9811,7 +9984,7 @@ src_other = "Deletes the {n} copies with your changes; this can't be undone"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.5a4da00f4b9808e8]
-kind = "button"
+kind = "plain"
 ctx = "reconnect bar"
 src = "Reconnect"
 files = ["apps/desktop/src/terminal_view.rs"]
@@ -9835,7 +10008,7 @@ files = ["apps/desktop/src/root_panel.rs"]
 [msg.5a882a9ff8e68b47]
 kind = "plain"
 src = 'User name (DOMAIN\user or user@domain)'
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.5a90375e6a4b1bf1]
 kind = "plain"
@@ -9895,7 +10068,7 @@ src = "The session has already ended."
 files = ["apps/desktop/src/close_sheet.rs"]
 
 [msg.5b3d2e41202fc310]
-kind = "button"
+kind = "plain"
 ctx = "session editor"
 src = "Remove"
 files = ["apps/desktop/src/session_editor/shares.rs"]
@@ -10001,7 +10174,7 @@ src = "Left"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.5c2377d02b57322d]
-kind = "button"
+kind = "plain"
 src = "Report an issue"
 files = ["apps/desktop/src/about.rs"]
 
@@ -10022,7 +10195,7 @@ src = "Minimize"
 files = ["apps/desktop/src/keybinds.rs"]
 
 [msg.5c4d4368c5a6bf46]
-kind = "button"
+kind = "plain"
 ctx = "label list"
 src = "Import…"
 files = ["apps/desktop/src/env_labels_page.rs"]
@@ -10244,7 +10417,7 @@ files = ["apps/desktop/src/auth_card/replace.rs"]
 kind = "button"
 ctx = "card button"
 src = "Reconnect"
-files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.5ee344be194992ec]
 kind = "plain"
@@ -10334,10 +10507,16 @@ src = "Octal"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.5fd5fed6bea93020]
-kind = "button"
+kind = "plain"
 ctx = "external tools"
 src = "Add"
 files = ["apps/desktop/src/external_tools.rs"]
+
+[msg.5fd76841903d965a]
+kind = "plain"
+ctx = "import question"
+src = "Cancel"
+files = ["apps/desktop/src/sidebar_tree.rs"]
 
 [msg.5fe90ab9dd73becb]
 kind = "safety"
@@ -10612,7 +10791,7 @@ src = "{what}, checked {time}"
 files = ["apps/desktop/src/reach_view.rs"]
 
 [msg.62242d0b70b64adb]
-kind = "button"
+kind = "plain"
 src = "Download in the browser"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -10756,6 +10935,11 @@ kind = "plain"
 src = "Copy"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.6354ddd013b2d20f]
+kind = "plain"
+src = "The status bar and the Monitor panel read a host's load with one read-only shell command of their own. Off: never on PROD hosts."
+files = ["apps/desktop/src/settings_page.rs"]
+
 [msg.6366039b9e7e80c0]
 kind = "plain"
 src = "is inside a folder"
@@ -10778,7 +10962,7 @@ src = "{client} closed right away (exit code {code}): {tail}"
 files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.6385cd698166ff6e]
-kind = "button"
+kind = "plain"
 src = "Copy lines for tcsh"
 files = ["apps/desktop/src/tab_history.rs"]
 
@@ -10795,10 +10979,10 @@ files = ["apps/desktop/src/agents_page.rs"]
 [msg.6397f4b3d87aeb66]
 kind = "plain"
 src = "the session changed meanwhile"
-files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/ssh_tab.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/ssh_tab.rs"]
 
 [msg.639d023c7712a8de]
-kind = "button"
+kind = "plain"
 src = "Show report"
 files = ["apps/desktop/src/workspace.rs"]
 
@@ -10848,7 +11032,7 @@ files = ["apps/desktop/src/remote_desktop.rs"]
 kind = "plain"
 ctx = "sign-in card"
 src = "Password"
-files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+files = ["apps/desktop/src/auth_card.rs", "apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.63f4aedce3f98a52]
 kind = "plain"
@@ -10979,11 +11163,6 @@ kind = "button"
 src = "Don't upload"
 files = ["apps/desktop/src/commander.rs"]
 
-[msg.65499c2fb6e5d68f]
-kind = "safety"
-src = "This is a PROD host: only for this tab, until it connects again."
-files = ["apps/desktop/src/sidebar_monitor.rs"]
-
 [msg.6564fd6b6d1bd626]
 kind = "plain"
 src = "-J needs a jump host"
@@ -10999,11 +11178,6 @@ files = ["apps/desktop/src/nettools_view.rs"]
 kind = "plain"
 src = "certificate file can't contain control characters"
 files = ["apps/desktop/src/connect.rs"]
-
-[msg.658c37ae9c4dd1d1]
-kind = "plain"
-src = "It is remembered for this session until you press Stop."
-files = ["apps/desktop/src/sidebar_monitor.rs"]
 
 [msg.659bf5f010b415c1]
 kind = "plain"
@@ -11194,10 +11368,10 @@ src = "Keep alive"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.67474b3eee91168e]
-kind = "button"
+kind = "plain"
 ctx = "commander"
 src = "Reconnect"
-files = ["apps/desktop/src/commander.rs", "apps/desktop/src/ftp_card.rs"]
+files = ["apps/desktop/src/commander.rs"]
 
 [msg.674e73336184e28c]
 kind = "plain"
@@ -11222,7 +11396,7 @@ src = "Wide"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.6773cd8b52c7063c]
-kind = "button"
+kind = "plain"
 ctx = "tunnels"
 src = "Sign in"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -11401,7 +11575,7 @@ src = "tar, folder, many files, speed, fast, sftp, copy, upload, download, log, 
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.68fd47a4185d062c]
-kind = "button"
+kind = "plain"
 ctx = "background image"
 src = "Remove"
 files = ["apps/desktop/src/term_settings.rs"]
@@ -11418,7 +11592,7 @@ src_other = "Saved {n} lines from {label} to {place}."
 files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.6955d9c715ae9aa1]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Reset all"
 files = ["apps/desktop/src/keys_page.rs"]
@@ -11451,6 +11625,11 @@ kind = "plain"
 src = "Not sent: the session changed meanwhile"
 files = ["apps/desktop/src/terminal_view.rs"]
 
+[msg.697d5a857a41d51b]
+kind = "plain"
+src = "All monitors"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
+
 [msg.698f64740fccdb73]
 kind = "safety"
 src = "Its name is easily taken for “{other}”, which was here before."
@@ -11460,6 +11639,11 @@ files = ["apps/desktop/src/sync_page.rs"]
 kind = "plain"
 src = "size verified (no checksum: {why})"
 files = ["apps/desktop/src/file_conn.rs"]
+
+[msg.69a63e1c7e79be7b]
+kind = "plain"
+src = "Gateway *"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.69bd600675834f64]
 kind = "safety"
@@ -11620,6 +11804,11 @@ kind = "plain"
 src = "Inside TLS (certificate {fingerprint}…, {how})."
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.6b4bd8d4c02b81e9]
+kind = "plain"
+src = "Back to one window"
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.6b6034c858bde16e]
 kind = "plain"
 src = """"{via}" is connected, but it can't reach {target} or doesn't allow forwarding to it"""
@@ -11673,7 +11862,7 @@ src = "Select SSH sessions in the sidebar (⌘/Ctrl-click, Shift-click, a folder
 files = ["apps/desktop/src/run_on_view.rs"]
 
 [msg.6c372171bd8a70b0]
-kind = "button"
+kind = "plain"
 src = "Save"
 files = ["apps/desktop/src/session_editor.rs"]
 
@@ -11818,6 +12007,11 @@ kind = "plain"
 src = "Suggest a command"
 files = ["apps/desktop/src/palette.rs"]
 
+[msg.6da947e5dfa39e28]
+kind = "plain"
+src = "Show the monitor windows"
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.6dabae36c1e76fa5]
 kind = "button"
 ctx = "conflict card"
@@ -11839,6 +12033,12 @@ kind = "safety"
 src_one = "{n} signing in"
 src_other = "{n} signing in"
 files = ["apps/desktop/src/workspace.rs"]
+
+[msg.6ddff3f6036c40a6]
+kind = "safety"
+ctx = "card title"
+src = "Untrusted certificate of the gateway"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.6de0497db752f2f0]
 kind = "plain"
@@ -11969,7 +12169,7 @@ src = "{n} of the tab's panes couldn't start: {why}"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.6f01a193e54b49b0]
-kind = "button"
+kind = "plain"
 src = "Start XQuartz"
 files = ["apps/desktop/src/terminal_view.rs"]
 
@@ -12052,6 +12252,12 @@ files = ["apps/desktop/src/conn_details.rs"]
 kind = "safety"
 src = "Changed since you checked it at {time}: it had {bytes} bytes then."
 files = ["apps/desktop/src/agents_file.rs"]
+
+[msg.70142b3d506283de]
+kind = "plain"
+ctx = "remote desktop"
+src = "Open in system client"
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.701e7819b754eb4e]
 kind = "plain"
@@ -12180,7 +12386,7 @@ src = "folders"
 files = ["apps/desktop/src/commander.rs"]
 
 [msg.7138250fdf081ac2]
-kind = "button"
+kind = "plain"
 ctx = "add many sessions"
 src = "Cancel"
 files = ["apps/desktop/src/add_many.rs"]
@@ -12208,11 +12414,6 @@ ctx = "hosts page group"
 src = "Favorites"
 files = ["apps/desktop/src/workspace.rs"]
 
-[msg.716555531dda1aba]
-kind = "safety"
-src = "If the server's certificate was replaced on purpose, remove the line “rdp {address}” from {file} and connect again."
-files = ["apps/desktop/src/rdp_view.rs"]
-
 [msg.716adfb3045cf3e0]
 kind = "safety"
 src = "Codes go only to {who}, only to a host with this key, and only when you press “Send code”:"
@@ -12230,7 +12431,7 @@ src = "Edit"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.7188fe9f1b2b2bfd]
-kind = "button"
+kind = "plain"
 ctx = "notifications"
 src = "Close"
 files = ["apps/desktop/src/notices.rs"]
@@ -12266,6 +12467,11 @@ kind = "plain"
 src = "Ask for credentials on connect"
 files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/sync_page.rs"]
 
+[msg.71e7a4acc070f3b6]
+kind = "plain"
+src = "The gateway rejected the saved credential “{label}”: it won't be used again until it is updated. Reconnect and type the new password."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.7204004f0aa6a786]
 kind = "plain"
 src = "environment variables: {name} is there twice"
@@ -12287,7 +12493,7 @@ src = "Command history opens on a terminal tab: switch to one first."
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.7227c796ac068529]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Take it"
 files = ["apps/desktop/src/keys_page.rs"]
@@ -12349,6 +12555,11 @@ kind = "button"
 ctx = "session tree"
 src = "Cancel"
 files = ["apps/desktop/src/containers_view.rs", "apps/desktop/src/sidebar_tree.rs"]
+
+[msg.72f89cf81482e2e0]
+kind = "plain"
+src = "The gateway doesn't allow the clipboard"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.730efeea3378e42f]
 kind = "plain"
@@ -12459,6 +12670,11 @@ kind = "plain"
 src = "ZMODEM: the remote program is waiting for files"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
+[msg.740c3f81afdb72fc]
+kind = "plain"
+src = "Show the desktop on"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
+
 [msg.742448347b10af19]
 kind = "safety"
 src = "ProxyCommand {command}"
@@ -12470,7 +12686,7 @@ src = "Recording is paused (Tools > Command history)."
 files = ["apps/desktop/src/sidebar_history.rs"]
 
 [msg.743439a3939b6389]
-kind = "button"
+kind = "plain"
 ctx = "tunnel form"
 src = "Cancel"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -12538,7 +12754,7 @@ src = "Choose a folder on the drive, not the whole drive."
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.749e444a7600ad91]
-kind = "button"
+kind = "plain"
 ctx = "highlight rule"
 src = "Close"
 files = ["apps/desktop/src/own_rules.rs"]
@@ -12584,7 +12800,7 @@ files = ["apps/desktop/src/secure_input.rs"]
 kind = "button"
 ctx = "password sheet"
 src = "Saving…"
-files = ["apps/desktop/src/password_change.rs"]
+files = ["apps/desktop/src/password_change.rs", "apps/desktop/src/session_editor.rs"]
 
 [msg.74e8d23f197f63c7]
 kind = "plain"
@@ -12707,7 +12923,7 @@ src = "Paste with the mouse"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.75e124a121087235]
-kind = "button"
+kind = "plain"
 src = "Hide"
 files = ["apps/desktop/src/sync_page.rs"]
 
@@ -12718,7 +12934,7 @@ src = "write"
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.75e7b1ac0c39c52b]
-kind = "button"
+kind = "plain"
 src = "Open parent"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -12846,7 +13062,7 @@ files = ["apps/desktop/src/snippet_sheet.rs"]
 kind = "plain"
 ctx = "session editor"
 src = "Port"
-files = ["apps/desktop/src/session_editor.rs"]
+files = ["apps/desktop/src/session_editor.rs", "apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.76df0ed838b7ff8c]
 kind = "plain"
@@ -12935,7 +13151,7 @@ src = "A console port on this computer (USB or built-in)."
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.779ce3c9e8531bb2]
-kind = "button"
+kind = "plain"
 src = "Another file…"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -12946,7 +13162,7 @@ src = "{label} · stopped here (the server didn't confirm)"
 files = ["apps/desktop/src/session_forwards.rs"]
 
 [msg.779ff29740122eda]
-kind = "button"
+kind = "plain"
 ctx = "drop-down terminal"
 src = "Change key…"
 files = ["apps/desktop/src/drop_terminal.rs"]
@@ -12990,11 +13206,6 @@ src_one = "{n} byte of it is not text. MyXterm shows it as a code."
 src_other = "{n} bytes of it are not text. MyXterm shows them as codes."
 files = ["apps/desktop/src/agent_tab_view/file_block.rs"]
 
-[msg.77fefcedfebfa7a7]
-kind = "plain"
-src = "Save new password"
-files = ["apps/desktop/src/session_editor.rs"]
-
 [msg.78007c52da4348ee]
 kind = "safety"
 src = "root files"
@@ -13006,7 +13217,7 @@ src = "A file didn't reach the remote: it was no longer on the remote clipboard 
 files = ["apps/desktop/src/rdp_files.rs"]
 
 [msg.782b21d47a1442c2]
-kind = "button"
+kind = "plain"
 src = "Try again"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -13141,7 +13352,7 @@ src = "Line {line} stays as it is, its key can't be read: {why}"
 files = ["apps/desktop/src/auth_card/replace.rs"]
 
 [msg.793da350525be6a3]
-kind = "button"
+kind = "plain"
 src = "Duplicate as new tab"
 files = ["apps/desktop/src/terminal_view.rs"]
 
@@ -13166,12 +13377,12 @@ src = "On Windows PuTTY keeps its sessions in the registry. This command saves t
 files = ["apps/desktop/src/import_view.rs"]
 
 [msg.79673811c60ca09e]
-kind = "button"
+kind = "plain"
 src = "Skip this version"
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.79740c1d4aa8bde4]
-kind = "button"
+kind = "plain"
 ctx = "tunnels"
 src = "Stop"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -13249,7 +13460,7 @@ src = "Services"
 files = ["apps/desktop/src/main.rs"]
 
 [msg.7a7a64b5ff871dbf]
-kind = "button"
+kind = "plain"
 ctx = "setting help"
 src = "Less"
 files = ["apps/desktop/src/settings_page.rs"]
@@ -13319,7 +13530,7 @@ src = "Move MyXterm to the Applications folder first."
 files = ["apps/desktop/src/desktop_shortcut.rs"]
 
 [msg.7b218f5b42931529]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Cancel"
 files = ["apps/desktop/src/keys_page.rs"]
@@ -13444,7 +13655,7 @@ src = "MyXterm hasn't been tested against Amazon S3 yet, only against servers th
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.7c48cd63315a5edb]
-kind = "button"
+kind = "plain"
 src = "Back up now"
 files = ["apps/desktop/src/backup_page.rs"]
 
@@ -13621,7 +13832,7 @@ src = "DNS"
 files = ["apps/desktop/src/nettools_view.rs"]
 
 [msg.7db84bb728cd0a74]
-kind = "button"
+kind = "plain"
 src = "Save & connect"
 files = ["apps/desktop/src/session_editor.rs"]
 
@@ -13675,6 +13886,12 @@ kind = "plain"
 src = "Enter runs the selected button · Tab or arrows choose · Esc cancels."
 files = ["apps/desktop/src/commander.rs"]
 
+[msg.7e0716b718b2702d]
+kind = "plain"
+ctx = "remote desktop"
+src = "Close"
+files = ["apps/desktop/src/vnc_view.rs"]
+
 [msg.7e1f3c41fe35e19b]
 kind = "plain"
 src = "{name}: skipped by the remote program (a file with that name exists there?)"
@@ -13717,7 +13934,7 @@ src = " save   "
 files = ["apps/desktop/src/credentials_view.rs"]
 
 [msg.7e6886ba26d35319]
-kind = "button"
+kind = "plain"
 src = "Third-party licenses"
 files = ["apps/desktop/src/about.rs"]
 
@@ -13774,7 +13991,7 @@ src = "It is stored in the keychain only if the sign-in succeeds, never in the s
 files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.7f3b730102333c0f]
-kind = "button"
+kind = "plain"
 ctx = "highlight rule"
 src = "Change"
 files = ["apps/desktop/src/own_rules.rs"]
@@ -13829,7 +14046,7 @@ src = "Apr"
 files = ["apps/desktop/src/file_list.rs"]
 
 [msg.7fcd0dece93c0400]
-kind = "button"
+kind = "plain"
 src = "Ask me again"
 files = ["apps/desktop/src/sync_page.rs"]
 
@@ -14019,7 +14236,7 @@ src = "Change permissions of {full} on {host} from {old} ({old_perms}) to {new} 
 files = ["apps/desktop/src/files_panel.rs"]
 
 [msg.81eb8508fd515f3a]
-kind = "button"
+kind = "plain"
 src = "Save as template"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -14077,7 +14294,7 @@ src = "No saved passwords were read."
 files = ["apps/desktop/src/import_view.rs"]
 
 [msg.8284269676b44118]
-kind = "button"
+kind = "plain"
 ctx = "sync"
 src = "Cancel"
 files = ["apps/desktop/src/sync_page.rs"]
@@ -14195,7 +14412,7 @@ src_other = "{n} of {total} signed in"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.832ea2790a25275e]
-kind = "button"
+kind = "plain"
 ctx = "backups"
 src = "Restore…"
 files = ["apps/desktop/src/backup_page.rs"]
@@ -14247,6 +14464,11 @@ ctx = "credential form"
 src = "Allowed hosts"
 files = ["apps/desktop/src/credentials_view.rs"]
 
+[msg.83c8fe93abaa1c7f]
+kind = "plain"
+src = "This remote computer doesn't take several monitors: the desktop is in one window again. Windows 8.1 or Server 2012 R2 and later do."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.83cfcb425ce312c8]
 kind = "plain"
 ctx = "notice kind"
@@ -14273,6 +14495,12 @@ files = ["apps/desktop/src/commander.rs"]
 kind = "plain"
 src = "That terminal has ended."
 files = ["apps/desktop/src/compose.rs"]
+
+[msg.83fbc744e6fa5e35]
+kind = "button"
+ctx = "edit snippet"
+src = "Save"
+files = ["apps/desktop/src/snippet_sheet.rs"]
 
 [msg.8426d2f886c1481f]
 kind = "plain"
@@ -14419,7 +14647,7 @@ src = "Session logs, if you turned them on"
 files = ["apps/desktop/src/data_page.rs"]
 
 [msg.85847dd08d6c1aa7]
-kind = "button"
+kind = "plain"
 ctx = "add many sessions"
 src = "Add {n}"
 files = ["apps/desktop/src/add_many.rs"]
@@ -14466,7 +14694,7 @@ src = "Release candidates and other pre-release builds, checked against the same
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.85f0eb778d070934]
-kind = "button"
+kind = "plain"
 ctx = "network tools"
 src = "Send"
 files = ["apps/desktop/src/nettools_view.rs"]
@@ -14656,7 +14884,7 @@ src_other = "{n} items from {host}"
 files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.87dffd4b78d72a68]
-kind = "button"
+kind = "plain"
 ctx = "workspace sheet"
 src = "Save"
 files = ["apps/desktop/src/workspaces_view.rs"]
@@ -14761,8 +14989,14 @@ note = 'Shown in the language it offers, on a computer that uses this language. 
 src = "MyXterm also speaks this language. The translation is a draft that no native speaker has reviewed yet."
 files = ["apps/desktop/src/settings_restart.rs"]
 
-[msg.8908dfa609a7139d]
+[msg.890260ac59c442fe]
 kind = "button"
+ctx = "reset all shortcuts"
+src = "Cancel"
+files = ["apps/desktop/src/keys_page.rs"]
+
+[msg.8908dfa609a7139d]
+kind = "plain"
 ctx = "version info"
 src = "Copied"
 files = ["apps/desktop/src/about.rs"]
@@ -14863,7 +15097,7 @@ src_other = "{n} items go from this computer into the folder."
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.89f34d9816e43e93]
-kind = "button"
+kind = "plain"
 ctx = "workspace sheet"
 src = "Rename"
 files = ["apps/desktop/src/workspaces_view.rs"]
@@ -15064,7 +15298,7 @@ src = "The language of menus, buttons, dialogs and Settings. System follows the 
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.8c842b0119d2f872]
-kind = "button"
+kind = "plain"
 ctx = "network tools"
 src = "Copied"
 files = ["apps/desktop/src/nettools_view.rs"]
@@ -15108,7 +15342,7 @@ src = "Narrow the sidebar"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.8ce18da9ef35bda5]
-kind = "button"
+kind = "plain"
 src = "Generate key"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -15318,6 +15552,12 @@ kind = "plain"
 src = "Stop after the first failure"
 files = ["apps/desktop/src/run_on_view.rs"]
 
+[msg.8eee0b5bb3c4c488]
+kind = "button"
+ctx = "replace workspace"
+src = "Cancel"
+files = ["apps/desktop/src/workspaces_view.rs"]
+
 [msg.8efcdd252949f415]
 kind = "plain"
 src = "{target} already has an active line with {fp} in ~/.ssh/authorized_keys; nothing was changed."
@@ -15328,6 +15568,11 @@ kind = "button"
 ctx = "zmodem"
 src = "Choose files…"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.8f1e27cbc8b3ef18]
+kind = "plain"
+src = "This window. Several monitors don't work on Linux yet."
+files = ["apps/desktop/src/session_editor/monitors.rs"]
 
 [msg.8f31315dcdfbdb71]
 kind = "plain"
@@ -15433,6 +15678,11 @@ kind = "plain"
 src = "name isn't valid text"
 files = ["apps/desktop/src/rdp_files.rs"]
 
+[msg.9040cfa56801b556]
+kind = "plain"
+src = "The gateway ends a session in which nothing was typed or clicked for that long. The session's own keep-alive is off for that reason."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.9049eaa5e3ea618f]
 kind = "plain"
 src = "Backup history"
@@ -15448,8 +15698,14 @@ kind = "safety"
 src = "Share folders with {host}?"
 files = ["apps/desktop/src/rdp_view/folders.rs"]
 
+[msg.906d851a694ef51f]
+kind = "plain"
+ctx = "port lines"
+src = "Close"
+files = ["apps/desktop/src/port_lines.rs"]
+
 [msg.907a79486fa7a1ce]
-kind = "button"
+kind = "plain"
 ctx = "host monitor"
 src = "Try again"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
@@ -15596,6 +15852,11 @@ ctx = "tab title setting"
 src = "Session name"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.918430ca8e735744]
+kind = "safety"
+src = "The saved password isn't meant for the gateway {gateway}: nothing was sent. Type the password, or add the gateway to the hosts of that credential in Credentials."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.918776449cd24cc5]
 kind = "safety"
 src = "Nothing was sent: this pane is watch only. To unlock,"
@@ -15687,6 +15948,12 @@ files = ["apps/desktop/src/sync_page.rs"]
 kind = "plain"
 src = "Requests from this agent on this host appear here."
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.9266bd4a0a525114]
+kind = "plain"
+ctx = "sync: this computer adds"
+src = "a saved gateway password"
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.92a49cf2a54738b9]
 kind = "plain"
@@ -15896,7 +16163,7 @@ src = "no user name for %r: set Username in the session"
 files = ["apps/desktop/src/connect.rs"]
 
 [msg.94c010bfadb028ab]
-kind = "button"
+kind = "plain"
 ctx = "zmodem"
 src = "Close"
 files = ["apps/desktop/src/paste_upload.rs", "apps/desktop/src/zmodem_card.rs"]
@@ -16275,11 +16542,27 @@ kind = "plain"
 src = "Agent forwarding"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.988956e523e4dcd1]
+kind = "safety"
+src = "The certificate of {address} is not the one you trusted. MyXterm stopped: your password wasn't sent to it."
+files = ["apps/desktop/src/rdp_view.rs"]
+
 [msg.98996e922920e695]
 kind = "plain"
 ctx = "setting search words"
 src = "log, directory, path, location"
 files = ["apps/desktop/src/settings_page.rs"]
+
+[msg.98ac7ecd19b8dd2b]
+kind = "plain"
+src = "Use monitors"
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
+[msg.98b726d5842280bc]
+kind = "plain"
+ctx = "remote desktop"
+src = "Reconnect"
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.98b72ac415efe99d]
 kind = "plain"
@@ -16381,6 +16664,11 @@ kind = "safety"
 src = "Not connected: TLS required"
 files = ["apps/desktop/src/vnc_view.rs"]
 
+[msg.99974c0c37b18214]
+kind = "plain"
+src = "in the status bar and the Monitor panel; off: no command runs on the host for it"
+files = ["apps/desktop/src/session_editor.rs"]
+
 [msg.999a337d483689a6]
 kind = "plain"
 ctx = "hosts list column"
@@ -16398,7 +16686,7 @@ src = "host as seen from the SSH server, e.g. 127.0.0.1"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.99ad2ffc88ed8201]
-kind = "button"
+kind = "plain"
 src = "Download"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -16720,7 +17008,7 @@ src = "Settings"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.9c40975b8424a1d6]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Review…"
 files = ["apps/desktop/src/agents_page.rs"]
@@ -16806,11 +17094,6 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "plain"
 src = "The shortcuts couldn't be saved: {e}"
 files = ["apps/desktop/src/keys_page.rs"]
-
-[msg.9d475938f4bfba17]
-kind = "plain"
-src = "PROD: not watched in this tab"
-files = ["apps/desktop/src/sidebar_monitor.rs"]
 
 [msg.9d4ee6c21a24e768]
 kind = "plain"
@@ -16948,7 +17231,7 @@ files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
 [msg.9ed91b2956c09b59]
 kind = "plain"
 src = "Remember this password in the {store} (after a successful sign-in)"
-files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.9ee756e8ce5cdfb8]
 kind = "plain"
@@ -17073,7 +17356,7 @@ src = "Stopped"
 files = ["apps/desktop/src/nettools_view.rs"]
 
 [msg.9fc45569900b7b9e]
-kind = "plain"
+kind = "button"
 ctx = "button: {name} is a container"
 src = "Restart {name}"
 files = ["apps/desktop/src/containers_view.rs"]
@@ -17150,6 +17433,11 @@ ctx = "reconnect bar"
 src = "Automatic reconnect stopped: it can't sign in by itself. Press R."
 files = ["apps/desktop/src/auto_reconnect.rs"]
 
+[msg.a08a1c518bb9d3fa]
+kind = "plain"
+src = "The RDP engine doesn't take the answer."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.a08f06de8c3f93ee]
 kind = "safety"
 src = "FTP is unencrypted: the password and every file cross the network in clear text. Use FTPS or SFTP where the server supports it."
@@ -17186,6 +17474,11 @@ kind = "plain"
 src = "Hold every transfer of this connection. The file being copied waits where it is; over FTP and SCP it is finished first."
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.a0bc4d3a8a54a03a]
+kind = "plain"
+src = "The remote computer didn't change to several monitors within 10 seconds: the desktop is in one window again. If the connection is slow, press Use monitors once more."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.a0c695a600d29bdf]
 kind = "plain"
 ctx = "update frequency"
@@ -17193,13 +17486,19 @@ src = "Daily"
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.a0c887c302986dee]
-kind = "button"
+kind = "plain"
 src = "Duplicate"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.a0ceea7326d0e096]
 kind = "plain"
 src = "TLS if offered"
+files = ["apps/desktop/src/vnc_view.rs"]
+
+[msg.a0e14fab41488257]
+kind = "button"
+ctx = "card button"
+src = "Open in system VNC app"
 files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.a0eb668f741249d6]
@@ -17248,7 +17547,7 @@ src = "The key below came with that certificate and may belong to another host. 
 files = ["apps/desktop/src/auth_card/authority.rs"]
 
 [msg.a174ce728d62f792]
-kind = "button"
+kind = "plain"
 ctx = "reconnect bar"
 src = "Continue"
 files = ["apps/desktop/src/terminal_view.rs"]
@@ -17460,7 +17759,7 @@ src = "the bucket name isn't valid: 3 to 63 lower-case letters, digits, dots and
 files = ["apps/desktop/src/ftp_conn.rs"]
 
 [msg.a313df800701b79b]
-kind = "button"
+kind = "plain"
 ctx = "failure card"
 src = "Edit session…"
 files = ["apps/desktop/src/auth_card.rs"]
@@ -17476,7 +17775,7 @@ src = "Both"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.a34c0ba81617dc39]
-kind = "button"
+kind = "plain"
 ctx = "external tools"
 src = "Change"
 files = ["apps/desktop/src/external_tools.rs"]
@@ -17523,6 +17822,11 @@ files = ["apps/desktop/src/removed_page.rs"]
 kind = "plain"
 src = "Copies the typed file into your Downloads folder"
 files = ["apps/desktop/src/files_panel.rs"]
+
+[msg.a3d9e27a08bcbeba]
+kind = "plain"
+src = "These monitors together are larger than an RDP desktop can be here ({w}×{h}). Choose fewer in Edit session."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.a3e837abaded2210]
 kind = "safety"
@@ -17771,7 +18075,7 @@ src = "Tab actions…"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.a5f8a8d4d66438db]
-kind = "button"
+kind = "plain"
 ctx = "host monitor"
 src = "Start"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
@@ -17903,7 +18207,7 @@ src = "Count: enter a number from 1 to 100."
 files = ["apps/desktop/src/nettools_view.rs"]
 
 [msg.a717b99f758b7941]
-kind = "button"
+kind = "plain"
 src = "Another encoding"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -17999,11 +18303,6 @@ files = ["apps/desktop/src/auth_card.rs"]
 [msg.a7abaef62c9dbd1f]
 kind = "plain"
 src = "Full path of the log folder"
-files = ["apps/desktop/src/settings_page.rs"]
-
-[msg.a7b414cb86b9fd94]
-kind = "plain"
-src = "CPU, memory, fullest disk and network of the host whose SSH tab is in front. Only for hosts you pressed Start for in the Monitor panel, on PROD in each tab. They are then asked every two seconds while their tab is in front and the window can be seen, also with the panel closed."
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.a7b70effaf1d6da0]
@@ -18179,7 +18478,7 @@ files = ["apps/desktop/src/keys_page.rs"]
 [msg.a9a6a44d519b3314]
 kind = "plain"
 src = "Couldn't update the session: {err}"
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/sidebar_monitor.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.a9ae1ed0d541dbdb]
 kind = "plain"
@@ -18189,7 +18488,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.a9b5a1f38bcd3c80]
 kind = "safety"
 src = "If the server's certificate was replaced on purpose, remove the line “{line}” from {file} and connect again."
-files = ["apps/desktop/src/ftp_card.rs"]
+files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs"]
 
 [msg.a9ba54540b26f87d]
 kind = "plain"
@@ -18257,7 +18556,7 @@ src = "Copy host and user names too"
 files = ["apps/desktop/src/conn_details_view.rs"]
 
 [msg.aa865f4d12618266]
-kind = "button"
+kind = "plain"
 src = "How to get one"
 files = ["apps/desktop/src/x_offer.rs"]
 
@@ -18352,7 +18651,7 @@ src = "AI agents"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.aba9e5fdbc46c8d5]
-kind = "button"
+kind = "plain"
 ctx = "files error"
 src = "Back"
 files = ["apps/desktop/src/files_panel.rs"]
@@ -18368,7 +18667,7 @@ src = "Verifying the download…"
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.abd78215171b1516]
-kind = "button"
+kind = "plain"
 src = "Connect to this address"
 files = ["apps/desktop/src/workspace.rs"]
 
@@ -18379,7 +18678,7 @@ src_other = "ZMODEM: sent {n} files"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
 [msg.abf16810217f9e86]
-kind = "button"
+kind = "plain"
 src = "Sync now"
 files = ["apps/desktop/src/sync_page.rs"]
 
@@ -18494,7 +18793,7 @@ src_other = "{n} remote desktops open in their own tabs."
 files = ["apps/desktop/src/open_split.rs"]
 
 [msg.acdb62b6a8e2ac1a]
-kind = "button"
+kind = "plain"
 ctx = "connection details"
 src = "Copy"
 files = ["apps/desktop/src/conn_details_view.rs"]
@@ -18513,7 +18812,7 @@ files = ["apps/desktop/src/admin.rs"]
 [msg.ad07d6c7892ad30c]
 kind = "plain"
 src = "Remote Desktop · {address}"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.ad168adde6ebd4bf]
 kind = "plain"
@@ -18544,7 +18843,7 @@ src = "Uploaded to {host}"
 files = ["apps/desktop/src/paste_upload.rs"]
 
 [msg.ad53de9be68635d3]
-kind = "button"
+kind = "plain"
 src = "Copy path"
 files = ["apps/desktop/src/paste_upload.rs"]
 
@@ -18597,7 +18896,7 @@ src = "was: {old}"
 files = ["apps/desktop/src/agents_page.rs"]
 
 [msg.ada171302a10da33]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Show recent events"
 files = ["apps/desktop/src/agents_page.rs"]
@@ -18752,6 +19051,11 @@ ctx = "host key stop"
 src = "Reading known_hosts…"
 files = ["apps/desktop/src/auth_card/replace.rs"]
 
+[msg.aeeae4763e1b0c66]
+kind = "plain"
+src = "The gateway refused this user, so the saved credential “{label}” isn't ticked now. It is unchanged. The gateway may need its own user name: Edit session, under Remote Desktop Gateway."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.af0014d1b9e3e922]
 kind = "plain"
 src = "Connecting to {address}…"
@@ -18782,6 +19086,11 @@ files = ["apps/desktop/src/platform.rs"]
 kind = "safety"
 src = "The secret isn't sent, but files and names cross the network in clear text (http)."
 files = ["apps/desktop/src/ftp_card.rs"]
+
+[msg.af212913816e9e38]
+kind = "safety"
+src = "MyXterm hasn't signed in to this computer through this gateway yet, so the saved password isn't used unless you tick it."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.af289de333d45a53]
 kind = "plain"
@@ -18835,6 +19144,11 @@ files = ["apps/desktop/src/auth_card/authority.rs"]
 kind = "plain"
 src = "Not accepted: repeating is not allowed for this host."
 files = ["apps/desktop/src/agent_tab_view.rs"]
+
+[msg.af7326140d55bc80]
+kind = "safety"
+src = "If you trust it, your sign-in goes there, and whoever runs it can try to guess the password from it. A gateway normally has a public certificate, so doubt an unknown one more than a computer's. Compare the fingerprint with the one the gateway's administrator sees."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.af78f4b7ecf8358a]
 kind = "plain"
@@ -19069,18 +19383,18 @@ src = "it is not a regular file."
 files = ["apps/desktop/src/agents_file.rs"]
 
 [msg.b145c946f7ce59d6]
-kind = "button"
+kind = "plain"
 src = "Ask again"
 files = ["apps/desktop/src/keys_view.rs"]
 
 [msg.b14ce752c550aa85]
-kind = "button"
+kind = "plain"
 ctx = "snippet sheet"
 src = "Choose hosts…"
 files = ["apps/desktop/src/snippet_sheet.rs"]
 
 [msg.b168f2b8fe62ef2f]
-kind = "button"
+kind = "plain"
 ctx = "toast action"
 src = "Show"
 files = ["apps/desktop/src/toasts.rs"]
@@ -19136,6 +19450,11 @@ files = ["apps/desktop/src/settings_page.rs"]
 kind = "plain"
 src = "A pane is now narrower than 80 columns: wide output (tables, show commands) may wrap."
 files = ["apps/desktop/src/pane_split.rs"]
+
+[msg.b1da61a851420c12]
+kind = "plain"
+src = "Computer {host}"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.b1e2739fee8ee37e]
 kind = "plain"
@@ -19199,6 +19518,11 @@ files = ["apps/desktop/src/import_view.rs"]
 kind = "plain"
 src = "Full screen"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.b31d68b5c4651e96]
+kind = "plain"
+src = "Couldn't open a new window ({error}). The desktop stays in this tab."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.b321f65cd1862625]
 kind = "safety"
@@ -19354,7 +19678,7 @@ src = "Recent hosts"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.b44415a9c5bb9efa]
-kind = "button"
+kind = "plain"
 src = "Pause recording"
 files = ["apps/desktop/src/cmd_history.rs"]
 
@@ -19544,7 +19868,7 @@ src = "Files"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.b59811145d04390b]
-kind = "button"
+kind = "plain"
 ctx = "notifications"
 src = "Clear all"
 files = ["apps/desktop/src/notices.rs"]
@@ -19665,7 +19989,7 @@ src = "Sessions with the same type, host, port and user are taken as one session
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.b6cc5dc2409d7d02]
-kind = "button"
+kind = "plain"
 src = "Resume"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -19675,13 +19999,13 @@ src = "This isn't a text file or an image that can be shown here. Download it to
 files = ["apps/desktop/src/preview_view.rs"]
 
 [msg.b6f57a3ef66fe365]
-kind = "button"
+kind = "plain"
 ctx = "workspace row"
 src = "New workspace"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.b708d933f9585f20]
-kind = "button"
+kind = "plain"
 src = "Restart now…"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -19901,6 +20225,12 @@ kind = "plain"
 src = "Sign-in for tunnel “{name}”"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
+[msg.b99f40136fad4931]
+kind = "plain"
+ctx = "connecting card"
+src = "Cancel"
+files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
+
 [msg.b9b1f4e9daa62335]
 kind = "plain"
 src = "No command of this host and no snippet starts like this"
@@ -19974,6 +20304,12 @@ kind = "plain"
 src = "Copied. Paste the lines at the end of ~/.tcshrc, then open a new tab."
 files = ["apps/desktop/src/tab_history.rs"]
 
+[msg.ba41a76dea042e52]
+kind = "button"
+ctx = "edit snippet"
+src = "Cancel"
+files = ["apps/desktop/src/snippet_sheet.rs"]
+
 [msg.ba445c126a91e47a]
 kind = "plain"
 ctx = "session field"
@@ -19988,7 +20324,7 @@ files = ["apps/desktop/src/files_panel.rs"]
 [msg.ba51e0e203749e40]
 kind = "plain"
 src = "the session no longer exists"
-files = ["apps/desktop/src/workspace.rs"]
+files = ["apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/workspace.rs"]
 
 [msg.ba534d93bff0ec08]
 kind = "plain"
@@ -20215,7 +20551,7 @@ src = "Select a session in the list, or open one, first."
 files = ["apps/desktop/src/desktop_shortcut.rs", "apps/desktop/src/external_tools.rs"]
 
 [msg.bc2130693a0cf8a1]
-kind = "button"
+kind = "plain"
 src = "Retry"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -20225,12 +20561,12 @@ src = "MobaXterm, PuTTY, mRemoteNG, Remmina, Tabby and more"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.bc30f606f69cbd0c]
-kind = "button"
+kind = "plain"
 src = "Show as list"
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.bc39583679529a0c]
-kind = "button"
+kind = "plain"
 src = "Copy list"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
@@ -20262,7 +20598,7 @@ src = "No tab waiting to connect can connect in bulk."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.bca06b71c71772b6]
-kind = "button"
+kind = "plain"
 src = "Deploy…"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -20283,7 +20619,7 @@ src = "Listen port"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.bcc38a3fde7cb8ca]
-kind = "button"
+kind = "plain"
 ctx = "cold tab"
 src = "Connect"
 files = ["apps/desktop/src/workspaces_view.rs"]
@@ -20330,6 +20666,11 @@ kind = "plain"
 ctx = "commander transfers"
 src = "Cancel transfer"
 files = ["apps/desktop/src/commander.rs"]
+
+[msg.bd1ce9d73b228a3f]
+kind = "plain"
+src = "User name on the gateway"
+files = ["apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.bd225f7df7b9d8e4]
 kind = "plain"
@@ -20402,7 +20743,7 @@ src = "It is a lab here, where AI agents may do more without asking."
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.bdb58fb65b9b7346]
-kind = "button"
+kind = "plain"
 src = "Copy public key"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -20515,6 +20856,11 @@ files = ["apps/desktop/src/session_editor.rs"]
 kind = "safety"
 src = "Line {line} loses this name and stays for {names}: {key}"
 files = ["apps/desktop/src/auth_card/replace.rs"]
+
+[msg.bf0fea75bac8d661]
+kind = "plain"
+src = "it has an SSH tunnel and a Remote Desktop Gateway, and only one of them can be used"
+files = ["apps/desktop/src/remote_desktop.rs"]
 
 [msg.bf130cff3c6de604]
 kind = "plain"
@@ -20876,9 +21222,14 @@ src = "Remove"
 files = ["apps/desktop/src/run_on_view.rs"]
 
 [msg.c1f92a4ff5bc4038]
-kind = "button"
+kind = "plain"
 src = "Show folder"
 files = ["apps/desktop/src/zmodem_card.rs"]
+
+[msg.c22813fae2a7f00e]
+kind = "plain"
+src = "The message is longer than MyXterm shows, so it can't be accepted here. Open the session in the system app instead."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.c22f514a94355208]
 kind = "plain"
@@ -20932,6 +21283,11 @@ files = ["apps/desktop/src/workspace.rs"]
 kind = "plain"
 src = "Nothing yet. Messages that went away by themselves are kept here until MyXterm quits."
 files = ["apps/desktop/src/notices.rs"]
+
+[msg.c260da1636dbfb8d]
+kind = "plain"
+src = "Choose one way to the computer: a Remote Desktop Gateway or an SSH tunnel."
+files = ["apps/desktop/src/session_editor/gateway.rs"]
 
 [msg.c26613d6e311f855]
 kind = "plain"
@@ -21012,7 +21368,7 @@ src = "No labels of your own yet. Add DEV, QA, DR, a customer name…"
 files = ["apps/desktop/src/env_labels_page.rs"]
 
 [msg.c3369b6e25ad3a5d]
-kind = "button"
+kind = "plain"
 src = "Export backup…"
 files = ["apps/desktop/src/backup_page.rs"]
 
@@ -21100,7 +21456,7 @@ src = "Couldn't read {path}: {e}"
 files = ["apps/desktop/src/import_view.rs", "apps/desktop/src/keys_view.rs", "apps/desktop/src/moba_passwords.rs"]
 
 [msg.c3b9bed46b98254b]
-kind = "button"
+kind = "plain"
 src = "Save as snippet…"
 files = ["apps/desktop/src/sidebar_history.rs"]
 
@@ -21113,6 +21469,11 @@ files = ["apps/desktop/src/palette.rs"]
 kind = "plain"
 src = "Sound from the remote computer plays here, also while another tab is in front. Mute is for this tab only."
 files = ["apps/desktop/src/rdp_view.rs"]
+
+[msg.c3e5e0c942ba7943]
+kind = "plain"
+src = "Several monitors don't work on Linux yet: the desktop stays in this tab."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.c3f534d23fe4b04f]
 kind = "plain"
@@ -21302,7 +21663,7 @@ src = "Approve and allow again…"
 files = ["apps/desktop/src/agent_tab_view.rs"]
 
 [msg.c59dc66c57abf5a8]
-kind = "button"
+kind = "plain"
 ctx = "toast action"
 src = "Details"
 files = ["apps/desktop/src/toasts.rs"]
@@ -21319,7 +21680,7 @@ src = "Yellow"
 files = ["apps/desktop/src/own_rules.rs"]
 
 [msg.c5cddea614eb7755]
-kind = "button"
+kind = "plain"
 ctx = "keyboard shortcuts"
 src = "Change…"
 files = ["apps/desktop/src/keys_page.rs"]
@@ -21415,6 +21776,11 @@ kind = "plain"
 src = "environment variables: `{name}` isn't NAME=value with a name of letters, digits and _"
 files = ["apps/desktop/src/connect.rs"]
 
+[msg.c69385296a64a123]
+kind = "safety"
+src = "This user name and password go to two places: first to the gateway {gateway}, then to {host}. Each gets them only after its certificate is verified."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.c697527976d40c60]
 kind = "plain"
 src = "Files on your clipboard."
@@ -21429,6 +21795,12 @@ files = ["apps/desktop/src/data_page.rs"]
 kind = "plain"
 src = "Never only stops the automatic start: Pane › Start or stop logging still works and uses the settings below."
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.c6d8de59e633fdeb]
+kind = "plain"
+ctx = "generate key"
+src = "Cancel"
+files = ["apps/desktop/src/keys_view.rs"]
 
 [msg.c6fee4293a37e8bf]
 kind = "plain"
@@ -21536,7 +21908,7 @@ src = "Right"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.c7dba131f6edf97b]
-kind = "button"
+kind = "plain"
 ctx = "deleted sessions"
 src = "Restore"
 files = ["apps/desktop/src/removed_page.rs"]
@@ -21587,7 +21959,7 @@ src = "The backup was not restored: another MyXterm is running. Close every MyXt
 files = ["apps/desktop/src/backup_page.rs"]
 
 [msg.c86de80ef627ddae]
-kind = "button"
+kind = "plain"
 src = "Choose file…"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -21719,7 +22091,7 @@ src = "Working…"
 files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.c95f161ed777ffed]
-kind = "button"
+kind = "plain"
 src = "Clear all"
 files = ["apps/desktop/src/cmd_history.rs"]
 
@@ -21811,6 +22183,12 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "button"
 src = "Remove unconfirmed"
 files = ["apps/desktop/src/credentials_view.rs"]
+
+[msg.ca034bb5cf0546f6]
+kind = "button"
+ctx = "cold tab question"
+src = "Connect"
+files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.ca05ba663830f35b]
 kind = "plain"
@@ -21932,6 +22310,11 @@ kind = "plain"
 src = "Files as root opens a file in your editor: press F4"
 files = ["apps/desktop/src/files_panel.rs"]
 
+[msg.cb32dfbefa85a2b5]
+kind = "plain"
+src = "This host didn't answer like a Linux host, so it isn't asked by itself."
+files = ["apps/desktop/src/sidebar_monitor.rs"]
+
 [msg.cb793ec618b407f2]
 kind = "plain"
 src = "Offline mode: MyXterm doesn't look for updates and opens no web page by itself. Your own connections work as always. Settings > Security turns it off."
@@ -21949,7 +22332,7 @@ src = "This drag couldn't be handed to the system, so nothing was saved."
 files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.cb9139d8f6084630]
-kind = "button"
+kind = "plain"
 src = "Insert"
 files = ["apps/desktop/src/cmd_history.rs"]
 
@@ -22006,7 +22389,7 @@ src = "Public key copied."
 files = ["apps/desktop/src/keys_view.rs"]
 
 [msg.cc20fe5a686cd12c]
-kind = "button"
+kind = "plain"
 src = "Import {n}"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -22146,7 +22529,7 @@ src = "Skip passwords"
 files = ["apps/desktop/src/moba_passwords.rs"]
 
 [msg.cd83a264361cb8ca]
-kind = "button"
+kind = "plain"
 ctx = "snippets"
 src = "Run on hosts…"
 files = ["apps/desktop/src/sidebar_snippets.rs"]
@@ -22267,6 +22650,11 @@ kind = "plain"
 ctx = "connection step"
 src = "shell"
 files = ["apps/desktop/src/conn_details.rs"]
+
+[msg.cec34c844881f0ea]
+kind = "plain"
+src = "{gateway} shows this message before it connects you. MyXterm didn't write it:"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.ceed8731521157ab]
 kind = "plain"
@@ -22393,7 +22781,7 @@ src = "The saved session of this shortcut no longer exists."
 files = ["apps/desktop/src/workspaces_view.rs"]
 
 [msg.cfd7caf199676a9e]
-kind = "button"
+kind = "plain"
 src = "Editor for a file type"
 files = ["apps/desktop/src/edit_guard.rs"]
 
@@ -22579,7 +22967,7 @@ src = "Delete"
 files = ["apps/desktop/src/commander.rs"]
 
 [msg.d11ea9d7b4da808f]
-kind = "button"
+kind = "plain"
 ctx = "agents page"
 src = "Try again"
 files = ["apps/desktop/src/agents_page.rs"]
@@ -22605,7 +22993,7 @@ files = ["apps/desktop/src/main.rs"]
 [msg.d142cad0837bfccf]
 kind = "plain"
 src = "The password is longer than {max} bytes, which MyXterm doesn't send (it would be cut). Nothing was sent."
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.d14d7dd17d4fe5f7]
 kind = "plain"
@@ -22936,6 +23324,11 @@ ctx = "setting search words"
 src = "password, keychain, credential manager, secrets, vault, portable"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.d423994565a6bc21]
+kind = "plain"
+src = "The gateway has to accept a user name and a password (NTLM) over WebSocket. Gateways that need Kerberos, a smart card, Microsoft Entra ID or a second factor don't work. The password is asked in the tab."
+files = ["apps/desktop/src/session_editor/gateway.rs"]
+
 [msg.d427cb0b9b953367]
 kind = "plain"
 src = "A different host key was presented. Revoke this grant, connect in a normal tab to check the new key, and grant again."
@@ -22968,7 +23361,7 @@ src = "XQuartz runs on macOS only"
 files = ["apps/desktop/src/platform.rs"]
 
 [msg.d443b988b4b1b3d7]
-kind = "button"
+kind = "plain"
 ctx = "sync"
 src = "Choose folder…"
 files = ["apps/desktop/src/sync_page.rs"]
@@ -23067,7 +23460,7 @@ src = "last connected {time}"
 files = ["apps/desktop/src/last_view.rs"]
 
 [msg.d4f1855310b4a466]
-kind = "plain"
+kind = "safety"
 src_one = "Take {n} change"
 src_other = "Take {n} changes"
 files = ["apps/desktop/src/sync_page.rs"]
@@ -23153,7 +23546,7 @@ src = "Allow network listeners (this app run)"
 files = ["apps/desktop/src/tab_menu.rs"]
 
 [msg.d5ebf8cfec9cb520]
-kind = "button"
+kind = "plain"
 ctx = "snippet sheet"
 src = "Save"
 files = ["apps/desktop/src/snippet_sheet.rs"]
@@ -23210,7 +23603,7 @@ src = "Settings  {keys}"
 files = ["apps/desktop/src/command_bar.rs"]
 
 [msg.d636f17b53a5ae53]
-kind = "button"
+kind = "plain"
 ctx = "host monitor"
 src = "Hide from the status bar"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
@@ -23236,7 +23629,7 @@ src = "Sync through a folder"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.d675587f94da1269]
-kind = "button"
+kind = "plain"
 src = "Remind me tomorrow"
 files = ["apps/desktop/src/update_view.rs"]
 
@@ -23284,7 +23677,7 @@ src = "choose files first"
 files = ["apps/desktop/src/zmodem_card.rs"]
 
 [msg.d6e6a3b06e19957b]
-kind = "button"
+kind = "plain"
 ctx = "reconnect bar"
 src = "Details"
 files = ["apps/desktop/src/terminal_view.rs"]
@@ -23341,7 +23734,7 @@ files = ["apps/desktop/src/external_tools.rs"]
 [msg.d754a00e50662962]
 kind = "plain"
 src = "Use the saved credential “{label}”"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.d75b9dc5861eb373]
 kind = "plain"
@@ -23409,7 +23802,7 @@ src = "{dir} isn't a folder here; nothing was saved."
 files = ["apps/desktop/src/drag_out.rs"]
 
 [msg.d8351524d96d283d]
-kind = "button"
+kind = "plain"
 ctx = "snippets"
 src = "Edit…"
 files = ["apps/desktop/src/sidebar_snippets.rs"]
@@ -23420,7 +23813,7 @@ src = "{tokens}; / makes sub-folders. Characters the OS can't use become _; name
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.d84f2eb7fee7d77d]
-kind = "button"
+kind = "plain"
 ctx = "remote desktop"
 src = "Disconnect"
 files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/vnc_view.rs"]
@@ -23441,7 +23834,7 @@ src = "From GitHub, signed, no tracking: Help > Updates"
 files = ["apps/desktop/src/about.rs"]
 
 [msg.d87a409f99ad895e]
-kind = "button"
+kind = "plain"
 ctx = "hosts page"
 src = "Import"
 files = ["apps/desktop/src/workspace.rs"]
@@ -23780,6 +24173,11 @@ ctx = "setting search words"
 src = "option, alt, meta, escape, esc, emacs, readline, word, modifier"
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.dc22efb7680eaa4e]
+kind = "plain"
+src = "Setting up the monitors…"
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.dc271c1cf97cba93]
 kind = "safety"
 src = "The key can't be replaced here: the host's name can't be written into known_hosts."
@@ -24011,7 +24409,7 @@ files = ["apps/desktop/src/settings_page.rs"]
 [msg.ddd996d911f9973f]
 kind = "plain"
 src = "the saved credential is gone"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.dddb86f319b5c3a9]
 kind = "plain"
@@ -24176,6 +24574,11 @@ kind = "plain"
 src = "Import labels"
 files = ["apps/desktop/src/env_labels_page.rs"]
 
+[msg.dfaef2ebe52531d6]
+kind = "plain"
+src = "An RDP desktop can be on {n} monitors at most. Choose fewer in Edit session."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
+
 [msg.dfb0d27238734f10]
 kind = "safety"
 src_one = "Restart now and close {n} session ({p} {production})"
@@ -24237,7 +24640,7 @@ src = "The secret key and the token are not written to the sessions file. The se
 files = ["apps/desktop/src/ftp_card.rs"]
 
 [msg.e029172699a85933]
-kind = "plain"
+kind = "button"
 ctx = "button: {name} is a container"
 src = "Stop {name}"
 files = ["apps/desktop/src/containers_view.rs"]
@@ -24286,7 +24689,7 @@ files = ["apps/desktop/src/file_conn.rs"]
 [msg.e0946eeccf653de0]
 kind = "plain"
 src = "Update the saved password “{label}” in the {store} (after a successful sign-in)"
-files = ["apps/desktop/src/rdp_view.rs"]
+files = ["apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/gateway.rs"]
 
 [msg.e09a1925c29fde08]
 kind = "plain"
@@ -24532,7 +24935,7 @@ src = "Agent"
 files = ["apps/desktop/src/keys_view.rs"]
 
 [msg.e2ae3044d9d2a63a]
-kind = "button"
+kind = "plain"
 ctx = "command history"
 src = "Close"
 files = ["apps/desktop/src/cmd_history.rs"]
@@ -24603,6 +25006,11 @@ files = ["apps/desktop/src/run_on_view.rs"]
 kind = "plain"
 src = "No other fixed-width fonts found on this computer. {font} is built in."
 files = ["apps/desktop/src/term_settings.rs"]
+
+[msg.e35fe8a09f8aac5c]
+kind = "plain"
+src = "CPU, memory, fullest disk and network of the Linux host whose SSH tab is in front. MyXterm runs one read-only command there over the tab's own connection and asks it every two seconds while the window can be seen. Off: a host is asked only while the Monitor panel is open. A session has its own switch, and Stop in the panel sets it."
+files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.e3767eca9f4ef5fe]
 kind = "plain"
@@ -24774,6 +25182,11 @@ kind = "plain"
 src = "Sent to the server when the session opens. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.e518d9e08d33d3a9]
+kind = "plain"
+src = "Turned off for this session. Start turns it on again."
+files = ["apps/desktop/src/sidebar_monitor.rs"]
+
 [msg.e5193ee145cc6634]
 kind = "plain"
 src = "Actual size"
@@ -24863,7 +25276,7 @@ src = "Restarting “{name}” on {host} didn't work. {why}"
 files = ["apps/desktop/src/containers_view.rs"]
 
 [msg.e5a6e7fa132eca48]
-kind = "button"
+kind = "plain"
 src = "Save open tabs…"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -24970,7 +25383,7 @@ src = "Press again to control"
 files = ["apps/desktop/src/vnc_view.rs"]
 
 [msg.e672ccc3b048e929]
-kind = "button"
+kind = "plain"
 src = "Set up one-time code…"
 files = ["apps/desktop/src/session_editor/code.rs"]
 
@@ -25095,7 +25508,7 @@ src = "the SSH session it goes through no longer exists. Edit the session."
 files = ["apps/desktop/src/telnet_via.rs"]
 
 [msg.e7ad653f3b15e6c7]
-kind = "button"
+kind = "plain"
 ctx = "network tools"
 src = "Run"
 files = ["apps/desktop/src/nettools_view.rs"]
@@ -25303,6 +25716,11 @@ kind = "plain"
 src = "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time."
 files = ["apps/desktop/src/settings_page.rs"]
 
+[msg.e8df92156093c4b9]
+kind = "safety"
+src = "This password goes only to the gateway, after its certificate is verified."
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.e8ea4c87a622069d]
 kind = "safety"
 src = "PROD {address}: press Enter again. In {folder}, “{from}” is copied to “{to}”, then “{from}” is deleted."
@@ -25432,7 +25850,7 @@ src_other = "{n} more"
 files = ["apps/desktop/src/close_sheet.rs"]
 
 [msg.ea10748b904d7c05]
-kind = "button"
+kind = "plain"
 src = "Connect {eligible} eligible"
 files = ["apps/desktop/src/workspaces_view.rs"]
 
@@ -25471,7 +25889,7 @@ src = "Continue over HTTP"
 files = ["apps/desktop/src/web_tab.rs"]
 
 [msg.ea8ad23b43c133b3]
-kind = "button"
+kind = "plain"
 src = "Generating…"
 files = ["apps/desktop/src/keys_view.rs"]
 
@@ -25516,7 +25934,7 @@ src = "Change split layout"
 files = ["apps/desktop/src/palette.rs"]
 
 [msg.eaddafdd4b6de8df]
-kind = "button"
+kind = "plain"
 ctx = "credentials page"
 src = "New credential"
 files = ["apps/desktop/src/credentials_view.rs"]
@@ -25627,7 +26045,7 @@ src = "Right click"
 files = ["apps/desktop/src/settings_page.rs"]
 
 [msg.ebc732a4ae877f29]
-kind = "button"
+kind = "plain"
 ctx = "host monitor"
 src = "Stop"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
@@ -25745,7 +26163,7 @@ src = "Use a saved session instead"
 files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.ec702852521d0d57]
-kind = "button"
+kind = "plain"
 ctx = "external tools"
 src = "Close"
 files = ["apps/desktop/src/external_tools.rs"]
@@ -25938,7 +26356,7 @@ src = "No saved SSH session matches. Type user@host to use a server directly."
 files = ["apps/desktop/src/tunnels_view.rs"]
 
 [msg.eeb55999ad51a20e]
-kind = "button"
+kind = "plain"
 src = "Reconnect"
 files = ["apps/desktop/src/files_panel.rs"]
 
@@ -25959,7 +26377,7 @@ src = "Weaker, legacy algorithms are in use on this connection: {names}. Allowed
 files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.eecdd0574a53fb68]
-kind = "button"
+kind = "plain"
 src = "Choose folder…"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -26011,7 +26429,7 @@ src = "Font"
 files = ["apps/desktop/src/term_settings.rs"]
 
 [msg.ef236ff81528e179]
-kind = "button"
+kind = "plain"
 src = "Save a template…"
 files = ["apps/desktop/src/import_view.rs"]
 
@@ -26291,6 +26709,11 @@ files = ["apps/desktop/src/rdp_view.rs"]
 kind = "safety"
 src = "Middle click off in PROD:"
 files = ["apps/desktop/src/terminal_view.rs"]
+
+[msg.f1bc6829c0a31d7d]
+kind = "plain"
+src = "Fewer than two of the monitors chosen for this session are connected: the desktop stays in this tab."
+files = ["apps/desktop/src/rdp_view/monitors.rs"]
 
 [msg.f1c55e8c083b4e70]
 kind = "plain"
@@ -26731,7 +27154,7 @@ src = "Through SSH: a local forward to this host's port, then the client connect
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.f59039fa619f12b2]
-kind = "button"
+kind = "plain"
 src = "Restore from a file…"
 files = ["apps/desktop/src/backup_page.rs"]
 
@@ -26799,7 +27222,7 @@ src = "Its ACL can't be kept: other users and groups may lose or get access."
 files = ["apps/desktop/src/root_panel.rs"]
 
 [msg.f6401b696aef6c38]
-kind = "button"
+kind = "plain"
 ctx = "tunnels"
 src = "Edit"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -26889,7 +27312,7 @@ files = ["apps/desktop/src/agents_grant.rs"]
 kind = "button"
 ctx = "card button"
 src = "Cancel"
-files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/folders.rs", "apps/desktop/src/vnc_view.rs"]
+files = ["apps/desktop/src/ftp_card.rs", "apps/desktop/src/rdp_view.rs", "apps/desktop/src/rdp_view/folders.rs", "apps/desktop/src/rdp_view/gateway.rs", "apps/desktop/src/vnc_view.rs"]
 
 [msg.f7365649ebaefe2f]
 kind = "plain"
@@ -27053,6 +27476,11 @@ kind = "plain"
 src = "Address *"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.f87ca71c4196c869]
+kind = "plain"
+src = "Stopped for this connection."
+files = ["apps/desktop/src/sidebar_monitor.rs"]
+
 [msg.f8866f90c39c3c52]
 kind = "plain"
 ctx = "permissions"
@@ -27107,6 +27535,11 @@ ctx = "tab menu"
 src = "{label} · failed: {e}"
 files = ["apps/desktop/src/session_forwards.rs"]
 
+[msg.f8d406618f2a81c9]
+kind = "plain"
+src = "Message from the gateway"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.f8e24fc872c4d898]
 kind = "plain"
 src = "Left out, can't be read (a letter outside English, or another master password): {names}"
@@ -27122,6 +27555,11 @@ kind = "plain"
 ctx = "shell list"
 src = "Another shell"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.f90733f048657acc]
+kind = "safety"
+src = "This computer doesn't trust the certificate {address} presented. Your password wasn't sent to it."
+files = ["apps/desktop/src/rdp_view.rs"]
 
 [msg.f907a0d2d6a01dbe]
 kind = "plain"
@@ -27282,7 +27720,7 @@ src = "Check this address before opening it"
 files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.fa6f52a2e985f65e]
-kind = "button"
+kind = "plain"
 ctx = "workspace row"
 src = "Open"
 files = ["apps/desktop/src/workspaces_view.rs"]
@@ -27296,6 +27734,12 @@ files = ["apps/desktop/src/telnet_via.rs"]
 kind = "plain"
 src = "Remote → local"
 files = ["apps/desktop/src/tunnels_view.rs"]
+
+[msg.fa881a9366b1208e]
+kind = "button"
+ctx = "one-time code"
+src = "Cancel"
+files = ["apps/desktop/src/session_editor/code.rs"]
 
 [msg.fa92d8428b6f7d0d]
 kind = "plain"
@@ -27329,7 +27773,7 @@ src = "key file can't contain control characters"
 files = ["apps/desktop/src/connect.rs"]
 
 [msg.fada4036b4303f73]
-kind = "button"
+kind = "plain"
 ctx = "sync"
 src = "Continue"
 files = ["apps/desktop/src/sync_page.rs"]
@@ -27354,6 +27798,11 @@ kind = "plain"
 ctx = "session editor"
 src = "Never"
 files = ["apps/desktop/src/session_editor.rs"]
+
+[msg.fb2060eec2735a93]
+kind = "plain"
+src = "This window"
+files = ["apps/desktop/src/session_editor/monitors.rs"]
 
 [msg.fb2498a6d1efde36]
 kind = "safety"
@@ -27383,7 +27832,7 @@ src = "The password was saved as “{label}”, but the session couldn't be upda
 files = ["apps/desktop/src/workspace.rs"]
 
 [msg.fb6ef9d92b2132e7]
-kind = "button"
+kind = "plain"
 ctx = "tunnels page"
 src = "New tunnel"
 files = ["apps/desktop/src/tunnels_view.rs"]
@@ -27532,7 +27981,7 @@ src = "Use MyXterm's SSH engine (instead of system ssh)"
 files = ["apps/desktop/src/session_editor.rs"]
 
 [msg.fcbad8a86133844a]
-kind = "button"
+kind = "plain"
 src = "Copy results"
 files = ["apps/desktop/src/nettools_view.rs"]
 
@@ -27714,10 +28163,16 @@ src = "Check now"
 files = ["apps/desktop/src/update_view.rs"]
 
 [msg.fe26190f5cec3ede]
-kind = "button"
+kind = "plain"
 ctx = "highlight rule"
 src = "Add"
 files = ["apps/desktop/src/own_rules.rs"]
+
+[msg.fe312f6ef59bb892]
+kind = "plain"
+ctx = "session field"
+src = "Gateway user"
+files = ["apps/desktop/src/sync_page.rs"]
 
 [msg.fe3ef5247d8b3a28]
 kind = "plain"
@@ -27837,8 +28292,13 @@ kind = "plain"
 src = "saved sessions are unavailable"
 files = ["apps/desktop/src/import_view.rs", "apps/desktop/src/workspace.rs"]
 
+[msg.ff2f6727114bb939]
+kind = "plain"
+src = "Remote Desktop Gateway {gateway}"
+files = ["apps/desktop/src/rdp_view/gateway.rs"]
+
 [msg.ff4185a67045a2d3]
-kind = "button"
+kind = "plain"
 ctx = "reconnect bar"
 src = "Stop"
 files = ["apps/desktop/src/terminal_view.rs"]

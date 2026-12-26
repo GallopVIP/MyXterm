@@ -1313,7 +1313,10 @@ impl State {
             return BTreeSet::new();
         };
         let proxy = e.ssh.proxy.as_ref().and_then(|p| p.credential.as_ref());
-        (e.credential.iter().chain(proxy)).cloned().collect()
+        let gateway = (e.desktop.gateway.as_ref()).and_then(|g| g.credential.as_ref());
+        (e.credential.iter().chain(proxy).chain(gateway))
+            .cloned()
+            .collect()
     }
 
     fn as_it_would_be(&self, key: &str, rec: &Record, ctx: &Ctx<'_>, idx: &Index) -> Option<Value> {
@@ -1557,6 +1560,11 @@ impl Changes {
                 && p.credential.as_ref().is_some_and(|c| op.drop.contains(c))
             {
                 p.credential = None;
+            }
+            if let Some(g) = &mut e.desktop.gateway
+                && g.credential.as_ref().is_some_and(|c| op.drop.contains(c))
+            {
+                g.credential = None;
             }
             match here {
                 Some(n) => entries[n] = e,

@@ -959,7 +959,7 @@ impl FilesPanel {
                 path,
                 entries,
                 not_shown: _,
-            } if generation == self.generation => {
+            } if generation == self.generation || self.others_listing_is_ours(&path) => {
                 let changed_dir = path != self.list.path;
                 if changed_dir {
                     self.rename = None;
@@ -1049,6 +1049,16 @@ impl FilesPanel {
             }
         }
         cx.notify();
+    }
+
+    /// A listing another view of this connection asked for (a Commander after a rename or a delete) that is news about
+    /// the folder shown here. One engine answers in order, so with nothing of our own on its way it is the newest.
+    fn others_listing_is_ours(&self, path: &str) -> bool {
+        self.conn == Conn::Ready
+            && !self.loading
+            && self.error.is_none()
+            && !path.is_empty()
+            && path == self.list.path
     }
 
     fn navigate(&mut self, path: String, pending: Pending, cx: &mut Context<Self>) {
@@ -3432,7 +3442,7 @@ impl FilesPanel {
                     d.child(
                         text_button(
                             "files-drag-download",
-                            tr!(button, ctx = "drag out notice", "Download to…"),
+                            tr!(ctx = "drag out notice", "Download to…"),
                             true,
                         )
                         .debug_selector(|| "files-drag-download".into())
@@ -4214,7 +4224,7 @@ impl FilesPanel {
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    text_button("files-scp-download", tr!(button, "Download"), true)
+                    text_button("files-scp-download", tr!("Download"), true)
                         .tooltip(tip(
                             tr!("Copies the typed file into your Downloads folder"),
                             &["↵"],
@@ -4222,7 +4232,7 @@ impl FilesPanel {
                         .on_click(cx.listener(|p, _, _, cx| p.scp_download(cx))),
                 )
                 .child(
-                    text_button("files-scp-upload", tr!(button, "Upload files…"), false)
+                    text_button("files-scp-upload", tr!("Upload files…"), false)
                         .tooltip(tip(
                             tr!("Sends the files you pick into the typed folder"),
                             &[],
@@ -4406,7 +4416,7 @@ impl FilesPanel {
                 .when(can_retry, |d| {
                     d.child(
                         div().pt(px(8.0)).child(
-                            text_button("files-reconnect", tr!(button, "Reconnect"), true)
+                            text_button("files-reconnect", tr!("Reconnect"), true)
                                 .tooltip(tip(
                                     tr!("Reuses the terminal's sign-in; it never asks again"),
                                     &[],
@@ -4434,7 +4444,7 @@ impl FilesPanel {
             )
             .child(
                 div().pt(px(8.0)).child(
-                    text_button("files-retry", tr!(button, "Try again"), false)
+                    text_button("files-retry", tr!("Try again"), false)
                         .tooltip(tip(tr!("Asks the server for SFTP again on the same connection"), &[]))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.reconnect(cx);
@@ -4474,7 +4484,7 @@ impl FilesPanel {
                             .flex()
                             .gap(px(8.0))
                             .child(
-                                text_button("files-retry", tr!(button, "Retry"), true).on_click(cx.listener(
+                                text_button("files-retry", tr!("Retry"), true).on_click(cx.listener(
                                     move |p, _, _, cx| {
                                         p.navigate(retry.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -4482,14 +4492,14 @@ impl FilesPanel {
                                 )),
                             )
                             .child(if has_listing {
-                                text_button("files-back", tr!(button, ctx = "files error", "Back"), false).on_click(cx.listener(
+                                text_button("files-back", tr!(ctx = "files error", "Back"), false).on_click(cx.listener(
                                     |p, _, _, cx| {
                                         p.error = None;
                                         cx.notify();
                                     },
                                 ))
                             } else {
-                                text_button("files-parent", tr!(button, "Open parent"), false).on_click(
+                                text_button("files-parent", tr!("Open parent"), false).on_click(
                                     cx.listener(move |p, _, _, cx| {
                                         p.navigate(parent.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -4525,7 +4535,7 @@ impl FilesPanel {
                     )
                     .when(show, |d| {
                         d.child(div().pt(px(8.0)).child(
-                            text_button("files-show-hidden", tr!(button, ctx = "empty folder", "Show hidden files"), false).on_click(
+                            text_button("files-show-hidden", tr!(ctx = "empty folder", "Show hidden files"), false).on_click(
                                 cx.listener(|p, _, _, cx| {
                                     p.list.toggle_hidden();
                                     cx.notify();
@@ -6428,6 +6438,31 @@ pub(crate) fn text_without_a_key(text: &str, cx: &mut gpui::VisualTestContext) {
     cx.run_until_parked();
 }
 
+/// A panel with a folder in it and no engine behind it, for the picture tool.
+#[cfg(test)]
+pub(crate) fn panel_for_picture(cx: &mut App) -> Entity<FilesPanel> {
+    let copies = std::env::temp_dir().join("myxterm-files-picture.noindex");
+    let fc = cx.new(|_| FileConn::for_test("ops@web-1.example.test", None, Conn::Ready, copies));
+    let target = SshTarget {
+        host: "web-1.example.test".into(),
+        ..Default::default()
+    };
+    let file = |name: &str, is_dir| myxterm_files::FileEntry {
+        name: name.into(),
+        is_dir,
+        is_symlink: false,
+        size: 48_213,
+        mtime: Some(1_700_000_000),
+        permissions: Some(if is_dir { 0o40755 } else { 0o100644 }),
+    };
+    let files = vec![file("logs", true), file("app.conf", false)];
+    cx.new(|cx| {
+        let mut p = FilesPanel::new(fc, &target, cx);
+        p.list.set_listing("/srv/app".into(), files, None);
+        p
+    })
+}
+
 #[cfg(test)]
 #[path = "root_panel_tests.rs"]
 mod root_panel_tests;
@@ -7153,6 +7188,41 @@ mod edit_ui_tests {
             notice.is_some_and(|n| n.contains("nothing was deleted")),
             "the card says why it went"
         );
+    }
+
+    /// A Commander on the same connection renames and deletes: its fresh listing of the folder shown here is taken too,
+    /// one of another folder or beside a request of our own is not.
+    #[gpui::test]
+    fn a_change_made_in_the_commander_shows_in_the_dock(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        listed(o, &[("a", false), ("b", false), ("c", false)]);
+        o.panel.update(o.cx, |p, _| {
+            let row = p.list.position_of("c").expect("row");
+            p.list.select(row);
+        });
+        let told = |o: &mut Open<'_>, path: &str, names: &[&str]| {
+            let entries = names.iter().map(|n| entry(n, false, 1)).collect();
+            let path = path.to_string();
+            o.fc.update(o.cx, |c, cx| {
+                let generation = c.generation();
+                cx.emit(ConnEvent::Listing {
+                    generation,
+                    path,
+                    entries,
+                    not_shown: Default::default(),
+                });
+            });
+            o.cx.run_until_parked();
+            o.panel.read_with(o.cx, |p, _| {
+                let names: Vec<_> = p.list.entries.iter().map(|e| e.name.clone()).collect();
+                let on = p.list.selected_entry().map(|e| e.name.clone());
+                (names.join(" "), on.unwrap_or_default())
+            })
+        };
+        assert_eq!(told(o, "/srv", &["a2", "c"]), ("a2 c".into(), "c".into()));
+        assert_eq!(told(o, "/etc", &["x"]).0, "a2 c", "another folder");
+        o.panel.update(o.cx, |p, _| p.loading = true);
+        assert_eq!(told(o, "/srv", &["old"]).0, "a2 c", "our own is on its way");
     }
 
     /// The right-click menu acts on what was clicked: a row outside the selection is selected alone, one inside keeps

@@ -31,6 +31,7 @@ pub mod folders;
 pub mod framebuffer;
 pub mod host_security;
 pub mod input;
+pub mod monitors;
 pub mod negotiation;
 pub mod proto;
 pub mod sequence;
@@ -82,6 +83,48 @@ pub fn wrong_credentials(detail: &str) -> bool {
     WRONG_CREDENTIALS.iter().any(|code| d.contains(code))
 }
 
+/// What an unsupported gateway needs, told by the helper's own sentence, and what to do. The sentence itself stays under
+/// Details.
+fn gateway_needs(detail: &str) -> (&'static str, &'static str) {
+    let has = |words: &[&str]| words.iter().any(|w| detail.contains(w));
+    if has(&["answers without WebSocket"]) {
+        (
+            "the gateway offers only an older kind of connection, which MyXterm can't use",
+            "MyXterm connects through WebSocket. Ask the gateway's administrator whether it can be switched on, or \
+             open it in the system client.",
+        )
+    } else if has(&["with WebSocket at this address"]) {
+        (
+            "there is no gateway at this address that MyXterm can use",
+            "Check the gateway's address and port. An older gateway without WebSocket answers like this too: that one \
+             opens in the system client.",
+        )
+    } else if has(&["NTLM", "Kerberos"]) {
+        (
+            "the gateway takes no NTLM sign-in, probably only Kerberos",
+            "MyXterm signs in to a gateway with a user name and a password (NTLM). Ask the gateway's administrator \
+             whether NTLM can be allowed, or open it in the system client.",
+        )
+    } else if has(&["Entra ID", "cookie"]) {
+        (
+            "the gateway wants a sign-in in the browser, with a smart card or with a second factor",
+            "MyXterm can't do that. Open it in the system client.",
+        )
+    } else {
+        (
+            "the gateway needs something MyXterm can't do (named under Details)",
+            "MyXterm signs in with a user name and a password (NTLM) over WebSocket only. Open it in the system \
+             client.",
+        )
+    }
+}
+
+/// The helper's sentences for a gateway that ended the connection instead of answering; the card knows them.
+pub const GATEWAY_LEFT_USER: &str =
+    "the gateway ended the connection when it was asked to let this user in";
+pub const GATEWAY_LEFT_COMPUTER: &str =
+    "the gateway ended the connection when it was asked for this computer";
+
 /// The card for a typed failure from the helper.
 pub fn failure_card(
     kind: FailKind,
@@ -92,7 +135,54 @@ pub fn failure_card(
     let require = ctx.policy == NlaPolicy::Require;
     let interference = "A Windows server normally supports NLA: if this one should, don't change the setting, \
                         because something on the network may be interfering.";
+    // The same kinds of failure on the way through a gateway name the gateway, not the computer.
+    let at_gateway = phase == FailPhase::Gateway;
     let (what, next): (String, String) = match kind {
+        FailKind::Network if at_gateway => (
+            "the connection to the gateway broke before the computer was reached".into(),
+            "Check the gateway's address and port in the session's settings, then reconnect.".into(),
+        ),
+        FailKind::Authentication if at_gateway => (
+            "the gateway refused the user name or password".into(),
+            "This is the sign-in for the gateway, not for the computer. Check the user name (DOMAIN\\user), the \
+             keyboard layout and Caps Lock. A gateway that takes no NTLM sign-in refuses every password here."
+                .into(),
+        ),
+        FailKind::Protocol | FailKind::Tls if at_gateway => (
+            "MyXterm and the gateway couldn't agree on the connection (named under Details)".into(),
+            "Check that the address is a Remote Desktop Gateway's, or open it in the system client.".into(),
+        ),
+        FailKind::GatewayUnsupported => {
+            let (what, next) = gateway_needs(detail);
+            (what.into(), next.into())
+        }
+        FailKind::GatewayDenied => (
+            "the gateway's policy refused the connection (named under Details)".into(),
+            "Ask the gateway's administrator whether your user may connect to this computer through it.".into(),
+        ),
+        FailKind::GatewayTarget => (
+            "the gateway couldn't reach the computer".into(),
+            "The gateway looks the name up in its own network: check the computer's name and port, and that it is on."
+                .into(),
+        ),
+        FailKind::GatewayIdle => (
+            "the session ended because nothing was typed for the time the gateway allows".into(),
+            "Reconnect to continue: the programs on the computer are usually still open.".into(),
+        ),
+        FailKind::GatewayEnded if detail.contains(GATEWAY_LEFT_USER) => (
+            "the gateway accepted the password, then ended the connection".into(),
+            "Usually its policy doesn't let this user in. Ask the gateway's administrator.".into(),
+        ),
+        FailKind::GatewayEnded if detail.contains(GATEWAY_LEFT_COMPUTER) => (
+            "the gateway let you in, but ended the connection when it was asked for this computer".into(),
+            "Usually its policy doesn't allow this computer for your user, or it can't reach it. Check the computer's \
+             name (the gateway may know only the full or only the short one), or ask the gateway's administrator."
+                .into(),
+        ),
+        FailKind::GatewayEnded => (
+            "the gateway ended the connection (its reason is under Details)".into(),
+            "Reconnect, or ask the gateway's administrator if it happens again.".into(),
+        ),
         FailKind::Network => (
             "couldn't reach the computer".into(),
             "Check the address, the port and that the computer is on and reachable.".into(),
@@ -193,6 +283,7 @@ pub fn failure_card(
             FailKind::GraphicsPipelineRequired
                 | FailKind::UnsupportedSecurity
                 | FailKind::RedirectRefused
+                | FailKind::GatewayUnsupported
         ),
         offer_legacy_graphics,
     }
@@ -282,8 +373,18 @@ mod tests {
             FailKind::GraphicsPipeline,
             FailKind::MemoryLimit,
             FailKind::RedirectRefused,
+            FailKind::GatewayUnsupported,
+            FailKind::GatewayDenied,
+            FailKind::GatewayTarget,
+            FailKind::GatewayIdle,
+            FailKind::GatewayEnded,
         ] {
-            for phase in [FailPhase::X224, FailPhase::Gfx, FailPhase::Redirection] {
+            for phase in [
+                FailPhase::X224,
+                FailPhase::Gfx,
+                FailPhase::Redirection,
+                FailPhase::Gateway,
+            ] {
                 let c = failure_card(kind, phase, raw, PREFER);
                 assert!(c.summary.starts_with(phase.label()), "{kind:?}");
                 assert!(
@@ -298,6 +399,60 @@ mod tests {
                     c.summary
                 );
             }
+        }
+    }
+
+    /// PROTO-106: the usual gateways that don't work say so in the headline. The sentences are the helper's
+    /// (engines/rdp-engine/src/gateway.rs).
+    #[test]
+    fn an_unsupported_gateway_says_what_it_needs() {
+        for (detail, want) in [
+            (
+                "the gateway answers without WebSocket; the older transports are not supported (HTTP 200)",
+                "older kind of connection",
+            ),
+            (
+                "there is no Remote Desktop Gateway with WebSocket at this address (HTTP 404)",
+                "address and port",
+            ),
+            (
+                "the gateway takes no NTLM sign-in (only Kerberos, perhaps)",
+                "only Kerberos",
+            ),
+            (
+                "the gateway closes the connection as soon as NTLM is offered; NTLM is probably switched off there",
+                "only Kerberos",
+            ),
+            (
+                "the gateway takes only these sign-ins: Kerberos",
+                "only Kerberos",
+            ),
+            (
+                "the gateway sends the browser elsewhere to sign in (Entra ID, MFA or a web portal)",
+                "in the browser",
+            ),
+            (
+                "the gateway takes only these sign-ins: Bearer",
+                "under Details",
+            ),
+        ] {
+            let c = failure_card(
+                FailKind::GatewayUnsupported,
+                FailPhase::Gateway,
+                detail,
+                PREFER,
+            );
+            assert!(c.summary.contains(want), "{detail}: {}", c.summary);
+            assert!(c.details.contains(detail));
+        }
+        for (said, want) in [
+            (GATEWAY_LEFT_USER, "doesn't let this user in"),
+            (GATEWAY_LEFT_COMPUTER, "doesn't allow this computer"),
+        ] {
+            let detail = format!("{said} (reset)");
+            let c = failure_card(FailKind::GatewayEnded, FailPhase::Gateway, &detail, PREFER);
+            assert!(c.summary.contains(want), "{}", c.summary);
+            assert!(!c.summary.contains("under Details") && c.details.contains(&detail));
         }
     }
 

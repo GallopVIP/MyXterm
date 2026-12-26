@@ -56,11 +56,23 @@ pub fn release_to(
     still: &myxterm_sshterm::broker::Still,
     to: &myxterm_vault::Destination<'_>,
 ) -> Result<myxterm_vault::Release, String> {
+    release_if(id, still, to).map_err(|e| match e {
+        Some(e) => e.to_string(),
+        None => tr!("the session changed meanwhile").to_owned(),
+    })
+}
+
+/// [`release_to`] with the vault's own reason; `None`: the session changed meanwhile.
+pub(crate) fn release_if(
+    id: &str,
+    still: &myxterm_sshterm::broker::Still,
+    to: &myxterm_vault::Destination<'_>,
+) -> Result<myxterm_vault::Release, Option<myxterm_vault::Error>> {
     let released = opened_store().and_then(|store| store.release_to(id, to));
     if !still.holds() {
-        return Err(tr!("the session changed meanwhile").to_owned());
+        return Err(None);
     }
-    released.map_err(|e| e.to_string())
+    released.map_err(Some)
 }
 
 /// A server accepted the credential's secret: an imported one is like any other from now on (VAULT-103). Blocks on two
@@ -441,6 +453,7 @@ pub(crate) fn sign_in(
     let mut s = SignIn {
         target: plan,
         prod,
+        asks: entry.is_some_and(|e| !e.id.is_empty() && e.ssh.ask_sign_in),
         ..SignIn::default()
     };
     // Stored one-time codes of the hops that are saved sessions (OTP-001). A session that asks for its credentials
@@ -584,6 +597,7 @@ pub fn system_sign_in(
     let mut plan = SignIn {
         target: entry.and_then(plan_for),
         prod,
+        asks: entry.is_some_and(|e| !e.id.is_empty() && e.ssh.ask_sign_in),
         ..SignIn::default()
     };
     if let Some(e) = entry.filter(|e| remembers(e)) {

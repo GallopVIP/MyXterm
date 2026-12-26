@@ -11,8 +11,10 @@
 #   2. Add-AppxPackage; check the package (version, publisher, full trust, flexible virtualization excluding only the
 #      two MyXterm data folders, files, no portable marker);
 #   3. through the app execution alias: --version, --paths (installed, package named), --self-check --keep
-#      --registry-probe (helpers from inside WindowsApps, data folders, Credential Manager, a child's registry write
-#      and a child's new file in %APPDATA%);
+#      --registry-probe (helpers from inside WindowsApps, data folders, Credential Manager, a child's registry write and a
+#      child's new file in %APPDATA%); when the package has the X server, --self-check --x-server before it: the server
+#      in its cage, and what a killed MyXterm leaves. A failure of this part alone doesn't end the test: it is said
+#      loudly, and the job gets x=failed and makes the package again without the server;
 #      by the full path too: --paths (identity of a process started by path, as OpenSSH starts a ProxyCommand);
 #   4. where the test files landed: the real %APPDATA%\MyXterm / %LOCALAPPDATA%\MyXterm, not the package's private
 #      LocalCache (the two folders are excluded from MSIX virtualization); the child's HKCU key and %APPDATA% file are
@@ -30,6 +32,55 @@ param(
 $ErrorActionPreference = 'Stop'
 function Fail([string]$msg) { throw $msg }
 function Step([string]$msg) { Write-Output ''; Write-Output "=== $msg" }
+
+# ---- The X server of the installed package (docs/release/X_SERVER.md) ----
+# What a running or killed server has: its owner file and its container.
+function Get-XLeft([string]$data, [string]$ac) {
+  Get-ChildItem (Join-Path $data 'xserver') -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+  Get-ChildItem $ac -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*myxterm.x11.*' } | ForEach-Object { $_.FullName }
+}
+function Start-XCheck([string]$exe) {
+  $i = New-Object System.Diagnostics.ProcessStartInfo $exe
+  $i.Arguments = '--self-check --x-server'
+  $i.UseShellExecute = $false
+  $i.RedirectStandardOutput = $true
+  [System.Diagnostics.Process]::Start($i)
+}
+function Invoke-XCheck([string]$exe, [string]$data, [string]$ac) {
+  $p = Start-XCheck $exe
+  $text = $p.StandardOutput.ReadToEndAsync()
+  if (-not $p.WaitForExit(180000)) { $p.Kill(); Fail 'the self-check of the X server did not end within three minutes' }
+  $said = $text.Result
+  Write-Host $said
+  if ($said -notmatch '(?m)^ok   X server: ') { Fail 'the X server did not start in its cage' }
+  $left = @(Get-XLeft $data $ac)
+  if ($left.Count) { Fail "left behind: $($left -join ', ')" }
+}
+function Test-XServer([string]$exe, [string]$data, [string]$cache, [string]$ac, [string]$dir) {
+  Invoke-XCheck $exe $data $ac
+  # What ran was a checked copy outside the package, so that Windows doesn't take the server for a part of the package.
+  $copy = @(Get-ChildItem (Join-Path $cache 'xserver-program') -Recurse -File)
+  $own = Join-Path $dir 'myxterm-xserver.exe'
+  if ($copy.Count -ne 1 -or (Get-FileHash $copy[0].FullName).Hash -ne (Get-FileHash $own).Hash) {
+    Fail "not exactly one copy of the package's X server: $(($copy | ForEach-Object { $_.FullName }) -join ', ')"
+  }
+  # A killed MyXterm: its server ends with it, and the next start removes the container and the owner file.
+  $killed = $false
+  foreach ($try in 1..40) {
+    $p = Start-XCheck $exe
+    $text = $p.StandardOutput.ReadToEndAsync()   # a full pipe would stop it
+    while (-not $p.HasExited -and -not (Get-Process -Name myxterm-xserver -ErrorAction SilentlyContinue)) { }
+    if (-not $p.HasExited) { $p.Kill() }
+    $p.WaitForExit()
+    if (@(Get-XLeft $data $ac).Count -eq 2) { $killed = $true; break }
+  }
+  if (-not $killed) { Fail 'no self-check could be killed while its X server ran' }
+  Start-Sleep -Seconds 2
+  if (Get-Process -Name myxterm-xserver -ErrorAction SilentlyContinue) { Fail 'the X server of a killed MyXterm still runs' }
+  Write-Host "left by a killed MyXterm: $(@(Get-XLeft $data $ac) -join ', ')"
+  Invoke-XCheck $exe $data $ac
+  Write-Host 'the next start removed it'
+}
 
 # ---- Refuse anywhere but a throwaway machine with no MyXterm on it ----
 if ($env:GITHUB_ACTIONS -ne 'true' -and -not $ThrowawayMachine) {
@@ -59,6 +110,8 @@ try {
   $reader = New-Object System.IO.StreamReader($entry.Open())
   [xml]$manifest = $reader.ReadToEnd()
   $reader.Dispose()
+  # msix.ps1 has already seen to it that it is there exactly when the release has one.
+  $withX = [bool]($zip.Entries | Where-Object { $_.FullName -eq 'myxterm-xserver.exe' })
 } finally { $zip.Dispose() }
 $name = $manifest.Package.Identity.Name
 $publisher = $manifest.Package.Identity.Publisher
@@ -150,6 +203,19 @@ try {
   if ($paths -notmatch ('(?m)^cache: ' + [regex]::Escape($localData) + '\r?$')) { Fail "cache is not $localData" }
   if ($paths -notmatch ('(?m)^exe: ' + [regex]::Escape($dir) + '\\myxterm\.exe')) { Fail 'the exe path is not the package file' }
 
+  if ($withX) {
+    Step 'the X server in its cage, started by the packaged app (docs/release/X_SERVER.md)'
+    $ac = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\AC"   # containers that a packaged program makes
+    try { Test-XServer $alias $appData $localData $ac $dir } catch {
+      Write-Output "::error title=X server in the Store package::$_"
+      if ($env:GITHUB_OUTPUT) { 'x=failed' | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT } else { throw }
+      # A server or a self-check that hangs must not disturb what follows.
+      Get-Process -Name myxterm, myxterm-xserver -ErrorAction SilentlyContinue | Stop-Process -Force
+      foreach ($d in @($appData, $localData)) { Remove-Item (Join-Path $d 'self-check.txt') -ErrorAction SilentlyContinue }
+      cmdkey /delete:$credTarget | Out-Null
+    }
+  }
+
   Step 'app execution alias: --self-check --keep --registry-probe (helpers, data, Credential Manager, registry; inside the package)'
   $check = & $alias --self-check --keep --registry-probe | Out-String
   $code = $LASTEXITCODE
@@ -231,6 +297,7 @@ try {
   $pkg = $null
   if (Get-AppxPackage -Name $name) { Fail 'the package is still installed' }
   if (Test-Path $alias) { Fail "the alias $alias is left behind" }
+  Write-Output "the package's own folder in the profile is left: $(Test-Path $private)"
   if (-not (Test-Path $sessions) -or (Get-FileHash $sessions).Hash -ne $before) { Fail 'uninstall touched the user data' }
   if (-not (Test-Path $realConfig)) { Fail 'uninstall removed data the app wrote to %APPDATA%\MyXterm' }
   if (-not (Test-Path $regKey)) { Fail 'uninstall removed the HKCU key a child process wrote' }

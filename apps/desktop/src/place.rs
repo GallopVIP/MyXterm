@@ -26,6 +26,13 @@ pub(crate) fn still_proxy(e: &Entry, credential: &str) -> Still {
     })
 }
 
+/// [`still`] for the login of the session's Remote Desktop Gateway.
+pub(crate) fn still_gateway(e: &Entry, credential: &str) -> Still {
+    still_named(e, credential, |e| {
+        (e.desktop.gateway.as_ref()).and_then(|g| g.credential.as_deref())
+    })
+}
+
 fn still_named(
     e: &Entry,
     credential: &str,
@@ -120,6 +127,12 @@ pub(crate) fn of(e: &Entry) -> String {
             e.jump.as_deref().map(str::trim).filter(|j| !j.is_empty()),
             Via::of(&e.ssh),
             &e.desktop.tunnel_via,
+            // Whether the gateway gets the computer's password too is part of the way.
+            (e.desktop.gateway.as_ref()).map(|g| (
+                g.host.trim().to_ascii_lowercase(),
+                g.port(),
+                g.same_user
+            )),
             e.serial.port.trim(),
             // How it connects, not which folder it shows first.
             (e.kind == Kind::Ftp).then_some((e.ftp.mode, e.ftp.anonymous)),
@@ -247,6 +260,23 @@ mod tests {
             username: None,
             credential: credential.map(str::to_owned),
         };
+        let gateway = |host: &str, credential: Option<&str>, same_user| {
+            let mut e = e.clone();
+            e.desktop.gateway = Some(myxterm_sessions::RdpGateway {
+                host: host.into(),
+                same_user,
+                credential: credential.map(str::to_owned),
+                ..Default::default()
+            });
+            of(&e)
+        };
+        assert_ne!(gateway("gw-a", None, false), place);
+        assert_ne!(gateway("gw-a", None, false), gateway("gw-b", None, false));
+        assert_ne!(gateway("gw-a", None, false), gateway("gw-a", None, true));
+        assert_eq!(
+            gateway("gw-a", None, false),
+            gateway("GW-A", Some("c-2"), false)
+        );
         let moved: [Edit; 7] = [
             |e| e.host = "10.0.0.6".into(),
             |e| e.port = Some(2222),

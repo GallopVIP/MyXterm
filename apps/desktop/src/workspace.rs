@@ -1011,6 +1011,8 @@ pub struct Workspace {
     )>,
     /// The close sheet is a Disconnect confirmation for the one tab in `pending_close` (the tab stays).
     pending_disconnect: bool,
+    /// The pane whose Reconnect button asked for that Disconnect: it connects again once the user agreed (BUG-268).
+    reconnect_after: Option<Entity<TerminalView>>,
     /// Where each drawn tab pill is (for the keyboard route: the menu opens under the tab).
     tab_bounds:
         std::rc::Rc<std::cell::RefCell<std::collections::HashMap<u64, gpui::Bounds<gpui::Pixels>>>>,
@@ -1112,7 +1114,7 @@ pub struct Workspace {
     containers_fake: Option<std::sync::Arc<dyn myxterm_files::Channels>>,
     /// And its third: saved commands (AUTO-001).
     snip: sidebar_snippets::SnippetsPanel,
-    monitor_hosts: Vec<String>,
+    monitor_not: Vec<String>,
     monitor_prod: bool,
     /// Figures of the host in front in the status bar.
     monitor_bar: bool,
@@ -1286,7 +1288,7 @@ pub(crate) fn kind_icon(k: Kind) -> &'static str {
 }
 
 /// Saved sessions per credential id, every kind (SSH, Telnet, serial, RDP, …): a session counts once for each
-/// credential it names, as its sign-in or as its proxy's password.
+/// credential it names, as its sign-in or as its proxy's or gateway's password.
 pub(crate) fn credential_usage_of<'a>(
     entries: impl IntoIterator<Item = &'a Entry>,
 ) -> std::collections::HashMap<String, usize> {
@@ -1294,10 +1296,10 @@ pub(crate) fn credential_usage_of<'a>(
     for e in entries {
         let sign_in = e.credential.as_deref();
         let proxy = e.ssh.proxy.as_ref().and_then(|p| p.credential.as_deref());
-        for id in [sign_in, proxy.filter(|p| Some(*p) != sign_in)]
-            .into_iter()
-            .flatten()
-        {
+        let gateway = (e.desktop.gateway.as_ref()).and_then(|g| g.credential.as_deref());
+        let used: std::collections::HashSet<&str> =
+            [sign_in, proxy, gateway].into_iter().flatten().collect();
+        for id in used {
             *m.entry(id.to_string()).or_insert(0) += 1;
         }
     }
@@ -1652,6 +1654,7 @@ impl Workspace {
             banners_kept: Default::default(),
             sheet: None,
             pending_disconnect: false,
+            reconnect_after: None,
             tab_bounds: Default::default(),
             tab_names: std::collections::HashMap::new(),
             new_output: Default::default(),
@@ -1716,7 +1719,7 @@ impl Workspace {
             #[cfg(test)]
             containers_fake: None,
             snip: sidebar_snippets::SnippetsPanel::new(cx),
-            monitor_hosts: settings.monitor_hosts.clone(),
+            monitor_not: settings.monitor_not.clone(),
             monitor_prod: settings.monitor_prod,
             monitor_bar: settings.monitor_bar,
             history: sidebar_history::HistoryPanel::new(
@@ -3120,7 +3123,11 @@ impl Workspace {
                         made_for,
                         credential,
                         label,
-                    } => ws.assign_remembered(session, made_for, credential, label, cx),
+                        gateway,
+                    } => {
+                        let at = gateway.as_deref();
+                        ws.assign_login(session, made_for, credential, label, at, cx)
+                    }
                 },
             );
         self._subs.push(sub);
@@ -5677,6 +5684,7 @@ impl Workspace {
             self.close_refocus = true;
         }
         self.pending_disconnect = false;
+        self.reconnect_after = None;
         self.pending_quit = false;
         self.pending_pane = None;
         self.pending_window = None;
@@ -6272,9 +6280,27 @@ impl Workspace {
         label: &str,
         cx: &mut Context<Self>,
     ) {
+        self.assign_login(session, made_for, credential, label, None, cx);
+    }
+
+    /// `gateway`: the password is the one of the session's Remote Desktop Gateway at this address.
+    fn assign_login(
+        &mut self,
+        session: &str,
+        made_for: &str,
+        credential: &str,
+        label: &str,
+        gateway: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
         let s3 = (self.entry_by_id(session)).is_some_and(|e| e.kind == myxterm_sessions::Kind::S3);
         let result = match self.store.as_mut() {
-            Some(store) => assign_credential(store, session, made_for, credential),
+            Some(store) => match gateway {
+                None => assign_credential(store, session, made_for, credential),
+                Some(at) => crate::rdp_view::assign_gateway_credential(
+                    store, session, made_for, credential, at,
+                ),
+            },
             None => Err(NotAssigned::Failed(
                 tr!("saved sessions are unavailable").to_owned(),
             )),
@@ -9778,7 +9804,7 @@ impl Workspace {
                         Self::button(
                             "nomatch-connect",
                             "bolt",
-                            tr!(button, "Connect to this address"),
+                            tr!("Connect to this address"),
                             false,
                         )
                         .on_click(cx.listener(|ws, _, window, cx| {
@@ -9931,7 +9957,7 @@ impl Workspace {
                         Self::button(
                             "home-cards-more",
                             "list",
-                            tr!(button, "Show as list"),
+                            tr!("Show as list"),
                             false,
                         ).on_click(
                             cx.listener(|ws, _, _, cx| {
@@ -10112,7 +10138,7 @@ impl Workspace {
                         Self::button_kind(
                             "home-import",
                             "import",
-                            tr!(button, ctx = "hosts page", "Import"),
+                            tr!(ctx = "hosts page", "Import"),
                             ButtonKind::Ghost,
                         )
                             .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
@@ -10125,7 +10151,7 @@ impl Workspace {
                         Self::button(
                             "home-new",
                             "plus",
-                            tr!(button, ctx = "hosts page", "New session"),
+                            tr!(ctx = "hosts page", "New session"),
                             true,
                         ).on_click(
                             cx.listener(|ws, _, window, cx| {
@@ -10533,14 +10559,9 @@ impl Workspace {
             .child(icon("info", 14.0, color::TEXT_SECONDARY))
             .child(div().flex_1().min_w_0().child(text))
             .child(
-                Self::button_kind(
-                    "crash-show",
-                    "",
-                    tr!(button, "Show report"),
-                    ButtonKind::Secondary,
-                )
-                .h(px(22.0))
-                .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&report))),
+                Self::button_kind("crash-show", "", tr!("Show report"), ButtonKind::Secondary)
+                    .h(px(22.0))
+                    .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&report))),
             )
             .child(
                 focusable_flat(div().id("crash-close"))
@@ -10840,7 +10861,7 @@ impl Workspace {
             history_panel: self.history.on,
             history_panel_height: self.history.height.map(|h| h.round() as u16),
             side_panel: self.history.side.setting().to_owned(),
-            monitor_hosts: self.monitor_hosts.clone(),
+            monitor_not: self.monitor_not.clone(),
             monitor_prod: self.monitor_prod,
             monitor_bar: self.monitor_bar,
             home_list: self.home_list,
@@ -14004,6 +14025,8 @@ impl Workspace {
         self.request_disconnect(ti, window, cx);
         if view.read(cx).link().is_down() {
             view.update(cx, |v, cx| v.press(crate::reconnect::Ask::Reconnect, cx));
+        } else if self.pending_disconnect {
+            self.reconnect_after = Some(view.clone());
         }
     }
 
@@ -14294,7 +14317,13 @@ mod tests {
             });
             e
         };
+        let mut behind = with(Kind::Rdp, Some("c-b"), None);
+        behind.desktop.gateway = Some(myxterm_sessions::RdpGateway {
+            credential: Some("c-g".into()),
+            ..Default::default()
+        });
         let entries = [
+            behind,
             with(Kind::Telnet, Some("c-a"), None),
             with(Kind::Ssh, Some("c-a"), Some("c-p")),
             with(Kind::Serial, Some("c-a"), None),
@@ -14304,9 +14333,10 @@ mod tests {
         ];
         let m = super::credential_usage_of(&entries);
         assert_eq!(m.get("c-a"), Some(&3));
-        assert_eq!(m.get("c-b"), Some(&1));
+        assert_eq!(m.get("c-b"), Some(&2));
+        assert_eq!(m.get("c-g"), Some(&1));
         assert_eq!(m.get("c-p"), Some(&2), "once per session");
-        assert_eq!(m.len(), 3);
+        assert_eq!(m.len(), 4);
         // The counts are taken again whenever the sessions file changes, before the next draw, and reach an open
         // Credentials tab as well as the sign-in cards.
         let src = include_str!("workspace.rs");

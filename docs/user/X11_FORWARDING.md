@@ -60,8 +60,8 @@ Your desktop session already has an X server (Xorg or XWayland).
 
 Instead of VcXsrv or X410, a session can use an X server that belongs to MyXterm. It is **off** until you switch it on
 for that session: Edit session > Advanced > **X11 forwarding**, then **MyXterm's own X server (experimental)**.
-The option is there only when the server program is beside MyXterm: the `.zip` and the `.msi` carry it, the Microsoft Store
-version doesn't and shows no option.
+The option is there only when the server program is beside MyXterm: the `.zip`, the `.msi` and the Microsoft Store version
+carry it.
 
 > A program on the remote server can see this computer's screen. It can also open a window without a title that covers
 > the whole screen and looks like the Windows sign-in, and it gets the password you type there. If the X server has a
@@ -98,15 +98,17 @@ don't need, or format them with NTFS.
   this computer could use.
 - Its program file, `myxterm-xserver.exe`, is separate from MyXterm, which starts only the one it was packaged with. Without it the session connects and the tab says so in one line; no other X
   server is used instead. The file has no signature of its own, so a company rule that allows only signed programs
-  (AppLocker, App Control) refuses it; the tab then shows what Windows answered.
+  (AppLocker, App Control) refuses it; the tab then shows what Windows answered. The Microsoft Store version starts a
+  checked copy of it from `%LOCALAPPDATA%\MyXterm\xserver-program`, so that Windows doesn't take it for a part of MyXterm's
+  package. Smart App Control may refuse that copy (not tried).
 - If a flaw is found in it, the signed update data can switch this X server off. MyXterm reads that before every start and
   remembers it without a network, and ends one that is running. It needs update checks to learn of it; the option says so
   when they don't run by themselves. Nothing else in MyXterm can be switched off this
   way.
 
-Not verified yet: nobody has used it by hand on a visible Windows desktop, and only the server program itself was tested
-on Windows 10, not MyXterm together with it. It is also not tested whether a remote program can read what is typed in
-the windows of other programs on this computer. Sound, the clipboard, 3D (OpenGL) and other keyboard layouts than US, UK,
+Tried on 26 December 2026 on Windows 11 and Windows 10 (1809), from the `.zip`, with xterm, xeyes and xclock of one Linux
+server. A test program locked up in the same way as the X server saw none of the keys typed in another program on
+Windows 11. Not tried yet: larger programs, several screens, and the copy that the `.msi` installs. Sound, the clipboard, 3D (OpenGL) and other keyboard layouts than US, UK,
 German and French are not there.
 
 ## Untrusted or trusted
@@ -134,6 +136,6 @@ Tested end to end on Linux in CI: both engines against a real OpenSSH server and
 trusted (untrusted clients can't see the XTEST extension there; trusted ones can).
 
 Not verified yet: XQuartz, VcXsrv, X410, WSLg and Linux desktop X servers by hand; whether each of them enforces the
-SECURITY extension for untrusted clients; macOS and Windows as the client; the system OpenSSH engine on Windows. An X
+SECURITY extension for untrusted clients; macOS as the client, and Windows as the client with one of these X servers; the system OpenSSH engine on Windows. An X
 server that resets when its last program exits (a bare `Xvfb` or `Xephyr` without `-noreset`) forgets untrusted
 cookies; desktop X servers don't do that.

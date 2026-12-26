@@ -434,6 +434,8 @@ pub struct VncView {
     user: gpui::Entity<TextInput>,
     password: gpui::Entity<SecureInput>,
     card_error: Option<String>,
+    /// The card's place in a pane that is lower than the card.
+    card_scroll: crate::page_scroll::PageScroll,
     /// A neutral line on the card ([`asks_else`]).
     card_note: Option<&'static str>,
     /// Focus the card's default stop at the next frame.
@@ -644,6 +646,7 @@ impl VncView {
             user,
             password,
             card_error: None,
+            card_scroll: crate::page_scroll::PageScroll::new(),
             card_note: None,
             focus_card: true,
             stops: (0..9).map(|_| cx.focus_handle()).collect(),
@@ -2580,18 +2583,33 @@ fn tunnel_end(f: SshFailure, status: Option<i32>) -> TunnelEnd {
     }
 }
 
-fn button_face(b: Button) -> (&'static str, ButtonKind) {
+/// `beside_no_tls`: the card also offers "Connect without TLS…", a safety text: then every button of it is one, so
+/// the card never mixes languages.
+fn button_face(b: Button, beside_no_tls: bool) -> (&'static str, ButtonKind) {
     match b {
-        Button::Disconnect => (
-            tr!(button, ctx = "remote desktop", "Disconnect"),
-            ButtonKind::Secondary,
-        ),
-        Button::Close => (
+        Button::Close if beside_no_tls => (
             tr!(button, ctx = "card button", "Close"),
             ButtonKind::Secondary,
         ),
-        Button::Reconnect => (
+        Button::Reconnect if beside_no_tls => (
             tr!(button, ctx = "card button", "Reconnect"),
+            ButtonKind::Secondary,
+        ),
+        Button::EditSession if beside_no_tls => (
+            tr!(button, ctx = "card button", "Edit session…"),
+            ButtonKind::Secondary,
+        ),
+        Button::SystemClient if beside_no_tls => (
+            tr!(button, ctx = "card button", "Open in system VNC app"),
+            ButtonKind::Ghost,
+        ),
+        Button::Disconnect => (
+            tr!(ctx = "remote desktop", "Disconnect"),
+            ButtonKind::Secondary,
+        ),
+        Button::Close => (tr!(ctx = "remote desktop", "Close"), ButtonKind::Secondary),
+        Button::Reconnect => (
+            tr!(ctx = "remote desktop", "Reconnect"),
             ButtonKind::Secondary,
         ),
         Button::ReconnectLarger => (
@@ -2739,11 +2757,13 @@ impl VncView {
                     )
                 });
         }
-        let buttons = card_buttons(self.prod, card)
+        let shown = card_buttons(self.prod, card);
+        let no_tls = shown.contains(&Button::ConnectWithoutTls);
+        let buttons = shown
             .into_iter()
             .enumerate()
             .map(|(i, b)| {
-                let (label, kind) = button_face(b);
+                let (label, kind) = button_face(b, no_tls);
                 self.card_button(
                     i,
                     label,
@@ -2826,7 +2846,7 @@ impl VncView {
     fn connecting_card(&self, s: Stage, cx: &mut Context<Self>) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            tr!(button, ctx = "card button", "Cancel"),
+            tr!(ctx = "connecting card", "Cancel"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -3120,7 +3140,7 @@ impl VncView {
     ) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            tr!(button, ctx = "remote desktop", "Disconnect"),
+            tr!(button, ctx = "card button", "Disconnect"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -3421,12 +3441,9 @@ impl VncView {
                             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
                     )
                     .child(
-                        strip_button(
-                            "vnc-disconnect",
-                            tr!(button, ctx = "remote desktop", "Disconnect"),
-                        )
-                        .flex_none()
-                        .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
+                        strip_button("vnc-disconnect", tr!(ctx = "remote desktop", "Disconnect"))
+                            .flex_none()
+                            .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                     );
             }
         }
@@ -3571,7 +3588,7 @@ impl VncView {
                     item(
                         3,
                         "vnc-menu-disconnect",
-                        tr!(button, ctx = "remote desktop", "Disconnect").into(),
+                        tr!(ctx = "remote desktop", "Disconnect").into(),
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                 );
@@ -3709,16 +3726,7 @@ impl Render for VncView {
                     .on_scroll(cx.listener(Self::scroll))
                     .child(surface)
                     .when_some(overlay, |d, card| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .inset_0()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .p_4()
-                                .child(card),
-                        )
+                        d.child(chrome::over_pane(&self.card_scroll, card))
                     }),
             )
             .children(menu)

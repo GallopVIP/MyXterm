@@ -193,7 +193,7 @@ fn suspended(cage: &Cage) -> Suspended {
     let (log, log_in) = pipe(65536).unwrap();
     let (stdin, log_in) = (Arc::new(stdin), Arc::new(log_in));
     let job = make_job().unwrap();
-    let (p, thread) = create(cage, &profile, job, &stdin, &log_in).unwrap();
+    let (p, thread) = create(cage, &cage.folder, &profile, job, &stdin, &log_in).unwrap();
     Suspended {
         p,
         thread,
@@ -257,6 +257,11 @@ fn windows_confirms_the_cage_and_tells_every_other_process_apart() {
         OwnedHandle::from_raw_handle(h)
     };
     let me = seen(&me, &s.p.job, &s.profile.sid);
+    let packaged = myxterm_package_identity::is_packaged(); // the lab runs these tests from a package too
+    assert_eq!(me.packaged, Some(packaged));
+    let names = attributes(&own_token(TOKEN_QUERY).unwrap()).unwrap();
+    let claimed = names.iter().any(|n| is_package_claim(n));
+    assert_eq!(claimed, packaged, "{names:?}");
     assert_eq!(
         (me.container, me.user_deny_only, me.in_our_job),
         (Some(false), Some(false), Some(false))
@@ -513,9 +518,9 @@ impl Drop for Left {
 fn left(owners: &Path, change: impl FnOnce(&mut Owner)) -> Left {
     let mut p = Profile::new(owners).unwrap();
     drop(p.file.take());
-    let file = owners.join(format!("{}.lock", p.name));
+    let file = owners.join(p.owner.file_name());
     let text = std::fs::read_to_string(&file).unwrap();
-    let mut o = Owner::read(&format!("{}.lock", p.name), &text).unwrap();
+    let mut o = Owner::read(&p.owner.file_name(), &text).unwrap();
     // SAFETY: the SID is freed here instead; the profile stays, which is the point.
     unsafe { FreeSid(p.sid.0) };
     std::mem::forget(p);
@@ -536,7 +541,7 @@ fn only_what_is_provably_ours_is_swept() {
     };
     let there = |l: &Left| {
         let file = owners.join(l.0.file_name()).exists();
-        (file, profile_tag(&l.0.name).unwrap().is_some())
+        (file, profile_tag(&l.0).unwrap().is_some())
     };
     assert_eq!(sweep(owners), swept(0, 0, 0));
 
@@ -545,9 +550,15 @@ fn only_what_is_provably_ours_is_swept() {
     assert_eq!(there(&dead), (true, true));
     assert_eq!(sweep(owners), swept(1, 1, 0));
     assert_eq!(there(&dead), (false, false));
-    let name = live.name.clone();
+    // Killed before the container's SID was in the file.
+    let unnamed = left(owners, |o| o.sid = None);
+    assert_eq!(there(&unnamed), (true, true));
+    assert_eq!(sweep(owners), swept(1, 1, 0));
+    assert_eq!(there(&unnamed), (false, false));
+    let ended = live.owner.clone();
+    assert!(ended.sid.is_some());
     drop(live);
-    assert_eq!(profile_tag(&name).unwrap(), None);
+    assert_eq!(profile_tag(&ended).unwrap(), None);
     assert_eq!(sweep(owners), swept(0, 0, 0));
 
     // Another computer or account, another mark on the profile: both stay.
@@ -591,7 +602,7 @@ fn a_profile_that_cant_be_looked_up_keeps_its_file() {
     let sid = Sid(sid);
     let key = Key(wide(format!(
         "Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppContainer\\Mappings\\{}",
-        sid_text(sid.0).unwrap().to_string_lossy()
+        mapping(&sid_text(sid.0).unwrap().to_string_lossy())
     )));
     let mut open: HKEY = null_mut();
     // SAFETY: a zero-terminated name; the handle is closed once.
@@ -602,7 +613,7 @@ fn a_profile_that_cant_be_looked_up_keeps_its_file() {
         );
         RegCloseKey(open);
     }
-    assert!(profile_tag(&o.name).is_err());
+    assert!(profile_tag(&o).is_err());
     assert_eq!(sweep(dir.path()).removed, 0);
     assert!(file.exists());
     drop(key);
