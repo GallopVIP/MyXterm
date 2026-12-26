@@ -3624,11 +3624,11 @@ fact = true
 src = "MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the <q>Unknown publisher</q> warning for it, and the Store installs its updates: the built-in updater does not apply there."
 tgt = "MyXterm est dans le Microsoft Store depuis le 22&nbsp;décembre 2026. C’est la même application gratuite, sans édition payante. La version du Store est signée par Microsoft, donc SmartScreen n’affiche pas l’avertissement <q>Éditeur inconnu</q> pour elle, et c’est le Store qui installe ses mises à jour&nbsp;: le programme de mise à jour intégré ne s’y applique pas."
 
-[segments.43ab6a7f6287]
+[segments.e4293b456765]
 pages = ["download-windows"]
 fact = true
-src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
-tgt = "Microsoft vérifie chaque version avant que le Store la propose : le Store peut donc avoir quelques jours de retard sur cette page. Une fonction est absente de la version du Store : les shells administrateur. La version du Store exige Windows 11 ; sous Windows 10, utilisez le .zip ou le .msi."
+src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Since version 1.0.0 it opens administrator shells too. One thing is not in the Store version: the entry in Explorer's menu for folders. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "Microsoft vérifie chaque version avant que le Store la propose : le Store peut donc avoir quelques jours de retard sur cette page. Depuis la version 1.0.0, elle ouvre aussi des shells administrateur. Une chose est absente de la version du Store : l'entrée dans le menu des dossiers de l'Explorateur. La version du Store exige Windows 11 ; sous Windows 10, utilisez le .zip ou le .msi."
 
 [segments.f0e3ff918eb7]
 pages = ["download-windows"]

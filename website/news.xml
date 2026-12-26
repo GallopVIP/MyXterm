@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;SSH certificates&lt;/strong&gt;, and &lt;strong&gt;one-time codes&lt;/strong&gt; that wait in the keychain of your system until you press the button.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Snippets&lt;/strong&gt;: commands you keep, with fields that are asked for each time (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;An &lt;strong&gt;X server for Windows&lt;/strong&gt;, experimental and off until you switch it on for a session.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Administrator shells in the Microsoft Store version&lt;/strong&gt;: Command Prompt and PowerShell in their own window.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;bring-your-sessions&quot;&gt;Bring your sessions&lt;/h3&gt;
 &lt;ul&gt;

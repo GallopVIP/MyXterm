@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;תעודות SSH&lt;/strong&gt;, ו&lt;strong&gt;קודים חד־פעמיים&lt;/strong&gt; שמחכים ב־keychain של המערכת עד שאתם לוחצים על הכפתור.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Snippets&lt;/strong&gt;: פקודות שאתם שומרים, עם שדות שנשאלים בכל פעם (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;שרת X ל־Windows&lt;/strong&gt;, ניסיוני וכבוי עד שתפעילו אותו עבור session.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;מעטפות shell של מנהל מערכת גם בגרסת Microsoft Store&lt;/strong&gt;: שורת הפקודה ו־PowerShell נפתחות בחלון משלהן, אחרי ש־Windows שואלת.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;להביא-את-ה-sessions-שלכם&quot;&gt;להביא את ה־sessions שלכם&lt;/h3&gt;
 &lt;ul&gt;

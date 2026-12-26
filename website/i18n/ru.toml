@@ -3621,11 +3621,11 @@ fact = true
 src = "MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the <q>Unknown publisher</q> warning for it, and the Store installs its updates: the built-in updater does not apply there."
 tgt = "MyXterm доступен в Microsoft Store с 22&nbsp;декабря 2026&nbsp;года. Это то же бесплатное приложение, платной редакции нет. Версия из Store подписана Microsoft, поэтому SmartScreen не показывает для неё предупреждение <q>Неизвестный издатель</q>, а обновления устанавливает сам Store: встроенный механизм обновления там не действует."
 
-[segments.43ab6a7f6287]
+[segments.e4293b456765]
 pages = ["download-windows"]
 fact = true
-src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
-tgt = "Microsoft проверяет каждую версию, прежде чем она появится в Store, поэтому Store может отставать от этой страницы на несколько дней. Одной функции в версии из Store нет: оболочек администратора. Версии из Store нужна Windows 11; на Windows 10 используйте .zip или .msi."
+src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Since version 1.0.0 it opens administrator shells too. One thing is not in the Store version: the entry in Explorer's menu for folders. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "Microsoft проверяет каждую версию, прежде чем она появится в Store, поэтому Store может отставать от этой страницы на несколько дней. С версии 1.0.0 она тоже открывает оболочки с правами администратора. Одного в версии из Store нет: пункта в меню папок Проводника. Версии из Store нужна Windows 11; на Windows 10 используйте .zip или .msi."
 
 [segments.f0e3ff918eb7]
 pages = ["download-windows"]

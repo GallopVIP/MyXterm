@@ -3622,11 +3622,11 @@ fact = true
 src = "MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the <q>Unknown publisher</q> warning for it, and the Store installs its updates: the built-in updater does not apply there."
 tgt = "MyXterm está en Microsoft Store desde el 22 de diciembre de 2026. Es la misma aplicación gratuita, sin edición de pago. La versión de la Store está firmada por Microsoft, así que SmartScreen no muestra el aviso de <q>Editor desconocido</q>, y es la Store la que instala sus actualizaciones: el actualizador integrado no se aplica allí."
 
-[segments.43ab6a7f6287]
+[segments.e4293b456765]
 pages = ["download-windows"]
 fact = true
-src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
-tgt = "Microsoft revisa cada versión antes de que la Store la ofrezca, así que la Store puede ir unos días por detrás de esta página. Una función no está en la versión de la Store: los shells de administrador. La versión de la Store necesita Windows 11; en Windows 10 se usa el .zip o el .msi."
+src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Since version 1.0.0 it opens administrator shells too. One thing is not in the Store version: the entry in Explorer's menu for folders. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "Microsoft revisa cada versión antes de que la Store la ofrezca, así que la Store puede ir unos días por detrás de esta página. Desde la versión 1.0.0 también abre shells de administrador. Una cosa no está en la versión de la Store: la entrada en el menú de carpetas del Explorador. La versión de la Store necesita Windows 11; en Windows 10 se usa el .zip o el .msi."
 
 [segments.f0e3ff918eb7]
 pages = ["download-windows"]

@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;SSH 证书&lt;/strong&gt;，以及保存在系统钥匙串中、等你按下按钮才发送的&lt;strong&gt;一次性验证码&lt;/strong&gt;。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;命令片段&lt;/strong&gt;：保存常用命令，字段每次使用时询问（&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;）。&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Windows 版 X 服务器&lt;/strong&gt;，实验性功能，在你为某个会话开启之前处于关闭状态。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Microsoft Store 版也能打开管理员 Shell&lt;/strong&gt;：命令提示符和 PowerShell 会在 Windows 询问之后在单独的窗口中打开。&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;带上你的会话&quot;&gt;带上你的会话&lt;/h3&gt;
 &lt;ul&gt;

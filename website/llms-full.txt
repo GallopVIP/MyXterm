@@ -2652,7 +2652,7 @@ Portable means no installer and nothing in your user profile: sessions, settings
 
 MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the “Unknown publisher” warning for it, and the Store installs its updates: the built-in updater does not apply there.
 
-Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi.
+Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Since version 1.0.0 it opens administrator shells too. One thing is not in the Store version: the entry in Explorer's menu for folders. The Store version needs Windows 11; on Windows 10 use the .zip or .msi.
 
 #### Chocolatey
 

@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;Certificats SSH&lt;/strong&gt;, et &lt;strong&gt;codes à usage unique&lt;/strong&gt; qui attendent dans le trousseau de votre système que vous appuyiez sur le bouton.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Snippets&lt;/strong&gt; : des commandes que vous gardez, avec des champs demandés à chaque fois (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;Un &lt;strong&gt;serveur X pour Windows&lt;/strong&gt;, expérimental et désactivé tant que vous ne l’activez pas pour une session.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Des shells administrateur aussi dans la version du Microsoft Store&lt;/strong&gt; : l&#x27;invite de commandes et PowerShell s&#x27;ouvrent dans leur propre fenêtre, après la question de Windows.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;reprendre-vos-sessions&quot;&gt;Reprendre vos sessions&lt;/h3&gt;
 &lt;ul&gt;

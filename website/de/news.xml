@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;SSH-Zertifikate&lt;/strong&gt; und &lt;strong&gt;Einmalcodes&lt;/strong&gt;, die im Schlüsselbund Ihres Systems warten, bis Sie die Schaltfläche drücken.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Snippets&lt;/strong&gt;: Befehle, die Sie aufbewahren, mit Feldern, die jedes Mal abgefragt werden (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;Ein &lt;strong&gt;X-Server für Windows&lt;/strong&gt;, experimentell und aus, bis Sie ihn für eine Session einschalten.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Administrator-Shells auch in der Microsoft-Store-Version&lt;/strong&gt;: Eingabeaufforderung und PowerShell öffnen sich nach der Rückfrage von Windows in einem eigenen Fenster.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;ihre-sessions-mitbringen&quot;&gt;Ihre Sessions mitbringen&lt;/h3&gt;
 &lt;ul&gt;

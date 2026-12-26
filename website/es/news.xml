@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;Certificados SSH&lt;/strong&gt; y &lt;strong&gt;códigos de un solo uso&lt;/strong&gt; que esperan en el llavero del sistema hasta que se pulsa el botón.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Fragmentos de comandos&lt;/strong&gt;: comandos guardados, con campos que se preguntan cada vez (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;Un &lt;strong&gt;servidor X para Windows&lt;/strong&gt;, experimental y desactivado hasta que se activa para una sesión.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Shells de administrador también en la versión de Microsoft Store&lt;/strong&gt;: el Símbolo del sistema y PowerShell se abren en su propia ventana, después de que Windows pregunte.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;traer-las-sesiones&quot;&gt;Traer las sesiones&lt;/h3&gt;
 &lt;ul&gt;

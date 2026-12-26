@@ -3621,11 +3621,11 @@ fact = true
 src = "MyXterm has been in the Microsoft Store since 22 December 2026. It is the same free app, with no paid edition. The Store version is signed by Microsoft, so SmartScreen does not show the <q>Unknown publisher</q> warning for it, and the Store installs its updates: the built-in updater does not apply there."
 tgt = "MyXterm موجود في Microsoft Store منذ 22 ديسمبر 2026. وهو التطبيق المجاني نفسه، بلا نسخة مدفوعة. إصدار المتجر موقّع من Microsoft، لذا لا يعرض SmartScreen له تحذير <q>ناشر غير معروف</q>، والمتجر هو من يثبّت تحديثاته: أداة التحديث المدمجة لا تنطبق هناك."
 
-[segments.43ab6a7f6287]
+[segments.e4293b456765]
 pages = ["download-windows"]
 fact = true
-src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. One function is not in the Store version: administrator shells. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
-tgt = "تفحص Microsoft كل إصدار قبل أن يعرضه المتجر، ولذلك قد يتأخر المتجر أيامًا عن هذه الصفحة. وهناك وظيفة واحدة ليست في نسخة المتجر: صدفات المسؤول. وتتطلب نسخة المتجر Windows 11؛ وعلى Windows 10 استخدم .zip أو .msi."
+src = "Microsoft checks every version before the Store offers it, so the Store can be some days behind this page. Since version 1.0.0 it opens administrator shells too. One thing is not in the Store version: the entry in Explorer's menu for folders. The Store version needs Windows 11; on Windows 10 use the .zip or .msi."
+tgt = "تفحص Microsoft كل إصدار قبل أن يعرضه المتجر، ولذلك قد يتأخر المتجر أيامًا عن هذه الصفحة. ومنذ الإصدار 1.0.0 تفتح أيضًا صدفات المسؤول. وهناك شيء واحد ليس في نسخة المتجر: العنصر في قائمة المجلدات في مستكشف الملفات. وتتطلب نسخة المتجر Windows 11؛ وعلى Windows 10 استخدم .zip أو .msi."
 
 [segments.f0e3ff918eb7]
 pages = ["download-windows"]

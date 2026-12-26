@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;SSH-сертификаты&lt;/strong&gt; и &lt;strong&gt;одноразовые коды&lt;/strong&gt;, которые ждут в связке ключей вашей системы, пока вы не нажмёте кнопку.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Сниппеты&lt;/strong&gt;: сохранённые команды с полями, которые спрашиваются каждый раз (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;X-сервер для Windows&lt;/strong&gt;, экспериментальный и выключен, пока вы не включите его для сессии.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Оболочки администратора и в версии из Microsoft Store&lt;/strong&gt;: командная строка и PowerShell открываются в своём окне после вопроса Windows.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;перенесите-свои-сессии&quot;&gt;Перенесите свои сессии&lt;/h3&gt;
 &lt;ul&gt;

@@ -61,6 +61,7 @@
 &lt;li&gt;&lt;strong&gt;شهادات SSH&lt;/strong&gt;، و&lt;strong&gt;رموز أحادية الاستخدام&lt;/strong&gt; تنتظر في سلسلة مفاتيح نظامك إلى أن تضغط الزر.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;المقتطفات&lt;/strong&gt;: أوامر تحتفظ بها، بحقول تُطلب في كل مرة (&lt;a href=&quot;https://github.com/adramelech/MyXterm/issues/202&quot;&gt;#202&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;خادم X لنظام Windows&lt;/strong&gt;، تجريبي ومتوقف إلى أن تشغّله لجلسة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;صدفات المسؤول في نسخة Microsoft Store أيضًا&lt;/strong&gt;: يُفتح موجه الأوامر وPowerShell في نافذة خاصة بهما بعد أن يسألك Windows.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;إحضار-جلساتك&quot;&gt;إحضار جلساتك&lt;/h3&gt;
 &lt;ul&gt;
