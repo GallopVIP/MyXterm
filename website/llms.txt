@@ -5,7 +5,7 @@
 ## Facts
 
 - What it is: a free, open-source SSH client and connection manager, one native desktop program written in Rust
-- Version: 0.1.5. Release notes: https://myxterm.org/docs/changelog
+- Version: 1.0.0. Release notes: https://myxterm.org/docs/changelog
 - Price: free, one edition, no license keys, no account, no telemetry. License: Apache-2.0
 - Terminals: SSH, Telnet, mosh, serial, local shells, WSL
 - Files: SFTP, SCP, FTP, FTPS, S3, ZMODEM
@@ -31,7 +31,7 @@ MyXterm is an alternative to these programs on macOS, Windows and Linux. Each li
 - Arch Linux, AUR (community package): `yay -S myxterm`
 - Files for every system (.dmg, .msi, .zip, .deb, .rpm, AppImage, .tar.gz) with SHA-256 sums: https://myxterm.org/download
 
-Status (as of 2026-12-26): stable release · v0.1.5 is the current stable release. [Release notes](https://myxterm.org/docs/changelog) · Apache-2.0 · [★ 303 on GitHub](https://github.com/adramelech/MyXterm/stargazers) Developer: Pavel Stegnii. Source code: https://github.com/adramelech/MyXterm. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm.
+Status (as of 2026-12-27): stable release · v1.0.0 is the current stable release. [Release notes](https://myxterm.org/docs/changelog) · Apache-2.0 · [★ 303 on GitHub](https://github.com/adramelech/MyXterm/stargazers) Developer: Pavel Stegnii. Source code: https://github.com/adramelech/MyXterm. MyXterm is an independent project and is not affiliated with Mobatek or MobaXterm.
 
 The full text of the main pages, as one Markdown file: https://myxterm.org/llms-full.txt
 
@@ -39,7 +39,7 @@ Language: these files are in English and cover the English pages only. Translate
 
 ## Free forever (facts)
 
-Source: https://myxterm.org/free (last updated 2026-12-26). Current version: 0.1.5.
+Source: https://myxterm.org/free (last updated 2026-12-27). Current version: 1.0.0.
 
 MyXterm is one free, open-source (Apache-2.0) program for SSH, SFTP, FTP, S3, RDP, VNC, Telnet, serial, tunnels, containers, tmux and host monitoring on macOS, Windows and Linux. There is nothing to buy and nothing to unlock: no payments, no editions, no license keys, no accounts, no ads and no mandatory telemetry. Companies get every feature, the enterprise ones included.
 
@@ -164,7 +164,8 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 
 ## News
 
-- [MyXterm 1.0.0: what's new](https://myxterm.org/news/myxterm-1-0-0) (2026-12-26): MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.
+- [Remote Desktop Gateway and several monitors in MyXterm 1.0](https://myxterm.org/news/rd-gateway-and-several-monitors) (2026-12-27): MyXterm 1.0 reaches Windows desktops through a Remote Desktop Gateway and spreads one of them over all your monitors, free and open source.
+- [MyXterm 1.0.0 is out](https://myxterm.org/news/myxterm-1-0-0) (2026-12-27): MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.
 - [MyXterm is in the Microsoft Store](https://myxterm.org/news/myxterm-in-the-microsoft-store) (2026-12-22): MyXterm is now in the Microsoft Store, free. It has 0.1.2 today; 0.1.5 is in certification and will arrive as an update.
 - [What is coming in MyXterm 0.1.6](https://myxterm.org/news/what-is-coming-in-myxterm-0-1-6) (2026-12-21): The plan for MyXterm 0.1.6: MobaXterm import with passwords, a server monitor, one-time codes, a transfer queue, file preview and more. All of it is planned.
 - [Files and the two-panel Commander](https://myxterm.org/news/files-and-commander) (2026-12-21): SFTP over the terminal's own connection, transfers that are verified before they count as done, and a two-panel Commander with Total Commander keys.
@@ -203,4 +204,4 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 ## Source
 
 - [GitHub repository](https://github.com/adramelech/MyXterm): code, issues, discussions and releases
-- [GitHub Releases](https://github.com/adramelech/MyXterm/releases): stable release v0.1.5 (macOS signed and notarized; Windows and Linux not code-signed yet), earlier release candidates and preview builds
+- [GitHub Releases](https://github.com/adramelech/MyXterm/releases): stable release v1.0.0 (macOS signed and notarized; Windows and Linux not code-signed yet), earlier release candidates and preview builds

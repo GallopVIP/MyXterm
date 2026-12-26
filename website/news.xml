@@ -5,17 +5,48 @@
   <id>tag:myxterm.org,2026:devlog</id>
   <link rel="self" type="application/atom+xml" href="https://myxterm.org/news.xml"/>
   <link rel="alternate" type="text/html" href="https://myxterm.org/news"/>
-  <updated>2026-12-26T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <!-- news:begin (posts, written by scripts/website/news.py) -->
   <entry>
-    <title>MyXterm 1.0.0: what&#x27;s new</title>
-    <id>tag:myxterm.org,2026-12-26:news/myxterm-1-0-0</id>
+    <title>Remote Desktop Gateway and several monitors in MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:news/rd-gateway-and-several-monitors</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/news/rd-gateway-and-several-monitors"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 reaches Windows desktops through a Remote Desktop Gateway and spreads one of them over all your monitors, free and open source.</summary>
+    <content type="html">&lt;p&gt;Two functions that people who work on Windows desktops ask for first are in &lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;: RDP through a &lt;strong&gt;Remote Desktop Gateway&lt;/strong&gt;, and &lt;strong&gt;one remote desktop on several monitors&lt;/strong&gt;. Both are free, like everything in MyXterm.&lt;/p&gt;
+&lt;h2 id=&quot;through-a-gateway-without-a-vpn&quot;&gt;Through a gateway, without a VPN&lt;/h2&gt;
+&lt;p&gt;Many companies let you reach a computer inside their network only through a gateway on port 443. Edit the RDP session, tick &lt;strong&gt;Through a Remote Desktop Gateway&lt;/strong&gt; and type its address. The desktop opens in a tab beside your SSH sessions, on macOS, Windows and Linux.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;One sign-in for the gateway and the computer, or one for each. A password is sent only after the certificate of the place it is for was checked.&lt;/li&gt;
+&lt;li&gt;The strip above the desktop names the way, gateway › computer, and says what the gateway forbids.&lt;/li&gt;
+&lt;li&gt;If something fails, you read whether it was the gateway or the computer, and why.&lt;/li&gt;
+&lt;li&gt;Imports from &lt;code&gt;.rdp&lt;/code&gt; files, Remote Desktop Connection Manager, mRemoteNG and Remmina fill in the gateway.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/articles/rd-gateway-client-mac-windows-linux&quot;&gt;Step by step, with what to ask your administrator for and the common errors&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;one-desktop-on-all-your-monitors&quot;&gt;One desktop on all your monitors&lt;/h2&gt;
+&lt;p&gt;On a Mac or a Windows PC, press &lt;strong&gt;Use monitors&lt;/strong&gt; above a connected desktop. Every monitor gets a full-screen window. The remote Windows sees real monitors, each with its own scale, so a maximized window fills one of them and not all.&lt;/p&gt;
+&lt;p&gt;You can choose certain monitors and keep the others for your own programs. &lt;strong&gt;Back to one window&lt;/strong&gt;, closing a window or unplugging a monitor never disconnects you.&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/articles/rdp-multiple-monitors-mac-windows&quot;&gt;How to use it, with scaling and limits&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;who-else-has-both&quot;&gt;Who else has both&lt;/h2&gt;
+&lt;p&gt;We read the pages of 16 programs, and of smaller open-source ones, on 26 December 2026. MobaXterm has both, on Windows. Royal TS and Remote Desktop Manager have both and are not open source. Remmina has both on Linux. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. &lt;a href=&quot;https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare&quot;&gt;The table with a source for every line&lt;/a&gt; shows who has what. If we missed a program, tell us and we add it.&lt;/p&gt;
+&lt;h2 id=&quot;what-doesn-t-work-yet&quot;&gt;What doesn&#x27;t work yet&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;The gateway has to accept a user name and a password. Microsoft Entra ID, a second factor, a smart card and Kerberos don&#x27;t work there; use Microsoft&#x27;s own app for those.&lt;/li&gt;
+&lt;li&gt;We tried one real gateway, Windows Server 2022, from a Mac. Accounts of a domain and other gateways are not tested.&lt;/li&gt;
+&lt;li&gt;Several monitors work on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;MyXterm 1.0.0 is on the &lt;a href=&quot;https://myxterm.org/download&quot;&gt;download page&lt;/a&gt;. Your gateway behaves differently? Write in &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; or &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;open an issue&lt;/a&gt; with the text under Details, without names and addresses. We usually fix in hours to days.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>MyXterm 1.0.0 is out</title>
+    <id>tag:myxterm.org,2026-12-27:news/myxterm-1-0-0</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/news/myxterm-1-0-0"/>
-    <published>2026-12-26T00:00:00Z</published>
-    <updated>2026-12-26T00:00:00Z</updated>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
     <summary>MyXterm 1.0.0 adds RDP through a gateway and on several monitors, a host monitor, snippets, one-time codes, FTP and S3, SSH certificates and more imports.</summary>
-    <content type="html">&lt;p&gt;&lt;a href=&quot;https://myxterm.org/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; for macOS, Windows and Linux is stable and complete for daily work. We had announced it as 0.1.6. One free, open-source program opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions, and shows containers, tmux sessions and the load of a host. No paid edition, no account. &lt;a href=&quot;https://myxterm.org/features&quot;&gt;All functions&lt;/a&gt;.&lt;/p&gt;
+    <content type="html">&lt;p&gt;&lt;a href=&quot;https://github.com/adramelech/MyXterm/releases/tag/v1.0.0&quot;&gt;MyXterm v1.0.0&lt;/a&gt; is out for macOS, Windows and Linux, stable and complete for daily work. We had announced it as 0.1.6. One free, open-source program opens SSH, SFTP, FTP, S3, RDP, VNC, Telnet and serial sessions, and shows containers, tmux sessions and the load of a host. No paid edition, no account. &lt;a href=&quot;https://myxterm.org/features&quot;&gt;All functions&lt;/a&gt;.&lt;/p&gt;
 &lt;h2 id=&quot;added&quot;&gt;Added&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Server monitor&lt;/strong&gt;: CPU, memory, disk and network of the server you work on, always in view at the bottom of the window. A click opens the panel with load, every disk and the busiest processes.&lt;/li&gt;
