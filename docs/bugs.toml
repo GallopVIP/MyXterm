@@ -6638,3 +6638,64 @@ status = "fixed"
 # Root cause (from the code, to be confirmed by counting pastes by hand): the V key left right behind the offer of the new text, and
 # the program on the server read its clipboard while it was being replaced.
 notes = "A key pressed after an offer waits until the server has answered it, at most 300 ms, and everything after it keeps its order. Test: bug_303_a_key_after_an_offer_waits_for_the_answer_and_keeps_its_place."
+
+[[bug]]
+id = "BUG-290"
+title = "tmux windows as tabs: a live pane opened as disconnected, 'closed in tmux'; the panes of the other windows said 'connecting' for good"
+source = "Hand tests of 1.0.0-rc.14 on Linux and Windows (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the connection said that its windows are there before its own terminal had its pane. A window that looked in between made a second
+# terminal for that pane, and one of the two was ended.
+notes = "Said last now. Against a real tmux: 13 of 20 openings (3.2a) and 5 of 20 (3.8) were bad with the old order, 0 of 20 with the new one. Tests: who_sees_the_windows_sees_the_first_pane, a_session_opens_alive_every_time, live_openings."
+
+[[bug]]
+id = "BUG-291"
+title = "tmux windows as tabs: Files was empty in a pane split off or left over in tmux, and an open rename was lost"
+source = "Hand tests of 1.0.0-rc.14 on Linux and Windows (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: Files belonged to one pane, and only switching tabs made them for another.
+notes = "The panes of a tmux window have one Files between them, which goes with the focused pane. Test: the_files_of_a_tab_stay_when_its_pane_goes."
+
+[[bug]]
+id = "BUG-292"
+title = "tmux windows as tabs: Reconnect left an empty place without bar or button when the session had been made anew"
+source = "Hand test of 1.0.0-rc.14 on Linux (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: another session number counted as somebody else's session, and a terminal without a pane was not drawn.
+notes = "A session with the same name is followed. A terminal that connects or failed keeps its place. Test: a_session_made_anew_with_its_name_is_followed."
+
+[[bug]]
+id = "BUG-293"
+title = "tmux windows as tabs: when the active pane went away on the host, the rest of the typed line went to the next pane"
+source = "Hand test of 1.0.0-rc.14 on Linux (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the next pane got the keyboard at once.
+notes = "Keys are dropped until typing has paused for half a second, or a click. Not when the pane was ended here. Test: what_happens_on_the_host_never_takes_the_keyboard."
+
+[[bug]]
+id = "BUG-294"
+title = "tmux windows as tabs: chosen in a production tab, the tabs opened from an unmarked session of the same address came up without the mark"
+source = "Hand test of 1.0.0-rc.14 on Linux (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: tabs that are open were looked for by address only.
+notes = "Only tabs of the same saved session are shown again; another one opens its own. Test: reg_281_closing_a_tab_leaves_the_window_running."

@@ -3111,6 +3111,9 @@ impl TerminalView {
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
         self.bar_guard.typed(std::time::Instant::now());
+        if self.tmux_holds() {
+            return;
+        }
         if self.auto.holds_input() || self.unattended {
             // Issue #327 (Fable M1): around an automatic reconnect keys are dropped, never kept for the new shell.
             // Enter acknowledges a pane that came back by itself, after a second of quiet (Fable code review S9);
@@ -3809,6 +3812,7 @@ impl TerminalView {
     fn mouse_down(&mut self, ev: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let was_focused = self.mouse_focused(window, cx);
         window.focus(&self.focus, cx);
+        self.tmux_free();
         self.suggest_close_list();
         // A press always starts afresh: a thumb drag whose release was never seen ends here.
         self.sb.drag = None;
@@ -5595,6 +5599,12 @@ impl TerminalView {
         let Some(text) = text else {
             return;
         };
+        if mouse {
+            self.tmux_free();
+        }
+        if self.tmux_holds() {
+            return;
+        }
         // Nothing reaches the shell while a link card or the link list has the keyboard (R2 S3), and a paste
         // waiting on its card is never replaced or overtaken by another (issue #302 M4).
         if self.exited
