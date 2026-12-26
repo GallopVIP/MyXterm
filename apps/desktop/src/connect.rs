@@ -1178,6 +1178,8 @@ pub fn mosh_command(
         }
         words.extend(["-i".to_string(), i.clone()]);
     }
+    // TEAM-001: mosh signs in with an ssh of its own, which reads the same config. One word each: mosh splits them.
+    words.extend(t.team_options().into_iter().map(|o| format!("-o{o}")));
     let mut env = Vec::new();
     if let Some(dir) = mosh.parent().filter(|d| !d.as_os_str().is_empty()) {
         let sep = if cfg!(windows) { ";" } else { ":" };

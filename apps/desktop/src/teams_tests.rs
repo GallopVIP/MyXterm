@@ -380,6 +380,28 @@ fn the_ssh_config_forwards_nothing_to_a_teams_host() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// REG-296: mosh starts an ssh of its own, with the same config.
+#[test]
+fn mosh_forwards_nothing_to_a_teams_host_either() {
+    let mut e = ssh("db", "192.0.2.1");
+    e.kind = Kind::Mosh;
+    let ssh_of = |e: &Entry| {
+        let mosh = std::path::Path::new("/usr/bin/mosh");
+        let c = connect::mosh_command(e, mosh, "ssh", None, &[]).unwrap();
+        c.args[0].clone()
+    };
+    assert_eq!(ssh_of(&e), "--ssh=ssh");
+    e.team = Some(myxterm_sessions::TeamMark {
+        team: "t".into(),
+        id: "i".into(),
+        ask: Ask::No,
+    });
+    assert_eq!(
+        ssh_of(&e),
+        "--ssh=ssh -oForwardAgent=no -oForwardX11=no -oClearAllForwardings=yes"
+    );
+}
+
 /// REG-296: taking a new place switches off what this computer has added, for good and in every store.
 #[test]
 fn a_new_place_gets_nothing_of_mine() {
