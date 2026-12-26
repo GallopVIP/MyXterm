@@ -2524,6 +2524,18 @@ fact = true
 src = '''Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. <a href="/articles/find-devices-open-ports-network">Step by step</a>.'''
 tgt = '''Welche Adressen Ihres Netzes auf welchen Ports antworten, mit Name und Hardwareadresse. Klicken Sie auf einen Port, um SSH, Telnet, RDP, VNC oder eine Webseite zu öffnen, oder speichern Sie die Liste als CSV. MyXterm fragt nach, bevor es mehr als 256 Adressen oder ein fremdes Netz scannt. <a href="/articles/find-devices-open-ports-network">Schritt für Schritt</a>.'''
 
+[segments.2f126da30023]
+pages = ["features"]
+fact = true
+src = '''Packet capture <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''Paketmitschnitt <span class="plate plate-muted">eingebaute SSH-Engine</span>'''
+
+[segments.df4ccd243258]
+pages = ["features"]
+fact = true
+src = "Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark."
+tgt = "Zeichnet den Verkehr einer Netzwerkkarte mit dem tcpdump oder dumpcap auf, das schon da ist, auf diesem Computer oder auf einem Host über dessen SSH-Tab. Er endet immer nach einer Zeit und bei einer Größe, die Sie wählen, und die Datei öffnet sich in Wireshark."
+
 [segments.bd0f81b03adf]
 pages = ["features"]
 fact = true
@@ -2535,6 +2547,16 @@ pages = ["features"]
 fact = true
 src = "The everyday checks, in a tab, without leaving the program."
 tgt = "Die täglichen Prüfungen in einem Tab, ohne das Programm zu verlassen."
+
+[segments.d664ace0aa8f]
+pages = ["features"]
+src = "The packet capture of MyXterm before the start: host, network card, filter, and the time or size at which it ends."
+tgt = "Der Paketmitschnitt von MyXterm vor dem Start: Host, Netzwerkkarte, Filter und die Zeit oder Größe, bei der er endet."
+
+[segments.de73b61b44e9]
+pages = ["features"]
+src = '''A packet capture. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Ein Paketmitschnitt. Demodaten. <span class="view-hint">Ganzes Fenster ansehen</span>'''
 
 [segments.bdfca37b6495]
 pages = ["features"]
@@ -5848,6 +5870,24 @@ fact = true
 src = "Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session"
 tgt = "Hosts und TCP-Ports eines IPv4-Netzes, bis zu 4.096 Adressen auf einmal; ein Klick öffnet eine Session"
 
+[segments.81bf03cb419d]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Packet capture"
+tgt = "Paketmitschnitt"
+
+[segments.86b8bfed9a62]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''TCPCapture. <a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">documentation §2.3</a>'''
+tgt = '''TCPCapture. <a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">Dokumentation §2.3</a>'''
+
+[segments.93ea046e004f]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "With tcpdump or dumpcap, on this computer or on a host over SSH; a .pcap file for Wireshark"
+tgt = "Mit tcpdump oder dumpcap, auf diesem Computer oder auf einem Host über SSH; eine .pcap-Datei für Wireshark"
+
 [segments.95642d5b2631]
 pages = ["mobaxterm-alternative"]
 fact = true
@@ -7014,6 +7054,11 @@ pages = ["faq"]
 src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
 tgt = '''<a href="#tmux">Lassen sich tmux-Fenster als Tabs öffnen?</a>'''
 
+[segments.447339244174]
+pages = ["faq"]
+src = '''<a href="#packet-capture">Can I capture packets on a remote server?</a>'''
+tgt = '''<a href="#packet-capture">Kann ich Pakete auf einem entfernten Server mitschneiden?</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7285,6 +7330,18 @@ pages = ["faq"]
 fact = true
 src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
 tgt = "Ja. „tmux-Sitzungen dieses Hosts…“ im Suchfeld öffnet jedes Fenster einer tmux-Session in einem eigenen Tab, mit seinen Bereichen als geteilte Ansicht. Das Schließen eines Tabs beendet auf dem Host nichts, und Neu verbinden bringt alle zurück. Der Host braucht tmux 3.2 oder neuer, und die Session nutzt die eingebaute SSH-Engine."
+
+[segments.54496cae6269]
+pages = ["faq"]
+fact = true
+src = "Can I capture packets on a remote server?"
+tgt = "Kann ich Pakete auf einem entfernten Server mitschneiden?"
+
+[segments.fefbd8c07746]
+pages = ["faq"]
+fact = true
+src = "Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture."
+tgt = "Ja. Netzwerktools, Paketmitschnitt startet tcpdump oder dumpcap auf einem Linux-, BSD- oder macOS-Host über dessen SSH-Tab und speichert eine .pcap-Datei für Wireshark auf Ihrem Computer. Ihre eigene SSH-Verbindung wird ausgelassen. Das Programm muss auf dem Host schon vorhanden sein, und das Konto muss mitschneiden dürfen."
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7958,6 +8015,12 @@ pages = ["roadmap"]
 fact = true
 src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
 tgt = "<strong>tmux:</strong> jedes Fenster einer Session in einem eigenen Tab, seine Bereiche als geteilte Ansicht"
+
+[segments.59eb1c8fb930]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Packet capture:</strong> on this computer or on a host over SSH, as a file for Wireshark"
+tgt = "<strong>Paketmitschnitt:</strong> auf diesem Computer oder auf einem Host über SSH, als Datei für Wireshark"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -20049,11 +20112,11 @@ fact = true
 src = "Fonts folder: font files loaded at start without installing them (portable)"
 tgt = "Schriftordner: Schriftdateien werden beim Start ohne Installation geladen (portabel)"
 
-[segments.05cf82ee17bd]
+[segments.42ac73eadd08]
 pages = ["docs/features"]
 fact = true
-src = '''toolbox <span class="muted small">(6: 3 partial, 3 planned)</span>'''
-tgt = '''toolbox <span class="muted small">(6: 3 teilweise, 3 geplant)</span>'''
+src = '''toolbox <span class="muted small">(6: 4 partial, 2 planned)</span>'''
+tgt = '''toolbox <span class="muted small">(6: 4 teilweise, 2 geplant)</span>'''
 
 [segments.33ca1804114c]
 pages = ["docs/features"]
@@ -21525,6 +21588,12 @@ fact = true
 src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
 tgt = "<strong>tmux-Fenster als Tabs</strong> wurden mit tmux 3.2a und 3.8 auf Linux-Hosts ausprobiert."
 
+[segments.1ef055bad4a3]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture."
+tgt = "<strong>Paketmitschnitt:</strong> ausprobiert unter Linux und mit einem Linux-Host über SSH. MyXterm installiert nichts und ändert keine Rechte: tcpdump oder dumpcap muss vorhanden sein und mitschneiden dürfen."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21704,6 +21773,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
 tgt = "<strong>tmux-Fenster als Tabs,</strong> mit ihren Bereichen als geteilte Ansicht (TERM-113)."
+
+[segments.0f9d7556ab1b]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102)."
+tgt = "<strong>Paketmitschnitt</strong> mit tcpdump oder dumpcap, auf diesem Computer oder auf einem Host über dessen SSH-Tab, als .pcap-Datei (TOOL-102)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]

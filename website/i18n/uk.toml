@@ -2525,6 +2525,18 @@ fact = true
 src = '''Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. <a href="/articles/find-devices-open-ports-network">Step by step</a>.'''
 tgt = '''Які адреси вашої мережі відповідають і на яких портах, з іменем і апаратною адресою. Клацніть порт, щоб відкрити SSH, Telnet, RDP, VNC або вебсторінку, або збережіть список у CSV. MyXterm запитує, перш ніж сканувати понад 256 адрес або чужу мережу. <a href="/articles/find-devices-open-ports-network">Крок за кроком</a>.'''
 
+[segments.2f126da30023]
+pages = ["features"]
+fact = true
+src = '''Packet capture <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''Захоплення пакетів <span class="plate plate-muted">вбудований SSH-рушій</span>'''
+
+[segments.df4ccd243258]
+pages = ["features"]
+fact = true
+src = "Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark."
+tgt = "Записує трафік мережевої карти програмою tcpdump або dumpcap, яка вже є, на цьому комп’ютері або на хості через його SSH-вкладку. Запис завжди закінчується за часом і розміром, які ви вибрали, а файл відкривається у Wireshark."
+
 [segments.bd0f81b03adf]
 pages = ["features"]
 fact = true
@@ -2536,6 +2548,16 @@ pages = ["features"]
 fact = true
 src = "The everyday checks, in a tab, without leaving the program."
 tgt = "Щоденні перевірки у вкладці, не виходячи з програми."
+
+[segments.d664ace0aa8f]
+pages = ["features"]
+src = "The packet capture of MyXterm before the start: host, network card, filter, and the time or size at which it ends."
+tgt = "Захоплення пакетів у MyXterm перед запуском: хост, мережева карта, фільтр і час або розмір, за якого воно закінчиться."
+
+[segments.de73b61b44e9]
+pages = ["features"]
+src = '''A packet capture. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''Захоплення пакетів. Демонстраційні дані. <span class="view-hint">Відкрити вікно повністю</span>'''
 
 [segments.bdfca37b6495]
 pages = ["features"]
@@ -5849,6 +5871,24 @@ fact = true
 src = "Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session"
 tgt = "Хости й TCP-порти мережі IPv4, до 4096 адрес за раз; клацання відкриває сесію"
 
+[segments.81bf03cb419d]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Packet capture"
+tgt = "Захоплення пакетів"
+
+[segments.86b8bfed9a62]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''TCPCapture. <a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">documentation §2.3</a>'''
+tgt = '''TCPCapture. <a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">документація, §2.3</a>'''
+
+[segments.93ea046e004f]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "With tcpdump or dumpcap, on this computer or on a host over SSH; a .pcap file for Wireshark"
+tgt = "Через tcpdump або dumpcap, на цьому комп’ютері або на хості через SSH; файл .pcap для Wireshark"
+
 [segments.95642d5b2631]
 pages = ["mobaxterm-alternative"]
 fact = true
@@ -7015,6 +7055,11 @@ pages = ["faq"]
 src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
 tgt = '''<a href="#tmux">Чи можна відкрити вікна tmux у вкладках?</a>'''
 
+[segments.447339244174]
+pages = ["faq"]
+src = '''<a href="#packet-capture">Can I capture packets on a remote server?</a>'''
+tgt = '''<a href="#packet-capture">Чи можна захопити пакети на віддаленому сервері?</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7286,6 +7331,18 @@ pages = ["faq"]
 fact = true
 src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
 tgt = "Так. «Сеанси tmux на цьому хості…» у полі пошуку відкриває кожне вікно сесії tmux у своїй вкладці, а його панелі ділять екран. Закриття вкладки нічого не завершує на хості, а «Перепідключити» повертає їх усі. На хості потрібен tmux 3.2 або новіший, а сесія використовує вбудований SSH-рушій."
+
+[segments.54496cae6269]
+pages = ["faq"]
+fact = true
+src = "Can I capture packets on a remote server?"
+tgt = "Чи можна захопити пакети на віддаленому сервері?"
+
+[segments.fefbd8c07746]
+pages = ["faq"]
+fact = true
+src = "Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture."
+tgt = "Так. «Мережеві інструменти», «Захоплення пакетів» запускає tcpdump або dumpcap на хості з Linux, BSD або macOS через його SSH-вкладку й зберігає на вашому комп’ютері файл .pcap для Wireshark. Ваше власне SSH-з’єднання до запису не потрапляє. Програма вже має бути на хості, а обліковий запис має мати право на захоплення."
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7959,6 +8016,12 @@ pages = ["roadmap"]
 fact = true
 src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
 tgt = "<strong>tmux:</strong> кожне вікно сесії у своїй вкладці, а його панелі ділять екран"
+
+[segments.59eb1c8fb930]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Packet capture:</strong> on this computer or on a host over SSH, as a file for Wireshark"
+tgt = "<strong>Захоплення пакетів:</strong> на цьому комп’ютері або на хості через SSH, у файл для Wireshark"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -20050,11 +20113,11 @@ fact = true
 src = "Fonts folder: font files loaded at start without installing them (portable)"
 tgt = "Папка Fonts: файли шрифтів, що завантажуються під час запуску без встановлення (портативно)"
 
-[segments.05cf82ee17bd]
+[segments.42ac73eadd08]
 pages = ["docs/features"]
 fact = true
-src = '''toolbox <span class="muted small">(6: 3 partial, 3 planned)</span>'''
-tgt = '''toolbox <span class="muted small">(6: 3 частково, 3 заплановано)</span>'''
+src = '''toolbox <span class="muted small">(6: 4 partial, 2 planned)</span>'''
+tgt = '''toolbox <span class="muted small">(6: 4 частково, 2 заплановано)</span>'''
 
 [segments.33ca1804114c]
 pages = ["docs/features"]
@@ -21526,6 +21589,12 @@ fact = true
 src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
 tgt = "<strong>Вікна tmux у вкладках</strong> випробувано з tmux 3.2a і 3.8 на хостах із Linux."
 
+[segments.1ef055bad4a3]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture."
+tgt = "<strong>Захоплення пакетів:</strong> випробувано в Linux і з хостом Linux через SSH. MyXterm нічого не встановлює і не змінює права: tcpdump або dumpcap має вже бути й мати право на захоплення."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21705,6 +21774,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
 tgt = "<strong>Вікна tmux у вкладках,</strong> з панелями на розділеному екрані (TERM-113)."
+
+[segments.0f9d7556ab1b]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102)."
+tgt = "<strong>Захоплення пакетів</strong> через tcpdump або dumpcap, на цьому комп’ютері або на хості через його SSH-вкладку, у файл .pcap (TOOL-102)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]

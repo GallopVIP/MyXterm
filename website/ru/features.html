@@ -211,8 +211,10 @@
         <dt>Какая программа занимает порт</dt><dd>Network tools, Local ports перечисляет прослушиваемые порты этого компьютера и программу за каждым.</dd>
         <dt>Файловый сервер <span class="plate plate-muted">по умолчанию выключен</span></dt><dd>«Сетевые инструменты», «Файловый сервер» отдаёт одну папку коммутаторам, маршрутизаторам и другим устройствам по TFTP или HTTP. Устройства могут и присылать файлы, если вы разрешите. Сервер сам выключается через час или через выбранное вами время. <a href="/ru/articles/tftp-server-router-switch-firmware">Как загрузить с его помощью прошивку</a>.</dd>
         <dt>Сканер сети</dt><dd>Какие адреса вашей сети отвечают и на каких портах, с именем и аппаратным адресом. Щёлкните порт, чтобы открыть SSH, Telnet, RDP, VNC или веб-страницу, или сохраните список в CSV. MyXterm спрашивает, прежде чем сканировать больше 256 адресов или чужую сеть. <a href="/ru/articles/find-devices-open-ports-network">По шагам</a>.</dd>
+        <dt>Захват пакетов <span class="plate plate-muted">встроенный SSH-движок</span></dt><dd>Записывает трафик сетевой карты программой tcpdump или dumpcap, которая уже есть, на этом компьютере или на хосте через его SSH-вкладку. Запись всегда заканчивается по времени и размеру, которые вы выбрали, а файл открывается в Wireshark.</dd>
         <dt>Ping, traceroute, DNS, проверка портов, Wake-on-LAN</dt><dd>Повседневные проверки во вкладке, не выходя из программы.</dd>
       </dl>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-packet-capture-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-packet-capture-dark.webp"><img src="/assets/shots1120/v1-packet-capture-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="Захват пакетов в MyXterm перед запуском: хост, сетевая карта, фильтр и время или размер, при котором он закончится."></picture></a><figcaption>Захват пакетов. Демо-данные. <span class="view-hint">Открыть всё окно</span></figcaption></figure>
 
       <h2 id="many">Работа сразу со многими хостами</h2>
       <dl data-i18n="fact" class="facts tour">

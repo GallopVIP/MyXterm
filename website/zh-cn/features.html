@@ -211,8 +211,10 @@
         <dt>哪个程序占用了端口</dt><dd>“网络工具”中的“本机端口”列出本机的监听端口及其对应的程序。</dd>
         <dt>文件服务器 <span class="plate plate-muted">默认关闭</span></dt><dd>网络工具中的“文件服务器”通过 TFTP 或 HTTP 向交换机、路由器和其他设备提供一个文件夹。如果你允许，设备也可以发送文件。它会在一小时后或你选择的时间后自动停止。<a href="/zh-cn/articles/tftp-server-router-switch-firmware">如何用它加载固件</a>。</dd>
         <dt>网络扫描</dt><dd>显示网络中哪些地址在哪些端口上有响应，以及名称和硬件地址。点击端口可以打开 SSH、Telnet、RDP、VNC 或网页，也可以把列表保存为 CSV。扫描超过 256 个地址或不属于你的网络之前，它会先询问。<a href="/zh-cn/articles/find-devices-open-ports-network">分步说明</a>。</dd>
+        <dt>抓包 <span class="plate plate-muted">内置 SSH 引擎</span></dt><dd>用已有的 tcpdump 或 dumpcap 记录一块网卡的流量，可以在这台电脑上，也可以通过 SSH 标签页在主机上进行。抓包总会在你选择的时间和大小处结束，文件可以用 Wireshark 打开。</dd>
         <dt>Ping、traceroute、DNS、端口检查、Wake-on-LAN</dt><dd>日常检查在标签页中完成，无需离开程序。</dd>
       </dl>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-packet-capture-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-packet-capture-dark.webp"><img src="/assets/shots1120/v1-packet-capture-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm 的抓包页面，启动之前：主机、网卡、过滤器，以及结束的时间或大小。"></picture></a><figcaption>抓包。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
 
       <h2 id="many">同时处理多台主机</h2>
       <dl data-i18n="fact" class="facts tour">

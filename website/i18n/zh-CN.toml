@@ -2477,6 +2477,18 @@ fact = true
 src = '''Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. <a href="/articles/find-devices-open-ports-network">Step by step</a>.'''
 tgt = '''显示网络中哪些地址在哪些端口上有响应，以及名称和硬件地址。点击端口可以打开 SSH、Telnet、RDP、VNC 或网页，也可以把列表保存为 CSV。扫描超过 256 个地址或不属于你的网络之前，它会先询问。<a href="/articles/find-devices-open-ports-network">分步说明</a>。'''
 
+[segments.2f126da30023]
+pages = ["features"]
+fact = true
+src = '''Packet capture <span class="plate plate-muted">built-in SSH engine</span>'''
+tgt = '''抓包 <span class="plate plate-muted">内置 SSH 引擎</span>'''
+
+[segments.df4ccd243258]
+pages = ["features"]
+fact = true
+src = "Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark."
+tgt = "用已有的 tcpdump 或 dumpcap 记录一块网卡的流量，可以在这台电脑上，也可以通过 SSH 标签页在主机上进行。抓包总会在你选择的时间和大小处结束，文件可以用 Wireshark 打开。"
+
 [segments.bd0f81b03adf]
 pages = ["features"]
 fact = true
@@ -2488,6 +2500,16 @@ pages = ["features"]
 fact = true
 src = "The everyday checks, in a tab, without leaving the program."
 tgt = "日常检查在标签页中完成，无需离开程序。"
+
+[segments.d664ace0aa8f]
+pages = ["features"]
+src = "The packet capture of MyXterm before the start: host, network card, filter, and the time or size at which it ends."
+tgt = "MyXterm 的抓包页面，启动之前：主机、网卡、过滤器，以及结束的时间或大小。"
+
+[segments.de73b61b44e9]
+pages = ["features"]
+src = '''A packet capture. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''抓包。演示数据。<span class="view-hint">查看完整窗口</span>'''
 
 [segments.bdfca37b6495]
 pages = ["features"]
@@ -5801,6 +5823,24 @@ fact = true
 src = "Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session"
 tgt = "IPv4 网络中的主机和 TCP 端口，一次最多 4,096 个地址；点击即可打开会话"
 
+[segments.81bf03cb419d]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "Packet capture"
+tgt = "抓包"
+
+[segments.86b8bfed9a62]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = '''TCPCapture. <a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">documentation §2.3</a>'''
+tgt = '''TCPCapture。<a href="https://mobaxterm.mobatek.net/documentation.html#2_3" class="src">文档 §2.3</a>'''
+
+[segments.93ea046e004f]
+pages = ["mobaxterm-alternative"]
+fact = true
+src = "With tcpdump or dumpcap, on this computer or on a host over SSH; a .pcap file for Wireshark"
+tgt = "使用 tcpdump 或 dumpcap，在这台电脑上或通过 SSH 在主机上抓包；生成 .pcap 文件供 Wireshark 使用"
+
 [segments.95642d5b2631]
 pages = ["mobaxterm-alternative"]
 fact = true
@@ -6967,6 +7007,11 @@ pages = ["faq"]
 src = '''<a href="#tmux">Can tmux windows open as tabs?</a>'''
 tgt = '''<a href="#tmux">tmux 窗口能作为标签页打开吗？</a>'''
 
+[segments.447339244174]
+pages = ["faq"]
+src = '''<a href="#packet-capture">Can I capture packets on a remote server?</a>'''
+tgt = '''<a href="#packet-capture">可以在远程服务器上抓包吗？</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7238,6 +7283,18 @@ pages = ["faq"]
 fact = true
 src = "Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine."
 tgt = "能。搜索框中的“此主机的 tmux 会话…”可以把一个 tmux 会话的每个窗口打开为单独的标签页，窗格显示为分屏。关闭标签页不会结束主机上的任何东西，“重新连接”会把它们全部恢复。主机需要 tmux 3.2 或更高版本，会话使用内置 SSH 引擎。"
+
+[segments.54496cae6269]
+pages = ["faq"]
+fact = true
+src = "Can I capture packets on a remote server?"
+tgt = "可以在远程服务器上抓包吗？"
+
+[segments.fefbd8c07746]
+pages = ["faq"]
+fact = true
+src = "Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture."
+tgt = "可以。网络工具中的“抓包”通过 SSH 标签页在 Linux、BSD 或 macOS 主机上启动 tcpdump 或 dumpcap，并在你的电脑上保存供 Wireshark 使用的 .pcap 文件。你自己的 SSH 连接不会被记录。主机上必须已有该程序，账号也必须有抓包权限。"
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7911,6 +7968,12 @@ pages = ["roadmap"]
 fact = true
 src = "<strong>tmux:</strong> every window of a session in a tab of its own, its panes as a split"
 tgt = "<strong>tmux：</strong>会话的每个窗口都有自己的标签页，窗格显示为分屏"
+
+[segments.59eb1c8fb930]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Packet capture:</strong> on this computer or on a host over SSH, as a file for Wireshark"
+tgt = "<strong>抓包：</strong>在这台电脑上或通过 SSH 在主机上进行，保存为供 Wireshark 使用的文件"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -20002,11 +20065,11 @@ fact = true
 src = "Fonts folder: font files loaded at start without installing them (portable)"
 tgt = "字体文件夹：启动时加载字体文件，无需安装（便携）"
 
-[segments.05cf82ee17bd]
+[segments.42ac73eadd08]
 pages = ["docs/features"]
 fact = true
-src = '''toolbox <span class="muted small">(6: 3 partial, 3 planned)</span>'''
-tgt = '''toolbox <span class="muted small">（6 项：3 项部分完成，3 项计划中）</span>'''
+src = '''toolbox <span class="muted small">(6: 4 partial, 2 planned)</span>'''
+tgt = '''toolbox <span class="muted small">（6 项：4 项部分完成，2 项计划中）</span>'''
 
 [segments.33ca1804114c]
 pages = ["docs/features"]
@@ -21478,6 +21541,12 @@ fact = true
 src = "<strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts."
 tgt = "<strong>tmux 窗口作为标签页</strong>在 Linux 主机上用 tmux 3.2a 和 3.8 试过。"
 
+[segments.1ef055bad4a3]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture."
+tgt = "<strong>抓包：</strong>在 Linux 上以及通过 SSH 在 Linux 主机上试过。MyXterm 不安装任何东西，也不更改权限：必须已有 tcpdump 或 dumpcap，并且有权抓包。"
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21657,6 +21726,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113)."
 tgt = "<strong>tmux 窗口作为标签页，</strong>窗格显示为分屏（TERM-113）。"
+
+[segments.0f9d7556ab1b]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102)."
+tgt = "<strong>抓包：</strong>使用 tcpdump 或 dumpcap，在这台电脑上或通过 SSH 标签页在主机上进行，保存为 .pcap 文件（TOOL-102）。"
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]

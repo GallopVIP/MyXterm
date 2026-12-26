@@ -326,6 +326,7 @@ Under Tools.
 - **Which program holds a port**: Network tools, Local ports lists the listening ports of this computer and the program behind each.
 - **File server off by default**: Network tools, File server offers one folder to switches, routers and other devices, over TFTP or HTTP. Devices can send files too, if you allow it. It ends by itself after an hour or a time you choose. [How to load firmware with it](https://myxterm.org/articles/tftp-server-router-switch-firmware).
 - **Network scan**: Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. [Step by step](https://myxterm.org/articles/find-devices-open-ports-network).
+- **Packet capture built-in SSH engine**: Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark.
 - **Ping, traceroute, DNS, port check, Wake-on-LAN**: The everyday checks, in a tab, without leaving the program.
 
 ### Work on many hosts at once
@@ -503,6 +504,10 @@ Yes. “Kubernetes pods…” in the search box lists the pods of a cluster thro
 
 Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine.
 
+#### Can I capture packets on a remote server?
+
+Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -545,8 +550,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 29 | 5 | 46 | 27 | 0 |
-| P2 | 65 | 36 | 5 | 16 | 8 | 0 |
-| All | 270 | 79 | 13 | 138 | 40 | 0 |
+| P2 | 65 | 35 | 5 | 17 | 8 | 0 |
+| All | 270 | 78 | 13 | 139 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -781,6 +786,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Saved passwords | Stored, protected by a master password. [download page](https://mobaxterm.mobatek.net/download.html) | In the keychain of your system: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
 | Network tools | Command-line network tools in the local terminal. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | Ping, traceroute, DNS, TCP port check, Wake-on-LAN, and which program holds a port of this computer |
 | Network scanner | A network scanner and a ports scanner. [changelog v7.0](https://mobaxterm.mobatek.net/download-home-edition.html) | Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session |
+| Packet capture | TCPCapture. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | With tcpdump or dumpcap, on this computer or on a host over SSH; a .pcap file for Wireshark |
 | Text editor | MobaTextEditor. [documentation §2.4](https://mobaxterm.mobatek.net/documentation.html#2_4) | Not built in. F4 opens a remote file in your own editor and offers to upload it when you save |
 | Embedded servers | Network servers such as TFTP; in the Home edition, TFTP, NFS and Cron stop after 360 s. [download page](https://mobaxterm.mobatek.net/download.html) | TFTP and HTTP for one folder, off until you start it, for as long as you choose |
 | Remote monitoring | Monitoring bar under SSH terminals. [changelog v10.6, v25.2](https://mobaxterm.mobatek.net/download-home-edition.html) | CPU, memory, disks, network and processes of a Linux host, in a panel and in the status bar; it can be turned off for each session. Docker and podman containers and tmux sessions of the host |
