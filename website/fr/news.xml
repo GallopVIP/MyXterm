@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;Consoles série&lt;/strong&gt; sur les périphériques &lt;code&gt;/dev/cu.*&lt;/code&gt;, et redirection X11 avec XQuartz.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Ces captures viennent de macOS le 6 décembre, connecté aux machines de laboratoire du projet :&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Un bureau Windows 11 via le Bureau à distance dans un onglet MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Un bureau Windows 11 via le Bureau à distance dans un onglet MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;limites-connues&quot;&gt;Limites connues&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Le paquet Intel n’a été lancé qu’en CI, pas testé à la main, et rien n’a été testé sous macOS antérieur à 26.&lt;/li&gt;

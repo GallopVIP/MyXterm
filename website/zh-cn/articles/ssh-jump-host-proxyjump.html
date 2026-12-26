@@ -35,19 +35,19 @@
   <meta property="og:title" content="SSH 跳板机与 ProxyJump 详解 | MyXterm">
   <meta property="og:description" content="SSH 跳板机详解：ssh -J、~/.ssh/config 中的 ProxyJump、通过堡垒机使用 scp 和 rsync、常见错误，以及为什么应避免代理转发。">
   <meta property="og:url" content="https://myxterm.org/zh-cn/articles/ssh-jump-host-proxyjump">
-  <meta property="og:image" content="https://myxterm.org/assets/og-card.png">
+  <meta property="og:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mac 上的 MyXterm：会话树、SSH 终端和“文件”面板（SFTP）在同一个窗口中。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="SSH 跳板机与 ProxyJump 详解 | MyXterm">
   <meta name="twitter:description" content="SSH 跳板机详解：ssh -J、~/.ssh/config 中的 ProxyJump、通过堡垒机使用 scp 和 rsync、常见错误，以及为什么应避免代理转发。">
-  <meta name="twitter:image" content="https://myxterm.org/assets/og-card.png">
+  <meta name="twitter:image" content="https://myxterm.org/assets/og-card-1-0.png">
   <link rel="alternate" type="application/atom+xml" title="MyXterm 文章" href="/articles.xml">
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "文章", "item": "https://myxterm.org/zh-cn/articles/"}, {"@type": "ListItem", "position": 3, "name": "SSH 跳板机", "item": "https://myxterm.org/zh-cn/articles/ssh-jump-host-proxyjump"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "SSH 跳板机与 ProxyJump 详解：-J、~/.ssh/config 和你会遇到的错误", "description": "SSH 跳板机详解：ssh -J、~/.ssh/config 中的 ProxyJump、通过堡垒机使用 scp 和 rsync、常见错误，以及为什么应避免代理转发。", "datePublished": "2026-12-07", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/ssh-jump-host-proxyjump", "image": "https://myxterm.org/assets/og-card.png"}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "SSH 跳板机与 ProxyJump 详解：-J、~/.ssh/config 和你会遇到的错误", "description": "SSH 跳板机详解：ssh -J、~/.ssh/config 中的 ProxyJump、通过堡垒机使用 scp 和 rsync、常见错误，以及为什么应避免代理转发。", "datePublished": "2026-12-07", "dateModified": "2026-12-26", "author": {"@type": "Person", "name": "Pavel Stegnii", "url": "https://github.com/adramelech"}, "publisher": {"@type": "Organization", "name": "MyXterm", "url": "https://myxterm.org/zh-cn/"}, "mainEntityOfPage": "https://myxterm.org/zh-cn/articles/ssh-jump-host-proxyjump", "image": "https://myxterm.org/assets/og-card-1-0.png"}</script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ProxyJump 和 ProxyCommand 有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "两者都会让你的 SSH 连接经过另一台主机。ProxyJump 自 OpenSSH 7.3 起提供，接受一个跳板机列表并替你完成转发。ProxyCommand 会运行你给出的任何命令，例如 ssh -W %h:%p bastion，所以它也适用于更旧的版本，以及非 SSH 的代理。"}}, {"@type": "Question", "name": "我的私钥必须放在跳板机上吗？", "acceptedAnswer": {"@type": "Answer", "text": "不需要。使用 ProxyJump 时，你的计算机自己登录跳板机和目标，所以密钥始终留在你的计算机上。只有公钥需要放在你登录的每台机器的 authorized_keys 中。"}}, {"@type": "Question", "name": "跳板机能读取我的会话吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能。到目标的会话从你的计算机到目标全程加密，跳板机只负责转发字节。它能看到你连接过、连接的时间，以及连接到哪个地址。"}}, {"@type": "Question", "name": "如何通过跳板机复制文件？", "acceptedAnswer": {"@type": "Answer", "text": "scp 和 sftp 与 ssh 一样接受 -J，rsync 可以把 ssh -J 用作其远程 Shell。在 ~/.ssh/config 中写好 ProxyJump 行后，所有运行 ssh 的工具无需额外选项就会使用该跳板机。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>

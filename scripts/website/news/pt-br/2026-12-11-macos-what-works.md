@@ -30,7 +30,7 @@ O app é assinado com um Developer ID e notarizado pela Apple, então o macOS s�
 
 Estas capturas de tela são do macOS em 6 de dezembro, conectado às máquinas de lab do projeto:
 
-![Uma área de trabalho do Windows 11 via Remote Desktop em uma aba do MyXterm](/assets/remote/rdp-windows.png)
+![Uma área de trabalho do Windows 11 via Remote Desktop em uma aba do MyXterm](/assets/remote/rdp-windows-1-0.png)
 
 ## Limitações conhecidas
 

@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;Serial-консолі&lt;/strong&gt; на пристроях &lt;code&gt;/dev/cu.*&lt;/code&gt; і X11-перенаправлення через XQuartz.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Ці знімки екрана зроблено в macOS 6 грудня, з підключенням до лабораторних машин проєкту:&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Робочий стіл Windows 11 через віддалений робочий стіл у вкладці MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Робочий стіл Windows 11 через віддалений робочий стіл у вкладці MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;відомі-обмеження&quot;&gt;Відомі обмеження&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;Пакет для Intel поки лише запускали в CI, вручну його не тестували, і нічого не тестовано в macOS старішій за 26.&lt;/li&gt;

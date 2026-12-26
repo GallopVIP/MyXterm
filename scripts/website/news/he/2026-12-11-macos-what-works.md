@@ -30,7 +30,7 @@ MobaXterm היא תוכנה ל־Windows, ולכן אין MobaXterm ל־Mac. MyXt
 
 צילומי המסך האלה הם מ־macOS ב־6 בדצמבר, מחוברים למכונות המעבדה של הפרויקט:
 
-![שולחן עבודה של Windows 11 דרך Remote Desktop בלשונית של MyXterm](/assets/remote/rdp-windows.png)
+![שולחן עבודה של Windows 11 דרך Remote Desktop בלשונית של MyXterm](/assets/remote/rdp-windows-1-0.png)
 
 ## מגבלות ידועות
 

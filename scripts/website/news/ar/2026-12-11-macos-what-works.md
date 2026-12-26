@@ -30,7 +30,7 @@ MobaXterm برنامج لنظام Windows، فلا يوجد MobaXterm لنظام
 
 هذه اللقطات من macOS في 6 ديسمبر، متصلًا بأجهزة مختبر المشروع:
 
-![سطح مكتب Windows 11 عبر سطح المكتب البعيد في علامة تبويب MyXterm](/assets/remote/rdp-windows.png)
+![سطح مكتب Windows 11 عبر سطح المكتب البعيد في علامة تبويب MyXterm](/assets/remote/rdp-windows-1-0.png)
 
 ## القيود المعروفة
 

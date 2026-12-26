@@ -30,7 +30,7 @@ MobaXterm 是一款 Windows 程序，所以并没有适用于 Mac 的 MobaXterm�
 
 以下截图来自 12 月 6 日的 macOS，连接的是项目的实验室机器：
 
-![MyXterm 标签页中通过远程桌面显示的 Windows 11 桌面](/assets/remote/rdp-windows.png)
+![MyXterm 标签页中通过远程桌面显示的 Windows 11 桌面](/assets/remote/rdp-windows-1-0.png)
 
 ## 已知限制
 

@@ -30,7 +30,7 @@ La aplicación está firmada con un Developer ID y notarizada por Apple, así qu
 
 Estas capturas son de macOS del 6 de diciembre, conectado a las máquinas de laboratorio del proyecto:
 
-![Un escritorio de Windows 11 por Escritorio remoto en una pestaña de MyXterm](/assets/remote/rdp-windows.png)
+![Un escritorio de Windows 11 por Escritorio remoto en una pestaña de MyXterm](/assets/remote/rdp-windows-1-0.png)
 
 ## Limitaciones conocidas
 

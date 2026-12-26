@@ -30,7 +30,7 @@ L’application est signée avec un Developer ID et notarisée par Apple : macO
 
 Ces captures viennent de macOS le 6 décembre, connecté aux machines de laboratoire du projet :
 
-![Un bureau Windows 11 via le Bureau à distance dans un onglet MyXterm](/assets/remote/rdp-windows.png)
+![Un bureau Windows 11 via le Bureau à distance dans un onglet MyXterm](/assets/remote/rdp-windows-1-0.png)
 
 ## Limites connues
 

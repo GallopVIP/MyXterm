@@ -57,7 +57,7 @@ every system are on the [download page](https://myxterm.org/download) and
 
 | | |
 |---|---|
-| ![SSH session with the Files panel: a split terminal on a Linux host beside the SFTP browser at /etc](website/assets/remote/ssh-files.png) | ![Remote Desktop to Windows 11 in a MyXterm tab, with MyXterm running inside it](website/assets/remote/rdp-windows.png) |
+| ![SSH session with the Files panel: a split terminal on a Linux host beside the SFTP browser at /etc](website/assets/remote/ssh-files-1-0.png) | ![Remote Desktop to Windows 11 in a MyXterm tab, with MyXterm running inside it](website/assets/remote/rdp-windows-1-0.png) |
 | **SSH and SFTP side by side**, bound to the session's host and login | **Remote Desktop in a tab** with the built-in RDP client |
 | ![SSH session marked PROD: red identity strip, tab marker and status bar](docs/screenshots/prod-strip-dark.png) | ![Command palette with a PROD host highlighted](docs/screenshots/palette-dark.png) |
 | **Production is marked** on the strip, the tab and the status bar | **Command palette**: hosts and commands from the keyboard |

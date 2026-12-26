@@ -447,7 +447,7 @@
 &lt;li&gt;&lt;strong&gt;Consolas serie&lt;/strong&gt; en dispositivos &lt;code&gt;/dev/cu.*&lt;/code&gt;, y reenvío X11 con XQuartz.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;p&gt;Estas capturas son de macOS del 6 de diciembre, conectado a las máquinas de laboratorio del proyecto:&lt;/p&gt;
-&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Un escritorio de Windows 11 por Escritorio remoto en una pestaña de MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/remote/rdp-windows-1-0.png&quot; width=&quot;1434&quot; height=&quot;952&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Un escritorio de Windows 11 por Escritorio remoto en una pestaña de MyXterm&quot;&gt;&lt;/a&gt;&lt;/figure&gt;
 &lt;h2 id=&quot;limitaciones-conocidas&quot;&gt;Limitaciones conocidas&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;El paquete para Intel solo se ha iniciado en CI, no se ha probado a mano, y nada se ha probado en macOS anteriores a la 26.&lt;/li&gt;
