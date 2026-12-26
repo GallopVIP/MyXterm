@@ -19300,7 +19300,7 @@ draft = "machine"
 
 [msg.a4bcabf0f72dbb87]
 src = "This host doesn't say which connection is MyXterm's own, so it can't be left out. Enter a filter, such as: not port 22"
-tgt = "Этот хост не сообщает, какая сессия принадлежит MyXterm, поэтому исключить её нельзя. Введите фильтр, например: not port 22"
+tgt = "Этот хост не сообщает, какое соединение принадлежит MyXterm, поэтому исключить его нельзя. Введите фильтр, например: not port 22"
 draft = "machine"
 
 [msg.a4c00396a4deb15b]
