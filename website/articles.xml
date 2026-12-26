@@ -16,6 +16,14 @@
     <summary>Load firmware into a router or switch by TFTP or HTTP from a Mac, Windows or Linux computer: commands, ports, firewalls, and the checksum at the end.</summary>
   </entry>
   <entry>
+    <title>Connect to your Tailscale devices by SSH, from a list</title>
+    <id>tag:myxterm.org,2026-12-27:articles/tailscale-devices-ssh-client</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/tailscale-devices-ssh-client"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Connect to the devices of your Tailscale network by SSH: the command, the names and addresses, and a list of all devices beside your saved sessions.</summary>
+  </entry>
+  <entry>
     <title>How to use one RDP session on two or more monitors, on a Mac or Windows</title>
     <id>tag:myxterm.org,2026-12-27:articles/rdp-multiple-monitors-mac-windows</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/rdp-multiple-monitors-mac-windows"/>

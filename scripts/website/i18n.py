@@ -143,6 +143,7 @@ TEMPLATES = {
     "articles/ftp-s3-client-with-ssh": ("articles/ftp-s3-client-with-ssh", "articles/ftp-s3-client-with-ssh.html"),
     "articles/tftp-server-router-switch-firmware": ("articles/tftp-server-router-switch-firmware", "articles/tftp-server-router-switch-firmware.html"),
     "articles/find-devices-open-ports-network": ("articles/find-devices-open-ports-network", "articles/find-devices-open-ports-network.html"),
+    "articles/tailscale-devices-ssh-client": ("articles/tailscale-devices-ssh-client", "articles/tailscale-devices-ssh-client.html"),
     "articles/rd-gateway-client-mac-windows-linux": ("articles/rd-gateway-client-mac-windows-linux", "articles/rd-gateway-client-mac-windows-linux.html"),
     "articles/rdp-multiple-monitors-mac-windows": ("articles/rdp-multiple-monitors-mac-windows", "articles/rdp-multiple-monitors-mac-windows.html"),
     "articles/free-rdp-client-mac": ("articles/free-rdp-client-mac", "articles/free-rdp-client-mac.html"),

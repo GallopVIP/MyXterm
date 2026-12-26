@@ -70,6 +70,7 @@
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Імпорт ще з дев’яти програм&lt;/strong&gt;: Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY і Remote Desktop Connection Manager. Таблиці CSV теж підходять. Паролі з MobaXterm переносяться, якщо ви про це попросите.&lt;/li&gt;
 &lt;li&gt;Резервні копії, нещодавно видалені сесії та синхронізація через вашу папку, типово вимкнена.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Пристрої Tailscale&lt;/strong&gt; списком: підключіться через SSH або збережіть пристрій як сесію (&lt;a href=&quot;https://myxterm.org/uk/articles/tailscale-devices-ssh-client&quot;&gt;як це зробити&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;налаштуйте-під-себе&quot;&gt;Налаштуйте під себе&lt;/h3&gt;
 &lt;ul&gt;

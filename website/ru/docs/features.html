@@ -94,8 +94,8 @@
           <tbody>
             <tr><th scope="row">P0</th><td class="num"><data class="fcount" value="P0">98</data></td><td class="num"><data class="fcount" value="P0:planned">14</data></td><td class="num"><data class="fcount" value="P0:in_progress">3</data></td><td class="num"><data class="fcount" value="P0:partial">76</data></td><td class="num"><data class="fcount" value="P0:implemented">5</data></td><td class="num"><data class="fcount" value="P0:verified">0</data></td></tr>
             <tr><th scope="row">P1</th><td class="num"><data class="fcount" value="P1">107</data></td><td class="num"><data class="fcount" value="P1:planned">30</data></td><td class="num"><data class="fcount" value="P1:in_progress">4</data></td><td class="num"><data class="fcount" value="P1:partial">46</data></td><td class="num"><data class="fcount" value="P1:implemented">27</data></td><td class="num"><data class="fcount" value="P1:verified">0</data></td></tr>
-            <tr><th scope="row">P2</th><td class="num"><data class="fcount" value="P2">65</data></td><td class="num"><data class="fcount" value="P2:planned">38</data></td><td class="num"><data class="fcount" value="P2:in_progress">3</data></td><td class="num"><data class="fcount" value="P2:partial">16</data></td><td class="num"><data class="fcount" value="P2:implemented">8</data></td><td class="num"><data class="fcount" value="P2:verified">0</data></td></tr>
-            <tr><th scope="row">Все</th><td class="num"><data class="fcount" value="total">270</data></td><td class="num"><data class="fcount" value="planned">82</data></td><td class="num"><data class="fcount" value="in_progress">10</data></td><td class="num"><data class="fcount" value="partial">138</data></td><td class="num"><data class="fcount" value="implemented">40</data></td><td class="num"><data class="fcount" value="verified">0</data></td></tr>
+            <tr><th scope="row">P2</th><td class="num"><data class="fcount" value="P2">65</data></td><td class="num"><data class="fcount" value="P2:planned">37</data></td><td class="num"><data class="fcount" value="P2:in_progress">4</data></td><td class="num"><data class="fcount" value="P2:partial">16</data></td><td class="num"><data class="fcount" value="P2:implemented">8</data></td><td class="num"><data class="fcount" value="P2:verified">0</data></td></tr>
+            <tr><th scope="row">Все</th><td class="num"><data class="fcount" value="total">270</data></td><td class="num"><data class="fcount" value="planned">81</data></td><td class="num"><data class="fcount" value="in_progress">11</data></td><td class="num"><data class="fcount" value="partial">138</data></td><td class="num"><data class="fcount" value="implemented">40</data></td><td class="num"><data class="fcount" value="verified">0</data></td></tr>
           </tbody>
         </table>
       </div>
@@ -450,7 +450,7 @@
 </table>
 </div>
 </details>
-<details class="area" id="area-sessions"><summary><h3>sessions <span class="muted small">(38: 8 реализовано, 22 частично, 8 в планах)</span></h3></summary>
+<details class="area" id="area-sessions"><summary><h3>sessions <span class="muted small">(38: 8 реализовано, 1 в работе, 22 частично, 7 в планах)</span></h3></summary>
 <div data-i18n="fact" class="table-wrap" role="region" aria-label="Функции области sessions" tabindex="0">
 <table>
 <thead><tr><th scope="col">ID</th><th scope="col">Функция</th><th scope="col">Уровень</th><th scope="col">Статус</th></tr></thead>
@@ -487,7 +487,7 @@
 <tr><td class="id">SESS-134</td><td>Импорт сессий WindTerm (user.sessions)</td><td>P1</td><td><span class="st st-implemented">реализовано</span></td></tr>
 <tr><td class="id">SESS-135</td><td>Импорт из mRemoteNG, Remmina, Tabby, electerm, файлов .rdp, KiTTY, SuperPuTTY</td><td>P1</td><td><span class="st st-implemented">реализовано</span></td></tr>
 <tr><td class="id">SESS-105</td><td>Значки для сессий и папок (встроенный набор + импорт своих PNG/SVG), экспортируются вместе с сессиями</td><td>P2</td><td><span class="st st-partial">частично</span></td></tr>
-<tr><td class="id">SESS-110</td><td>Динамические папки инвентаря: папка только для чтения, генерируемая по запросу из команды или файла (CMDB/NetBox/Ansible), с проверкой по схеме</td><td>P2</td><td><span class="st st-planned">в планах</span></td></tr>
+<tr><td class="id">SESS-110</td><td>Динамические папки инвентаря: папка только для чтения, генерируемая по запросу из команды или файла (CMDB/NetBox/Ansible), с проверкой по схеме</td><td>P2</td><td><span class="st st-in_progress">в работе</span></td></tr>
 <tr><td class="id">SESS-114</td><td>Локальные задачи до и после подключения для сессии или папки (например, поднять/опустить VPN) со структурированными аргументами и видимым шагом в хронологии диагностики</td><td>P2</td><td><span class="st st-planned">в планах</span></td></tr>
 <tr><td class="id">SESS-120</td><td>Импорт RDCMan (.rdg), профилей iTerm2 и файлов .rdp / .vnc / .vncloc как сессий с сохранением групп</td><td>P2</td><td><span class="st st-partial">частично</span></td></tr>
 <tr><td class="id">SESS-121</td><td>Импорт профилей Windows Terminal (settings.json) и сессий Xshell (.xsh)</td><td>P2</td><td><span class="st st-partial">частично</span></td></tr>
@@ -758,7 +758,7 @@
       <p>© 2026 Pavel Stegnii и участники проекта MyXterm · Лицензия <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Разработчик Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
       <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
       <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
-      <p class="updated footer-updated" data-content="5c92988e8913">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
+      <p class="updated footer-updated" data-content="55029e4294a7">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

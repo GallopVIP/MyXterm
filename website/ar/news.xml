@@ -70,6 +70,7 @@
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;تسعة برامج إضافية للاستيراد منها&lt;/strong&gt;: Xshell وWindTerm وmRemoteNG وRemmina وTabby وelecterm وKiTTY وSuperPuTTY وRemote Desktop Connection Manager. وتعمل جداول CSV أيضًا. وتنتقل كلمات المرور من MobaXterm إذا طلبت ذلك.&lt;/li&gt;
 &lt;li&gt;نسخ احتياطية، والجلسات المحذوفة مؤخرًا، ومزامنة عبر مجلد خاص بك، متوقفة افتراضيًا.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;أجهزة Tailscale&lt;/strong&gt; في قائمة: اتصل عبر SSH، أو احفظ جهازًا كجلسة (&lt;a href=&quot;https://myxterm.org/ar/articles/tailscale-devices-ssh-client&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;اجعله-على-ذوقك&quot;&gt;اجعله على ذوقك&lt;/h3&gt;
 &lt;ul&gt;

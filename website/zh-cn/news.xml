@@ -70,6 +70,7 @@
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;新增九款可导入的程序&lt;/strong&gt;：Xshell、WindTerm、mRemoteNG、Remmina、Tabby、electerm、KiTTY、SuperPuTTY 和 Remote Desktop Connection Manager。CSV 表格也可以。如果你要求导入，MobaXterm 中的密码也会一并导入。&lt;/li&gt;
 &lt;li&gt;备份、最近删除的会话，以及通过你自己的文件夹同步（默认关闭）。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Tailscale 设备&lt;/strong&gt;列表：通过 SSH 连接，或把设备保存为会话（&lt;a href=&quot;https://myxterm.org/zh-cn/articles/tailscale-devices-ssh-client&quot;&gt;操作方法&lt;/a&gt;）。&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;按你的习惯设置&quot;&gt;按你的习惯设置&lt;/h3&gt;
 &lt;ul&gt;
