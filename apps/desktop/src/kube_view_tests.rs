@@ -262,6 +262,7 @@ fn what_is_typed_stays_in_the_sheet() {
 }
 
 #[gpui::test]
+#[ignore = "runs in a throw-away profile, started by what_is_typed_stays_in_the_sheet"]
 fn keyboard_child(cx: &mut TestAppContext) {
     let (ws, cx) = open(cx, 0);
     let tabs = ["web-1", "web-2"].map(|session| {
