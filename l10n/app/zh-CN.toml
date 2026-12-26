@@ -14735,6 +14735,11 @@ src = "Reading known_hosts…"
 tgt = "正在读取 known_hosts…"
 draft = "machine"
 
+[msg.7e5ac9a51b86e87a]
+src = "No device has asked for a file yet. If one can't get through, look at this computer's firewall."
+tgt = "还没有设备请求文件。如果设备无法连接，请检查此计算机的防火墙。"
+draft = "machine"
+
 [msg.7e5e31bb69261597]
 ctx = "form hint"
 src = " save   "
@@ -14882,11 +14887,6 @@ draft = "machine"
 src_one = "{n} skipped ({kinds}): these session types aren't imported yet."
 src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_other = "已跳过 {n} 个（{kinds}）：暂不导入这些会话类型。"
-draft = "machine"
-
-[msg.7fef6637595032ae]
-src = "No device has asked for a file yet."
-tgt = "还没有设备请求文件。"
 draft = "machine"
 
 [msg.7ff621db765eebc2]
@@ -27807,6 +27807,12 @@ src = "MyXterm's X server wasn't started: the file that says whether it is still
 tgt = "未启动 MyXterm 的 X 服务器：无法读取记录其是否仍然安全的文件。下次成功检查更新时会重新写入该文件。"
 draft = "machine"
 
+[msg.ece0cbc039f5da96]
+ctx = "palette search words"
+src = "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
+tgt = "ping 端口扫描 网络扫描 路由跟踪 traceroute dns 抓包 数据包捕获 tcpdump wireshark pcap 嗅探 tftp http 文件服务器 固件"
+draft = "machine"
+
 [msg.ecfc8f6558189c2a]
 ctx = "agents page"
 src = "AI agents"
@@ -28870,12 +28876,6 @@ draft = "machine"
 [msg.f5dda154af938ceb]
 src = "The keychain of this computer didn't give the key of the sync folder: {e}."
 tgt = "此计算机的钥匙串未提供同步文件夹的密钥：{e}。"
-draft = "machine"
-
-[msg.f5e59640d1d7aefe]
-ctx = "palette search words"
-src = "ping port scan traceroute dns tftp http file server firmware"
-tgt = "ping 端口扫描 路由跟踪 dns tftp http 文件服务器 固件"
 draft = "machine"
 
 [msg.f5f51ca1664559d0]

@@ -180,7 +180,7 @@ fn search_words(id: &str) -> Option<&'static str> {
         "a-monitor-panel" => tr!(ctx = "palette search words", "cpu memory disk load top"),
         "a-nettools" => tr!(
             ctx = "palette search words",
-            "ping port scan traceroute dns tftp http file server firmware"
+            "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
         ),
         "a-connect" => tr!(ctx = "palette search words", "quick connect ssh telnet"),
         "a-new" => tr!(
@@ -1887,6 +1887,8 @@ mod tests {
             ("preferences", "a-settings"),
             ("detach", "a-tab-new-window"),
             ("quake", "a-drop-terminal"),
+            ("packet capture", "a-nettools"),
+            ("scanner", "a-nettools"),
         ] {
             assert!(find(q).contains(&id.to_string()), "{q}: {:?}", find(q));
         }

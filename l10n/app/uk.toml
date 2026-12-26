@@ -15029,6 +15029,11 @@ src = "Reading known_hosts…"
 tgt = "Читання known_hosts…"
 draft = "machine"
 
+[msg.7e5ac9a51b86e87a]
+src = "No device has asked for a file yet. If one can't get through, look at this computer's firewall."
+tgt = "Поки що жоден пристрій не запитав файл. Якщо пристрій не може підключитися, перевірте брандмауер цього комп’ютера."
+draft = "machine"
+
 [msg.7e5e31bb69261597]
 ctx = "form hint"
 src = " save   "
@@ -15178,11 +15183,6 @@ src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_one = "Пропущено {n} ({kinds}): ці типи сеансів поки не імпортуються."
 tgt_few = "Пропущено {n} ({kinds}): ці типи сеансів поки не імпортуються."
 tgt_many = "Пропущено {n} ({kinds}): ці типи сеансів поки не імпортуються."
-draft = "machine"
-
-[msg.7fef6637595032ae]
-src = "No device has asked for a file yet."
-tgt = "Поки жоден пристрій не запитав файл."
 draft = "machine"
 
 [msg.7ff621db765eebc2]
@@ -28357,6 +28357,12 @@ src = "MyXterm's X server wasn't started: the file that says whether it is still
 tgt = "X-сервер MyXterm не запущено: файл, де записано, чи він ще безпечний, не читається. Наступна успішна перевірка оновлень запише його заново."
 draft = "machine"
 
+[msg.ece0cbc039f5da96]
+ctx = "palette search words"
+src = "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
+tgt = "пінг ping сканер мережі портів трасування traceroute dns захоплення пакетів трафіку tcpdump wireshark pcap сніфер tftp http файловий сервер прошивка"
+draft = "machine"
+
 [msg.ecfc8f6558189c2a]
 ctx = "agents page"
 src = "AI agents"
@@ -29440,12 +29446,6 @@ draft = "machine"
 [msg.f5dda154af938ceb]
 src = "The keychain of this computer didn't give the key of the sync folder: {e}."
 tgt = "В’язка ключів цього комп’ютера не видала ключ папки синхронізації: {e}."
-draft = "machine"
-
-[msg.f5e59640d1d7aefe]
-ctx = "palette search words"
-src = "ping port scan traceroute dns tftp http file server firmware"
-tgt = "пінг сканер портів трасування dns tftp http файловий сервер прошивка"
 draft = "machine"
 
 [msg.f5f51ca1664559d0]

@@ -15029,6 +15029,11 @@ src = "Reading known_hosts…"
 tgt = "Lecture de known_hosts…"
 draft = "machine"
 
+[msg.7e5ac9a51b86e87a]
+src = "No device has asked for a file yet. If one can't get through, look at this computer's firewall."
+tgt = "Aucun appareil n’a encore demandé de fichier. Si l’un d’eux n’y arrive pas, vérifiez le pare-feu de cet ordinateur."
+draft = "machine"
+
 [msg.7e5e31bb69261597]
 ctx = "form hint"
 src = " save   "
@@ -15178,11 +15183,6 @@ src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_one = "{n} ignorée ({kinds}) : ce type de session n’est pas encore importé."
 tgt_many = "{n} ignorées ({kinds}) : ces types de session ne sont pas encore importés."
 tgt_other = "{n} ignorées ({kinds}) : ces types de session ne sont pas encore importés."
-draft = "machine"
-
-[msg.7fef6637595032ae]
-src = "No device has asked for a file yet."
-tgt = "Aucun équipement n’a encore demandé de fichier."
 draft = "machine"
 
 [msg.7ff621db765eebc2]
@@ -28357,6 +28357,12 @@ src = "MyXterm's X server wasn't started: the file that says whether it is still
 tgt = "Le serveur X de MyXterm n’a pas été démarré : le fichier qui indique s’il est encore sûr est illisible. La prochaine recherche de mises à jour réussie le réécrira."
 draft = "machine"
 
+[msg.ece0cbc039f5da96]
+ctx = "palette search words"
+src = "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
+tgt = "ping scan de ports scanner réseau traceroute dns capture de paquets tcpdump wireshark pcap sniffer tftp http serveur de fichiers firmware"
+draft = "machine"
+
 [msg.ecfc8f6558189c2a]
 ctx = "agents page"
 src = "AI agents"
@@ -29440,12 +29446,6 @@ draft = "machine"
 [msg.f5dda154af938ceb]
 src = "The keychain of this computer didn't give the key of the sync folder: {e}."
 tgt = "Le trousseau de cet ordinateur n’a pas donné la clé du dossier de synchronisation : {e}."
-draft = "machine"
-
-[msg.f5e59640d1d7aefe]
-ctx = "palette search words"
-src = "ping port scan traceroute dns tftp http file server firmware"
-tgt = "ping scan de ports traceroute dns tftp http serveur de fichiers micrologiciel firmware"
 draft = "machine"
 
 [msg.f5f51ca1664559d0]

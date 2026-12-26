@@ -14732,6 +14732,11 @@ kind = "plain"
 src = "Reading known_hosts…"
 files = ["apps/desktop/src/keys_view.rs"]
 
+[msg.7e5ac9a51b86e87a]
+kind = "plain"
+src = "No device has asked for a file yet. If one can't get through, look at this computer's firewall."
+files = ["apps/desktop/src/nettools_serve.rs"]
+
 [msg.7e5e31bb69261597]
 kind = "plain"
 ctx = "form hint"
@@ -14880,11 +14885,6 @@ kind = "plain"
 src_one = "{n} skipped ({kinds}): these session types aren't imported yet."
 src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 files = ["apps/desktop/src/import_view.rs"]
-
-[msg.7fef6637595032ae]
-kind = "plain"
-src = "No device has asked for a file yet."
-files = ["apps/desktop/src/nettools_serve.rs"]
 
 [msg.7ff621db765eebc2]
 kind = "plain"
@@ -27809,6 +27809,12 @@ kind = "safety"
 src = "MyXterm's X server wasn't started: the file that says whether it is still safe can't be read. The next successful update check writes it anew."
 files = ["apps/desktop/src/own_x.rs"]
 
+[msg.ece0cbc039f5da96]
+kind = "plain"
+ctx = "palette search words"
+src = "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.ecfc8f6558189c2a]
 kind = "plain"
 ctx = "agents page"
@@ -28873,12 +28879,6 @@ files = ["apps/desktop/src/terminal_view.rs"]
 kind = "plain"
 src = "The keychain of this computer didn't give the key of the sync folder: {e}."
 files = ["apps/desktop/src/sync_page.rs"]
-
-[msg.f5e59640d1d7aefe]
-kind = "plain"
-ctx = "palette search words"
-src = "ping port scan traceroute dns tftp http file server firmware"
-files = ["apps/desktop/src/palette.rs"]
 
 [msg.f5f51ca1664559d0]
 kind = "plain"

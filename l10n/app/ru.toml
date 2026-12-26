@@ -15011,6 +15011,11 @@ src = "Reading known_hosts…"
 tgt = "Чтение known_hosts…"
 draft = "machine"
 
+[msg.7e5ac9a51b86e87a]
+src = "No device has asked for a file yet. If one can't get through, look at this computer's firewall."
+tgt = "Пока ни одно устройство не запросило файл. Если устройство не может подключиться, проверьте брандмауэр этого компьютера."
+draft = "machine"
+
 [msg.7e5e31bb69261597]
 ctx = "form hint"
 src = " save   "
@@ -15160,11 +15165,6 @@ src_other = "{n} skipped ({kinds}): these session types aren't imported yet."
 tgt_one = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
 tgt_few = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
 tgt_many = "Пропущено {n} ({kinds}): эти типы сессий пока не импортируются."
-draft = "machine"
-
-[msg.7fef6637595032ae]
-src = "No device has asked for a file yet."
-tgt = "Пока ни одно устройство не запросило файл."
 draft = "machine"
 
 [msg.7ff621db765eebc2]
@@ -28339,6 +28339,12 @@ src = "MyXterm's X server wasn't started: the file that says whether it is still
 tgt = "X-сервер MyXterm не запущен: файл, где записано, безопасен ли он ещё, не читается. Следующая успешная проверка обновлений запишет его заново."
 draft = "machine"
 
+[msg.ece0cbc039f5da96]
+ctx = "palette search words"
+src = "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
+tgt = "пинг ping сканер сети портов трассировка traceroute dns захват пакетов трафика tcpdump wireshark pcap сниффер tftp http файловый сервер прошивка"
+draft = "machine"
+
 [msg.ecfc8f6558189c2a]
 ctx = "agents page"
 src = "AI agents"
@@ -29422,12 +29428,6 @@ draft = "machine"
 [msg.f5dda154af938ceb]
 src = "The keychain of this computer didn't give the key of the sync folder: {e}."
 tgt = "Хранилище ключей этого компьютера не выдало ключ папки синхронизации: {e}."
-draft = "machine"
-
-[msg.f5e59640d1d7aefe]
-ctx = "palette search words"
-src = "ping port scan traceroute dns tftp http file server firmware"
-tgt = "пинг сканер портов трассировка dns tftp http файловый сервер прошивка"
 draft = "machine"
 
 [msg.f5f51ca1664559d0]
