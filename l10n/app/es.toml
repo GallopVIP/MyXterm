@@ -9466,11 +9466,6 @@ src = "{setting}: {why}"
 tgt = "{setting}: {why}"
 draft = "machine"
 
-[msg.542767a1af8af527]
-src = "Couldn't duplicate: {err}"
-tgt = "No se pudo duplicar: {err}"
-draft = "machine"
-
 [msg.54451e9fef4bdd40]
 src = "the secret-store task stopped unexpectedly; nothing was saved anywhere else"
 tgt = "la tarea del almacén de secretos se detuvo inesperadamente; no se guardó nada en ningún otro sitio"
@@ -28888,4 +28883,1086 @@ draft = "machine"
 [msg.fff38d8b8339bf1e]
 src = "Deleted sessions stay here for 30 days, with their folders. Passwords in the keychain are never touched."
 tgt = "Las sesiones eliminadas permanecen aquí 30 días, con sus carpetas. Las contraseñas del llavero nunca se tocan."
+draft = "machine"
+
+[msg.031ad400c68951b9]
+src = "One list of servers for the whole team, in a folder that the team already has: a network share, Nextcloud, Dropbox or a git checkout. Everybody signs in with their own password or key. No account, and no server of ours."
+tgt = "Una lista de servidores para todo el equipo, en una carpeta que el equipo ya tiene: un recurso de red, Nextcloud, Dropbox o una copia de trabajo de git. Cada persona inicia sesión con su propia contraseña o clave. Sin cuenta y sin ningún servidor nuestro."
+draft = "machine"
+
+[msg.03925930814b23bb]
+src = "Sign it myself"
+tgt = "Firmarla yo"
+draft = "machine"
+
+[msg.0488bf157eb3a2d2]
+src = "The team is full."
+tgt = "El equipo está completo."
+draft = "machine"
+
+[msg.0525da2879f11d96]
+src = "The others don't have your ssh config. Write the way into the session as a jump host, then publish it."
+tgt = "Los demás no tienen su configuración de SSH. Escriba el camino en la sesión como host de salto y después publíquela."
+draft = "machine"
+
+[msg.071fa9f32b094760]
+src = "It signs in as somebody else."
+tgt = "Inicia sesión como otra persona."
+draft = "machine"
+
+[msg.08be33eadec09bbb]
+src = "The team “{team}” is here already. Make a new one only when nobody has an owner's key any more: everybody has to join again."
+tgt = "El equipo «{team}» ya está aquí. Cree uno nuevo solo si ya nadie tiene la clave de un propietario: todos tendrán que unirse otra vez."
+draft = "machine"
+
+[msg.097f2216587f092c]
+src = "It goes through a proxy, a gateway or another session, and the team wouldn't get that part."
+tgt = "Pasa por un proxy, una puerta de enlace u otra sesión, y el equipo no recibiría esa parte."
+draft = "machine"
+
+[msg.09ef343fb7562dc8]
+src = "Remove it here"
+tgt = "Quitarla aquí"
+draft = "machine"
+
+[msg.0c105b0d63e5a5f3]
+src = "Share the user name too"
+tgt = "Compartir también el nombre de usuario"
+draft = "machine"
+
+[msg.0fd661e2ae0b2c06]
+src = "“{name}” leads to a new place, so this went off: {what}."
+tgt = "«{name}» lleva a un destino nuevo, así que se desactivó esto: {what}."
+draft = "machine"
+
+[msg.1168a11ee16b03b1]
+src = "Changed: “{name}”"
+tgt = "Cambiada: «{name}»"
+draft = "machine"
+
+[msg.11b3205a076de220]
+src = "A new team in {folder}."
+tgt = "Un equipo nuevo en {folder}."
+draft = "machine"
+
+[msg.15a144c7a58c48c9]
+src = "This connection isn't encrypted: what you type there can be read on the way."
+tgt = "Esta conexión no está cifrada: lo que escriba ahí puede leerse por el camino."
+draft = "machine"
+
+[msg.16775f0e7bb4eac5]
+src = "Make the team"
+tgt = "Crear el equipo"
+draft = "machine"
+
+[msg.18b2aaa27abc86c6]
+src = "You are the only owner. When you leave, your key is deleted and nobody can change the list of people any more. Add a second owner first."
+tgt = "Usted es el único propietario. Cuando salga, se borrará su clave y nadie podrá cambiar ya la lista de personas. Añada antes un segundo propietario."
+draft = "machine"
+
+[msg.1962087baacc23e1]
+src_one = "{n} file belongs to another team."
+src_other = "{n} files belong to another team."
+tgt_one = "{n} archivo pertenece a otro equipo."
+tgt_many = "{n} de archivos pertenecen a otro equipo."
+tgt_other = "{n} archivos pertenecen a otro equipo."
+draft = "machine"
+
+[msg.1a7a7284f7d76c8b]
+src = "Make a team…"
+tgt = "Crear un equipo…"
+draft = "machine"
+
+[msg.1ace18657c60da0e]
+src = "Code of the team: {code}"
+tgt = "Código del equipo: {code}"
+draft = "machine"
+
+[msg.1f2938297ddd9ca1]
+src = "The team's list of people in the folder is damaged or not properly signed. The one this computer knows still holds."
+tgt = "La lista de personas del equipo en la carpeta está dañada o mal firmada. Sigue valiendo la que conoce este ordenador."
+draft = "machine"
+
+[msg.1f349efc7acd9de2]
+src = "Everything in the folder “{folder}” is with the team. Put sessions into it to share them; nothing goes out before you press Publish."
+tgt = "Todo lo que hay en la carpeta «{folder}» está ya en el equipo. Ponga sesiones en ella para compartirlas; no sale nada antes de que pulse Publicar."
+draft = "machine"
+
+[msg.1f68d298f411c687]
+src = "Remove from the team…"
+tgt = "Quitar del equipo…"
+draft = "machine"
+
+[msg.1fe1901a9357f944]
+ctx = "when"
+src_one = "{n} day ago"
+src_other = "{n} days ago"
+tgt_one = "hace {n} día"
+tgt_many = "hace {n} de días"
+tgt_other = "hace {n} días"
+draft = "machine"
+
+[msg.214ba7903734327f]
+src = "Take them all"
+tgt = "Tomarlas todas"
+draft = "machine"
+
+[msg.215c5cb815b0dcae]
+src = "Looking at your ssh config…"
+tgt = "Consultando su configuración de SSH…"
+draft = "machine"
+
+[msg.23041c044a7737e2]
+src = "Your name, as the team sees it"
+tgt = "Su nombre, tal como lo ve el equipo"
+draft = "machine"
+
+[msg.239fe514b338c647]
+src = "The team's list of people is damaged or not properly signed."
+tgt = "La lista de personas del equipo está dañada o mal firmada."
+draft = "machine"
+
+[msg.24497bf3e9d5ab67]
+src = "Check that this is the host you mean before you sign in."
+tgt = "Compruebe que este es el host que quiere antes de iniciar sesión."
+draft = "machine"
+
+[msg.2525be60c22d65a4]
+src = "Take the team's"
+tgt = "Tomar la del equipo"
+draft = "machine"
+
+[msg.252a222168a28f3f]
+src = "User: {old} → {new}"
+tgt = "Usuario: {old} → {new}"
+draft = "machine"
+
+[msg.256f6b52201f61bf]
+ctx = "settings section"
+src = "Teams"
+tgt = "Equipos"
+draft = "machine"
+
+[msg.266806c140376a06]
+src = "It leads to another place."
+tgt = "Lleva a otro destino."
+draft = "machine"
+
+[msg.27f2efbb085fa40c]
+ctx = "team"
+src = "Join"
+tgt = "Unirse"
+draft = "machine"
+
+[msg.2918dc22c60c7936]
+src = "Looked at {date}. Last change from the team: {when}."
+tgt = "Consultado: {date}. Último cambio del equipo: {when}."
+draft = "machine"
+
+[msg.2924f04b3fb878c2]
+src = "Its notes look as if they held a password, so they stay here."
+tgt = "Sus notas parecen contener una contraseña, así que se quedan aquí."
+draft = "machine"
+
+[msg.293569f6acd7b3b2]
+src = "your team has moved \"{name}\" to another place: open it by hand to decide"
+tgt = "su equipo ha llevado «{name}» a otro destino: ábrala a mano para decidir"
+draft = "machine"
+
+[msg.2c1f9eb87ae713b5]
+src = "I want to edit"
+tgt = "Quiero editar"
+draft = "machine"
+
+[msg.2f986dee29ad4b5d]
+src = "Ask the person who changed it if you didn't expect this. A password typed at the wrong host is lost."
+tgt = "Si no lo esperaba, pregunte a quien lo cambió. Una contraseña escrita en el host equivocado está perdida."
+draft = "machine"
+
+[msg.311f1e7ddc0661d6]
+src_one = "{n} session was published."
+src_other = "{n} sessions were published."
+tgt_one = "Se publicó {n} sesión."
+tgt_many = "Se publicaron {n} de sesiones."
+tgt_other = "Se publicaron {n} sesiones."
+draft = "machine"
+
+[msg.312e4798876f268b]
+src_one = "{n} file in the folder isn't signed or was changed outside MyXterm. It isn't used."
+src_other = "{n} files in the folder aren't signed or were changed outside MyXterm. They aren't used."
+tgt_one = "{n} archivo de la carpeta no está firmado o se cambió fuera de MyXterm. No se usa."
+tgt_many = "{n} de archivos de la carpeta no están firmados o se cambiaron fuera de MyXterm. No se usan."
+tgt_other = "{n} archivos de la carpeta no están firmados o se cambiaron fuera de MyXterm. No se usan."
+draft = "machine"
+
+[msg.3498c5133119315b]
+src_one = "Teams: {n} to review"
+src_other = "Teams: {n} to review"
+tgt_one = "Equipos: {n} por revisar"
+tgt_many = "Equipos: {n} por revisar"
+tgt_other = "Equipos: {n} por revisar"
+draft = "machine"
+
+[msg.34aa8c31353a30d7]
+src = "Close the session editor first."
+tgt = "Cierre primero el editor de sesiones."
+draft = "machine"
+
+[msg.3529e10a69bf4730]
+src = "With the new place this goes off here: {what}. One click in Settings > Teams puts it back."
+tgt = "Con el nuevo destino se desactiva aquí: {what}. Un clic en Configuración > Equipos lo vuelve a activar."
+draft = "machine"
+
+[msg.35f8828808a4a669]
+src = "“{name}” differs from the team: {fields}."
+tgt = "«{name}» difiere del equipo: {fields}."
+draft = "machine"
+
+[msg.3658479862d37125]
+src = "This list doesn't go on from the one you have: it was signed beside it."
+tgt = "Esta lista no continúa la que usted tiene: se firmó en paralelo."
+draft = "machine"
+
+[msg.36f8c0a75729d9f1]
+src = "Not everything was read yet; the next look goes on."
+tgt = "Aún no se ha leído todo; la próxima consulta continúa."
+draft = "machine"
+
+[msg.37129413a55959ab]
+src = "It would no longer be guarded as PROD."
+tgt = "Ya no estaría protegida como PROD."
+draft = "machine"
+
+[msg.37ac20aa8945db7d]
+src = "Its terminal type or one of its times can't be used in a team."
+tgt = "Su tipo de terminal o uno de sus tiempos no puede usarse en un equipo."
+draft = "machine"
+
+[msg.395324e77cd57ab0]
+src = "There are two lists of people in the folder that don't follow from each other. Nothing is taken from either; an owner puts one back."
+tgt = "En la carpeta hay dos listas de personas que no se siguen una de otra. No se toma nada de ninguna; un propietario repone una."
+draft = "machine"
+
+[msg.40fd8cf4b740f0d7]
+src = "A newer MyXterm wrote it, with something this one doesn't know. Update this one first."
+tgt = "Lo escribió un MyXterm más nuevo, con algo que este no conoce. Actualice primero este."
+draft = "machine"
+
+[msg.411d59239708122e]
+src = "Written into the team's folder."
+tgt = "Escrito en la carpeta del equipo."
+draft = "machine"
+
+[msg.4362ada6897b385f]
+src = "Another team is in this folder now. If your team was made again, join it with the new invitation: your sessions and what you added stay."
+tgt = "En esta carpeta hay ahora otro equipo. Si su equipo se creó de nuevo, únase con la nueva invitación: sus sesiones y lo que añadió se conservan."
+draft = "machine"
+
+[msg.43719c7112c398a5]
+src = "Type your name first."
+tgt = "Escriba primero su nombre."
+draft = "machine"
+
+[msg.439ab41ecbccb2ee]
+src_one = "{n} new session came at once."
+src_other = "{n} new sessions came at once."
+tgt_one = "Llegó {n} sesión nueva de golpe."
+tgt_many = "Llegaron {n} de sesiones nuevas de golpe."
+tgt_other = "Llegaron {n} sesiones nuevas de golpe."
+draft = "machine"
+
+[msg.466c3f178335668c]
+src = "One list of servers for a whole team, in a folder the team already has. Passwords and keys are never shared: everybody signs in with their own. Every change is signed, and a session that is moved to another host asks before it connects. No account, no server of ours."
+tgt = "Una lista de servidores para todo un equipo, en una carpeta que el equipo ya tiene. Las contraseñas y claves nunca se comparten: cada persona usa las suyas. Cada cambio va firmado, y una sesión que se lleva a otro host pregunta antes de conectar. Sin cuenta y sin ningún servidor nuestro."
+draft = "machine"
+
+[msg.47a311d30d5cba62]
+src = "You have changed this here yourself: {fields}."
+tgt = "Esto lo ha cambiado usted aquí: {fields}."
+draft = "machine"
+
+[msg.4944b2af0d737494]
+src = "With the new place this goes off here: {what}."
+tgt = "Con el nuevo destino se desactiva aquí: {what}."
+draft = "machine"
+
+[msg.49decb3834247ee0]
+src_one = "{n} file in the folder can't be read."
+src_other = "{n} files in the folder can't be read."
+tgt_one = "{n} archivo de la carpeta no se puede leer."
+tgt_many = "{n} de archivos de la carpeta no se pueden leer."
+tgt_other = "{n} archivos de la carpeta no se pueden leer."
+draft = "machine"
+
+[msg.49ef58291ae0217d]
+src = "The team's list of people is gone from the folder. The one this computer knows still holds."
+tgt = "La lista de personas del equipo ya no está en la carpeta. Sigue valiendo la que conoce este ordenador."
+draft = "machine"
+
+[msg.4a1b806f50e0e95e]
+src = "Remove it for everybody"
+tgt = "Quitarla para todos"
+draft = "machine"
+
+[msg.4b352b2e6119fd19]
+src = "Name of the team"
+tgt = "Nombre del equipo"
+draft = "machine"
+
+[msg.4c53b163a3cecf55]
+src = "Show more"
+tgt = "Mostrar más"
+draft = "machine"
+
+[msg.4c541362fcef638b]
+src = "Something has changed meanwhile. Look again and decide."
+tgt = "Algo ha cambiado entretanto. Vuelva a mirarlo y decida."
+draft = "machine"
+
+[msg.4c925c9e79ca8ab6]
+src = "Use the team's"
+tgt = "Usar la del equipo"
+draft = "machine"
+
+[msg.50ceac117c274f18]
+src = "First connection to “{name}”"
+tgt = "Primera conexión a «{name}»"
+draft = "machine"
+
+[msg.50e85b2fa068ac87]
+src = "It would become a lab session, where fewer questions are asked."
+tgt = "Pasaría a ser una sesión de laboratorio, donde se hacen menos preguntas."
+draft = "machine"
+
+[msg.52243ee74babf4db]
+src = "You are in the team, but nobody has compared its code yet."
+tgt = "Ya está en el equipo, pero nadie ha comparado aún su código."
+draft = "machine"
+
+[msg.525930dde0175088]
+src = "\"{name}\" is new from your team: open it once by hand first"
+tgt = "«{name}» es nueva de su equipo: ábrala antes una vez a mano"
+draft = "machine"
+
+[msg.52ce19242e1183f0]
+src = "It came together with very many others."
+tgt = "Llegó junto con muchísimas otras."
+draft = "machine"
+
+[msg.5409a8c752b25270]
+src = "Publish"
+tgt = "Publicar"
+draft = "machine"
+
+[msg.54dede5c07055d5a]
+src = "Look now"
+tgt = "Consultar ahora"
+draft = "machine"
+
+[msg.5728cd98e4d83e6c]
+src_one = "{n} team"
+src_other = "{n} teams"
+tgt_one = "{n} equipo"
+tgt_many = "{n} de equipos"
+tgt_other = "{n} equipos"
+draft = "machine"
+
+[msg.5826fe31b23533bf]
+src = "Its notes are too long or hide characters."
+tgt = "Sus notas son demasiado largas o esconden caracteres."
+draft = "machine"
+
+[msg.593c1f34fb4877f0]
+src = "I asked them. Agree"
+tgt = "Ya pregunté. Aceptar"
+draft = "machine"
+
+[msg.596bd9b1de3ed485]
+src = "Its user name can't be used in a team."
+tgt = "Su nombre de usuario no puede usarse en un equipo."
+draft = "machine"
+
+[msg.5c0e6b264a6cc8ad]
+src = "Its file isn't signed any more: somebody has changed it outside MyXterm."
+tgt = "Su archivo ya no está firmado: alguien lo cambió fuera de MyXterm."
+draft = "machine"
+
+[msg.5df4da01887d78c5]
+src = "The list of people was changed."
+tgt = "Se cambió la lista de personas."
+draft = "machine"
+
+[msg.5f5e1e9d20e61fa3]
+src = "Another session with its name waits."
+tgt = "Otra sesión con su nombre está esperando."
+draft = "machine"
+
+[msg.6492f430f847a6a4]
+src = "The folder has an older version of it than this computer has seen."
+tgt = "La carpeta tiene una versión más antigua de la que ya vio este ordenador."
+draft = "machine"
+
+[msg.65e3e4aea1f24f77]
+src = "The invitation that an owner sent you. Without it anybody could have made this team; you can also compare the code later."
+tgt = "La invitación que le envió un propietario. Sin ella, cualquiera podría haber creado este equipo; también puede comparar el código más tarde."
+draft = "machine"
+
+[msg.691e3151ccaab38b]
+src = "You are in the team."
+tgt = "Ya está en el equipo."
+draft = "machine"
+
+[msg.6ac8ece85e6a8d67]
+src_one = "{n} file has something in it that MyXterm doesn't accept."
+src_other = "{n} files have something in them that MyXterm doesn't accept."
+tgt_one = "{n} archivo contiene algo que MyXterm no acepta."
+tgt_many = "{n} de archivos contienen algo que MyXterm no acepta."
+tgt_other = "{n} archivos contienen algo que MyXterm no acepta."
+draft = "machine"
+
+[msg.6b49e785f0a0b8d3]
+src = "Its file was signed by somebody who isn't in the team."
+tgt = "Su archivo lo firmó alguien que no está en el equipo."
+draft = "machine"
+
+[msg.6b70c9464bfa334a]
+src = "Use the new place"
+tgt = "Usar el nuevo destino"
+draft = "machine"
+
+[msg.6ca5f2dc0bec385f]
+src = "This folder belongs to another team than the invitation."
+tgt = "Esta carpeta pertenece a un equipo distinto del de la invitación."
+draft = "machine"
+
+[msg.6cf8d2b01bc778ae]
+src_one = "{n} session of theirs that you have was signed again by you."
+src_other = "{n} sessions of theirs that you have were signed again by you."
+tgt_one = "Usted volvió a firmar {n} sesión suya que ya tenía."
+tgt_many = "Usted volvió a firmar {n} de sesiones suyas que ya tenía."
+tgt_other = "Usted volvió a firmar {n} sesiones suyas que ya tenía."
+draft = "machine"
+
+[msg.6d8afed9e09cc897]
+src = "Nobody has compared this team's code on this computer, so the names may be anybody's. Settings > Teams."
+tgt = "En este ordenador nadie ha comparado el código de este equipo, así que los nombres pueden ser de cualquiera. Configuración > Equipos."
+draft = "machine"
+
+[msg.6f5034791d7491bb]
+src = "Not looked at yet."
+tgt = "Aún sin consultar."
+draft = "machine"
+
+[msg.703af13b9316dfc5]
+src = "Add as editor"
+tgt = "Añadir como editor"
+draft = "machine"
+
+[msg.707682d089bdf3c4]
+src = "Its file was written by a newer MyXterm."
+tgt = "Su archivo lo escribió un MyXterm más nuevo."
+draft = "machine"
+
+[msg.7213c98f5c68ce97]
+src = "Paste the line here"
+tgt = "Pegue aquí la línea"
+draft = "machine"
+
+[msg.725c58c2108c4be7]
+src = "Another MyXterm is working with your team folders. Try again in a moment."
+tgt = "Otro MyXterm está trabajando con sus carpetas de equipo. Inténtelo de nuevo en un momento."
+draft = "machine"
+
+[msg.72d8bc180a1fe57f]
+src = "Publish all {n}"
+tgt = "Publicar las {n}"
+draft = "machine"
+
+[msg.7354e6bfc338250e]
+src = "Demo mode has no team folders."
+tgt = "El modo de demostración no tiene carpetas de equipo."
+draft = "machine"
+
+[msg.74ce41bc093fda99]
+ctx = "role in a team"
+src = "Editor"
+tgt = "Editor"
+draft = "machine"
+
+[msg.7544a176f71bb4d8]
+src = "New from your team: MyXterm asks before it connects."
+tgt = "Nueva de su equipo: MyXterm pregunta antes de conectar."
+draft = "machine"
+
+[msg.76281791bafca083]
+src = "The team has removed “{name}”."
+tgt = "El equipo ha quitado «{name}»."
+draft = "machine"
+
+[msg.78823734279ba0eb]
+src = "New: “{name}”"
+tgt = "Nueva: «{name}»"
+draft = "machine"
+
+[msg.78fba50b47142826]
+src = "MyXterm is writing into a team folder. Try again in a moment."
+tgt = "MyXterm está escribiendo en una carpeta de equipo. Inténtelo de nuevo en un momento."
+draft = "machine"
+
+[msg.79e4a8c3ebcd91d1]
+src_one = "{n} more isn't shown."
+src_other = "{n} more aren't shown."
+tgt_one = "Hay {n} más que no se muestra."
+tgt_many = "Hay {n} más que no se muestran."
+tgt_other = "Hay {n} más que no se muestran."
+draft = "machine"
+
+[msg.7c6fdf5684f1006a]
+ctx = "when"
+src = "today"
+tgt = "hoy"
+draft = "machine"
+
+[msg.7d0508b452dfc031]
+src = "Signed by {person}."
+tgt = "Firmada por {person}."
+draft = "machine"
+
+[msg.7d512ef419b702bc]
+src = "The invitation is on the clipboard. It holds no secret, but send it on a way you trust: a chat you already use, not a file in the folder."
+tgt = "La invitación está en el portapapeles. No contiene ningún secreto, pero envíela por una vía de confianza: un chat que ya use, no un archivo en la carpeta."
+draft = "machine"
+
+[msg.8011af9d91ca1bf9]
+src = "Publish the real address"
+tgt = "Publicar la dirección real"
+draft = "machine"
+
+[msg.80a5ed889c84b57d]
+src = "It is PROD here."
+tgt = "Aquí es PROD."
+draft = "machine"
+
+[msg.81ee040fd81fc9b3]
+src = "Used for hosts where the team gives no user name. It stays on this computer."
+tgt = "Se usa en los hosts para los que el equipo no indica usuario. Se queda en este ordenador."
+draft = "machine"
+
+[msg.8231ce7000ceb499]
+src = "This isn't the code or the invitation of this team. If you copied all of it, somebody may have put another team into the folder."
+tgt = "Este no es el código ni la invitación de este equipo. Si lo copió entero, puede que alguien haya puesto otro equipo en la carpeta."
+draft = "machine"
+
+[msg.8309f534c8b2343e]
+src = "There are more files in the folder than MyXterm looks at. Some sessions may be missing."
+tgt = "En la carpeta hay más archivos de los que MyXterm examina. Pueden faltar algunas sesiones."
+draft = "machine"
+
+[msg.85950afe9c1ca3ce]
+src = "Copy the invitation"
+tgt = "Copiar la invitación"
+draft = "machine"
+
+[msg.875911159b9b963c]
+src = "Team folders aren't available in portable mode yet: an editor's key belongs in the keychain of a computer."
+tgt = "Las carpetas de equipo aún no están disponibles en modo portátil: la clave de un editor debe estar en el llavero de un ordenador."
+draft = "machine"
+
+[msg.89279ba56b4c1da2]
+src = "Bring it here"
+tgt = "Traerla aquí"
+draft = "machine"
+
+[msg.8e6ad976775928c8]
+src = "The team's folder can't be used: {error}"
+tgt = "No se puede usar la carpeta del equipo: {error}"
+draft = "machine"
+
+[msg.8eda3077b4a57859]
+src = "Key: {code}"
+tgt = "Clave: {code}"
+draft = "machine"
+
+[msg.90c765c41159783a]
+src = "This computer is in as many teams as it can be."
+tgt = "Este ordenador ya está en el máximo de equipos posible."
+draft = "machine"
+
+[msg.93e86125c9b8e537]
+src = "Send this line to an owner of the team. It holds no secret. Your key stays in the keychain of this computer. The code of your key: {code}"
+tgt = "Envíe esta línea a un propietario del equipo. No contiene ningún secreto. Su clave se queda en el llavero de este ordenador. El código de su clave: {code}"
+draft = "machine"
+
+[msg.95a6ebafb2541067]
+ctx = "role in a team"
+src = "Owner"
+tgt = "Propietario"
+draft = "machine"
+
+[msg.96f54ffe60b12798]
+src = "Its environment can't be used in a team."
+tgt = "Su entorno no puede usarse en un equipo."
+draft = "machine"
+
+[msg.977dd59cee066c48]
+src = "Your ssh config couldn't be asked about this name, so it wasn't published."
+tgt = "No se pudo consultar su configuración de SSH sobre este nombre, así que no se publicó."
+draft = "machine"
+
+[msg.97b6c56606ac0155]
+src = "The team “{team}” is in this folder. Its owners: {people}."
+tgt = "El equipo «{team}» está en esta carpeta. Sus propietarios: {people}."
+draft = "machine"
+
+[msg.9873d77dedf3b600]
+src = "The folder has two different versions of it with the same number."
+tgt = "La carpeta tiene dos versiones distintas con el mismo número."
+draft = "machine"
+
+[msg.98ad4f86fd604966]
+src = "{role}, this computer"
+tgt = "{role}, este ordenador"
+draft = "machine"
+
+[msg.99570af8c7114dec]
+src = "Their changes don't count any more. What they know and what is on their computer stays with them; take away their access to the folder too."
+tgt = "Sus cambios dejarán de contar. Lo que sabe y lo que hay en su ordenador se queda con esa persona; quítele también el acceso a la carpeta."
+draft = "machine"
+
+[msg.9af5a697b30555f4]
+src_one = "{n} session here"
+src_other = "{n} sessions here"
+tgt_one = "{n} sesión aquí"
+tgt_many = "{n} de sesiones aquí"
+tgt_other = "{n} sesiones aquí"
+draft = "machine"
+
+[msg.9b3efd9211d85252]
+src = "Open Settings > Teams"
+tgt = "Abrir Configuración > Equipos"
+draft = "machine"
+
+[msg.a10befdb4598190f]
+src = "Your ssh config couldn't be asked about this name."
+tgt = "No se pudo consultar su configuración de SSH sobre este nombre."
+draft = "machine"
+
+[msg.a20710b4ceef47d7]
+src = "Put it back on"
+tgt = "Volver a activarlo"
+draft = "machine"
+
+[msg.a33c83f8b04cf5b7]
+src = "Take it"
+tgt = "Tomarla"
+draft = "machine"
+
+[msg.a54c06e5b6b5d1e9]
+src = "Last change from the team: {when}."
+tgt = "Último cambio del equipo: {when}."
+draft = "machine"
+
+[msg.a6f9dad7eac64dbc]
+ctx = "question about a team's session"
+src = "Connect"
+tgt = "Conectar"
+draft = "machine"
+
+[msg.a7165dbb12adda3c]
+src = "You know the name “{name}”, but it led to {place}."
+tgt = "Usted conoce el nombre «{name}», pero llevaba a {place}."
+draft = "machine"
+
+[msg.a7a1851550cdb92a]
+src = "Your team has moved it: MyXterm asks before it connects."
+tgt = "Su equipo la ha llevado a otro destino: MyXterm pregunta antes de conectar."
+draft = "machine"
+
+[msg.a863667a85aea3ec]
+src = "Whoever can open the folder can read the names and addresses in it, so don't use a public place. Never shared: passwords, keys, one-time codes, commands, port forwards. A session that the team moves to another host asks you before it connects."
+tgt = "Quien pueda abrir la carpeta puede leer los nombres y direcciones que contiene, así que no use un lugar público. Nunca se comparten: contraseñas, claves, códigos de un solo uso, comandos, reenvíos de puertos. Una sesión que el equipo lleve a otro host le pregunta antes de conectar."
+draft = "machine"
+
+[msg.a869cb01306b5edc]
+src = "“{name}”: {fields}"
+tgt = "«{name}»: {fields}"
+draft = "machine"
+
+[msg.a91ed717b3d3be28]
+src = "Connect to the old one"
+tgt = "Conectar al antiguo"
+draft = "machine"
+
+[msg.ab78dbb2fa529792]
+ctx = "restore bar"
+src_one = "{n} with a question from your team"
+src_other = "{n} with a question from your team"
+tgt_one = "{n} con una pregunta de su equipo"
+tgt_many = "{n} con una pregunta de su equipo"
+tgt_other = "{n} con una pregunta de su equipo"
+draft = "machine"
+
+[msg.abea72b73ef9f7e9]
+src = "Whoever can open this folder can read the names and addresses in it."
+tgt = "Quien pueda abrir esta carpeta puede leer los nombres y direcciones que contiene."
+draft = "machine"
+
+[msg.ac903eebbbb74684]
+src = "Leave the team…"
+tgt = "Salir del equipo…"
+draft = "machine"
+
+[msg.ad31b3c3b5be5646]
+src = "It is the same team."
+tgt = "Es el mismo equipo."
+draft = "machine"
+
+[msg.b03f43f560863b0a]
+src = "It came to this computer: {when}."
+tgt = "Llegó a este ordenador: {when}."
+draft = "machine"
+
+[msg.b04364235c6223a2]
+src = "The folder has an older list of people than the invitation. It may not be up to date yet."
+tgt = "La carpeta tiene una lista de personas más antigua que la invitación. Quizá aún no esté al día."
+draft = "machine"
+
+[msg.b0e87be694c144e6]
+src = "This computer is in this team already."
+tgt = "Este ordenador ya está en este equipo."
+draft = "machine"
+
+[msg.b110d7aeee27f066]
+src = "Take them off the list"
+tgt = "Quitar de la lista"
+draft = "machine"
+
+[msg.b2c1ce356fca0377]
+src = "Its host can't be used in a team."
+tgt = "Su host no puede usarse en un equipo."
+draft = "machine"
+
+[msg.b490e3b9edf47c79]
+src = "It goes away for everybody who hasn't added something to it."
+tgt = "Desaparece para todos los que no le hayan añadido nada."
+draft = "machine"
+
+[msg.b570531f69c91467]
+src = "Remove them and leave"
+tgt = "Quitarlas y salir"
+draft = "machine"
+
+[msg.b637880b0f6949bc]
+src = "Its name can't be used in a team."
+tgt = "Su nombre no puede usarse en un equipo."
+draft = "machine"
+
+[msg.b7908de5df98912d]
+src = "Join a team…"
+tgt = "Unirse a un equipo…"
+draft = "machine"
+
+[msg.b8450d1734692a32]
+src = "Its file is damaged."
+tgt = "Su archivo está dañado."
+draft = "machine"
+
+[msg.bb77523e045af021]
+ctx = "setting search words"
+src = "team, share sessions, shared, colleagues, group, company, network share, nextcloud, dropbox, git, invite, editor"
+tgt = "equipo, compartir sesiones, compartido, compañeros, grupo, empresa, recurso de red, nextcloud, dropbox, git, invitar, editor"
+draft = "machine"
+
+[msg.bedee456d5275ad1]
+src = "Team folders"
+tgt = "Carpetas de equipo"
+draft = "machine"
+
+[msg.bfb69777b781e9b4]
+ctx = "team's details"
+src = "Close"
+tgt = "Cerrar"
+draft = "machine"
+
+[msg.c10e673104f4f22e]
+src = "Publish my version again"
+tgt = "Publicar de nuevo mi versión"
+draft = "machine"
+
+[msg.c134237f20a69a77]
+src = "Keep it as my own"
+tgt = "Conservarla como mía"
+draft = "machine"
+
+[msg.c2f56e6c7b1e4dd7]
+src = "From the team “{team}”, signed by {person}."
+tgt = "Del equipo «{team}», firmada por {person}."
+draft = "machine"
+
+[msg.c3f9115822d2bfbf]
+src = "The team's list of people was written by a newer MyXterm. Update this one."
+tgt = "La lista de personas del equipo la escribió un MyXterm más nuevo. Actualice este."
+draft = "machine"
+
+[msg.c557e00454a93a79]
+src = "The team has one owner. Add a second one, or your second computer: without an owner's key nobody can change the list of people any more."
+tgt = "El equipo tiene un solo propietario. Añada otro, o su segundo ordenador: sin la clave de un propietario nadie podrá cambiar ya la lista de personas."
+draft = "machine"
+
+[msg.c6e1ea859373cf14]
+src = "Nobody has compared this team's code yet. Ask an owner to read theirs to you, and type it here; or paste the invitation. AI agents get none of its sessions until then."
+tgt = "Nadie ha comparado aún el código de este equipo. Pida a un propietario que le lea el suyo y escríbalo aquí, o pegue la invitación. Hasta entonces, los agentes de IA no reciben ninguna de sus sesiones."
+draft = "machine"
+
+[msg.c702b1697ca8c23c]
+src = "You have left the team. Nothing in its folder was changed."
+tgt = "Ha salido del equipo. No se cambió nada en su carpeta."
+draft = "machine"
+
+[msg.c7ef5877ce406b0a]
+src = "Sessions of this type can't be shared with a team yet."
+tgt = "Las sesiones de este tipo aún no pueden compartirse con un equipo."
+draft = "machine"
+
+[msg.c807d2ba3ebf0b0e]
+src = "This user name can't be used."
+tgt = "Este nombre de usuario no puede usarse."
+draft = "machine"
+
+[msg.c99241731d7e4554]
+src_one = "{n} file was written by a newer MyXterm."
+src_other = "{n} files were written by a newer MyXterm."
+tgt_one = "{n} archivo lo escribió un MyXterm más nuevo."
+tgt_many = "{n} de archivos los escribió un MyXterm más nuevo."
+tgt_other = "{n} archivos los escribió un MyXterm más nuevo."
+draft = "machine"
+
+[msg.c9dae2b2eb422bf5]
+src = "Your ssh config changes {name}: it leads to {host}, through {way}."
+tgt = "Su configuración de SSH cambia {name}: lleva a {host}, a través de {way}."
+draft = "machine"
+
+[msg.caf35112245a9b74]
+src = "The folder has an older list of people than this computer has seen. The newer one still holds."
+tgt = "La carpeta tiene una lista de personas más antigua de la que ya vio este ordenador. Sigue valiendo la más nueva."
+draft = "machine"
+
+[msg.cb4d696705f463e8]
+src = "Its jump hosts can't be used in a team."
+tgt = "Sus hosts de salto no pueden usarse en un equipo."
+draft = "machine"
+
+[msg.ccaaede2a561029d]
+src = "What MyXterm knows of your teams: people and hosts, and no key"
+tgt = "Lo que MyXterm sabe de sus equipos: personas y hosts, y ninguna clave"
+draft = "machine"
+
+[msg.ccc9a3448caa6266]
+src = "Share what stands after ? in the address too"
+tgt = "Compartir también lo que va después de ? en la dirección"
+draft = "machine"
+
+[msg.cdeaf2e2824a6212]
+src = "The owners of this team are to change. Ask an owner you know before you agree. The new list: {people}."
+tgt = "Los propietarios de este equipo van a cambiar. Pregunte a un propietario que conozca antes de aceptar. La nueva lista: {people}."
+draft = "machine"
+
+[msg.cee80e671a8a5fd7]
+src = "Folder: {folder}"
+tgt = "Carpeta: {folder}"
+draft = "machine"
+
+[msg.d05ec5796b91007b]
+src = "Add as owner"
+tgt = "Añadir como propietario"
+draft = "machine"
+
+[msg.d211a0011e0c0184]
+src = "There is no team in this folder."
+tgt = "En esta carpeta no hay ningún equipo."
+draft = "machine"
+
+[msg.d3bd712817c6624c]
+src = "Compare"
+tgt = "Comparar"
+draft = "machine"
+
+[msg.d3d3ed8a6f921a5c]
+src = "Your team has moved “{name}”"
+tgt = "Su equipo ha llevado «{name}» a otro destino"
+draft = "machine"
+
+[msg.d4caae60bc2c7a9c]
+src = "Your user name at the hosts (optional)"
+tgt = "Su nombre de usuario en los hosts (opcional)"
+draft = "machine"
+
+[msg.d53d8a741519027a]
+src = "Give the team and yourself a name."
+tgt = "Ponga un nombre al equipo y escriba el suyo."
+draft = "machine"
+
+[msg.d5b4f2b6540c36a8]
+src = "Your key for this team isn't in the keychain of this computer."
+tgt = "Su clave para este equipo no está en el llavero de este ordenador."
+draft = "machine"
+
+[msg.d8b82e6f2913e9a8]
+src = "To let somebody change the list of servers, paste the line that their MyXterm shows under “I want to edit”. Compare the code of their key with them."
+tgt = "Para que alguien pueda cambiar la lista de servidores, pegue la línea que su MyXterm muestra en «Quiero editar». Compare con esa persona el código de su clave."
+draft = "machine"
+
+[msg.d9d1bd7e0cb8d898]
+ctx = "team's details"
+src = "Open"
+tgt = "Abrir"
+draft = "machine"
+
+[msg.dabc468ed456b7fa]
+src = "This name can't be used, or somebody in the team has it."
+tgt = "Este nombre no puede usarse, o ya lo tiene alguien del equipo."
+draft = "machine"
+
+[msg.dba556bad48a1b97]
+src = "Somebody else has changed it meanwhile. Look at their version first; nothing was written."
+tgt = "Otra persona lo ha cambiado entretanto. Mire primero su versión; no se escribió nada."
+draft = "machine"
+
+[msg.dc1c306f49d16938]
+src = "Its port can't be used in a team."
+tgt = "Su puerto no puede usarse en un equipo."
+draft = "machine"
+
+[msg.dc26132609205d6f]
+src = "This isn't the right line. Copy all of it, from MyXterm."
+tgt = "Esta no es la línea correcta. Cópiela entera desde MyXterm."
+draft = "machine"
+
+[msg.df93870676961f6e]
+src = "{date}: {person} put {people} on the list."
+tgt = "{date}: {person} añadió a {people} a la lista."
+draft = "machine"
+
+[msg.dfae95a97da0c870]
+src = "Share the notes too"
+tgt = "Compartir también las notas"
+draft = "machine"
+
+[msg.dfcab90001b6717e]
+src = "This folder belongs to another team."
+tgt = "Esta carpeta pertenece a otro equipo."
+draft = "machine"
+
+[msg.e03a75fac52176f1]
+src = "Take off…"
+tgt = "Quitar…"
+draft = "machine"
+
+[msg.e2cb80e0351dc475]
+src = "Your ssh config changes {name}: it leads to {host}."
+tgt = "Su configuración de SSH cambia {name}: lleva a {host}."
+draft = "machine"
+
+[msg.e3bf9d42f656b59f]
+src = "Its file is gone from the folder."
+tgt = "Su archivo ya no está en la carpeta."
+draft = "machine"
+
+[msg.e3f21e8d0c9960e8]
+src = "The others don't have your ssh config, so the name alone would lead them elsewhere."
+tgt = "Los demás no tienen su configuración de SSH, así que el nombre por sí solo los llevaría a otro sitio."
+draft = "machine"
+
+[msg.e3fb7ff919cf2e26]
+src = "You aren't allowed to do that in this team."
+tgt = "No tiene permiso para hacer eso en este equipo."
+draft = "machine"
+
+[msg.e88c623276e72c24]
+src = "The line was cut or changed on its way. Copy all of it."
+tgt = "La línea se cortó o cambió por el camino. Cópiela entera."
+draft = "machine"
+
+[msg.ea9e607cb6650e90]
+ctx = "team mark"
+src = "Moved"
+tgt = "Movida"
+draft = "machine"
+
+[msg.eb14d8e3c847ed78]
+src = "Keep them and leave"
+tgt = "Conservarlas y salir"
+draft = "machine"
+
+[msg.eb808625b917dd58]
+src = "It came from a team folder that this computer doesn't know any more."
+tgt = "Vino de una carpeta de equipo que este ordenador ya no conoce."
+draft = "machine"
+
+[msg.ed3b75291707f7d2]
+src = "The line comes from a newer MyXterm. Update this one."
+tgt = "La línea es de un MyXterm más nuevo. Actualice este."
+draft = "machine"
+
+[msg.ed3e19d375fe73c2]
+src = "Its folder can't be read now: {error}. Your sessions are untouched."
+tgt = "Ahora no se puede leer su carpeta: {error}. Sus sesiones siguen intactas."
+draft = "machine"
+
+[msg.eecb6209d8a9a2ff]
+src = "Put my list back"
+tgt = "Reponer mi lista"
+draft = "machine"
+
+[msg.f05be005d4759514]
+src = "“{name}” is in the team, but not here."
+tgt = "«{name}» está en el equipo, pero no aquí."
+draft = "machine"
+
+[msg.f2307374bd7c715e]
+src = "“{name}” was signed by somebody who isn't in the team any more. Newcomers don't get it."
+tgt = "«{name}» la firmó alguien que ya no está en el equipo. Quienes se unan no la recibirán."
+draft = "machine"
+
+[msg.f4116fbe5eb3b9e0]
+src = "New for the team: “{name}”"
+tgt = "Nueva para el equipo: «{name}»"
+draft = "machine"
+
+[msg.f5e039478d49018c]
+src = "Your sessions of this team: keep them as your own, or remove them here? Those you never opened go in any case. If you are on the list of people, ask an owner to take you off."
+tgt = "Sus sesiones de este equipo: ¿conservarlas como propias o quitarlas aquí? Las que nunca abrió se van en todo caso. Si está en la lista de personas, pida a un propietario que lo quite."
+draft = "machine"
+
+[msg.f6cb2677306c178a]
+src = "The list of people is in the folder again."
+tgt = "La lista de personas está de nuevo en la carpeta."
+draft = "machine"
+
+[msg.f6fe4535d6ec0f75]
+src_one = "{n} session here isn't with the team as it is."
+src_other = "{n} sessions here aren't with the team as they are."
+tgt_one = "{n} sesión de aquí no está en el equipo tal como es."
+tgt_many = "{n} de sesiones de aquí no están en el equipo tal como son."
+tgt_other = "{n} sesiones de aquí no están en el equipo tal como son."
+draft = "machine"
+
+[msg.f89307d6375306e7]
+src = "From the team “{team}”."
+tgt = "Del equipo «{team}»."
+draft = "machine"
+
+[msg.fa76e1bc0b47251c]
+src = "{date}: {person} took {people} off the list."
+tgt = "{date}: {person} quitó a {people} de la lista."
+draft = "machine"
+
+[msg.fd0b8e0b2a1bafe1]
+src = "Its folder can't be used in a team."
+tgt = "Su carpeta no puede usarse en un equipo."
+draft = "machine"
+
+[msg.fe1d1e04388851f9]
+src = "Its web address can't be used in a team."
+tgt = "Su dirección web no puede usarse en un equipo."
 draft = "machine"
