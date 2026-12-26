@@ -45,6 +45,21 @@ fn still_named(
     })
 }
 
+/// [`still`] for a files-only session (FTP, S3) that signs in as `target` says.
+pub(crate) fn still_target(target: &myxterm_file_login::Target) -> Still {
+    let Some(id) = target.session.clone() else {
+        return Still::default();
+    };
+    let target = target.clone();
+    Still::new(move || {
+        let now = NOW.read().unwrap_or_else(|p| p.into_inner()).clone();
+        now.is_none_or(|now| {
+            now.get(&id)
+                .is_some_and(|e| myxterm_file_login::Target::of(&e).is_ok_and(|t| t == target))
+        })
+    })
+}
+
 /// How the first hop is reached. The proxy's own user name and credential are no part of the way.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Via<'a> {
@@ -93,7 +108,7 @@ pub(crate) fn of(e: &Entry) -> String {
         Kind::Ssh => Some(22),
         Kind::Rdp => Some(myxterm_sessions::RDP_PORT),
         Kind::Telnet => Some(myxterm_sessions::TELNET_PORT),
-        Kind::Vnc | Kind::Local | Kind::Serial | Kind::Web => None,
+        Kind::Vnc | Kind::Local | Kind::Serial | Kind::Web | Kind::Ftp | Kind::S3 => None,
     });
     format!(
         "{:?}",
@@ -106,6 +121,12 @@ pub(crate) fn of(e: &Entry) -> String {
             Via::of(&e.ssh),
             &e.desktop.tunnel_via,
             e.serial.port.trim(),
+            // How it connects, not which folder it shows first.
+            (e.kind == Kind::Ftp).then(|| (e.ftp.mode, e.ftp.anonymous)),
+            (e.kind == Kind::S3).then(|| {
+                let s = &e.s3;
+                (s.service, &s.region, s.security, s.addressing, &s.bucket)
+            }),
         )
     )
 }
@@ -146,6 +167,37 @@ mod tests {
             assert_eq!(still.holds(), *holds, "edit {n}");
             store.update(e.clone()).expect("back");
             assert!(still.holds(), "back {n}");
+        }
+        // Files-only sessions, whose sign-in has a target of its own.
+        for kind in [Kind::Ftp, Kind::S3] {
+            let mut f = Entry {
+                name: "files".into(),
+                kind,
+                host: "files.lab".into(),
+                credential: Some("c-1".into()),
+                ..Entry::default()
+            };
+            f.s3.region = "us-east-1".into();
+            f.s3.service = myxterm_sessions::s3::S3Service::Custom;
+            f.id = store.add(f.clone()).expect("add");
+            let f = store.get(&f.id).expect("session").clone();
+            let target = myxterm_file_login::Target::of(&f).expect("a target");
+            let still = still_target(&target);
+            let edits: [(bool, Edit); 4] = [
+                (true, |e| e.name = "renamed".into()),
+                (false, |e| e.host = "other.lab".into()),
+                (false, |e| e.port = Some(2121)),
+                (false, |e| e.credential = Some("c-2".into())),
+            ];
+            for (n, (holds, edit)) in edits.iter().enumerate() {
+                let mut now = f.clone();
+                edit(&mut now);
+                assert_eq!(of(&now) == of(&f), *holds || n == 3, "place {n}");
+                store.update(now).expect("update");
+                assert_eq!(still.holds(), *holds, "{kind:?} edit {n}");
+                store.update(f.clone()).expect("back");
+            }
+            assert!(still.holds());
         }
         store.remove(&e.id).expect("remove");
         assert!(!still.holds(), "deleted");

@@ -89,7 +89,11 @@ impl Workspace {
 
     /// The facts, the session's fingerprint, and the budget's destination and first hop for `view`, read fresh
     /// (Fable M11, code review 8).
-    fn auto_facts(&self, view: &Entity<TerminalView>, cx: &App) -> (Facts, u64, String, String) {
+    pub(super) fn auto_facts(
+        &self,
+        view: &Entity<TerminalView>,
+        cx: &App,
+    ) -> (Facts, u64, String, String) {
         #[cfg(test)]
         if let Some(f) = self.auto.facts_for_test {
             return (f, 0, "test@host:22".into(), "test@host:22".into());
@@ -97,6 +101,7 @@ impl Workspace {
         let session = self.auto_session_of(view);
         let entry = session.as_deref().and_then(|id| self.entry_by_id(id));
         let v = view.read(cx);
+        let container = matches!(v.identity(), Identity::Ssh(t) if t.container.is_some());
         let (builtin, jumps, dest, hop) = match v.identity() {
             Identity::Ssh(t) => (
                 t.is_builtin(),
@@ -126,6 +131,7 @@ impl Workspace {
                 prod: v.link().prod() || self.session_is_prod(session.as_deref()),
                 jumps: &jumps,
                 builtin_engine: builtin,
+                container,
                 was_up: v.was_up(),
             },
         );
@@ -301,6 +307,20 @@ impl Workspace {
         self.refresh_members_of(view, cx);
         self.auto_arm(cx);
         cx.notify();
+    }
+
+    /// A person is at the pane again that came back by itself: Files as root may be asked for there (SFTP-101).
+    pub(super) fn taken_back(&self, view: &Entity<TerminalView>) {
+        let panes = self.tabs.iter().filter_map(|t| match t {
+            Tab::Terminal(t) => Some(&t.panes),
+            _ => None,
+        });
+        if let Some(link) = (panes.flatten())
+            .find(|p| p.view == *view)
+            .and_then(|p| p.link.as_ref())
+        {
+            link.taken_back();
+        }
     }
 
     /// What a try's end means for the panes.
@@ -600,6 +620,13 @@ mod tests {
             "an Enter within a second of a dropped key is dropped too"
         );
         v[0].update(cx, |v, _| v.age_hold_for_test());
+        let back = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = back.clone();
+        let _heard = cx.update(|_, cx| {
+            cx.subscribe(&v[0], move |_, e: &TerminalEvent, _| {
+                seen.set(seen.get() + usize::from(matches!(e, TerminalEvent::TakenBack)))
+            })
+        });
         v[0].update(cx, |v, cx| v.type_for_test(b"\r", cx));
         cx.run_until_parked();
         assert_eq!(
@@ -607,6 +634,7 @@ mod tests {
             Auto::Off,
             "Enter after a quiet second acknowledges"
         );
+        assert_eq!(back.get(), 1, "the connection is told");
         assert!(!v[0].read_with(cx, |v, _| v.unattended_for_test()));
         v[1].update(cx, |v, cx| v.type_for_test(b"ls", cx));
         cx.run_until_parked();
@@ -660,5 +688,92 @@ mod tests {
         assert!(ws.read_with(cx, |ws, _| ws.auto.scheduler.is_waiting(pane0)));
         ws.update(cx, |ws, cx| ws.auto_released(pane0, cx));
         assert!(!ws.read_with(cx, |ws, _| ws.auto.scheduler.is_waiting(pane0)));
+    }
+
+    #[test]
+    fn the_note_of_a_live_pane_reconnects_it() {
+        in_profile("workspace::workspace_auto::tests::note_child");
+    }
+
+    /// SSH-018 (gate R2, M3): "Reconnect" on the note of a pane that came back by itself. One press for an ordinary
+    /// pane; PROD is asked first and nothing ends before the answer; a pane beside it is never ended along.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by the_note_of_a_live_pane_reconnects_it"]
+    fn note_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        ws.update(cx, |ws, _| {
+            ws.detached.push(Entry {
+                id: "live".into(),
+                environment: Some("prod".into()),
+                ..Entry::default()
+            })
+        });
+        let open_tab = |panes: usize, prod: bool, cx: &mut VisualTestContext| {
+            let views = ws.update_in(cx, |ws, window, cx| {
+                let panes: Vec<Pane> = (0..panes)
+                    .map(|_| {
+                        let mut p = local_pane(ws, false, window, cx);
+                        if prod {
+                            p.session = Some("live".into());
+                        }
+                        // Nobody listens there: a connection attempt ends at once and leaves this computer never.
+                        let host = Identity::Telnet {
+                            host: "127.0.0.1".into(),
+                            port: 9,
+                            via: None,
+                        };
+                        p.view.update(cx, |v, cx| {
+                            v.identity_for_test(host);
+                            v.rebind_safety(prod, prod.then(|| "prod".into()), cx);
+                        });
+                        p
+                    })
+                    .collect();
+                let views: Vec<_> = panes.iter().map(|p| p.view.clone()).collect();
+                let uid = next_tab_uid(cx);
+                ws.push_tab(
+                    MAIN_STRIP,
+                    Tab::Terminal(TermTab::new(uid, panes, 0, Layout::Columns)),
+                );
+                ws.activate(ws.tabs.len() - 1, window, cx);
+                views
+            });
+            cx.run_until_parked();
+            views
+        };
+        let press = |v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
+            v.update_in(cx, |v, window, cx| {
+                v.press_reconnect_note_for_test(window, cx)
+            });
+            cx.run_until_parked();
+        };
+        let tries = |v: &Entity<TerminalView>, cx: &mut VisualTestContext| {
+            v.read_with(cx, |v, _| (v.exited(), v.link().attempts()))
+        };
+
+        let two = open_tab(2, false, cx);
+        press(&two[0], cx);
+        assert_eq!(
+            (tries(&two[0], cx), tries(&two[1], cx)),
+            ((false, 0), (false, 0))
+        );
+        assert!(ws.read_with(cx, |ws, _| {
+            ws.banner.as_ref().is_some_and(|b| b.contains("other live"))
+        }));
+
+        let prod = open_tab(1, true, cx);
+        press(&prod[0], cx);
+        assert_eq!(tries(&prod[0], cx), (false, 0), "asked first");
+        ws.update_in(cx, |ws, window, cx| {
+            assert!(ws.pending_disconnect);
+            ws.confirm_pending(window, cx);
+        });
+        cx.run_until_parked();
+        assert_eq!(tries(&prod[0], cx), (true, 0), "its bar waits for the user");
+
+        let one = open_tab(1, false, cx);
+        press(&one[0], cx);
+        assert_eq!(one[0].read_with(cx, |v, _| v.link().attempts()), 1);
+        assert!(!ws.read_with(cx, |ws, _| ws.pending_disconnect));
     }
 }

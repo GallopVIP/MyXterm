@@ -193,6 +193,24 @@ fn variables_child(cx: &mut TestAppContext) {
     cx.simulate_input("/var/log/a b; id");
     assert_eq!(text(&ws, cx), "tail -n 5 /var/log/a b; id # 5");
     assert_eq!(written(&v, cx), "");
+    keys("escape", cx);
+    // Asked for from the panel: the keyboard is in the terminal afterwards, not in the panel.
+    ws.update_in(cx, |ws, window, cx| {
+        window.focus(&ws.snip.filter.focus_handle(cx), cx);
+        ws.use_snippet(&id, window, cx);
+    });
+    cx.run_until_parked();
+    let before = written(&v, cx);
+    click("snippet-use", cx);
+    assert!(!sheet_open(cx));
+    assert!(cx.update(|window, cx| v.focus_handle(cx).is_focused(window)));
+    assert_eq!(written(&v, cx), format!("{before}tail -n 50  # 50"));
+    let before = written(&v, cx);
+    ws.update_in(cx, |ws, window, cx| ws.use_snippet(&id, window, cx));
+    cx.run_until_parked();
+    cx.simulate_input("5");
+    keys("enter", cx);
+    cx.simulate_input("/var/log/a b; id");
     // Another tab comes to the front meanwhile: it still goes where it was asked for.
     let other = terminal(&ws, cx);
     ws.update_in(cx, |ws, window, cx| {
@@ -201,7 +219,10 @@ fn variables_child(cx: &mut TestAppContext) {
     });
     click("snippet-use", cx);
     assert!(!sheet_open(cx));
-    assert_eq!(written(&v, cx), "tail -n 5 /var/log/a b; id # 5");
+    assert_eq!(
+        written(&v, cx),
+        format!("{before}tail -n 5 /var/log/a b; id # 5")
+    );
     assert_eq!(written(&other, cx), "");
 
     // For several hosts: only the command field of that page is filled in.
@@ -257,4 +278,68 @@ fn secret_child(cx: &mut TestAppContext) {
     click("snippet-save", cx);
     assert!(sheet_open(cx), "what was typed is still there");
     assert_eq!(std::fs::read_to_string(&path).expect("read"), "version = 9");
+}
+
+#[test]
+fn command_suggestions_follow_the_setting_the_snippets_and_a_policy() {
+    in_profile(&format!("{CHILD}suggestions_child"));
+}
+
+/// TERM-147: off by default and then nothing is read; on, the panes get the snippets that are one plain command, also
+/// after a change; a policy lock is off whatever the file says.
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by command_suggestions_follow_the_setting_the_snippets_and_a_policy"]
+fn suggestions_child(cx: &mut TestAppContext) {
+    use super::super::settings_page::{SUGGESTIONS, TEST_POLICY};
+    use crate::app_settings::CommandSuggestions;
+    use crate::terminal_view::suggest_view::{mode, snippets_for_test};
+    use myxterm_suggest::Mode;
+    let file = myxterm_sessions::data_dir()
+        .expect("dir")
+        .join("snippets.toml");
+    let mut kept = Store::load(&file).expect("load");
+    for (name, text) in [
+        ("disk", "df -h"),
+        ("two", "cd /srv\nls"),
+        ("asks", "ping {{host}}"),
+        ("token", "curl --token abc"),
+    ] {
+        kept.add(name, text).expect("add");
+    }
+    let (ws, cx) = start(cx);
+    let lines = |cx: &mut VisualTestContext| cx.update(|_, cx| snippets_for_test(cx));
+    assert_eq!(mode(), Mode::Off);
+    assert!(lines(cx).is_empty());
+    let set = |to: CommandSuggestions, cx: &mut VisualTestContext| {
+        ws.update(cx, |ws, cx| {
+            ws.suggestions = to;
+            ws.sync_suggestions(cx);
+        });
+        cx.run_until_parked();
+    };
+    set(CommandSuggestions::OnKey, cx);
+    assert_eq!((mode(), lines(cx)), (Mode::Key, vec!["df -h".to_owned()]));
+    ws.update(cx, |ws, cx| {
+        ws.snippets()
+            .expect("store")
+            .add("up", "uptime")
+            .expect("add");
+        ws.suggest_snippets(cx);
+    });
+    assert_eq!(lines(cx).len(), 2);
+    set(CommandSuggestions::WhileTyping, cx);
+    assert_eq!(mode(), Mode::Typing);
+    TEST_POLICY.with(|p| {
+        *p.borrow_mut() = Some(("test", vec![(SUGGESTIONS, "locked by a test")]));
+    });
+    set(CommandSuggestions::WhileTyping, cx);
+    assert_eq!(mode(), Mode::Off, "a lock is off");
+    assert!(lines(cx).is_empty());
+    TEST_POLICY.with(|p| *p.borrow_mut() = None);
+    ws.update_in(cx, |ws, window, cx| {
+        ws.reset_setting(SUGGESTIONS, window, cx)
+    });
+    ws.read_with(cx, |ws, _| {
+        assert_eq!(ws.suggestions, CommandSuggestions::Off)
+    });
 }

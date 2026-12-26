@@ -21,6 +21,8 @@ pub(super) struct PendingImport {
     pub skipped: Vec<Skipped>,
     pub unsupported: Vec<String>,
     pub passwords: usize,
+    /// Left out already: sessions of a table that are saved under another ID.
+    pub known: usize,
     /// Passwords that "Passwords from MobaXterm" can offer after the sessions are saved (VAULT-103).
     pub offer: Option<Arc<Offer>>,
     /// The file wasn't Unicode (issue #431): it can be read again with another code page.
@@ -103,8 +105,94 @@ fn where_to_find(source: ImportSource) -> Vec<String> {
         ImportSource::WindTerm => &[tr!(
             "Choose the file user.sessions in WindTerm's folder, under .wind/profiles."
         )],
+        ImportSource::Other => &[
+            tr!("Choose a file or folder of one of these programs; MyXterm sees which it is."),
+            tr!("mRemoteNG: confCons.xml, in %APPDATA%\\mRemoteNG (Windows)."),
+            tr!("Remmina: the folder ~/.local/share/remmina (Linux)."),
+            tr!(
+                "Tabby: config.yaml, in %APPDATA%\\tabby, ~/.config/tabby or ~/Library/Application Support/tabby."
+            ),
+            tr!("electerm: the file made by exporting the bookmarks."),
+            tr!("Remote Desktop: one .rdp file, or a folder of them."),
+            tr!("Remote Desktop Connection Manager: its .rdg file."),
+            tr!("KiTTY: its Sessions folder, or a registry export. SuperPuTTY: Sessions.XML."),
+            tr!("Termius and other lists: save them as a CSV table."),
+        ],
+        // Recognised in "Other programs…", which has the card.
+        ImportSource::Kitty
+        | ImportSource::SuperPutty
+        | ImportSource::MRemoteNg
+        | ImportSource::Remmina
+        | ImportSource::Tabby
+        | ImportSource::Electerm
+        | ImportSource::Rdp
+        | ImportSource::RdcMan => &[],
+        ImportSource::Csv => &[
+            tr!(
+                "Any table saved as CSV, one session a line. The first line names the columns; only host is needed."
+            ),
+            // l10n: not-ui column names of the file
+            "name, folder, type, host, port, user, jump, key, environment, notes",
+        ],
     };
     lines.iter().map(|l| l.to_string()).collect()
+}
+
+/// The program keeps its sessions in a folder, and can export them to a file.
+fn file_or_folder(source: ImportSource) -> bool {
+    matches!(
+        source,
+        ImportSource::Putty | ImportSource::SecureCrt | ImportSource::Xshell | ImportSource::Other
+    )
+}
+
+/// What the file dialog offers: (files, folders). Windows and Linux have no dialog for both (`mixed`): asked for both,
+/// it shows folders only, so there the card has a button for each (BUG-235).
+fn pick_kinds(source: ImportSource, second: bool, mixed: bool) -> (bool, bool) {
+    match (file_or_folder(source), mixed) {
+        (true, true) => (true, true),
+        (true, false) => (!second, second),
+        (false, _) => (true, false),
+    }
+}
+
+/// The first card of an import: where the file is, and a button to choose it.
+fn pick_card(
+    source: ImportSource,
+    found: Option<std::path::PathBuf>,
+    mixed: bool,
+) -> sidebar_tree::Confirm {
+    let lines = match &found {
+        Some(p) => vec![
+            tr!("MobaXterm on this computer keeps its sessions here:").to_string(),
+            p.display().to_string(),
+        ],
+        None => where_to_find(source),
+    };
+    let alt = if matches!(source, ImportSource::Csv) {
+        Some(tr!(button, "Save a template…"))
+    } else if file_or_folder(source) && !mixed {
+        Some(tr!(button, "Choose folder…"))
+    } else {
+        found.is_some().then(|| tr!(button, "Another file…"))
+    };
+    sidebar_tree::Confirm {
+        title: match source {
+            ImportSource::Other => tr!("Import from another program").into(),
+            _ => tr!("Import from {source}", source = source.name()),
+        },
+        lines,
+        prod: 0,
+        button: if found.is_some() {
+            tr!(button, "Read this file").into()
+        } else {
+            tr!(button, "Choose file…").into()
+        },
+        alt: alt.map(Into::into),
+        action: sidebar_tree::ConfirmAction::PickImport(source, found),
+        // Reading saves nothing: the summary asks before anything is written.
+        at: sidebar_tree::Stop::Confirm,
+    }
 }
 
 impl PendingImport {
@@ -137,6 +225,7 @@ impl PendingImport {
             skipped: p.skipped,
             unsupported: p.unsupported_fields,
             passwords: count,
+            known: 0,
             offer,
             legacy: page.map(|page| Legacy { bytes, page, from }),
         }
@@ -230,7 +319,7 @@ pub(super) fn summary_lines(
     };
     lines.push(first);
     lines.extend(p.encoding_line());
-    let dup = preview.counts.duplicates;
+    let dup = preview.counts.duplicates + p.known;
     if dup > 0 {
         lines.push(trn!(
             n = dup,
@@ -238,21 +327,27 @@ pub(super) fn summary_lines(
             other = "{n} already saved: left as they are."
         ));
     }
-    if !p.skipped.is_empty() {
+    if matches!(p.source, ImportSource::Csv) {
+        lines.extend(skipped_lines(&p.skipped));
+    } else if !p.skipped.is_empty() {
+        lines.extend(unreadable_line(&p.skipped));
         // "2 Serial, 1 Telnet, 1 malformed", most first, then by name.
         let mut kinds: std::collections::BTreeMap<&str, usize> = Default::default();
-        for s in &p.skipped {
+        for s in p.skipped.iter().filter(|s| !unreadable(s)) {
             *kinds.entry(s.kind.as_str()).or_default() += 1;
         }
         let mut kinds: Vec<(&str, usize)> = kinds.into_iter().collect();
         kinds.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
         let list: Vec<String> = kinds.iter().map(|(k, c)| format!("{c} {k}")).collect();
-        lines.push(trn!(
-            n = p.skipped.len(),
-            one = "{n} skipped ({kinds}): these session types aren't imported yet.",
-            other = "{n} skipped ({kinds}): these session types aren't imported yet.",
-            kinds = list.join(", ")
-        ));
+        let n: usize = kinds.iter().map(|(_, c)| c).sum();
+        if n > 0 {
+            lines.push(trn!(
+                n = n,
+                one = "{n} skipped ({kinds}): these session types aren't imported yet.",
+                other = "{n} skipped ({kinds}): these session types aren't imported yet.",
+                kinds = list.join(", ")
+            ));
+        }
     }
     if !p.unsupported.is_empty() {
         let shown: Vec<&str> = p.unsupported.iter().take(3).map(String::as_str).collect();
@@ -278,7 +373,7 @@ pub(super) fn summary_lines(
     } else if p.passwords > 0 {
         trn!(
             n = p.passwords,
-            one = "{n} saved password in the file was not read: add them as credentials.",
+            one = "{n} saved password in the file was not read: add it as a credential.",
             other = "{n} saved passwords in the file were not read: add them as credentials."
         )
     } else {
@@ -287,14 +382,209 @@ pub(super) fn summary_lines(
     lines
 }
 
+/// What was written, how much isn't in it, and that it holds no passwords.
+fn exported_text(n: usize, left_out: usize, path: &std::path::Path) -> String {
+    let done = trn!(
+        n = n,
+        one = "{n} session exported to {path}. No passwords are in it.",
+        other = "{n} sessions exported to {path}. No passwords are in it.",
+        path = path.display()
+    );
+    if left_out == 0 {
+        return done;
+    }
+    let left = trn!(
+        n = left_out,
+        one = "{n} left out: a table can't hold local shells, serial ports, web pages, FTP or S3.",
+        other =
+            "{n} left out: a table can't hold local shells, serial ports, web pages, FTP or S3."
+    );
+    format!("{done} {left}")
+}
+
+/// The first three with the reason, and how many more.
+fn named<'a>(skipped: impl ExactSizeIterator<Item = &'a Skipped>) -> String {
+    let more = skipped.len().saturating_sub(3);
+    let shown: Vec<String> = skipped
+        .take(3)
+        .map(|s| format!("{} ({})", s.name, s.reason))
+        .collect();
+    let shown = shown.join("; ");
+    if more > 0 {
+        tr!("{shown}; and {more} more", shown = shown, more = more)
+    } else {
+        shown
+    }
+}
+
+fn unreadable(s: &Skipped) -> bool {
+    s.kind == myxterm_sessions::putty::UNREADABLE
+}
+
+/// Files and folders this computer wouldn't let us read (BUG-236): the rest of the folder came in.
+fn unreadable_line(skipped: &[Skipped]) -> Option<String> {
+    let bad: Vec<&Skipped> = skipped.iter().filter(|s| unreadable(s)).collect();
+    (!bad.is_empty()).then(|| {
+        trn!(
+            n = bad.len(),
+            one = "{n} couldn't be read: {list}.",
+            other = "{n} couldn't be read: {list}.",
+            list = named(bad.iter().copied())
+        )
+    })
+}
+
+/// The lines of a table that were left out, with the reason: the user can put them right and import again.
+fn skipped_lines(skipped: &[Skipped]) -> Option<String> {
+    let list = named(skipped.iter());
+    (!skipped.is_empty()).then(|| {
+        trn!(
+            n = skipped.len(),
+            one = "{n} line left out: {list}.",
+            other = "{n} lines left out: {list}.",
+            list = list
+        )
+    })
+}
+
+/// The chosen file or folder, read and parsed. Nothing is saved.
+fn parse_import(source: ImportSource, path: &std::path::Path) -> Result<PendingImport, String> {
+    use myxterm_sessions::detect::{self, Program, Read};
+    use myxterm_sessions::{csv, putty, securecrt, windterm, xshell};
+    let unread = |e: std::io::Error| tr!("Couldn't read {path}: {e}", path = path.display(), e = e);
+    let moba = |bytes: Vec<u8>| PendingImport::mobaxterm(bytes.into(), None, path.into());
+    let failed =
+        |e: putty::ImportError| tr!("Couldn't import {path}: {e}", path = path.display(), e = e);
+    let mut source = source;
+    let result = match source {
+        ImportSource::MobaXterm => return std::fs::read(path).map_err(unread).map(moba),
+        ImportSource::Other => match detect::read(path).map_err(failed)? {
+            Read::MobaXterm(bytes) => return Ok(moba(bytes)),
+            Read::Sessions(program, import) => {
+                source = match program {
+                    Program::MobaXterm => ImportSource::MobaXterm,
+                    Program::Putty => ImportSource::Putty,
+                    Program::Kitty => ImportSource::Kitty,
+                    Program::SuperPutty => ImportSource::SuperPutty,
+                    Program::SecureCrt => ImportSource::SecureCrt,
+                    Program::Xshell => ImportSource::Xshell,
+                    Program::WindTerm => ImportSource::WindTerm,
+                    Program::MRemoteNg => ImportSource::MRemoteNg,
+                    Program::Remmina => ImportSource::Remmina,
+                    Program::Tabby => ImportSource::Tabby,
+                    Program::Electerm => ImportSource::Electerm,
+                    Program::Rdp => ImportSource::Rdp,
+                    Program::RdcMan => ImportSource::RdcMan,
+                    Program::Csv => ImportSource::Csv,
+                };
+                Ok(import)
+            }
+        },
+        _ if path.is_dir() => match source {
+            ImportSource::Putty => putty::parse_unix_dir(path),
+            ImportSource::Xshell => xshell::parse_dir(path),
+            _ => securecrt::parse_ini_dir(path),
+        },
+        _ => {
+            let bytes = std::fs::read(path).map_err(unread)?;
+            match source {
+                ImportSource::Putty => putty::parse_reg(&bytes),
+                ImportSource::Xshell => {
+                    let name = path.file_stem().unwrap_or_default();
+                    xshell::parse_session(&name.to_string_lossy(), &bytes)
+                }
+                ImportSource::WindTerm => windterm::parse(&bytes),
+                ImportSource::Csv => csv::parse(&bytes),
+                _ => securecrt::parse_xml(&bytes),
+            }
+        }
+    };
+    let p = result.map_err(failed)?;
+    Ok(PendingImport {
+        source,
+        entries: p.entries,
+        skipped: p.skipped,
+        unsupported: p.unsupported_fields,
+        passwords: p.saved_passwords,
+        known: 0,
+        offer: None,
+        legacy: None,
+    })
+}
+
+/// Writes a file the user picked a place for: a new one beside it first, then its name.
+async fn save_file(path: std::path::PathBuf, bytes: Vec<u8>) -> Result<(), String> {
+    use std::io::Write as _;
+    myxterm_sessionlog::save_atomic(&path, |w| w.write_all(&bytes))
+        .map_err(|e| tr!("Couldn't write {path}: {e}", path = path.display(), e = e))
+}
+
 impl Workspace {
+    /// Asks for a place and writes `bytes` there; then says `done`.
+    pub(super) fn save_as(
+        &mut self,
+        name: &str,
+        bytes: Vec<u8>,
+        done: impl FnOnce(&std::path::Path) -> String + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let dir = crate::platform::home_dir().unwrap_or_else(std::env::temp_dir);
+        let rx = cx.prompt_for_new_path(&dir, Some(name));
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(path))) = rx.await else { return };
+            let written = cx.background_spawn(save_file(path.clone(), bytes)).await;
+            let _ = this.update(cx, |ws, cx| {
+                match written {
+                    Ok(()) => ws.info = Some(done(&path)),
+                    Err(e) => ws.banner = Some(e),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    /// "Save a template…": the header and one example line.
+    pub(super) fn save_csv_template(&mut self, cx: &mut Context<Self>) {
+        self.save_as(
+            "myxterm-sessions-template.csv", // l10n: not-ui file name
+            myxterm_sessions::csv::template().into_bytes(),
+            |p| {
+                tr!(
+                    "Template saved to {path}. Fill it in, then import it here.",
+                    path = p.display()
+                )
+            },
+            cx,
+        );
+    }
+
+    /// The saved sessions as a table. Never a password: sessions don't hold any.
+    pub(super) fn export_csv(&mut self, cx: &mut Context<Self>) {
+        self.menu = None;
+        let entries = self.store.as_ref().map_or(&[][..], |s| s.entries());
+        let (text, left_out) = myxterm_sessions::csv::export(entries);
+        let n = entries.len() - left_out;
+        if n == 0 {
+            self.info = Some(tr!("There are no saved sessions to export as a table.").into());
+            cx.notify();
+            return;
+        }
+        self.save_as(
+            "myxterm-sessions.csv", // l10n: not-ui file name
+            text.into_bytes(),
+            move |p| exported_text(n, left_out, p),
+            cx,
+        );
+    }
+
     pub(super) fn import_mobaxterm(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.import_sessions(ImportSource::MobaXterm, window, cx)
     }
 
     /// File > Import: MobaXterm (.mxtsessions / MobaXterm.ini), PuTTY (registry export .reg, or the ~/.putty
     /// sessions folder), SecureCRT (XML export, or its Config folder), Xshell (.xsh or its Sessions folder), WindTerm
-    /// (user.sessions). First a card that says where the file is; an installed MobaXterm's own file is offered.
+    /// (user.sessions), a CSV table. First a card that says where the file is; an installed MobaXterm's own file is offered.
     pub(super) fn import_sessions(
         &mut self,
         source: ImportSource,
@@ -313,56 +603,27 @@ impl Workspace {
             }
             _ => None,
         };
-        let lines = match &found {
-            Some(p) => vec![
-                tr!("MobaXterm on this computer keeps its sessions here:").to_string(),
-                p.display().to_string(),
-            ],
-            None => where_to_find(source),
-        };
-        self.ask(
-            sidebar_tree::Confirm {
-                title: tr!("Import from {source}", source = source.name()),
-                lines,
-                prod: 0,
-                button: if found.is_some() {
-                    tr!(button, "Read this file").into()
-                } else {
-                    tr!(button, "Choose file…").into()
-                },
-                alt: (found.is_some()).then(|| tr!(button, "Another file…").to_string()),
-                action: sidebar_tree::ConfirmAction::PickImport(source, found),
-                // Reading saves nothing: the summary asks before anything is written.
-                at: sidebar_tree::Stop::Confirm,
-            },
-            window,
-            cx,
-        );
+        let card = pick_card(source, found, cx.can_select_mixed_files_and_dirs());
+        self.ask(card, window, cx);
     }
 
-    /// The system's file dialog for an import.
-    pub(super) fn pick_import(&mut self, source: ImportSource, cx: &mut Context<Self>) {
-        let (files, directories, prompt) = match source {
-            ImportSource::MobaXterm => (true, false, tr!("Import MobaXterm sessions")),
-            ImportSource::Putty => (
-                true,
-                true,
-                tr!("Import PuTTY sessions (.reg or sessions folder)"),
-            ),
-            ImportSource::SecureCrt => (
-                true,
-                true,
-                tr!("Import SecureCRT sessions (XML or Config folder)"),
-            ),
-            ImportSource::Xshell => (
-                true,
-                true,
-                tr!("Import Xshell sessions (.xsh or Sessions folder)"),
-            ),
-            ImportSource::WindTerm => {
-                (true, false, tr!("Import WindTerm sessions (user.sessions)"))
-            }
+    /// The system's file dialog for an import. `second`: the card's other button asked for it.
+    pub(super) fn pick_import(
+        &mut self,
+        source: ImportSource,
+        second: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let prompt = match source {
+            ImportSource::MobaXterm => tr!("Import MobaXterm sessions"),
+            ImportSource::Putty => tr!("Import PuTTY sessions (.reg or sessions folder)"),
+            ImportSource::SecureCrt => tr!("Import SecureCRT sessions (XML or Config folder)"),
+            ImportSource::Xshell => tr!("Import Xshell sessions (.xsh or Sessions folder)"),
+            ImportSource::WindTerm => tr!("Import WindTerm sessions (user.sessions)"),
+            ImportSource::Csv => tr!("Import a CSV table"),
+            _ => tr!("Import from another program"),
         };
+        let (files, directories) = pick_kinds(source, second, cx.can_select_mixed_files_and_dirs());
         let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
             files,
             directories,
@@ -389,59 +650,9 @@ impl Workspace {
     ) {
         // The import's question is the main window's (issue #342, Fable M-5: not tied to the window that asked).
         cx.spawn(async move |this, cx| {
-            use myxterm_sessions::{putty, securecrt, windterm, xshell};
-            let parsed: Result<PendingImport, String> = match source {
-                ImportSource::MobaXterm => std::fs::read(&path)
-                    .map_err(|e| tr!("Couldn't read {path}: {e}", path = path.display(), e = e))
-                    .map(|bytes| {
-                        PendingImport::mobaxterm(bytes.into(), None, path.as_path().into())
-                    }),
-                _ => {
-                    let result = if path.is_dir() {
-                        match source {
-                            ImportSource::Putty => putty::parse_unix_dir(&path),
-                            ImportSource::Xshell => xshell::parse_dir(&path),
-                            _ => securecrt::parse_ini_dir(&path),
-                        }
-                    } else {
-                        match std::fs::read(&path) {
-                            Err(e) => {
-                                let _ = this.update(cx, |ws, cx| {
-                                    ws.banner = Some(tr!(
-                                        "Couldn't read {path}: {e}",
-                                        path = path.display(),
-                                        e = e
-                                    ));
-                                    cx.notify();
-                                });
-                                return;
-                            }
-                            Ok(bytes) => match source {
-                                ImportSource::Putty => putty::parse_reg(&bytes),
-                                ImportSource::Xshell => {
-                                    let name = path.file_stem().unwrap_or_default();
-                                    xshell::parse_session(&name.to_string_lossy(), &bytes)
-                                }
-                                ImportSource::WindTerm => windterm::parse(&bytes),
-                                _ => securecrt::parse_xml(&bytes),
-                            },
-                        }
-                    };
-                    result
-                        .map(|p| PendingImport {
-                            source,
-                            entries: p.entries,
-                            skipped: p.skipped,
-                            unsupported: p.unsupported_fields,
-                            passwords: p.saved_passwords,
-                            offer: None,
-                            legacy: None,
-                        })
-                        .map_err(|e| {
-                            tr!("Couldn't import {path}: {e}", path = path.display(), e = e)
-                        })
-                }
-            };
+            let parsed = cx
+                .background_spawn(async move { parse_import(source, &path) })
+                .await;
             let _ = this.update(cx, |ws, cx| {
                 ws.in_main(cx, move |ws, window, cx| match parsed {
                     Ok(p) => ws.ask_import(p, window, cx),
@@ -457,21 +668,33 @@ impl Workspace {
 
     /// Shows what the import would save, with Import / Cancel (Cancel has the keyboard). Nothing new to save: says
     /// so and asks nothing.
-    fn ask_import(&mut self, p: PendingImport, window: &mut Window, cx: &mut Context<Self>) {
+    fn ask_import(&mut self, mut p: PendingImport, window: &mut Window, cx: &mut Context<Self>) {
         let Some(store) = self.store.as_ref() else {
             self.banner = Some(tr!("Saved sessions are unavailable.").into());
             cx.notify();
             return;
         };
+        // A table has no IDs: the same session is known by its name, folder, host, user and port.
+        if matches!(p.source, ImportSource::Csv) {
+            p.known += myxterm_sessions::csv::drop_known(&mut p.entries, store.entries());
+        }
         let preview = store.import_preview(&p.entries);
         let n = preview.counts.added;
         if n == 0 {
             let m = tr!(
                 "{source} import: nothing new to save ({dup} already saved, {skipped} skipped).",
                 source = p.source.name(),
-                dup = preview.counts.duplicates,
+                dup = preview.counts.duplicates + p.known,
                 skipped = p.skipped.len()
             );
+            let why = match p.source {
+                ImportSource::Csv => skipped_lines(&p.skipped),
+                _ => unreadable_line(&p.skipped),
+            };
+            let m = match why {
+                Some(why) => format!("{m} {why}"),
+                None => m,
+            };
             let offered = self.offer_moba_passwords(p.offer.as_ref(), cx);
             self.info = Some(if offered {
                 m
@@ -544,6 +767,7 @@ impl Workspace {
             skipped,
             unsupported,
             passwords,
+            known,
             offer,
             legacy: _,
         } = p;
@@ -568,21 +792,32 @@ impl Workspace {
                     one = "{n} unsupported setting not applied",
                     other = "{n} unsupported settings not applied"
                 );
-                let counts = tr!(
-                    "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}.",
-                    source = source.name(),
-                    sessions = added_text,
-                    dup = dup,
-                    skipped = skipped,
-                    unsupported = unsupported_text
-                );
+                let counts = if matches!(source, ImportSource::Csv) {
+                    tr!(
+                        "{source} import: {sessions}, {dup} already present, {skipped} left out, {unsupported}.",
+                        source = source.name(),
+                        sessions = added_text,
+                        dup = dup + known,
+                        skipped = skipped,
+                        unsupported = unsupported_text
+                    )
+                } else {
+                    tr!(
+                        "{source} import: {sessions}, {dup} already present, {skipped} skipped (session types not imported yet), {unsupported}.",
+                        source = source.name(),
+                        sessions = added_text,
+                        dup = dup,
+                        skipped = skipped,
+                        unsupported = unsupported_text
+                    )
+                };
                 let tail = if offered {
                     String::new()
                 } else if passwords > 0 {
                     trn!(
                         n = passwords,
-                        one = "{n} saved password(s) were not imported: add them as credentials.",
-                        other = "{n} saved password(s) were not imported: add them as credentials."
+                        one = "{n} saved password was not imported: add it as a credential.",
+                        other = "{n} saved passwords were not imported: add them as credentials."
                     )
                 } else {
                     tr!("No saved passwords were read.").to_string()
@@ -662,7 +897,13 @@ impl Workspace {
                 .iter()
                 .all(|id| policy.lock_of(id).is_none());
         if !untouched
-            || !matches!(source, ImportSource::MobaXterm | ImportSource::Putty)
+            || !matches!(
+                source,
+                ImportSource::MobaXterm
+                    | ImportSource::Putty
+                    | ImportSource::Kitty
+                    | ImportSource::SuperPutty
+            )
             || self.tree.confirm.is_some()
         {
             return;
@@ -789,6 +1030,7 @@ mod tests {
                 "Font (5 sessions)".into(),
             ],
             passwords: 2,
+            known: 0,
             offer: None,
             legacy: None,
         };
@@ -949,6 +1191,9 @@ mod tests {
                 "nothing saved yet"
             );
             ws.close_confirm(sidebar_tree::Stop::Confirm, window, cx);
+        });
+        cx.run_until_parked();
+        ws.read_with(cx, |ws, _| {
             let store = ws.store.as_ref().expect("store");
             assert_eq!(store.entries()[0].name, "Шлюз");
             assert_eq!(store.entries()[0].folder, ["Серверы"]);
@@ -964,6 +1209,8 @@ mod tests {
             let at = src.find(&format!("fn {name}(")).expect(name);
             &src[at..at + src[at..].find("\n    }\n").unwrap()]
         };
+        let parse = &src[src.find("\nfn parse_import(").expect("parse_import")..];
+        assert!(!parse[..parse.find("\n}\n").unwrap()].contains(".import("));
         for f in [
             "import_sessions",
             "pick_import",
@@ -979,7 +1226,10 @@ mod tests {
         assert!(body("ask_import").contains("ConfirmAction::Import(Box::new(p))"));
         assert!(body("finish_import").contains("s.import(entries)"));
         let tree = include_str!("sidebar_tree.rs");
-        assert!(tree.contains("ConfirmAction::Import(p) => self.finish_import(*p, cx),"));
+        assert!(tree.contains(
+            "ConfirmAction::Import(p) => {
+                    self.backup_before_import(cx, move |ws, cx| ws.finish_import(*p, cx))"
+        ));
     }
 }
 
@@ -1007,9 +1257,74 @@ mod start_tests {
             ImportSource::SecureCrt,
             ImportSource::Xshell,
             ImportSource::WindTerm,
+            ImportSource::Csv,
+            ImportSource::Other,
         ] {
             assert!(!where_to_find(s).is_empty(), "{}", s.name());
         }
+    }
+
+    /// BUG-235: where the system's dialog shows either files or folders, the card has a button for each.
+    #[test]
+    fn a_file_and_a_folder_can_both_be_chosen_everywhere() {
+        for s in [
+            ImportSource::Putty,
+            ImportSource::SecureCrt,
+            ImportSource::Xshell,
+        ] {
+            let card = pick_card(s, None, false);
+            assert_eq!(card.button, "Choose file\u{2026}", "{}", s.name());
+            assert_eq!(card.alt.as_deref(), Some("Choose folder\u{2026}"));
+            assert_eq!(pick_kinds(s, false, false), (true, false));
+            assert_eq!(pick_kinds(s, true, false), (false, true));
+            assert_eq!(pick_card(s, None, true).alt, None, "one dialog for both");
+            assert_eq!(pick_kinds(s, false, true), (true, true));
+        }
+        for mixed in [true, false] {
+            assert_eq!(pick_card(ImportSource::WindTerm, None, mixed).alt, None);
+            assert_eq!(
+                pick_kinds(ImportSource::MobaXterm, true, mixed),
+                (true, false)
+            );
+        }
+    }
+
+    /// BUG-236: what couldn't be read is named with its reason, apart from the session types nobody imports yet.
+    #[test]
+    fn unreadable_files_are_named() {
+        let skip = |name: &str, kind: &str| Skipped {
+            name: name.into(),
+            kind: kind.into(),
+            reason: "Permission denied".into(),
+        };
+        let bad = myxterm_sessions::putty::UNREADABLE;
+        let all = [skip("DC/a.ini", bad), skip("con", "Serial")];
+        assert_eq!(
+            unreadable_line(&all).as_deref(),
+            Some("1 couldn't be read: DC/a.ini (Permission denied).")
+        );
+        assert_eq!(unreadable_line(&all[1..]), None);
+    }
+
+    /// "Other programs…": the content of the chosen file says whose it is, and the card names that program.
+    #[test]
+    fn another_programs_file_is_told_by_its_content() {
+        let dir = std::env::temp_dir().join(format!("myxterm-other-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let path = dir.join("anything.dat");
+        std::fs::write(&path, "full address:s:192.0.2.80\r\n").expect("write");
+        let p = parse_import(ImportSource::Other, &path);
+        std::fs::write(&path, "nothing known").expect("write");
+        let none = parse_import(ImportSource::Other, &path);
+        std::fs::remove_dir_all(&dir).ok();
+        let Ok(p) = p else {
+            panic!("an .rdp file under another name");
+        };
+        assert_eq!(
+            (p.source.name(), p.entries.len()),
+            ("Remote Desktop files", 1)
+        );
+        assert!(none.is_err_and(|e| e.contains("doesn't recognise")));
     }
 
     #[test]
@@ -1036,7 +1351,23 @@ mod start_tests {
             assert!(card.lines.iter().any(|l| l.contains("reg export")));
             ws.close_confirm(Stop::Cancel, window, cx);
             assert!(ws.tree.confirm.is_none());
+            // BUG-234: Tab walks the question's buttons.
+            crate::bindings(cx);
+            ws.import_sessions(ImportSource::Csv, window, cx);
         });
+        cx.run_until_parked();
+        let at = |cx: &mut gpui::VisualTestContext| {
+            ws.read_with(cx, |ws, _| ws.tree.confirm.as_ref().map(|c| c.at))
+        };
+        assert_eq!(at(cx), Some(Stop::Confirm));
+        cx.simulate_keystrokes("tab");
+        assert_eq!(at(cx), Some(Stop::Cancel));
+        cx.simulate_keystrokes("shift-tab");
+        assert_eq!(at(cx), Some(Stop::Confirm));
+        cx.simulate_keystrokes("shift-tab");
+        assert_eq!(at(cx), Some(Stop::Alt));
+        cx.simulate_keystrokes("escape");
+        assert_eq!(at(cx), None);
         let import = |n: usize, cx: &mut gpui::VisualTestContext| {
             let p = PendingImport::mobaxterm(
                 file(n).into_bytes().into(),

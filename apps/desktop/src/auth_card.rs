@@ -38,6 +38,7 @@ use gpui::{
     App, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
     KeyDownEvent, KeyboardButton, MouseButton, Role, Task, Toggled, Window, div, prelude::*, px,
 };
+use myxterm_files::root::SudoQuestion;
 use myxterm_l10n::{tr, trn};
 use myxterm_ssh::{Answer, HopLabel, PromptKind, Secret, Unverified};
 use myxterm_sshterm::{
@@ -48,6 +49,7 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
+mod authority;
 mod replace;
 
 /// What happens to keys typed into a built-in-engine pane before its shell is open ([`AuthPane::type_ahead`]).
@@ -122,7 +124,8 @@ impl KeyGuard {
                 .is_none_or(|t| now.saturating_duration_since(t) >= TYPE_AHEAD_GRACE)
     }
 
-    /// A key-down without Cmd / Ctrl on the card. `trust`: a card that decides trust (no fields, no default button).
+    /// A key-down without Cmd / Ctrl on the card. `trust`: a card that decides trust (no default button; its only field
+    /// is the end of a fingerprint, which takes characters and answers nothing).
     /// Returns whether the card's controls may see it; a key they may not see reaches nothing.
     fn key(&mut self, now: Instant, key: &str, held: bool, trust: bool, at: KeyAt) -> bool {
         let quiet = self.quiet(now);
@@ -143,7 +146,7 @@ impl KeyGuard {
             match key {
                 "tab" => quiet,
                 "enter" | "space" => quiet && at == KeyAt::Control,
-                _ => false,
+                _ => at == KeyAt::Field,
             }
         } else {
             true
@@ -189,6 +192,8 @@ pub enum AuthEvent {
     },
     /// "Edit session…" on the card of a connection that failed.
     EditSession,
+    /// "Details" on the same card: the steps of the attempt (SSH-002).
+    Details,
     /// A note for the pane's note bar (terminal_view.rs).
     Note(Note),
     /// "Replace key and connect" replaced the changed host key: connect again now (that press was the user's, on PROD
@@ -236,9 +241,11 @@ impl Field {
 struct Active {
     card: Card,
     fields: Vec<Field>,
+    /// A trust button was pressed and the end of the fingerprint wasn't right.
+    mistyped: bool,
     /// "Remember this password" ticked (only meaningful when the card offers it). Starts unticked, or as the user
     /// left it on this hop's previous card ([`RememberChoices`]). For "Update the saved password": starts as the
-    /// broker says (ticked, except on PROD), or as the user left it.
+    /// broker says (ticked, except on PROD; never when several sessions use it), or as the user left it.
     remember: bool,
     /// Saved sessions that use the credential an "Update" card would change (said on the card when more than one).
     shared: usize,
@@ -257,8 +264,10 @@ struct Active {
 fn decides_trust(ask: &Ask) -> bool {
     match ask {
         Ask::Ssh(p) => matches!(p.kind, PromptKind::HostKey { .. }),
-        Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => true,
-        Ask::SystemPassword { .. } => false,
+        Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } | Ask::StartXServer { .. } => {
+            true
+        }
+        Ask::SystemPassword { .. } | Ask::Sudo { .. } => false,
     }
 }
 
@@ -267,7 +276,45 @@ fn card_hop(card: &Card) -> Option<&HopLabel> {
     match &card.ask {
         Ask::Ssh(p) => Some(&p.hop),
         Ask::SystemPassword { hop } => Some(hop),
-        Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => None,
+        Ask::ConfirmRelease { .. }
+        | Ask::ConfirmProxyRelease { .. }
+        | Ask::StartXServer { .. }
+        | Ask::Sudo { .. } => None,
+    }
+}
+
+/// Files as root (SFTP-101): whether an empty answer may go to sudo. An empty password is a failed attempt on a real
+/// host; another question may well take one.
+fn sudo_takes_empty(q: &SudoQuestion) -> bool {
+    q.more || q.whose.is_none()
+}
+
+/// What the sudo card says: whose password sudo asks for, in our words only where sudo's question was ours.
+fn sudo_text(hop: &HopLabel, q: &SudoQuestion) -> String {
+    match &q.whose {
+        _ if q.more => tr!(
+            safety,
+            "sudo on {host} asks something more, for Files as root. The text below is the server's own.",
+            host = hop.host
+        ),
+        Some(who) if *who == hop.user => tr!(
+            safety,
+            "sudo on {host} asks for the password of {user}, for Files as root.",
+            host = hop.host,
+            user = who
+        ),
+        Some(who) => tr!(
+            safety,
+            "sudo on {host} asks for the password of {other}, not of {user}, for Files as root.",
+            host = hop.host,
+            other = crate::file_list::display_name(who),
+            user = hop.user
+        ),
+        None => tr!(
+            safety,
+            "sudo on {host} asks this, for Files as root. The text below is the server's own: check it before answering.",
+            host = hop.host
+        ),
     }
 }
 
@@ -291,9 +338,10 @@ impl RememberChoices {
     }
 
     /// How an "Update the saved password" card for `hop` starts: as the user left it, else `ticked` (the broker's
-    /// default: ticked, except on PROD).
-    fn start_update(&self, hop: Option<&HopLabel>, ticked: bool) -> bool {
-        self.recorded(hop).unwrap_or(ticked)
+    /// default: ticked, except on PROD) unless several `sessions` use that password (BUG-237).
+    fn start_update(&self, hop: Option<&HopLabel>, ticked: bool, sessions: usize) -> bool {
+        self.recorded(hop)
+            .unwrap_or_else(|| myxterm_vault::remember::update_ticked_for(ticked, sessions))
     }
 
     fn recorded(&self, hop: Option<&HopLabel>) -> Option<bool> {
@@ -328,6 +376,8 @@ pub struct AuthPane {
     choices: RememberChoices,
     queue: VecDeque<Card>,
     connected: Option<Connected>,
+    /// The attempt's hops, steps and times (SSH-002); `None` for the system's ssh, whose steps nobody tells us.
+    timeline: Option<myxterm_ssh::timeline::Recorder>,
     /// The connection's port forwards, their states and their control (issue #335).
     forwards: Option<myxterm_sshterm::Forwards>,
     failure: Option<Failure>,
@@ -353,7 +403,7 @@ pub struct AuthPane {
     /// The card's buttons, in order, as Tab stops after the fields and the checkbox (RC1 S7.04: Tab never reached
     /// them). Enter or Space on a focused button presses that button and nothing else.
     button_focus: [FocusHandle; 3],
-    /// "Fill code" and "Send saved password" ([`myxterm_sshterm::CodeOffer`]).
+    /// "Send code" and "Send saved password" ([`myxterm_sshterm::CodeOffer`]).
     code_focus: [FocusHandle; 2],
     /// Where focus goes back after a card is answered.
     terminal_focus: FocusHandle,
@@ -409,6 +459,7 @@ impl AuthPane {
             choices: RememberChoices::default(),
             queue: VecDeque::new(),
             connected: None,
+            timeline: None,
             forwards: None,
             failure: None,
             stop: replace::Stop::new(cx),
@@ -467,6 +518,7 @@ impl AuthPane {
             Request::Progress { hop, step } => self.step = Some((hop, step)),
             Request::Banner { text, .. } => self.banner = Some(text),
             Request::Note(n) => cx.emit(AuthEvent::Note(n)),
+            Request::CardGone => {} // it left above
             Request::Connected(c) => {
                 self.connected = Some(c);
                 self.step = None;
@@ -477,6 +529,7 @@ impl AuthPane {
                 self.stop = replace::Stop::new(cx);
                 self.step = None;
             }
+            Request::Timeline(t) => self.timeline = Some(t),
             Request::SignedIn => self.signed_in = true,
             Request::NeedsUser(tag) => self.needs_user = Some(tag),
             Request::Forwards(f) => self.forwards = Some(f),
@@ -539,23 +592,33 @@ impl AuthPane {
                         });
                     }
                 }
-                PromptKind::HostKey { .. } => {}
+                PromptKind::HostKey { .. } => fields.extend(self.authority_field(&card, cx)),
             },
             Ask::SystemPassword { .. } => {
                 fields.push(Field::Secret(cx.new(|cx| {
                     SecureInput::new(tr!(ctx = "sign-in card", "Password"), cx)
                 })))
             }
-            Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => {}
+            Ask::Sudo { question, .. } => {
+                let name = if question.more || question.whose.is_none() {
+                    tr!(ctx = "sudo card", "Answer")
+                } else {
+                    tr!(ctx = "sudo card", "Password for sudo")
+                };
+                fields.push(Field::Secret(cx.new(|cx| SecureInput::new(name, cx))))
+            }
+            Ask::ConfirmRelease { .. }
+            | Ask::ConfirmProxyRelease { .. }
+            | Ask::StartXServer { .. } => {}
         }
         let remember = self.choices.start(card_hop(&card));
         let (remember, shared) = match &card.remember {
             RememberOffer::Update {
                 credential, ticked, ..
-            } => (
-                self.choices.start_update(card_hop(&card), *ticked),
-                crate::vault_io::sessions_using(credential),
-            ),
+            } => {
+                let n = crate::vault_io::sessions_using(credential);
+                (self.choices.start_update(card_hop(&card), *ticked, n), n)
+            }
             _ => (remember, 0),
         };
         self.last_activity = std::time::Instant::now();
@@ -566,7 +629,7 @@ impl AuthPane {
             .set_offset(gpui::point(px(0.0), px(0.0)));
         // The first field takes the keyboard: it is scrolled into view once drawn (Fable M4).
         self.field_rows.clear();
-        self.scroll_field = (!fields.is_empty()).then_some(0);
+        self.scroll_field = (!fields.is_empty() && !decides_trust(&card.ask)).then_some(0);
         let next_code = card.code.as_ref().and_then(|o| o.available_at).map(|at| {
             let wait = at.saturating_sub(unix_now()).max(1);
             let timer = cx
@@ -592,6 +655,7 @@ impl AuthPane {
                 .answered
                 .is_some_and(|t| now.saturating_duration_since(t) < DEFAULT_AFTER),
             looked_at: None,
+            mistyped: false,
             _ready: None,
             _next_code: next_code,
         });
@@ -608,14 +672,19 @@ impl AuthPane {
     /// session (nor with "Always type the fingerprint"), nothing typed in this attempt, and not right behind another
     /// card.
     fn may_default(&self, cx: &App) -> bool {
+        !self.key_pressed && self.may_default_untouched(cx)
+    }
+
+    /// [`Self::may_default`] apart from the keys pressed in this attempt.
+    fn may_default_untouched(&self, cx: &App) -> bool {
         let Some(a) = &self.active else { return false };
         let Ask::Ssh(p) = &a.card.ask else {
             return false;
         };
-        matches!(p.kind, PromptKind::HostKey { .. })
+        matches!(p.kind, PromptKind::HostKey { authority: None, .. })
             // Asked about a key that isn't verified yet. `host_key_first_use` speaks of the questions after it.
             && p.host_key_status.is_none()
-            && !(self.prod || self.inline || self.key_pressed || a.follows)
+            && !(self.prod || self.inline || a.follows)
             && !crate::host_key_rule::HostKeyRule::of(cx).types(&p.hop.host, p.hop.port)
     }
 
@@ -784,7 +853,13 @@ impl AuthPane {
             // ssh waits for the card's answer: anything typed now would reach the remote shell later.
             return self.active.is_some();
         }
-        self.connected.is_none()
+        // A password typed for sudo's card must not reach the shell under it, either.
+        self.connected.is_none() || self.asks_for_sudo()
+    }
+
+    /// The visible card is sudo's, for Files as root.
+    fn asks_for_sudo(&self) -> bool {
+        (self.active.as_ref()).is_some_and(|a| matches!(a.card.ask, Ask::Sudo { .. }))
     }
 
     /// The built-in engine finished signing in. System OpenSSH signs in inside the terminal, so this never knows it
@@ -805,6 +880,11 @@ impl AuthPane {
     /// How the attempt ended, once it has failed (issue #327, Fable M8): for the automatic-reconnect schedule.
     pub fn failure(&self) -> Option<&Failure> {
         self.failure.as_ref()
+    }
+
+    /// The record of this attempt's hops and steps (SSH-002).
+    pub fn timeline(&self) -> Option<&myxterm_ssh::timeline::Recorder> {
+        self.timeline.as_ref()
     }
 
     /// The connection's port forwards, their states and their control (issue #335); `None` before its manager
@@ -841,9 +921,11 @@ impl AuthPane {
     /// Where focus should be while this pane's terminal has it: the card's first field, or the card itself.
     pub fn focus_target(&self, cx: &App) -> Option<FocusHandle> {
         if let Some(a) = &self.active {
+            // A card that decides trust never puts the keyboard into its field: typing may be meant for the shell.
             return Some(
                 a.fields
                     .first()
+                    .filter(|_| !decides_trust(&a.card.ask))
                     .map(|f| f.focus(cx))
                     .unwrap_or_else(|| self.focus.clone()),
             );
@@ -921,7 +1003,14 @@ impl AuthPane {
                 Some(f) => answer(Answer::Secret(f.take(cx))),
                 None => return,
             },
-            Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => Reply::Confirm(true),
+            Ask::Sudo { question, .. } => match a.fields.first() {
+                Some(f) if f.is_empty(cx) && !sudo_takes_empty(question) => return,
+                Some(f) => Reply::Answer(Answer::Secret(f.take(cx))),
+                None => return,
+            },
+            Ask::ConfirmRelease { .. }
+            | Ask::ConfirmProxyRelease { .. }
+            | Ask::StartXServer { .. } => Reply::Confirm(true),
         };
         self.finish(reply, window, cx);
     }
@@ -929,8 +1018,10 @@ impl AuthPane {
     fn cancel(&mut self, window: Option<&mut Window>, cx: &mut Context<Self>) {
         let Some(a) = &self.active else { return };
         let reply = match &a.card.ask {
-            Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => Reply::Confirm(false),
-            Ask::Ssh(_) | Ask::SystemPassword { .. } => {
+            Ask::ConfirmRelease { .. }
+            | Ask::ConfirmProxyRelease { .. }
+            | Ask::StartXServer { .. } => Reply::Confirm(false),
+            Ask::Ssh(_) | Ask::SystemPassword { .. } | Ask::Sudo { .. } => {
                 for f in &a.fields {
                     drop(f.take(cx)); // wipe whatever was typed
                 }
@@ -1286,7 +1377,7 @@ fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// The card shows "Fill code", ready to be pressed.
+/// The card shows "Send code", ready to be pressed.
 fn fills(o: &myxterm_sshterm::CodeOffer) -> bool {
     !o.target.is_empty() && o.available_at.is_none()
 }
@@ -1295,12 +1386,15 @@ fn fills(o: &myxterm_sshterm::CodeOffer) -> bool {
 fn button_count(ask: &Ask) -> usize {
     match ask {
         Ask::Ssh(p) => match &p.kind {
+            PromptKind::HostKey { .. } if authority::gap(ask).is_some_and(|g| !g.may_save()) => 2,
             PromptKind::HostKey { .. } | PromptKind::KeyPassphrase { .. } => 3,
             _ => 2,
         },
         Ask::SystemPassword { .. }
+        | Ask::Sudo { .. }
         | Ask::ConfirmRelease { .. }
-        | Ask::ConfirmProxyRelease { .. } => 2,
+        | Ask::ConfirmProxyRelease { .. }
+        | Ask::StartXServer { .. } => 2,
     }
 }
 
@@ -1314,6 +1408,11 @@ impl AuthPane {
         cx.listener(move |p, ev: &ClickEvent, w, cx| {
             if p.click_allowed(ev, cx) {
                 f(p, w, cx)
+            } else if !matches!(ev, ClickEvent::Keyboard(_))
+                && let Some(target) = p.focus_target(cx)
+            {
+                // A click held back must not leave the keyboard on that button: the next Enter would press it.
+                w.focus(&target, cx);
             }
         })
     }
@@ -1337,7 +1436,7 @@ impl AuthPane {
             row = row.child(
                 button(
                     "code-fill",
-                    tr!(safety, "Fill code for {target}", target = o.target),
+                    tr!(safety, "Send code for {target}", target = o.target),
                     &self.code_focus[0],
                 )
                 .on_click(Self::press(cx, |p, w, cx| {
@@ -1391,20 +1490,20 @@ impl AuthPane {
         match &a.card.ask {
             Ask::Ssh(p) => match &p.kind {
                 // No shortcut letters, and a primary (default-looking) button only while Enter is it: BUG-066, UI_SPEC §5.
-                PromptKind::HostKey { .. } => row
-                    .child(
+                PromptKind::HostKey { authority, .. } => row
+                    .children(authority.as_ref().is_none_or(|g| g.may_save()).then(|| {
                         btn("hk-save", "check", tr!(button, "Trust and save"), default)
                             .when(default, |b| {
                                 b.aria_label(tr!("Trust and save, the default: Enter"))
                             })
                             .on_click(Self::press(cx, |p, w, cx| {
-                                p.finish(Reply::TrustAndSave, Some(w), cx)
-                            })),
-                    )
+                                p.trust(Reply::TrustAndSave, w, cx)
+                            }))
+                    }))
                     .child(
                         btn("hk-once", "check", tr!(button, "Trust once"), false).on_click(
                             Self::press(cx, |p, w, cx| {
-                                p.finish(Reply::Answer(Answer::AcceptHostKey), Some(w), cx)
+                                p.trust(Reply::Answer(Answer::AcceptHostKey), w, cx)
                             }),
                         ),
                     )
@@ -1477,6 +1576,25 @@ impl AuthPane {
                     )
                     .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                 ),
+            Ask::Sudo { .. } => row
+                .child(
+                    btn(
+                        "sudo-ok",
+                        "lock",
+                        tr!(button, ctx = "sudo card", "Continue"),
+                        true,
+                    )
+                    .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
+                )
+                .child(
+                    btn(
+                        "sudo-cancel",
+                        "close",
+                        tr!(button, ctx = "sign-in card", "Cancel"),
+                        false,
+                    )
+                    .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
+                ),
             Ask::ConfirmRelease { .. } => row
                 .child(
                     btn("cr-send", "key", tr!(button, "Send stored password"), true)
@@ -1484,6 +1602,20 @@ impl AuthPane {
                 )
                 .child(
                     btn("cr-type", "close", tr!(button, "Type it instead"), false)
+                        .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
+                ),
+            Ask::StartXServer { .. } => row
+                .child(
+                    btn(
+                        "xs-start",
+                        "check",
+                        tr!(button, "Start the X server"),
+                        false,
+                    )
+                    .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
+                )
+                .child(
+                    btn("xs-no", "close", tr!(button, "Don't start it"), false)
                         .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                 ),
             Ask::ConfirmProxyRelease { .. } => row
@@ -1527,8 +1659,13 @@ impl AuthPane {
         let parts = match &a.card.ask {
             Ask::Ssh(p) => match &p.kind {
                 PromptKind::HostKey {
+                    authority: Some(gap),
+                    ..
+                } => self.authority_parts(p, gap, field_el(&mut fields), cx),
+                PromptKind::HostKey {
                     algorithm,
                     fingerprint,
+                    authority: None,
                 } => CardParts::new(header("server", tr!(safety, "New host key").into(), Some(&p.hop), prod))
                     .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                         safety,
@@ -1538,6 +1675,10 @@ impl AuthPane {
                     )))
                     .body(kv(tr!(ctx = "host key card", "Key type"), algorithm.clone(), color::TEXT))
                     .body(kv(tr!(ctx = "host key card", "Fingerprint"), fingerprint.clone(), color::TEXT))
+                    .body_some((self.key_pressed && self.may_default_untouched(cx)).then(|| {
+                        note_line(tr!(safety, "Enter doesn't trust this key: another key was pressed in this pane while it was connecting."))
+                            .debug_selector(|| "auth-key-pressed".into())
+                    }))
                     .footer(self.buttons(cx))
                     .footer(hint(if self.has_default(cx) { tr!(
                         safety,
@@ -1658,6 +1799,24 @@ impl AuthPane {
                 } else {
                     tr!("Enter: sign in · Esc: type it in the terminal instead").into()
                 })),
+            Ask::Sudo { hop, question } => {
+                let other = question.whose.as_ref().is_some_and(|w| *w != hop.user);
+                let text = sudo_text(hop, question);
+                let col = if other { color::WARN } else { color::TEXT_SECONDARY };
+                CardParts::new(header("lock", tr!(safety, "Files as root: sudo").into(), Some(hop), prod))
+                    .body(div().text_color(c(col)).child(text))
+                    .body_some(question.wrong.then(|| {
+                        note_line(tr!(safety, "sudo didn't take the last answer."))
+                    }))
+                    .body_some((!question.said.is_empty()).then(|| {
+                        server_frame("sudo-said", question.said.clone(), Vec::new())
+                    }))
+                    .field(field_el(&mut fields))
+                    .footer(self.buttons(cx))
+                    .footer(hint(
+                        tr!("Enter: send to sudo · Esc: cancel. It is not saved, and it isn't typed into the terminal.").into(),
+                    ))
+            }
             Ask::ConfirmRelease { hop, credential, unproven } => CardParts::new(header("key", tr!(safety, "Send stored password?").into(), Some(hop), prod))
                 .body(div().text_color(c(color::TEXT_SECONDARY)).child(tr!(
                     safety,
@@ -1672,6 +1831,26 @@ impl AuthPane {
                 .footer(self.buttons(cx))
                 .footer(hint(
                     tr!(safety, "No default: click Send, or Tab to it and press Enter · Esc: type the password instead")
+                        .into(),
+                )),
+            Ask::StartXServer { hop, full } => CardParts::new(header("info", tr!(safety, "Start MyXterm's X server?").into(), Some(hop), prod))
+                .body(div().text_color(c(color::TEXT_SECONDARY)).child(if *full {
+                    tr!(
+                        safety,
+                        "A program on {host} wants to open a window on this computer. For it, MyXterm's own X server (experimental) would start in Full mode.",
+                        host = hop.host
+                    )
+                } else {
+                    tr!(
+                        safety,
+                        "A program on {host} wants to open a window on this computer. For it, MyXterm's own X server (experimental) would start in Limited mode.",
+                        host = hop.host
+                    )
+                }))
+                .body(note_line(crate::own_x::warning()))
+                .footer(self.buttons(cx))
+                .footer(hint(
+                    tr!(safety, "No default: click Start, or Tab to it and press Enter · Esc: don't start it")
                         .into(),
                 )),
             Ask::ConfirmProxyRelease {
@@ -1802,16 +1981,18 @@ impl AuthPane {
         if *kind == myxterm_ssh::ErrorKind::Cancelled {
             return None;
         }
-        let category = kind.as_str();
+        let attempt = self.timeline.as_ref().and_then(|t| t.snapshot());
+        // SSH-002: which hop and step, in plain words; the kind of error where no step is known.
+        let title = attempt
+            .as_ref()
+            .and_then(crate::conn_details::headline)
+            .unwrap_or_else(|| tr!("Couldn't connect ({category})", category = kind.as_str()));
+        // The Tunnels page draws the card in its own list and has no pane to show the steps of.
+        let details = attempt.is_some() && !self.inline;
         Some(
             frame(self.prod)
                 .border_color(c(color::WARN))
-                .child(header(
-                    "status-error",
-                    tr!("Couldn't connect ({category})", category = category),
-                    None,
-                    self.prod,
-                ))
+                .child(header("status-error", title, None, self.prod))
                 .child(
                     div()
                         .font_family(theme::MONO_FONT)
@@ -1819,19 +2000,45 @@ impl AuthPane {
                         .child(message.clone()),
                 )
                 // A wrong address, port or user name is a likely cause (usability review 2026-12-25, finding 8).
-                .when(self.saved, |d| {
+                .when(self.saved || details, |d| {
+                    let button = |id: &'static str, label: &'static str| {
+                        Workspace::button_kind(
+                            id,
+                            "",
+                            label,
+                            crate::workspace::ButtonKind::Secondary,
+                        )
+                        .h(px(26.0))
+                        .debug_selector(move || id.into())
+                    };
                     d.child(
-                        div().flex().justify_end().child(
-                            Workspace::button_kind(
-                                "failure-edit",
-                                "",
-                                tr!(button, ctx = "failure card", "Edit session…"),
-                                crate::workspace::ButtonKind::Secondary,
-                            )
-                            .h(px(26.0))
-                            .debug_selector(|| "failure-edit".into())
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(AuthEvent::EditSession))),
-                        ),
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .justify_end()
+                            .gap_2()
+                            .when(details, |d| {
+                                d.child(
+                                    button(
+                                        "failure-details",
+                                        tr!(button, ctx = "failure card", "Details"),
+                                    )
+                                    .on_click(
+                                        cx.listener(|_, _, _, cx| cx.emit(AuthEvent::Details)),
+                                    ),
+                                )
+                            })
+                            .when(self.saved, |d| {
+                                d.child(
+                                    button(
+                                        "failure-edit",
+                                        tr!(button, ctx = "failure card", "Edit session…"),
+                                    )
+                                    .on_click(
+                                        cx.listener(|_, _, _, cx| cx.emit(AuthEvent::EditSession)),
+                                    ),
+                                )
+                            }),
                     )
                 })
                 .child(hint(tr!("Enter: close this tab").into())),
@@ -2141,9 +2348,13 @@ mod tests {
             .nth(1)
             .and_then(|b| b.split("\n    fn ").next())
             .expect("fn buttons");
-        // Host key 3, passphrase 3, password 2, system password 2, confirm release 2, proxy release 2.
+        // Host key 3, passphrase 3, password 2, system password 2, sudo 2, confirm release 2, proxy release 2,
+        // X server 2.
         // (`btn(` then the id on the next line: the labels are `tr!` calls, so rustfmt breaks the call.)
-        assert_eq!(buttons.matches("btn(").count(), 3 + 3 + 2 + 2 + 2 + 2);
+        assert_eq!(
+            buttons.matches("btn(").count(),
+            3 + 3 + 2 + 2 + 2 + 2 + 2 + 2
+        );
         assert!(buttons.contains(".track_focus(&focus["));
         assert!(code.contains("v.extend(\n            self.button_focus"));
         assert!(code.contains("\"enter\" | \"space\" if on_button => return,"));
@@ -2161,7 +2372,7 @@ mod tests {
         assert!(code.contains(".unwrap_or(myxterm_vault::remember::DEFAULT_TICKED)"));
         assert!(code.contains("let remember = self.choices.start(card_hop(&card));"));
         // "Update the saved password" starts as the broker says (ticked except on PROD), or as the user left it.
-        assert!(code.contains("self.choices.start_update(card_hop(&card), *ticked)"));
+        assert!(code.contains("self.choices.start_update(card_hop(&card), *ticked, n)"));
         assert_eq!(
             code.matches("answer(Answer::").count(),
             3,
@@ -2199,6 +2410,19 @@ mod tests {
         assert!(!c.start(None));
         c.record(Some(&db), false);
         assert!(!c.start(Some(&db)), "unticking is kept too");
+    }
+
+    /// BUG-237: the new password would go to every session that uses it, so that takes the user's own tick.
+    #[test]
+    fn a_shared_password_is_updated_only_with_the_users_tick() {
+        let mut c = super::RememberChoices::default();
+        let db = hop("db1.lab.example");
+        for (sessions, ticked) in [(0, true), (1, true), (2, false), (9, false)] {
+            assert_eq!(c.start_update(Some(&db), true, sessions), ticked);
+            assert!(!c.start_update(Some(&db), false, sessions), "PROD");
+        }
+        c.record(Some(&db), true);
+        assert!(c.start_update(Some(&db), true, 9), "as the user left it");
     }
 
     use super::{KeyAt, KeyGuard, TYPE_AHEAD_GRACE};
@@ -2368,6 +2592,7 @@ mod ui_tests {
             kind: PromptKind::HostKey {
                 algorithm: key.algorithm(),
                 fingerprint: key.fingerprint(),
+                authority: None,
             },
             attempt: 1,
             host_key: key,
@@ -2685,6 +2910,238 @@ mod ui_tests {
                 unanswered(&pane, &mut second, cx);
             }
         }
+    }
+
+    fn sudo(whose: Option<&str>, wrong: bool, more: bool) -> Ask {
+        Ask::Sudo {
+            hop: hop(),
+            question: myxterm_files::root::SudoQuestion {
+                whose: whose.map(str::to_string),
+                wrong,
+                more,
+                said: vec!["Sorry, try again.".into()],
+            },
+        }
+    }
+
+    /// SFTP-101: sudo's question comes over a signed-in terminal. What is typed goes into the card and not to the shell
+    /// below it, Enter gives it to sudo, and nothing offers to remember or to fill it in.
+    #[gpui::test]
+    fn sudos_card_takes_the_typing_and_gives_it_to_sudo_alone(cx: &mut TestAppContext) {
+        let (pane, mut reply, cx) = open(cx, false, sudo(Some("ops"), true, false));
+        pane.update(cx, |p, _| {
+            p.connected = Some(Connected { hops: Vec::new() })
+        });
+        assert!(pane.read_with(cx, |p, _| p.blocks_input()));
+        assert!(!pane.read_with(cx, |p, _| p.remember_offered()));
+        wait(cx, 1_000);
+        // An empty answer isn't a password.
+        press(cx, "enter");
+        unanswered(&pane, &mut reply, cx);
+        cx.simulate_input("open sesame");
+        press(cx, "enter");
+        match reply.try_recv() {
+            Ok(Reply::Answer(Answer::Secret(s))) => assert_eq!(s.expose(), "open sesame"),
+            _ => panic!("the password as typed"),
+        }
+        assert!(!pane.read_with(cx, |p, _| p.blocks_input()));
+    }
+
+    /// SSH-018: a remote program can bring this card up while the user types in a PROD tab. Nothing typed answers it,
+    /// a click on Start does, and Esc is a no.
+    #[gpui::test]
+    fn typing_never_starts_the_x_server(cx: &mut TestAppContext) {
+        let ask = || Ask::StartXServer {
+            hop: hop(),
+            full: false,
+        };
+        let (pane, mut reply, cx) = open(cx, true, ask());
+        cx.simulate_input("yes, start it\n");
+        press(cx, "enter");
+        wait(cx, 1_000);
+        press(cx, "enter");
+        press(cx, "space");
+        unanswered(&pane, &mut reply, cx);
+        wait(cx, 1_000);
+        click(cx, "xs-start");
+        assert!(matches!(reply.try_recv(), Ok(Reply::Confirm(true))));
+    }
+
+    #[gpui::test]
+    fn esc_doesnt_start_the_x_server(cx: &mut TestAppContext) {
+        let ask = Ask::StartXServer {
+            hop: hop(),
+            full: true,
+        };
+        let (_, mut reply, cx) = open(cx, true, ask);
+        wait(cx, 1_000);
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(matches!(reply.try_recv(), Ok(Reply::Confirm(false))));
+    }
+
+    /// Esc cancels: sudo gets nothing.
+    #[gpui::test]
+    fn esc_on_sudos_card_gives_it_nothing(cx: &mut TestAppContext) {
+        let (_, mut reply, cx) = open(cx, true, sudo(Some("ops"), false, false));
+        wait(cx, 1_000);
+        cx.simulate_input("half a pass");
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(matches!(
+            reply.try_recv(),
+            Ok(Reply::Answer(Answer::Cancel)) | Err(oneshot::error::TryRecvError::Closed)
+        ));
+    }
+
+    /// Whose password it is comes from sudo's own prompt; anything else is named as the server's words.
+    #[test]
+    fn sudos_card_says_whose_password_it_wants() {
+        let text = |a: Ask| match a {
+            Ask::Sudo { hop, question } => sudo_text(&hop, &question),
+            _ => unreachable!(),
+        };
+        let own = text(sudo(Some("ops"), false, false));
+        assert!(
+            own.contains("ops") && own.contains("db1.lab.example"),
+            "{own}"
+        );
+        let other = text(sudo(Some("root"), false, false));
+        assert!(other.contains("root, not of ops"), "{other}");
+        for a in [sudo(None, false, false), sudo(None, false, true)] {
+            let t = text(a);
+            assert!(t.contains("server's own"), "{t}");
+        }
+    }
+
+    /// The question for a host under `@cert-authority` that didn't prove itself (SSH-006).
+    fn covered_key(problem: myxterm_ssh::CertProblem) -> Ask {
+        let Ask::Ssh(mut p) = host_key() else {
+            unreachable!()
+        };
+        if let PromptKind::HostKey { authority, .. } = &mut p.kind {
+            *authority = Some(Box::new(myxterm_ssh::AuthorityGap {
+                line: myxterm_ssh::HostsLine {
+                    path: "/home/u/.ssh/known_hosts".into(),
+                    line: 7,
+                },
+                problem,
+            }));
+        }
+        Ask::Ssh(p)
+    }
+
+    fn open_covered(
+        cx: &mut TestAppContext,
+        problem: myxterm_ssh::CertProblem,
+        always: bool,
+    ) -> (
+        Entity<AuthPane>,
+        oneshot::Receiver<Reply>,
+        &mut VisualTestContext,
+    ) {
+        let rule = crate::host_key_rule::HostKeyRule::new(Some(&[]), always);
+        cx.update(|cx| cx.set_global(rule));
+        let (pane, reply, cx) = open(cx, false, covered_key(problem));
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        (pane, reply, cx)
+    }
+
+    /// SSH_CERTIFICATES_R1 M6: a covered host's card says what is wrong and never gets a default, however long it is
+    /// looked at; a click in its first moment does nothing.
+    #[gpui::test]
+    fn a_host_without_its_certificate_has_no_default(cx: &mut TestAppContext) {
+        let (pane, mut reply, cx) = open_covered(cx, myxterm_ssh::CertProblem::NotPresented, false);
+        assert!(cx.debug_bounds("hk-problem").is_some());
+        click(cx, "hk-save");
+        unanswered(&pane, &mut reply, cx);
+        wait(cx, 3_000);
+        assert!(!is_default(&pane, cx));
+        enter(cx, false);
+        unanswered(&pane, &mut reply, cx);
+        assert!(cx.debug_bounds("hk-end").is_none(), "nothing to type here");
+        click(cx, "hk-save");
+        assert!(matches!(reply.try_recv(), Ok(Reply::TrustAndSave)));
+    }
+
+    /// M6: the key of a failed certificate of the named authority can only be trusted once.
+    #[gpui::test]
+    fn the_key_of_a_failed_certificate_cannot_be_saved(cx: &mut TestAppContext) {
+        let expired = myxterm_ssh::CertProblem::Expired { on: 1_700_000_000 };
+        let (pane, mut reply, cx) = open_covered(cx, expired, false);
+        wait(cx, 1_500);
+        assert!(cx.debug_bounds("hk-save").is_none());
+        cx.simulate_keystrokes("tab");
+        assert!(button_focused(&pane, 1, cx), "Cancel first, of two");
+        unanswered(&pane, &mut reply, cx);
+        wait(cx, 600);
+        click(cx, "hk-once");
+        assert!(matches!(
+            reply.try_recv(),
+            Ok(Reply::Answer(Answer::AcceptHostKey))
+        ));
+    }
+
+    /// M6: with "Always type the fingerprint" (and for PROD) both ways to trust wait for its end. The keyboard starts on
+    /// the card, not in the field: what was meant for the shell isn't typed into it.
+    #[gpui::test]
+    fn a_covered_host_is_typed_where_the_rule_says_so(cx: &mut TestAppContext) {
+        let (pane, mut reply, cx) = open_covered(cx, myxterm_ssh::CertProblem::NotPresented, true);
+        wait(cx, 600);
+        cx.simulate_input("ls");
+        assert!(pane.read_with(cx, |p, cx| {
+            p.active.as_ref().unwrap().fields[0].is_empty(cx)
+        }));
+        wait(cx, 600);
+        for button in ["hk-save", "hk-once"] {
+            click(cx, button);
+            unanswered(&pane, &mut reply, cx);
+            assert!(cx.debug_bounds("hk-mistyped").is_some());
+        }
+        click(cx, "hk-end");
+        let fp = HostKey::from_openssh(KEY).unwrap().fingerprint();
+        cx.simulate_input(&fp[fp.len() - 6..]);
+        press(cx, "enter");
+        unanswered(&pane, &mut reply, cx);
+        wait(cx, 600);
+        click(cx, "hk-save");
+        assert!(matches!(reply.try_recv(), Ok(Reply::TrustAndSave)));
+    }
+
+    /// SSH_CERTIFICATES_CODE_R1 S9: a held Enter or Tab does nothing, on this card and on one that was queued behind
+    /// another; and the end of the fingerprint is asked for as soon as the rule says so, also while the card is open.
+    #[gpui::test]
+    fn held_keys_a_queue_and_a_new_rule_never_trust_a_covered_host(cx: &mut TestAppContext) {
+        let gap = || covered_key(myxterm_ssh::CertProblem::NotPresented);
+        let (pane, _first, cx) = open_covered(cx, myxterm_ssh::CertProblem::NotPresented, false);
+        let (card, mut reply) = Card::for_test(gap(), None, RememberOffer::None);
+        pane.update_in(cx, |p, window, cx| {
+            p.queue.push_back(card);
+            p.cancel(Some(window), cx);
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            let target = pane.read(cx).focus_target(cx).expect("the queued card");
+            window.focus(&target, cx);
+        });
+        wait(cx, 1_500);
+        enter(cx, true);
+        let tab = Keystroke::parse("tab").expect("key");
+        cx.simulate_event(KeyDownEvent {
+            keystroke: tab,
+            is_held: true,
+            prefer_character_input: false,
+        });
+        wait(cx, 1_500);
+        enter(cx, false);
+        unanswered(&pane, &mut reply, cx);
+        let typed = crate::host_key_rule::HostKeyRule::new(Some(&[]), true);
+        cx.update(|_, cx| cx.set_global(typed));
+        click(cx, "hk-once");
+        unanswered(&pane, &mut reply, cx);
+        assert!(cx.debug_bounds("hk-mistyped").is_some());
+        assert!(cx.debug_bounds("hk-end").is_some());
     }
 
     /// M5: a question about a stored password never gets a default this way.

@@ -10,9 +10,10 @@ use crate::files::{EngineLink, SharedConnection};
 use crate::replaced::Withheld;
 use bytes::Bytes;
 use myxterm_ssh::TransportEnd;
+use myxterm_ssh::timeline::Recorder;
 use myxterm_ssh::{
     ChannelCloseReason, ChannelEvent, ChannelReader, ChannelWriter, Connection, HopLabel, Pty,
-    X11Forwarding, X11Mode, X11Outcome, X11Status,
+    X11Forwarding, X11Mode, X11Outcome, X11Status, X11Why,
 };
 use myxterm_terminal::end::{EndKind, ended};
 use myxterm_terminal::{Size, Stream, StreamControl, StreamSpec};
@@ -39,8 +40,9 @@ pub fn stream_spec_linked(
 ) -> StreamSpec {
     let config = target.connect_config();
     let label = target.label();
-    let term = target.term.clone();
-    let x11 = target.x11;
+    let (term, env) = (target.term.clone(), target.env.clone());
+    let (x11, own) = (target.x11, target.x11_own.clone());
+    let unattended = target.unattended;
     let command = target.command.clone();
     let forwards = target.forwards.clone();
     let hop_count = target.jumps.len() + 1;
@@ -58,11 +60,24 @@ pub fn stream_spec_linked(
             let guard = EndOnDrop(Some(link.clone()));
             let rt = crate::runtime()?;
             // Detection on this (the session's reader) thread: it may probe localhost:6000 on Windows.
-            let x11 = x11.map(|mode| x11_forwarding(mode, &broker));
+            let x11 = x11.map(|mode| match &own {
+                None => x11_forwarding(mode, &broker),
+                // Gate R2, M3: a host that breaks the connection gets no second try at the X server with nobody there.
+                Some(x) if unattended => Err(match x.launcher.ready() {
+                    Err(line) => X11Unavailable::Own(line),
+                    Ok(()) => X11Unavailable::Unattended,
+                }),
+                Some(x) => crate::own_x::forwarding(x, mode, target_label.clone(), &broker, &link)
+                    .map(|f| noting(f, &broker))
+                    .map_err(X11Unavailable::Own),
+            });
             let b = broker.clone();
+            let rec = Recorder::new();
+            broker.timeline(&rec);
+            let timeline = rec.clone();
             let opened = rt.block_on(async move {
                 let conn = tokio::select! {
-                    r = myxterm_ssh::connect(config, b.clone()) => r,
+                    r = myxterm_ssh::connect_recorded(config, b.clone(), rec.clone()) => r,
                     () = b.pane_closed() => return Err(io::Error::new(ErrorKind::Interrupted, "cancelled: the tab was closed")),
                 };
                 let conn = match conn {
@@ -77,7 +92,7 @@ pub fn stream_spec_linked(
                 let command = command.filter(|_| note_command(&b, withheld));
                 let x11 = x11.filter(|_| note_x11(&b, withheld));
                 let runs_command = command.is_some();
-                let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1));
+                let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1)).with_env(env).recorded(&rec);
                 let shell = tokio::select! {
                     r = open_shell(&conn, pty, x11, command.as_deref(), &b) => r,
                     () = b.pane_closed() => return Err(io::Error::new(ErrorKind::Interrupted, "cancelled: the tab was closed")),
@@ -114,6 +129,8 @@ pub fn stream_spec_linked(
                 withheld,
                 runs_command,
                 banner,
+                broker,
+                timeline,
             );
             guard.disarm();
             Ok(stream)
@@ -133,6 +150,8 @@ fn into_stream(
     withheld: Withheld,
     command: bool,
     banner: String,
+    broker: Arc<UiBroker>,
+    timeline: Recorder,
 ) -> Stream {
     let (reader, writer) = shell.split();
     let writer = Arc::new(writer);
@@ -145,7 +164,7 @@ fn into_stream(
         link.clone(),
         shells.clone(),
     ));
-    link.set_up_counted(&conn, rt.clone(), shells, withheld);
+    link.set_up_counted(&conn, rt.clone(), shells, withheld, Some(broker), timeline);
     drop(conn); // the control holds this tab's strong reference
     Stream {
         reader: Box::new(ShellRead {
@@ -209,7 +228,7 @@ pub fn stream_spec_shared(
     fallback: StreamSpec,
 ) -> StreamSpec {
     let label = target.label();
-    let term = target.term.clone();
+    let (term, env) = (target.term.clone(), target.env.clone());
     let x11 = target.x11.is_some();
     let command = target.command.clone();
     let forwards = target.forwards.clone();
@@ -259,9 +278,15 @@ pub fn stream_spec_shared(
             let c = conn.clone();
             let command = command.filter(|_| note_command(&broker, withheld));
             let runs_command = command.is_some();
+            // How the connection came up is known from the tab that made it; the shell is this tab's own.
+            let rec = conn.timeline().sharing();
+            broker.timeline(&rec);
+            let timeline = rec.clone();
             let opened = rt.block_on(async move {
                 b.progress(target_label, Step::OpeningShell);
-                let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1));
+                let pty = Pty::new(term, u32::from(initial.0), u32::from(initial.1))
+                    .with_env(env)
+                    .recorded(&rec);
                 tokio::select! {
                     r = open_shell(&c, pty, None, command.as_deref(), &b) => Some(r),
                     () = b.pane_closed() => None,
@@ -323,6 +348,8 @@ pub fn stream_spec_shared(
                 withheld,
                 runs_command,
                 banner,
+                broker,
+                timeline,
             ))
         }),
     }
@@ -349,10 +376,14 @@ fn note_x11(b: &UiBroker, held: Withheld) -> bool {
     .is_none()
 }
 
-/// Why X11 forwarding can't be used, and whether starting XQuartz would fix it.
-struct X11Unavailable {
-    reason: String,
-    start_xquartz: bool,
+/// Why X11 forwarding can't be used.
+enum X11Unavailable {
+    /// None was found on this computer.
+    Found { reason: String, why: X11Why },
+    /// MyXterm's own can't be used: the whole line for the pane.
+    Own(String),
+    /// MyXterm's own isn't started for a connection that nobody asked for (an automatic reconnect).
+    Unattended,
 }
 
 /// Tests: the X server [`stream_spec`] uses instead of looking for one (a test machine may have none).
@@ -368,26 +399,33 @@ fn x11_status() -> X11Status {
     myxterm_ssh::x11::detect::detect(true)
 }
 
+/// `f`, with its notes going to the pane.
+fn noting(mut f: X11Forwarding, broker: &Arc<UiBroker>) -> X11Forwarding {
+    let weak = Arc::downgrade(broker);
+    f.notify = Some(Arc::new(move |text| {
+        if let Some(b) = weak.upgrade() {
+            b.note(NoteLevel::Warn, text);
+        }
+    }));
+    f
+}
+
 /// What X11 forwarding will use, or why it can't (reported as a note; the session connects anyway).
 fn x11_forwarding(mode: X11Mode, broker: &Arc<UiBroker>) -> Result<X11Forwarding, X11Unavailable> {
     match x11_status() {
         X11Status::Available { display, .. } => {
-            let mut f = X11Forwarding::new(mode, display);
-            let weak = Arc::downgrade(broker);
-            f.notify = Some(Arc::new(move |text| {
-                if let Some(b) = weak.upgrade() {
-                    b.note(NoteLevel::Warn, text);
-                }
-            }));
-            Ok(f)
+            Ok(noting(X11Forwarding::new(mode, display), broker))
         }
-        X11Status::Unavailable {
-            reason,
-            can_start_xquartz,
-        } => Err(X11Unavailable {
-            reason,
-            start_xquartz: can_start_xquartz,
-        }),
+        X11Status::Unavailable { reason, why } => Err(X11Unavailable::Found { reason, why }),
+    }
+}
+
+/// The button of the note about a missing X server.
+fn x11_action(why: X11Why) -> Option<NoteAction> {
+    match why {
+        X11Why::XQuartzStopped => Some(NoteAction::StartXQuartz),
+        X11Why::NoServer => Some(NoteAction::GetXServer),
+        X11Why::Other => None,
     }
 }
 
@@ -413,6 +451,8 @@ fn exit_reason(command: bool, status: u32) -> String {
     }
 }
 
+const UNATTENDED_X: &str = "This tab reconnected by itself, so MyXterm's X server stays off and remote windows can't open. Reconnect it by hand to use them.";
+
 /// Opens the shell, with X11 forwarding when the session asks for it. X11 problems become a note, never a failure.
 /// With a remote command, that command runs on the PTY instead of the login shell (issue #292).
 async fn open_shell(
@@ -431,12 +471,14 @@ async fn open_shell(
     match x11 {
         None => plain(pty).await,
         Some(Err(why)) => {
-            let action = why.start_xquartz.then_some(NoteAction::StartXQuartz);
-            b.note_with(
-                NoteLevel::Warn,
-                X11Outcome::Unavailable(why.reason).line(),
-                action,
-            );
+            let (line, action) = match why {
+                X11Unavailable::Found { reason, why } => {
+                    (X11Outcome::Unavailable(reason).line(), x11_action(why))
+                }
+                X11Unavailable::Own(line) => (line, None),
+                X11Unavailable::Unattended => (UNATTENDED_X.into(), Some(NoteAction::Reconnect)),
+            };
+            b.note_with(NoteLevel::Warn, line, action);
             plain(pty).await
         }
         Some(Ok(f)) => {
@@ -463,10 +505,15 @@ fn connected_line(conn: &Connection) -> String {
     let Some(t) = conn.hops().last() else {
         return "Connected.".into();
     };
-    let trust = match t.host_key_status {
-        myxterm_ssh::HostKeyStatus::Known => "known host",
-        myxterm_ssh::HostKeyStatus::JustReplaced => "host key replaced just now",
-        _ => "trusted on this connection",
+    let trust = t.host_key_status.label();
+    // Where the trust came from and which certificate signed in, for who has to answer "why did it let me in?".
+    let host = match &t.host_certificate {
+        Some(c) => format!(" Trusted through its {c}."),
+        None => String::new(),
+    };
+    let user = match &t.user_certificate {
+        Some(c) => format!(" {}", c.used_text()),
+        None => String::new(),
     };
     let via = if conn.hops().len() > 1 {
         format!(" through {} jump host(s)", conn.hops().len() - 1)
@@ -474,7 +521,7 @@ fn connected_line(conn: &Connection) -> String {
         String::new()
     };
     format!(
-        "Connected to {}@{}{via} ({} {}, {trust}); signed in with {}.",
+        "Connected to {}@{}{via} ({} {}, {trust}); signed in with {}.{host}{user}",
         t.label.user,
         t.label.host,
         t.host_key.algorithm(),
@@ -715,5 +762,20 @@ impl Write for ShellWrite {
 
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod x11_note_tests {
+    use super::*;
+
+    #[test]
+    fn each_reason_has_its_own_button() {
+        assert_eq!(x11_action(X11Why::NoServer), Some(NoteAction::GetXServer));
+        assert_eq!(
+            x11_action(X11Why::XQuartzStopped),
+            Some(NoteAction::StartXQuartz)
+        );
+        assert_eq!(x11_action(X11Why::Other), None);
     }
 }

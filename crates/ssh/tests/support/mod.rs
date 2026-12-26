@@ -11,7 +11,7 @@ use myxterm_ssh::{
     Secret,
 };
 use russh::keys::ssh_key::private::Ed25519Keypair;
-use russh::keys::ssh_key::{LineEnding, PrivateKey, PublicKey};
+use russh::keys::ssh_key::{Certificate, HashAlg, LineEnding, PrivateKey, PublicKey};
 use russh::server::{self, Auth, Msg, Session};
 use russh::{Channel, ChannelId, MethodKind, MethodSet};
 use std::borrow::Cow;
@@ -82,6 +82,17 @@ pub struct ServerOpts {
     pub max_sessions: Option<usize>,
     /// Listen on this port (default: a free one): the same host after its key was changed.
     pub port: Option<u16>,
+    /// Host certificates to present (for the host key), when the client asks for them.
+    pub host_certificates: Vec<Certificate>,
+    /// Take only certificates of this authority, for a principal that is the user's name, inside their validity. Plain
+    /// keys still go through `accepted_key`.
+    pub user_authority: Option<PublicKey>,
+    /// A good certificate is only the first factor: `password` must follow.
+    pub certificate_then_password: bool,
+    /// A second host key beside the usual one.
+    pub second_host_key: Option<PrivateKey>,
+    /// End the connection instead of answering a password.
+    pub hang_up_on_password: bool,
 }
 
 /// Byte `i` of the `pattern` stream: varied enough that a lost, repeated or reordered chunk shows.
@@ -158,7 +169,8 @@ impl TestServer {
                     auth_rejection_time: Duration::from_millis(1),
                     auth_rejection_time_initial: Some(Duration::ZERO),
                     max_auth_attempts: 20,
-                    keys: vec![key],
+                    keys: std::iter::once(key).chain(opts.second_host_key.clone()).collect(),
+                    certificates: opts.host_certificates.clone(),
                     ..Default::default()
                 };
                 if opts.sha1_rsa_only {
@@ -300,6 +312,9 @@ impl server::Handler for Handler {
     }
 
     async fn auth_password(&mut self, user: &str, password: &str) -> Result<Auth, Self::Error> {
+        if self.opts.hang_up_on_password {
+            return Err(russh::Error::Disconnect);
+        }
         let ok = self.opts.password.as_deref() == Some(password);
         self.log(format!(
             "auth:password:{user}:{}",
@@ -317,7 +332,9 @@ impl server::Handler for Handler {
             .opts
             .accepted_key
             .as_ref()
-            .is_some_and(|k| k.key_data() == offer.public_key.key_data());
+            .is_some_and(|k| k.key_data() == offer.public_key.key_data())
+            // Which certificate the offered key came in is only known once it signed.
+            || self.opts.user_authority.is_some();
         self.log(format!(
             "auth:offer:{}:{}",
             offer.algorithm,
@@ -340,6 +357,35 @@ impl server::Handler for Handler {
             "auth:publickey:{user}:{}",
             if ok { "ok" } else { "bad" }
         ));
+        Ok(if ok { Auth::Accept } else { self.reject() })
+    }
+
+    async fn auth_openssh_certificate(
+        &mut self,
+        user: &str,
+        certificate: &Certificate,
+    ) -> Result<Auth, Self::Error> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let ok = self.opts.user_authority.as_ref().is_some_and(|ca| {
+            certificate
+                .validate_at(now, &[ca.fingerprint(HashAlg::Sha256)])
+                .is_ok()
+                && certificate.valid_principals().iter().any(|p| p == user)
+        });
+        self.log(format!(
+            "auth:certificate:{}:{}",
+            certificate.key_id(),
+            if ok { "ok" } else { "bad" }
+        ));
+        if ok && self.opts.certificate_then_password {
+            return Ok(Auth::Reject {
+                proceed_with_methods: Some(MethodSet::from(&[MethodKind::Password][..])),
+                partial_success: true,
+            });
+        }
         Ok(if ok { Auth::Accept } else { self.reject() })
     }
 
@@ -500,6 +546,17 @@ impl server::Handler for Handler {
         Ok(())
     }
 
+    async fn env_request(
+        &mut self,
+        _channel: ChannelId,
+        name: &str,
+        value: &str,
+        _session: &mut Session,
+    ) -> Result<(), Self::Error> {
+        self.log(format!("env:{name}={value}"));
+        Ok(())
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn pty_request(
         &mut self,
@@ -609,6 +666,10 @@ impl server::Handler for Handler {
         if cmd == "refuse" {
             // Like a server whose policy refuses exec (a restricted appliance, some ForceCommand setups).
             session.channel_failure(channel)?;
+            return Ok(());
+        }
+        if cmd == "no answer" {
+            // Got the command, and the word about it is still on its way.
             return Ok(());
         }
         session.channel_success(channel)?;
@@ -751,7 +812,7 @@ async fn send_pattern(
 }
 
 /// `exec_shell`: runs the exec command with the local `/bin/sh -c`, client data → stdin (EOF closes it), stdout →
-/// channel data, then the exit status, EOF and close.
+/// channel data, stderr → extended data, then the exit status, EOF and close.
 async fn run_shell(
     mut ch: Channel<Msg>,
     handle: server::Handle,
@@ -769,7 +830,7 @@ async fn run_shell(
         .arg(&cmd)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
         .kill_on_drop(true)
         .spawn();
     let Ok(mut child) = child else {
@@ -779,6 +840,7 @@ async fn run_shell(
     };
     let mut stdin = child.stdin.take();
     let mut stdout = child.stdout.take().unwrap();
+    let mut stderr = child.stderr.take().unwrap();
     let feed = async {
         while let Some(msg) = ch.wait().await {
             match msg {
@@ -810,7 +872,16 @@ async fn run_shell(
             }
         }
     };
-    tokio::join!(feed, pump);
+    let errors = async {
+        let mut buf = vec![0u8; 4096];
+        while let Ok(n @ 1..) = stderr.read(&mut buf).await {
+            let said = Bytes::copy_from_slice(&buf[..n]);
+            if handle.extended_data(id, 1, said).await.is_err() {
+                break;
+            }
+        }
+    };
+    tokio::join!(feed, pump, errors);
     let code = child
         .wait()
         .await

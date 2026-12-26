@@ -1005,6 +1005,12 @@ impl Render for MobaSheet {
                         },
                     ));
                 }
+                if self.from_reg {
+                    body = body.child(line(
+                        tr!(safety, "Delete the exported file afterwards: with the master password, anyone can read the passwords in it.").into(),
+                        color::TEXT_SECONDARY,
+                    ));
+                }
                 let prod = p.prod_sessions();
                 if prod > 0 {
                     body = body.child(crate::rdp_view::checkbox(
@@ -1088,7 +1094,14 @@ impl Render for MobaSheet {
             .justify_center()
             .bg(theme::scrim())
             .occlude()
-            .child(
+            .child(crate::page_scroll::block(
+                "moba-sheet-bar",
+                div()
+                    .w(px(520.0))
+                    .max_w(gpui::relative(0.92))
+                    .max_h(gpui::relative(0.92))
+                    .flex()
+                    .flex_col(),
                 div()
                     .id("moba-sheet")
                     .track_focus(&self.focus)
@@ -1101,9 +1114,8 @@ impl Render for MobaSheet {
                     .on_action(cx.listener(|v, _: &crate::FocusPrevControl, window, cx| {
                         v.tab(true, window, cx)
                     }))
-                    .w(px(520.0))
-                    .max_w(gpui::relative(0.92))
-                    .max_h(gpui::relative(0.92))
+                    .w_full()
+                    .min_h_0()
                     .overflow_y_scroll()
                     .p_4()
                     .bg(c(color::SURFACE))
@@ -1123,7 +1135,7 @@ impl Render for MobaSheet {
                     )
                     .child(body)
                     .child(buttons),
-            )
+            ))
     }
 }
 

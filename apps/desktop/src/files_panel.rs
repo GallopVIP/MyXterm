@@ -20,15 +20,16 @@ use crate::file_conn::{
     ConflictCard, Conn, ConnEvent, FileConn, HISTORY_SHOWN, Outcome, TransferModel,
 };
 use crate::file_list::{
-    Columns, FileList, ListHost, MONO_CHAR_PX, Side, UI_CHAR_PX, crumbs, display_name, fit_crumbs,
-    human_size, middle_ellipsis, modified_label, now_secs, path_ellipsis, perms_label, tail_cols,
+    Columns, FileList, ListHost, MONO_CHAR_PX, Side, crumbs, display_name, fit_crumbs, human_size,
+    middle_ellipsis, modified_label, now_secs, path_ellipsis, perms_label,
 };
 use crate::files_menu::{Facts, FileAct, FileRow, MenuFor};
+use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, c, color, size};
 use crate::workspace::{keycap, plate};
 use gpui::{
     AnyView, App, ClipboardItem, Context, DragMoveEvent, Entity, ExternalPaths, FocusHandle,
-    FontWeight, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    Focusable, FontWeight, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
     PathPromptOptions, SharedString, Subscription, Task, Window, canvas, div, prelude::*, px,
     relative, uniform_list,
 };
@@ -41,7 +42,9 @@ use myxterm_terminal::{WorkingDir, same_host};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use unicode_width::UnicodeWidthStr;
+
+#[path = "root_panel.rs"]
+pub(crate) mod as_root;
 
 const HEADER_H: f32 = 36.0;
 const BAR_H: f32 = 28.0;
@@ -62,23 +65,6 @@ pub(crate) mod keys {
     pub const PERMISSIONS: &str = if MAC { "cmd-i" } else { "ctrl-i" };
     pub const DELETE: &str = if MAC { "cmd-backspace" } else { "delete" };
     pub const SELECT_ALL: &str = if MAC { "cmd-a" } else { "ctrl-a" };
-    /// Clipboard keys inside a text field (BUG-057). Off macOS also the app's Ctrl+Shift chords and the
-    /// Ctrl/Shift+Insert, Shift+Delete conventions.
-    pub const FIELD_COPY: &[&str] = if MAC {
-        &["cmd-c"]
-    } else {
-        &["ctrl-c", "ctrl-shift-c", "ctrl-insert"]
-    };
-    pub const FIELD_CUT: &[&str] = if MAC {
-        &["cmd-x"]
-    } else {
-        &["ctrl-x", "shift-delete"]
-    };
-    pub const FIELD_PASTE: &[&str] = if MAC {
-        &["cmd-v"]
-    } else {
-        &["ctrl-v", "ctrl-shift-v", "shift-insert"]
-    };
     // The same keys as one text, for the right-click menu.
     pub const REFRESH_TEXT: &str = if MAC { "⌘R" } else { "Ctrl+R" }; // l10n: not-ui key caps
     pub const NEW_FOLDER_TEXT: &str = if MAC { "⇧⌘N" } else { "Ctrl+Shift+N" }; // l10n: not-ui key caps
@@ -104,14 +90,6 @@ pub(crate) mod keys {
     } else {
         &["Ctrl", "Shift", "."] // l10n: not-ui key caps
     };
-    /// Word-wise caret moves and deletes in text fields: ⌥ on macOS, Ctrl elsewhere.
-    pub fn word(m: &gpui::Modifiers) -> bool {
-        if MAC { m.alt } else { m.control }
-    }
-    /// Line-wise (to start / end) caret moves and deletes: ⌘ on macOS only.
-    pub fn line(m: &gpui::Modifiers) -> bool {
-        MAC && m.platform
-    }
 }
 
 /// A keystroke as `ctrl-alt-shift-cmd-key` (only the modifiers that are down), for matching [`keys`].
@@ -148,279 +126,67 @@ enum Pending {
     OpenLink,
 }
 
-/// The editing state of a [`Field`]: text, caret, and "everything selected" (Select All), the only selection it has.
-/// Kept apart from the focus handle so the keys can be tested without a window.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct LineEdit {
-    pub(crate) text: String,
-    pub(crate) caret: usize,
-    /// The whole text is selected (Select All): typing or pasting replaces it, Backspace/Delete clear it, Copy and Cut
-    /// take it, a caret move ends it.
-    all: bool,
-}
-
-/// A minimal single-line text field (path bar, new-folder name, rename): caret, editing keys, Select All, clipboard.
-/// Every key it uses stops at the field, so the list or panel around it never acts on it (BUG-057).
+/// A name or path being typed (path bar, new folder, rename, the device's path, permissions, and the Commander's): the
+/// app's text field without a box of its own, so text comes in every way the system offers (BUG-243). Its editing keys
+/// stay in it, the list or panel around it never acts on them (BUG-057); Enter and Escape are the owner's
+/// ([`field_key`]).
 pub(crate) struct Field {
-    pub(crate) edit: LineEdit,
+    pub(crate) input: Entity<TextInput>,
     pub(crate) focus: FocusHandle,
-}
-
-impl std::ops::Deref for Field {
-    type Target = LineEdit;
-    fn deref(&self) -> &LineEdit {
-        &self.edit
-    }
-}
-
-impl std::ops::DerefMut for Field {
-    fn deref_mut(&mut self) -> &mut LineEdit {
-        &mut self.edit
-    }
 }
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum FieldKey {
-    Edited,
     Submit,
     Cancel,
     Ignored,
 }
 
-/// A clipboard key in a field.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Clip {
-    Copy,
-    Cut,
-    Paste,
-}
-
-/// The clipboard command of a keystroke in a field ([`combo`] form), if any.
-pub(crate) fn clip_for(combo: &str) -> Option<Clip> {
-    if keys::FIELD_COPY.contains(&combo) {
-        Some(Clip::Copy)
-    } else if keys::FIELD_CUT.contains(&combo) {
-        Some(Clip::Cut)
-    } else if keys::FIELD_PASTE.contains(&combo) {
-        Some(Clip::Paste)
-    } else {
-        None
-    }
-}
-
-impl LineEdit {
-    pub(crate) fn new(text: String) -> LineEdit {
-        let caret = text.len();
-        LineEdit {
-            text,
-            caret,
-            all: false,
-        }
-    }
-
-    /// Replaces the text (caret at the end, nothing selected).
-    pub(crate) fn set_text(&mut self, text: String) {
-        *self = LineEdit::new(text);
-    }
-
-    /// Everything is selected (and there is something to select).
-    pub(crate) fn all_selected(&self) -> bool {
-        self.all && !self.text.is_empty()
-    }
-
-    fn prev(&self) -> usize {
-        self.text[..self.caret]
-            .chars()
-            .next_back()
-            .map_or(0, |ch| self.caret - ch.len_utf8())
-    }
-
-    fn next(&self) -> usize {
-        self.text[self.caret..]
-            .chars()
-            .next()
-            .map_or(self.text.len(), |ch| self.caret + ch.len_utf8())
-    }
-
-    /// Start of the previous word (path separators, spaces and punctuation end a word).
-    fn prev_word(&self) -> usize {
-        let sep = |ch: char| !ch.is_alphanumeric();
-        let before = &self.text[..self.caret];
-        let trimmed = before.trim_end_matches(sep);
-        trimmed
-            .char_indices()
-            .rev()
-            .find(|&(_, ch)| sep(ch))
-            .map_or(0, |(i, ch)| i + ch.len_utf8())
-    }
-
-    /// End of the next word.
-    fn next_word(&self) -> usize {
-        let sep = |ch: char| !ch.is_alphanumeric();
-        let after = &self.text[self.caret..];
-        let skipped = after.len() - after.trim_start_matches(sep).len();
-        after[skipped..]
-            .char_indices()
-            .find(|&(_, ch)| sep(ch))
-            .map_or(self.text.len(), |(i, _)| self.caret + skipped + i)
-    }
-
-    /// Drops a selected text (Select All) before an edit replaces it. True if something was selected.
-    fn take_all(&mut self) -> bool {
-        let had = self.all_selected();
-        if had {
-            self.text.clear();
-            self.caret = 0;
-        }
-        self.all = false;
-        had
-    }
-
-    /// Inserts at the caret, replacing everything if it is selected. Control characters are dropped.
-    pub(crate) fn insert(&mut self, s: &str) {
-        self.take_all();
-        let clean: String = s.chars().filter(|ch| !ch.is_control()).collect();
-        self.text.insert_str(self.caret, &clean);
-        self.caret += clean.len();
-    }
-
-    /// Copy (`cut` false) or Cut: the selected text, if any. A field without a selection copies nothing.
-    pub(crate) fn take_selection(&mut self, cut: bool) -> Option<String> {
-        if !self.all_selected() {
-            return None;
-        }
-        let text = self.text.clone();
-        if cut {
-            self.take_all();
-        }
-        Some(text)
-    }
-
-    /// One keystroke (clipboard keys excluded: [`Field::edit_key`] handles those with the clipboard).
-    pub(crate) fn key(&mut self, k: &gpui::Keystroke) -> FieldKey {
-        let m = &k.modifiers;
-        if combo(k) == keys::SELECT_ALL {
-            self.all = true;
-            self.caret = self.text.len();
-            return FieldKey::Edited;
-        }
-        let selected = self.all_selected();
-        match k.key.as_str() {
-            "enter" => return FieldKey::Submit,
-            "escape" => return FieldKey::Cancel,
-            // A caret move ends the selection at its start or end, like every text field.
-            "left" | "home" | "up" if selected => self.caret = 0,
-            "right" | "end" | "down" if selected => self.caret = self.text.len(),
-            "backspace" | "delete" if selected => {
-                self.take_all();
-            }
-            "left" if keys::line(m) => self.caret = 0,
-            "right" if keys::line(m) => self.caret = self.text.len(),
-            "left" if keys::word(m) => self.caret = self.prev_word(),
-            "right" if keys::word(m) => self.caret = self.next_word(),
-            "left" => self.caret = self.prev(),
-            "right" => self.caret = self.next(),
-            "home" | "up" => self.caret = 0,
-            "end" | "down" => self.caret = self.text.len(),
-            "backspace" if keys::line(m) => {
-                self.text.replace_range(..self.caret, "");
-                self.caret = 0;
-            }
-            "backspace" if keys::word(m) => {
-                let p = self.prev_word();
-                self.text.replace_range(p..self.caret, "");
-                self.caret = p;
-            }
-            "backspace" => {
-                let p = self.prev();
-                self.text.replace_range(p..self.caret, "");
-                self.caret = p;
-            }
-            "delete" => {
-                let n = self.next();
-                self.text.replace_range(self.caret..n, "");
-            }
-            _ if !m.platform && !m.control => match k.key_char.as_deref() {
-                Some(ch) if !ch.chars().any(char::is_control) => self.insert(ch),
-                _ => return FieldKey::Ignored,
-            },
-            _ => return FieldKey::Ignored,
-        }
-        self.all = false;
-        FieldKey::Edited
-    }
-
-    /// The text with a caret glyph, windowed so the caret stays visible within `cols` columns. With everything
-    /// selected there is no caret: the caller draws the text highlighted ([`LineEdit::all_selected`]).
-    pub(crate) fn display(&self, focused: bool, cols: usize) -> String {
-        if focused && self.all_selected() {
-            let cols = cols.max(4);
-            return if self.text.width() < cols {
-                self.text.clone()
-            } else {
-                format!("…{}", tail_cols(&self.text, cols - 2))
-            };
-        }
-        caret_display(&self.text, self.caret, focused, cols)
+/// What a key that the text field left means to the owner of a [`Field`]. The owner stops the event unless this is
+/// [`FieldKey::Ignored`]: a stopped key types nothing.
+pub(crate) fn field_key(ev: &KeyDownEvent) -> FieldKey {
+    match ev.keystroke.key.as_str() {
+        "enter" => FieldKey::Submit,
+        "escape" => FieldKey::Cancel,
+        _ => FieldKey::Ignored,
     }
 }
 
 impl Field {
-    pub(crate) fn new(text: String, focus: FocusHandle) -> Field {
-        Field {
-            edit: LineEdit::new(text),
-            focus,
+    /// The longest path Windows knows, in the worst case of UTF-8.
+    const MAX: usize = 3 * 32 * 1024;
+
+    pub(crate) fn new(text: &str, placeholder: &str, cx: &mut App) -> Field {
+        let input = cx.new(|cx| {
+            TextInput::new(placeholder, text, cx)
+                .bare()
+                .names()
+                .max_len(Self::MAX)
+                .text_px(size::UI_SECONDARY)
+        });
+        let focus = input.read(cx).focus_handle(cx);
+        Field { input, focus }
+    }
+
+    /// The name `name` to change: the caret goes before the extension.
+    pub(crate) fn rename(name: &str, cx: &mut App) -> Field {
+        let field = Field::new(name, "", cx);
+        if let Some((stem, _)) = name.rsplit_once('.')
+            && !stem.is_empty()
+        {
+            field.input.update(cx, |i, cx| i.set_caret(stem.len(), cx));
         }
+        field
     }
 
-    /// Editing keys without the clipboard (see [`Field::edit_key`]).
-    pub(crate) fn key(&mut self, ev: &KeyDownEvent) -> FieldKey {
-        self.edit.key(&ev.keystroke)
+    /// What is typed, without spaces around it.
+    pub(crate) fn typed(&self, cx: &App) -> String {
+        self.input.read(cx).text().trim().to_string()
     }
 
-    /// Every editing key of the field, clipboard included: Copy/Cut/Paste here, the rest through [`LineEdit::key`].
-    /// Callers stop the event unless this returns [`FieldKey::Ignored`], so the panel never sees these keys.
-    pub(crate) fn edit_key(&mut self, ev: &KeyDownEvent, cx: &mut App) -> FieldKey {
-        match clip_for(&combo(&ev.keystroke)) {
-            Some(Clip::Paste) => {
-                if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
-                    self.insert(text.lines().next().unwrap_or_default());
-                }
-                FieldKey::Edited
-            }
-            Some(op) => {
-                if let Some(text) = self.take_selection(op == Clip::Cut) {
-                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                }
-                FieldKey::Edited
-            }
-            None => self.key(ev),
-        }
+    pub(crate) fn set_text(&self, text: &str, cx: &mut App) {
+        self.input.update(cx, |i, cx| i.set_text(text, cx));
     }
-
-    /// The field's text element: highlighted while everything is selected.
-    pub(crate) fn text_element(&self, focused: bool, cols: usize) -> gpui::AnyElement {
-        let text = self.display(focused, cols);
-        if focused && self.all_selected() {
-            div().bg(c(color::SELECTED)).child(text).into_any_element()
-        } else {
-            text.into_any_element()
-        }
-    }
-}
-
-/// `text` with a caret glyph at byte `caret`; when the text before the caret doesn't fit in `cols`, its tail is shown
-/// after an ellipsis so the caret stays visible.
-fn caret_display(text: &str, caret: usize, focused: bool, cols: usize) -> String {
-    if !focused {
-        return text.to_string();
-    }
-    let (before, after) = text.split_at(caret.min(text.len()));
-    let cols = cols.max(4);
-    if before.width() + 1 < cols {
-        return format!("{before}▏{after}");
-    }
-    format!("…{}▏", tail_cols(before, cols - 2))
 }
 
 /// What a folder-picker download does with the chosen folder (issue #337).
@@ -454,6 +220,9 @@ pub struct FilesPanel {
     bound_hosts: Vec<String>,
     /// The host as the session names it (alias, name or IP).
     target_host: String,
+    /// The container the pane is in (PROTO-104). The panel shows its host's files, so nothing the terminal says about
+    /// folders counts here.
+    container: Option<String>,
     /// Follow the terminal's folder (OSC 7) while the terminal is on the bound host. Off by default.
     follow: bool,
     /// The pane's last OSC 7 report, or what the server's `/proc` said (see [`Self::probe_soon`]).
@@ -496,6 +265,15 @@ pub struct FilesPanel {
     /// into a drag out, the drag carries the selection from before the press and the marks come back (Finder,
     /// Explorer). The pressed name and that selection, in list order.
     press_selection: Option<(String, Vec<String>)>,
+    /// Files as root (SFTP-101): the panel shown instead of this one while it is on, and after that while changed copies
+    /// wait.
+    root: Option<as_root::Shown>,
+    /// `Some`: this is that panel; the connection of the one it stands in for.
+    for_root: Option<Entity<FileConn>>,
+    /// "Files as root on …?" is up.
+    root_card: bool,
+    /// Where the keyboard could be in a panel of Files as root that just went.
+    root_focus: Option<[FocusHandle; 2]>,
     /// Renders so far (tests: nothing redraws per synthetic move during an OS drag, M4).
     #[cfg(test)]
     renders: u64,
@@ -576,6 +354,8 @@ pub(crate) enum CardAction {
     UploadAnyway,
     /// "Discard your changes to …?"
     Discard,
+    /// "Files as root on …?" (SFTP-101)
+    RootStart,
 }
 
 impl CardAction {
@@ -595,6 +375,7 @@ impl CardAction {
                 | CardAction::CreateAgain
                 | CardAction::UploadAnyway
                 | CardAction::Discard
+                | CardAction::RootStart
         )
     }
 }
@@ -604,14 +385,20 @@ impl CardAction {
 enum AskKind {
     Changed,
     Missing,
+    /// The same as root, which never makes a file.
+    Gone,
     Retargeted,
     Owner,
+    /// Files as root: something of the file can't be kept.
+    Lost,
 }
 
 impl AskKind {
-    fn of(kind: &EditQuestionKind) -> AskKind {
+    fn of(kind: &EditQuestionKind, as_root: bool) -> AskKind {
         match kind {
             EditQuestionKind::Changed { .. } => AskKind::Changed,
+            EditQuestionKind::Missing if as_root => AskKind::Gone,
+            EditQuestionKind::AttributesLost { .. } => AskKind::Lost,
             EditQuestionKind::Missing => AskKind::Missing,
             EditQuestionKind::Retargeted { .. } => AskKind::Retargeted,
             EditQuestionKind::OwnerChange { .. } => AskKind::Owner,
@@ -632,6 +419,8 @@ enum CardId {
     EditAsk(u64, AskKind),
     /// "Discard your changes?" for the copy `key`.
     EditDiscard(u64),
+    /// "Files as root on …?"
+    RootStart,
 }
 
 /// The card's buttons in Tab order; the first is the safe one (Escape presses it too).
@@ -650,8 +439,11 @@ fn card_actions(id: CardId) -> &'static [CardAction] {
             &[CardAction::KeepMine, CardAction::OverwriteTheirs]
         }
         CardId::EditAsk(_, AskKind::Missing) => &[CardAction::KeepMine, CardAction::CreateAgain],
-        CardId::EditAsk(_, AskKind::Retargeted) => &[CardAction::KeepMine],
-        CardId::EditAsk(_, AskKind::Owner) => &[CardAction::KeepMine, CardAction::UploadAnyway],
+        CardId::EditAsk(_, AskKind::Retargeted | AskKind::Gone) => &[CardAction::KeepMine],
+        CardId::RootStart => &[CardAction::Cancel, CardAction::RootStart],
+        CardId::EditAsk(_, AskKind::Owner | AskKind::Lost) => {
+            &[CardAction::KeepMine, CardAction::UploadAnyway]
+        }
         CardId::EditDiscard(_) => &[CardAction::Cancel, CardAction::Discard],
     }
 }
@@ -773,6 +565,7 @@ struct CardNav {
     focus: FocusHandle,
     /// Move focus into the card at the next render, but only if the panel already has it (never steal focus).
     want_focus: bool,
+    came_up: crate::held_key::CameUp,
     /// At the last render the keyboard was on the card or the Files list, so Esc / Enter reach the card (its key
     /// hint says so only then; otherwise it says to click the card).
     keys_here: bool,
@@ -797,6 +590,10 @@ pub enum FilesEvent {
     OpenCommander,
     /// Show this remote file in a tab (F3).
     Preview(String),
+    /// Files as root (SFTP-101) went on or off: the tab says so.
+    RootChanged,
+    /// To the normal panel, from the one of Files as root: nothing is left of it.
+    RootOver,
     /// Open the right-click menu here; `keyboard`: Shift+F10, so its first row has the cursor.
     Menu {
         at: gpui::Point<gpui::Pixels>,
@@ -808,7 +605,7 @@ impl gpui::EventEmitter<FilesEvent> for FilesPanel {}
 
 /// Whether the terminal's reported folder can be used by this panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum TermFolder<'a> {
+pub(crate) enum TermFolder<'a> {
     Unknown,
     /// On the bound host.
     Here(&'a str),
@@ -822,7 +619,7 @@ const PROBE_DELAY: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// What OSC 7 reports are matched against once the server said its own name: that name, plus the address the user
 /// connected to if it is an IP literal (a typed alias is dropped: it may be a short name a nested host also has).
-fn bound_after_hostname(target_host: &str, hostname: String) -> Vec<String> {
+pub(crate) fn bound_after_hostname(target_host: &str, hostname: String) -> Vec<String> {
     let mut v = vec![hostname];
     if target_host.parse::<std::net::IpAddr>().is_ok() && !v.contains(&target_host.to_string()) {
         v.push(target_host.to_string());
@@ -830,7 +627,7 @@ fn bound_after_hostname(target_host: &str, hostname: String) -> Vec<String> {
     v
 }
 
-fn term_folder<'a>(cwd: Option<&'a WorkingDir>, bound: &[String]) -> TermFolder<'a> {
+pub(crate) fn term_folder<'a>(cwd: Option<&'a WorkingDir>, bound: &[String]) -> TermFolder<'a> {
     let Some(wd) = cwd else {
         return TermFolder::Unknown;
     };
@@ -937,11 +734,11 @@ impl ListHost for FilesPanel {
     }
 
     fn accepts_external(&self, _: Side) -> bool {
-        self.conn == Conn::Ready
+        self.conn == Conn::Ready && !self.is_root()
     }
 
     fn drags_out(&self, _: Side) -> bool {
-        self.conn == Conn::Ready
+        self.conn == Conn::Ready && !self.is_root()
     }
 
     fn drag_out_started(
@@ -962,7 +759,10 @@ impl FilesPanel {
             cx.subscribe(&fc, |p: &mut FilesPanel, _, ev: &ConnEvent, cx| {
                 p.on_conn(ev, cx)
             }),
-            cx.observe(&fc, |_, _, cx| cx.notify()),
+            cx.observe(&fc, |p, _, cx| {
+                p.root_look(cx);
+                cx.notify()
+            }),
             // Closing the dock stops what its OS drags still download (the OS was answered "cancelled", so nothing
             // may land there afterwards); the connection may live on in a Commander.
             cx.on_release(|p: &mut FilesPanel, cx| {
@@ -1008,6 +808,7 @@ impl FilesPanel {
             scp_field: None,
             bound_hosts: vec![target.host.clone()],
             target_host: target.host.clone(),
+            container: target.container.as_ref().map(|p| p.name.clone()),
             follow: false,
             term_cwd: None,
             osc7_seen: false,
@@ -1026,10 +827,15 @@ impl FilesPanel {
                 armed: None,
                 focus: cx.focus_handle(),
                 want_focus: false,
+                came_up: Default::default(),
                 keys_here: false,
             },
             had_list_focus: false,
             leftovers_armed: false,
+            root: None,
+            for_root: None,
+            root_card: false,
+            root_focus: None,
             width: Rc::new(Cell::new(DEFAULT_W)),
             drag_backend: crate::drag_out::platform_backend(),
             drag: None,
@@ -1087,10 +893,18 @@ impl FilesPanel {
             }
         }
         if matches!(self.conn, Conn::Scp(_)) && self.scp_field.is_none() {
-            self.scp_field = Some(Field::new(String::new(), cx.focus_handle()));
+            self.scp_field = Some(Field::new(
+                "",
+                tr!("/path/on/device or flash:/image.bin"),
+                cx,
+            ));
         }
         if self.sftp() != before {
             cx.emit(FilesEvent::SftpChanged);
+        }
+        if self.is_root() {
+            cx.emit(FilesEvent::RootChanged);
+            self.root_look(cx);
         }
     }
 
@@ -1109,7 +923,7 @@ impl FilesPanel {
             Conn::Starting | Conn::Waiting => Sftp::Pending,
             // SCP mode is for when the user opens Files on a network device: the dock never opens by itself for it.
             Conn::NoSftp(_) | Conn::Scp(_) => Sftp::Missing,
-            Conn::Unavailable(_) | Conn::Unsupported(_) => Sftp::Failed,
+            Conn::Unavailable(_) | Conn::Unsupported(_) | Conn::Asking(_) => Sftp::Failed,
         }
     }
 
@@ -1144,6 +958,7 @@ impl FilesPanel {
                 generation,
                 path,
                 entries,
+                not_shown: _,
             } if generation == self.generation => {
                 let changed_dir = path != self.list.path;
                 if changed_dir {
@@ -1187,7 +1002,11 @@ impl FilesPanel {
                 self.loading = false;
                 if self.pending == Pending::OpenLink {
                     let name = path.rsplit('/').next().unwrap_or_default().to_string();
-                    self.start_download(path, name, size, cx);
+                    if self.is_root() {
+                        self.edit_path(path, name, size, cx);
+                    } else {
+                        self.start_download(path, name, size, cx);
+                    }
                 } else {
                     self.notice = Some(tr!("{path} is a file, not a folder", path = path));
                 }
@@ -1197,8 +1016,12 @@ impl FilesPanel {
                 message,
             } if generation == self.generation => self.notice = Some(message),
             // For the tab that asked (preview_view.rs).
-            ConnEvent::Preview { .. } => {}
-            ConnEvent::EditNotice(message) => self.notice = Some(message),
+            ConnEvent::Preview { .. } | ConnEvent::TempFolder(_) => {}
+            ConnEvent::EditNotice(message) | ConnEvent::Notice(message) => {
+                self.notice = Some(message)
+            }
+            // An FTP session's own; this panel is beside an SSH tab.
+            ConnEvent::AssignCredential { .. } => {}
             // Stale responses after fast navigation, and answers to the other view, are ignored (REG-004).
             ConnEvent::Listing { .. }
             | ConnEvent::Error { .. }
@@ -1278,6 +1101,8 @@ impl FilesPanel {
             self.navigate(full, Pending::Browse, cx);
         } else if e.is_symlink {
             self.navigate(full, Pending::OpenLink, cx);
+        } else if self.is_root() {
+            self.edit_path(full, e.name, e.size, cx);
         } else {
             self.start_download(full, e.name, e.size, cx);
         }
@@ -1287,6 +1112,9 @@ impl FilesPanel {
     /// download folder. A single selected link keeps the Open behaviour (a link to a folder is entered, one to a
     /// file is downloaded).
     fn download_selected(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         let targets = self.list.targets();
         if let [e] = targets.as_slice()
             && e.is_symlink
@@ -1329,6 +1157,9 @@ impl FilesPanel {
     /// is no longer ready when the picker returns, nothing is downloaded. (The footer's folder button only chooses
     /// the folder.)
     fn download_to(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready {
             return;
         }
@@ -1472,6 +1303,9 @@ impl FilesPanel {
     }
 
     fn start_download(&mut self, remote: String, name: String, size: u64, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.asks_each_time(cx) {
             self.pick_download_dir(
                 Some(Box::new(
@@ -1812,6 +1646,9 @@ impl FilesPanel {
     }
 
     fn upload_paths(&mut self, paths: Vec<PathBuf>, remote_dir: String, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if !matches!(self.conn, Conn::Ready | Conn::Scp(_))
             || remote_dir.is_empty()
             || paths.is_empty()
@@ -1842,6 +1679,9 @@ impl FilesPanel {
         if self.confirm_chmod.is_some() {
             return Some(CardId::Chmod);
         }
+        if self.root_card {
+            return Some(CardId::RootStart);
+        }
         let fc = self.fc.read(cx);
         let edits = &fc.edits.items;
         if let Some(t) = edits.iter().find(|t| t.discard_ask) {
@@ -1851,7 +1691,7 @@ impl FilesPanel {
             .iter()
             .find_map(|t| t.question.as_ref().map(|q| (t, q)))
         {
-            return Some(CardId::EditAsk(t.key, AskKind::of(&q.kind)));
+            return Some(CardId::EditAsk(t.key, AskKind::of(&q.kind, self.is_root())));
         }
         if let Some(c) = fc.transfers.conflicts.first() {
             return Some(CardId::Conflict(c.id));
@@ -1875,6 +1715,12 @@ impl FilesPanel {
                 .is_some_and(|s| s.new == 0))
     }
 
+    fn panel_has_focus(&self, window: &Window) -> bool {
+        self.list_focus.is_focused(window)
+            || (self.chmod.as_ref()).is_some_and(|c| c.field.focus.is_focused(window))
+            || self.nav.focus.is_focused(window)
+    }
+
     /// Called at render: a new card gets the safe default (none on PROD) and, if the panel has focus, the focus.
     fn sync_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // The keyboard came to the Files list: a look at the edited copies (R1 Q3; no polling).
@@ -1892,6 +1738,12 @@ impl FilesPanel {
             self.nav.selected = default_selection(self.card_arms(top, cx));
             self.nav.armed = None;
             self.nav.want_focus = top.is_some() && !quiet;
+            // Not one the user asked for (Delete, Permissions).
+            let by_itself = matches!(top, Some(CardId::Conflict(_) | CardId::EditAsk(..)))
+                && (had_card_focus || self.panel_has_focus(window));
+            self.nav
+                .came_up
+                .shown(by_itself, cx.background_executor().now());
             if (top.is_none() || quiet) && had_card_focus {
                 window.focus(&self.list_focus, cx);
             }
@@ -1899,13 +1751,7 @@ impl FilesPanel {
         if self.nav.want_focus {
             self.nav.want_focus = false;
             // Never steal focus from the terminal: only move it when the panel already has it.
-            let panel_has_focus = self.list_focus.is_focused(window)
-                || self
-                    .chmod
-                    .as_ref()
-                    .is_some_and(|c| c.field.focus.is_focused(window))
-                || self.nav.focus.is_focused(window);
-            if panel_has_focus {
+            if self.panel_has_focus(window) {
                 window.focus(&self.nav.focus, cx);
             }
         }
@@ -1919,10 +1765,8 @@ impl FilesPanel {
         let k = &ev.keystroke;
         match nav_key(k.key.as_str(), k.modifiers.shift) {
             NavKey::Ignored => return,
-            NavKey::Move(d) => {
-                self.nav.selected = move_selection(self.nav.selected, d, actions.len());
-                self.nav.armed = None;
-            }
+            _ if (self.nav.came_up).takes_no_key(cx.background_executor().now()) => {}
+            NavKey::Move(d) => self.card_step(d),
             NavKey::Press => {
                 if let Some(&action) = self.nav.selected.and_then(|i| actions.get(i)) {
                     self.press(action, window, cx);
@@ -1937,6 +1781,12 @@ impl FilesPanel {
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    fn card_step(&mut self, by: isize) {
+        let Some(id) = self.nav.id else { return };
+        self.nav.selected = move_selection(self.nav.selected, by, card_actions(id).len());
+        self.nav.armed = None;
     }
 
     /// Presses a card button (click or keyboard). Destructive ones on PROD arm first (B3).
@@ -1958,6 +1808,9 @@ impl FilesPanel {
             return;
         }
         let refocus = self.nav.focus.is_focused(window);
+        if matches!(id, CardId::Conflict(_) | CardId::EditAsk(..)) {
+            (self.nav.came_up).answered(cx.background_executor().now());
+        }
         match (id, action) {
             (CardId::Conflict(cid), a) => self.resolve_conflict(cid, conflict_choice(a), cx),
             (CardId::Delete(_), CardAction::Delete) => self.delete_confirmed(cx),
@@ -1975,6 +1828,8 @@ impl FilesPanel {
                 }
             }
             (CardId::Chmod, _) => self.confirm_chmod = None,
+            (CardId::RootStart, CardAction::RootStart) => return self.root_start(window, cx),
+            (CardId::RootStart, _) => self.root_card = false,
             (CardId::EditSave(k), CardAction::Upload) => {
                 self.fc.update(cx, |c, cx| c.edit_upload(k, cx))
             }
@@ -2007,6 +1862,9 @@ impl FilesPanel {
     /// The pane's shell reported a folder (OSC 7). Followed only when "Follow terminal folder" is on and the report
     /// names the bound host; otherwise it is only remembered (and a different host is shown, never followed).
     pub fn set_terminal_cwd(&mut self, wd: WorkingDir, cx: &mut Context<Self>) {
+        if self.container.is_some() {
+            return;
+        }
         // From now on the shell's own reports are the source: no more asking the server.
         self.osc7_seen = true;
         self.probe_unknown = false;
@@ -2032,6 +1890,12 @@ impl FilesPanel {
     }
 
     fn toggle_follow(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
+        if self.container.is_some() {
+            return;
+        }
         self.follow = !self.follow;
         if self.follow {
             self.go_to_terminal_folder(cx);
@@ -2062,7 +1926,7 @@ impl FilesPanel {
     /// into the terminal). Only when the shell sends no OSC 7.
     fn probe_now(&mut self, cx: &mut Context<Self>) {
         self.probe_task = None;
-        if self.osc7_seen || self.conn != Conn::Ready {
+        if self.osc7_seen || self.container.is_some() || self.conn != Conn::Ready {
             return;
         }
         self.fc.update(cx, |c, _| c.probe_terminal_folder());
@@ -2097,6 +1961,9 @@ impl FilesPanel {
 
     /// "Go to terminal folder": the last known folder, or (no OSC 7) ask the server first and go when it answers.
     fn go_to_terminal_click(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.osc7_seen {
             self.go_to_terminal_folder(cx);
         } else {
@@ -2115,6 +1982,9 @@ impl FilesPanel {
     /// Runs `op` in folder `dir` (named by the card that asked, not read from the list again); the fresh listing of
     /// that folder follows.
     fn operate_in(&mut self, dir: String, op: Op, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready {
             return;
         }
@@ -2137,6 +2007,9 @@ impl FilesPanel {
     }
 
     fn begin_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready || self.loading {
             return;
         }
@@ -2147,31 +2020,24 @@ impl FilesPanel {
         let Some(name) = self.list.single_target().map(|e| e.name.clone()) else {
             return;
         };
-        let mut field = Field::new(name.clone(), cx.focus_handle());
-        // Select the stem like every file manager: the caret goes before the extension.
-        if let Some((stem, _)) = name.rsplit_once('.')
-            && !stem.is_empty()
-        {
-            field.caret = stem.len();
-        }
+        let field = Field::rename(&name, cx);
         window.focus(&field.focus, cx);
         self.rename = Some((name, field));
         cx.notify();
     }
 
     fn rename_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((from, field)) = self.rename.as_mut() else {
+        let Some((from, field)) = self.rename.as_ref() else {
             return;
         };
-        match field.edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {}
             FieldKey::Cancel => {
                 self.rename = None;
                 window.focus(&self.list_focus, cx);
             }
             FieldKey::Submit => {
-                let to = field.text.trim().to_string();
+                let to = field.typed(cx);
                 let from = from.clone();
                 if to.is_empty() || to == from {
                     self.rename = None;
@@ -2204,7 +2070,13 @@ impl FilesPanel {
 
     /// Delete (key, toolbar): one card for the whole selection, listing every entry (M6).
     fn begin_delete(&mut self, cx: &mut Context<Self>) {
-        let items = self.list.targets();
+        self.begin_delete_of(self.list.targets(), cx);
+    }
+
+    fn begin_delete_of(&mut self, items: Vec<FileEntry>, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if items.is_empty() || self.conn != Conn::Ready {
             return;
         }
@@ -2251,6 +2123,9 @@ impl FilesPanel {
     }
 
     fn begin_chmod(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.several_selected(tr!("Permissions work on one item: select just that one.")) {
             cx.notify();
             return;
@@ -2262,7 +2137,16 @@ impl FilesPanel {
             return;
         }
         let mode = e.permissions.unwrap_or(0o644) & 0o7777;
-        let field = Field::new(format!("{mode:o}"), cx.focus_handle());
+        let field = Field::new(&format!("{mode:o}"), "", cx);
+        cx.subscribe(&field.input, |p, input, _: &InputEvent, cx| {
+            if let Some(c) = p.chmod.as_mut().filter(|c| c.field.input == input)
+                && let Some(m) = parse_octal(&input.read(cx).text())
+            {
+                c.mode = m;
+                cx.notify();
+            }
+        })
+        .detach();
         window.focus(&field.focus, cx);
         self.chmod = Some(Chmod {
             name: e.name,
@@ -2273,22 +2157,16 @@ impl FilesPanel {
         cx.notify();
     }
 
-    fn toggle_bit(&mut self, bit: u32) {
+    fn toggle_bit(&mut self, bit: u32, cx: &mut Context<Self>) {
         if let Some(c) = self.chmod.as_mut() {
             c.mode ^= bit;
-            c.field.set_text(format!("{:o}", c.mode));
+            c.field.set_text(&format!("{:o}", c.mode), cx);
         }
     }
 
     fn chmod_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(c) = self.chmod.as_mut() else { return };
-        match c.field.edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {
-                if let Some(m) = parse_octal(&c.field.text) {
-                    c.mode = m;
-                }
-            }
             FieldKey::Cancel => {
                 self.chmod = None;
                 window.focus(&self.list_focus, cx);
@@ -2301,7 +2179,7 @@ impl FilesPanel {
 
     fn apply_chmod(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(c) = self.chmod.as_ref() else { return };
-        match parse_octal(&c.field.text) {
+        match parse_octal(&c.field.typed(cx)) {
             Some(mode) if mode == c.old => {
                 self.chmod = None;
                 window.focus(&self.list_focus, cx);
@@ -2332,6 +2210,9 @@ impl FilesPanel {
     }
 
     fn open_terminal_here(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready {
             return;
         }
@@ -2362,6 +2243,9 @@ impl FilesPanel {
     }
 
     fn upload_dialog(&mut self, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready {
             return;
         }
@@ -2392,35 +2276,37 @@ impl FilesPanel {
         if self.conn != Conn::Ready {
             return;
         }
-        let field = Field::new(self.list.path.clone(), cx.focus_handle());
+        let field = Field::new(&self.list.path, "", cx);
         window.focus(&field.focus, cx);
         self.path_field = Some(field);
         cx.notify();
     }
 
     fn begin_new_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.only_edits(cx) {
+            return;
+        }
         if self.conn != Conn::Ready || self.loading {
             return;
         }
-        let field = Field::new(String::new(), cx.focus_handle());
+        let field = Field::new("", tr!("Folder name"), cx);
         window.focus(&field.focus, cx);
         self.new_folder = Some(field);
         cx.notify();
     }
 
     fn path_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(field) = self.path_field.as_mut() else {
+        let Some(field) = self.path_field.as_ref() else {
             return;
         };
-        match field.edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {}
             FieldKey::Cancel => {
                 self.path_field = None;
                 window.focus(&self.list_focus, cx);
             }
             FieldKey::Submit => {
-                let typed = field.text.trim().to_string();
+                let typed = field.typed(cx);
                 self.path_field = None;
                 window.focus(&self.list_focus, cx);
                 if let Some(target) = resolve_typed_path(&typed, &self.list.path, &self.home) {
@@ -2433,18 +2319,17 @@ impl FilesPanel {
     }
 
     fn folder_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(field) = self.new_folder.as_mut() else {
+        let Some(field) = self.new_folder.as_ref() else {
             return;
         };
-        match field.edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {}
             FieldKey::Cancel => {
                 self.new_folder = None;
                 window.focus(&self.list_focus, cx);
             }
             FieldKey::Submit => {
-                let name = field.text.trim().to_string();
+                let name = field.typed(cx);
                 if name.is_empty() {
                     self.new_folder = None;
                     window.focus(&self.list_focus, cx);
@@ -2534,6 +2419,7 @@ impl FilesPanel {
             folder: self.list.single_target().is_some_and(|e| e.is_dir),
             preview_blocked: self.preview_blocked(cx),
             edit_blocked: self.edit_blocked(cx),
+            only_edits: self.is_root(),
         })
     }
 
@@ -2575,6 +2461,9 @@ impl FilesPanel {
     }
 
     fn preview_blocked(&self, cx: &App) -> Option<String> {
+        if self.is_root() {
+            return Some(tr!("Files as root opens a file in your editor: press F4").into());
+        }
         if !matches!(self.conn, Conn::Ready) || self.fc.read(cx).files().is_none() && !cfg!(test) {
             return Some(tr!("A preview needs SFTP").into());
         }
@@ -2641,15 +2530,23 @@ impl FilesPanel {
             return;
         };
         let size = if e.is_symlink { 0 } else { e.size };
+        self.edit_path(full, e.name, size, cx);
+    }
+
+    fn edit_path(&mut self, full: String, name: String, size: u64, cx: &mut Context<Self>) {
         let r = self
             .fc
-            .update(cx, |c, cx| c.edit_open(full, e.name.clone(), size, cx));
+            .update(cx, |c, cx| c.edit_open(full, name.clone(), size, cx));
         self.notice = match r {
             Err(why) => Some(why),
+            Ok(()) if self.is_root() => Some(tr!(
+                "A copy of \u{201c}{name}\u{201d} is on this computer until Files as root ends.",
+                name = display_name(&name)
+            )),
             // S4: before it opens, one line about the copy that stays on this computer.
-            Ok(()) if crate::edit_copy::looks_secret(&e.name) => Some(tr!(
+            Ok(()) if crate::edit_copy::looks_secret(&name) => Some(tr!(
                 "An unencrypted copy of \u{201c}{name}\u{201d} stays on this computer until you stop tracking it.",
-                name = display_name(&e.name)
+                name = display_name(&name)
             )),
             Ok(()) => None,
         };
@@ -2704,6 +2601,12 @@ impl FilesPanel {
             "home" => self.list.select(0),
             "end" => self.list.select(usize::MAX),
             "backspace" => self.go_up(cx),
+            // The card's hint says "Tab to choose" while the list has the keyboard, too.
+            // The first one only goes there, to the button that is marked or to the safe one.
+            "tab" | "shift-tab" if self.nav.id.is_some() => {
+                window.focus(&self.nav.focus, cx);
+                self.nav.selected.get_or_insert(0);
+            }
             // A pending card (delete, chmod, conflict) is answered first with its safe button, even though the
             // keyboard is on the list and not on the card (S8.05); Enter never confirms it. Otherwise Esc clears the
             // selection.
@@ -2872,6 +2775,11 @@ fn env_label(env: &str) -> String {
     crate::workspace::env_label(env)
 }
 
+/// Why Files doesn't follow a terminal that is in a container.
+fn files_are_the_hosts() -> &'static str {
+    tr!("The terminal is in a container; these are the files of its host.")
+}
+
 /// The 3 px vertical environment band on the binding header's left edge (DES-004 §4.2).
 fn band(env: &str) -> gpui::Div {
     let (col, on, off) = env_style(env);
@@ -3027,6 +2935,19 @@ impl FilesPanel {
                             .text_color(c(color::TEXT))
                             .child(self.label.clone()),
                     )
+                    .when(self.container.is_some(), |d| {
+                        d.child(
+                            div()
+                                .debug_selector(|| "files-not-container".into())
+                                .flex_none()
+                                .text_size(px(size::CAPTION))
+                                .text_color(c(color::TEXT_SECONDARY))
+                                .child(tr!(
+                                    ctx = "Files panel of a tab that is in a container, after the host's name",
+                                    "the host, not the container"
+                                )),
+                        )
+                    })
                     .when_some(self.environment.as_deref(), |d, env| {
                         d.child(plate(env_label(env), env_style(env).0, true))
                     })
@@ -3078,7 +2999,9 @@ impl FilesPanel {
             .flex_wrap()
             .items_center()
             .gap(px(2.0))
-            .overflow_hidden()
+            // Rows that don't fit such a dock are a turn of the wheel away.
+            .id("files-toolbar")
+            .overflow_y_scroll()
             .border_b_1()
             .border_color(c(color::SEPARATOR))
             .child(
@@ -3210,9 +3133,11 @@ impl FilesPanel {
                     }),
             )
             .child(
-                tool_button("files-follow", "link", true, self.follow)
+                tool_button("files-follow", "link", self.container.is_none(), self.follow)
                     .tooltip(tip(
-                        if self.follow && self.probe_unknown {
+                        if self.container.is_some() {
+                            files_are_the_hosts()
+                        } else if self.follow && self.probe_unknown {
                             tr!("Following the terminal folder, but this server doesn't say which folder the terminal is in. Click to stop")
                         } else if self.follow {
                             tr!("Following the terminal folder (click to stop)")
@@ -3229,6 +3154,7 @@ impl FilesPanel {
             .child({
                 // Without OSC 7 the button asks the server, so it works before any folder is known.
                 let here = ready
+                    && self.container.is_none()
                     && match term_folder(self.term_cwd.as_ref(), &self.bound_hosts) {
                         TermFolder::Here(_) => true,
                         TermFolder::Unknown => !self.osc7_seen,
@@ -3237,6 +3163,7 @@ impl FilesPanel {
                 tool_button("files-goto-term", "terminal", here, false)
                     .tooltip(tip(
                         match term_folder(self.term_cwd.as_ref(), &self.bound_hosts) {
+                            _ if self.container.is_some() => files_are_the_hosts().to_string(),
                             TermFolder::Here(p) => tr!("Go to terminal folder: {p}", p = p),
                             TermFolder::Elsewhere(_) => {
                                 tr!("The terminal is on a different host").to_string()
@@ -3253,6 +3180,23 @@ impl FilesPanel {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.go_to_terminal_click(cx);
                             cx.notify();
+                        }))
+                    })
+            })
+            .child({
+                let blocked = self.root_blocked(cx);
+                tool_button("files-root", "lock", blocked.is_none(), self.root_card)
+                    .debug_selector(|| "files-root".into())
+                    .tooltip(tip(
+                        blocked.clone().unwrap_or_else(|| {
+                            tr!("Files as root (sudo)\u{2026}: open and save files your account may not change").into()
+                        }),
+                        &[],
+                    ))
+                    .when(blocked.is_none(), |d| {
+                        d.on_click(cx.listener(|p, _, window, cx| {
+                            window.focus(&p.list_focus, cx);
+                            p.ask_root(cx);
                         }))
                     })
             })
@@ -3315,19 +3259,7 @@ impl FilesPanel {
             row.child(
                 div()
                     .id("files-path-field")
-                    .track_focus(&field.focus)
-                    // Its editing keys (Select All, clipboard, arrows) belong to the field, not the panel (BUG-057).
-                    .key_context("TextInput")
                     .on_key_down(cx.listener(Self::path_key))
-                    .on_action(cx.listener(|p, _: &crate::Paste, _, cx| {
-                        if let (Some(f), Some(text)) = (
-                            p.path_field.as_mut(),
-                            cx.read_from_clipboard().and_then(|i| i.text()),
-                        ) {
-                            f.insert(text.lines().next().unwrap_or_default());
-                            cx.notify();
-                        }
-                    }))
                     .flex_1()
                     .min_w_0()
                     .h(px(22.0))
@@ -3345,7 +3277,7 @@ impl FilesPanel {
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_color(c(color::TEXT))
-                    .child(field.text_element(focused, ((inner - 14.0) / MONO_CHAR_PX) as usize)),
+                    .child(field.input.clone()),
             )
             .child(
                 div()
@@ -3561,17 +3493,9 @@ impl FilesPanel {
     }
 
     /// A one-line field row (rename, permissions) in the style of the new-folder row.
-    fn field_row(
-        id: &'static str,
-        field: &Field,
-        focused: bool,
-        cols: usize,
-    ) -> gpui::Stateful<gpui::Div> {
+    fn field_row(id: &'static str, field: &Field, focused: bool) -> gpui::Stateful<gpui::Div> {
         div()
             .id(id)
-            .track_focus(&field.focus)
-            // Its editing keys (Select All, clipboard, arrows) belong to the field, not the panel (BUG-057).
-            .key_context("TextInput")
             .flex_1()
             .min_w_0()
             .h(px(22.0))
@@ -3590,13 +3514,12 @@ impl FilesPanel {
             .whitespace_nowrap()
             .text_size(px(size::UI_SECONDARY))
             .text_color(c(color::TEXT))
-            .child(field.text_element(focused, cols))
+            .child(field.input.clone())
     }
 
     fn rename_row(&self, window: &Window, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let (_, field) = self.rename.as_ref()?;
         let focused = field.focus.is_focused(window);
-        let cols = ((self.width.get() - 120.0) / UI_CHAR_PX).max(8.0) as usize;
         Some(
             div()
                 .h(px(BAR_H))
@@ -3610,17 +3533,8 @@ impl FilesPanel {
                 .border_color(c(color::SEPARATOR))
                 .child(icon("file", 16.0, color::TEXT_SECONDARY))
                 .child(
-                    Self::field_row("files-rename", field, focused, cols)
-                        .on_key_down(cx.listener(Self::rename_key))
-                        .on_action(cx.listener(|p, _: &crate::Paste, _, cx| {
-                            if let (Some((_, f)), Some(text)) = (
-                                p.rename.as_mut(),
-                                cx.read_from_clipboard().and_then(|i| i.text()),
-                            ) {
-                                f.insert(text.lines().next().unwrap_or_default());
-                                cx.notify();
-                            }
-                        })),
+                    Self::field_row("files-rename", field, focused)
+                        .on_key_down(cx.listener(Self::rename_key)),
                 )
                 .child(
                     div()
@@ -3698,6 +3612,7 @@ impl FilesPanel {
             .id(id)
             .when(owns, |d| {
                 d.track_focus(&self.nav.focus)
+                    .key_context(crate::keybinds::CARD_KEYS)
                     .on_key_down(cx.listener(Self::card_key))
             })
             .flex_none()
@@ -3874,46 +3789,50 @@ impl FilesPanel {
             .iter()
             .map(|e| (display_name(&e.name).into_owned(), e.is_dir, e.is_symlink))
             .collect();
-        let list = uniform_list(
-            "files-delete-names",
-            names.len(),
-            move |range: std::ops::Range<usize>, _, _| {
-                range
-                    .map(|i| {
-                        let (name, dir, link) = &names[i];
-                        div()
-                            .h(px(DELETE_ROW_H))
-                            .flex()
-                            .items_center()
-                            .gap(px(6.0))
-                            .child(icon(
-                                if *dir {
-                                    "folder"
-                                } else if *link {
-                                    "link"
-                                } else {
-                                    "file"
-                                },
-                                12.0,
-                                color::TEXT_SECONDARY,
-                            ))
-                            .child(
-                                div()
-                                    .min_w_0()
-                                    .overflow_hidden()
-                                    .whitespace_nowrap()
-                                    .text_ellipsis()
-                                    .font_family(theme::MONO_FONT)
-                                    .text_size(px(11.0))
-                                    .child(name.clone()),
-                            )
-                            .into_any_element()
-                    })
-                    .collect()
-            },
-        )
-        .h(px(rows as f32 * DELETE_ROW_H))
-        .w_full();
+        let list = crate::page_scroll::rows(
+            "files-delete-names-bar",
+            div().w_full().flex_none().flex().flex_col(),
+            uniform_list(
+                "files-delete-names",
+                names.len(),
+                move |range: std::ops::Range<usize>, _, _| {
+                    range
+                        .map(|i| {
+                            let (name, dir, link) = &names[i];
+                            div()
+                                .h(px(DELETE_ROW_H))
+                                .flex()
+                                .items_center()
+                                .gap(px(6.0))
+                                .child(icon(
+                                    if *dir {
+                                        "folder"
+                                    } else if *link {
+                                        "link"
+                                    } else {
+                                        "file"
+                                    },
+                                    12.0,
+                                    color::TEXT_SECONDARY,
+                                ))
+                                .child(
+                                    div()
+                                        .min_w_0()
+                                        .overflow_hidden()
+                                        .whitespace_nowrap()
+                                        .text_ellipsis()
+                                        .font_family(theme::MONO_FONT)
+                                        .text_size(px(11.0))
+                                        .child(name.clone()),
+                                )
+                                .into_any_element()
+                        })
+                        .collect()
+                },
+            )
+            .h(px(rows as f32 * DELETE_ROW_H))
+            .w_full(),
+        );
         self.card_frame(
             "files-delete-card",
             color::ERROR,
@@ -4048,7 +3967,7 @@ impl FilesPanel {
                         .gap(px(4.0))
                         .cursor_pointer()
                         .on_click(cx.listener(move |p, _, _, cx| {
-                            p.toggle_bit(bit);
+                            p.toggle_bit(bit, cx);
                             cx.notify();
                         }))
                         .child(
@@ -4103,7 +4022,7 @@ impl FilesPanel {
                         .gap(px(8.0))
                         .child(tr!("Octal"))
                         .child(
-                            Self::field_row("files-chmod", &ch.field, focused, 6)
+                            Self::field_row("files-chmod", &ch.field, focused)
                                 .max_w(px(80.0))
                                 .font_family(theme::MONO_FONT)
                                 .on_key_down(cx.listener(Self::chmod_key)),
@@ -4137,7 +4056,6 @@ impl FilesPanel {
     fn new_folder_row(&self, window: &Window, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let field = self.new_folder.as_ref()?;
         let focused = field.focus.is_focused(window);
-        let cols = ((self.width.get() - 120.0) / UI_CHAR_PX).max(8.0) as usize;
         Some(
             div()
                 .h(px(BAR_H))
@@ -4153,19 +4071,7 @@ impl FilesPanel {
                 .child(
                     div()
                         .id("files-new-folder")
-                        .track_focus(&field.focus)
-                        // Its editing keys (Select All, clipboard, arrows) belong to the field, not the panel (BUG-057).
-                        .key_context("TextInput")
                         .on_key_down(cx.listener(Self::folder_key))
-                        .on_action(cx.listener(|p, _: &crate::Paste, _, cx| {
-                            if let (Some(f), Some(text)) = (
-                                p.new_folder.as_mut(),
-                                cx.read_from_clipboard().and_then(|i| i.text()),
-                            ) {
-                                f.insert(text.lines().next().unwrap_or_default());
-                                cx.notify();
-                            }
-                        }))
                         .flex_1()
                         .min_w_0()
                         .h(px(22.0))
@@ -4183,16 +4089,8 @@ impl FilesPanel {
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_size(px(size::UI_SECONDARY))
-                        .text_color(c(if field.text.is_empty() && !focused {
-                            color::TEXT_TERTIARY
-                        } else {
-                            color::TEXT
-                        }))
-                        .child(if field.text.is_empty() && !focused {
-                            tr!("Folder name").into_any_element()
-                        } else {
-                            field.text_element(focused, cols)
-                        }),
+                        .text_color(c(color::TEXT))
+                        .child(field.input.clone()),
                 )
                 .child(
                     div()
@@ -4257,7 +4155,6 @@ impl FilesPanel {
     ) -> gpui::AnyElement {
         let ask = self.fc.read(cx).in_place.shown().cloned();
         let waiting = self.fc.read(cx).in_place.len();
-        let cols = ((self.width.get().min(420.0) - 60.0) / MONO_CHAR_PX).max(8.0) as usize;
         let mut d = Self::state_message(
             "info",
             color::TEXT_TERTIARY,
@@ -4278,24 +4175,11 @@ impl FilesPanel {
             ],
         );
         if let Some(field) = &self.scp_field {
-            let empty = field.text.is_empty();
             d = d.child(
                 div().pt(px(8.0)).w_full().max_w(px(420.0)).child(
                     div()
                         .id("files-scp-path")
-                        .track_focus(&field.focus)
-                        // Its editing keys (Select All, clipboard, arrows) belong to the field, not the panel (BUG-057).
-                        .key_context("TextInput")
                         .on_key_down(cx.listener(Self::scp_key))
-                        .on_action(cx.listener(|p, _: &crate::Paste, _, cx| {
-                            if let (Some(f), Some(text)) = (
-                                p.scp_field.as_mut(),
-                                cx.read_from_clipboard().and_then(|i| i.text()),
-                            ) {
-                                f.insert(text.lines().next().unwrap_or_default());
-                                cx.notify();
-                            }
-                        }))
                         .on_click(cx.listener(|p, _, window, cx| {
                             if let Some(f) = &p.scp_field {
                                 window.focus(&f.focus, cx);
@@ -4319,15 +4203,8 @@ impl FilesPanel {
                         .font_family(theme::MONO_FONT)
                         .text_size(px(size::UI_SECONDARY))
                         .cursor_text()
-                        .map(|d| {
-                            if empty && !field_focused {
-                                d.text_color(c(color::TEXT_TERTIARY))
-                                    .child(tr!("/path/on/device or flash:/image.bin"))
-                            } else {
-                                d.text_color(c(color::TEXT))
-                                    .child(field.text_element(field_focused, cols))
-                            }
-                        }),
+                        .text_color(c(color::TEXT))
+                        .child(field.input.clone()),
                 ),
             );
         }
@@ -4429,16 +4306,16 @@ impl FilesPanel {
         d.into_any_element()
     }
 
-    fn scp_typed(&self) -> String {
+    fn scp_typed(&self, cx: &App) -> String {
         self.scp_field
             .as_ref()
-            .map(|f| f.text.trim().to_string())
+            .map(|f| f.typed(cx))
             .unwrap_or_default()
     }
 
     /// SCP mode: downloads the typed remote file into Downloads.
     fn scp_download(&mut self, cx: &mut Context<Self>) {
-        let remote = self.scp_typed();
+        let remote = self.scp_typed(cx);
         if remote.is_empty() || remote.ends_with('/') || remote.ends_with(':') {
             self.notice = Some(tr!("Type the path of a file on the device to download it.").into());
             cx.notify();
@@ -4456,7 +4333,7 @@ impl FilesPanel {
 
     /// SCP mode: picks local files and uploads them into the typed remote folder.
     fn scp_upload(&mut self, cx: &mut Context<Self>) {
-        let remote_dir = self.scp_typed();
+        let remote_dir = self.scp_typed(cx);
         if remote_dir.is_empty() {
             self.notice = Some(
                 tr!("Type the folder on the device to upload into (for example /tmp or flash:).")
@@ -4485,13 +4362,12 @@ impl FilesPanel {
     }
 
     fn scp_key(&mut self, ev: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(field) = self.scp_field.as_mut() else {
+        let Some(field) = self.scp_field.as_ref() else {
             return;
         };
-        match field.edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {}
-            FieldKey::Cancel => field.set_text(String::new()),
+            FieldKey::Cancel => field.set_text("", cx),
             FieldKey::Submit => self.scp_download(cx),
         }
         cx.stop_propagation();
@@ -4499,6 +4375,11 @@ impl FilesPanel {
     }
 
     fn body(&self, focused: bool, scp_focused: bool, cx: &mut Context<Self>) -> gpui::AnyElement {
+        if self.is_root()
+            && let Some(body) = self.root_body(cx)
+        {
+            return body;
+        }
         match &self.conn {
             Conn::Scp(reason) => self.scp_body(reason, scp_focused, cx),
             Conn::Starting | Conn::Waiting => Self::state_message(
@@ -4569,6 +4450,8 @@ impl FilesPanel {
                 vec![(reason.clone(), false)],
             )
             .into_any_element(),
+            // Only an FTP session's connection asks, and it has no Files panel.
+            Conn::Asking(_) => div().into_any_element(),
             Conn::Ready => {
                 if let Some((path, message)) = &self.error {
                     let denied = message.to_lowercase().contains("permission");
@@ -4617,6 +4500,9 @@ impl FilesPanel {
                     .into_any_element()
                 } else if self.list.view.is_empty() && !self.list.path.is_empty() && !self.loading {
                     let mut lines = vec![(tr!("Drop files here to upload them.").to_string(), false)];
+                    if self.is_root() {
+                        lines.clear();
+                    }
                     if self.list.hidden_count > 0 && !self.list.show_hidden {
                         lines.insert(
                             0,
@@ -4650,14 +4536,13 @@ impl FilesPanel {
                     .into_any_element();
                     // Its own scroll area in the space between the list chrome and the footer: at a large interface
                     // size in a short dock it scrolls instead of running under the item count (BUG-161).
-                    let message = div()
+                    let message = crate::page_scroll::block("files-empty-bar", div().size_full(), div()
                         .id("files-empty")
                         .debug_selector(|| "files-empty".into())
                         .size_full()
                         .min_h_0()
                         .overflow_y_scroll()
-                        .child(message)
-                        .into_any_element();
+                        .child(message)).into_any_element();
                     self.list.empty_with_parent_row(
                         "files-list",
                         Side::Remote,
@@ -4761,7 +4646,7 @@ impl FilesPanel {
                     .text_ellipsis()
                     .child(left),
             )
-            .when(ready, |d| {
+            .when(ready && !self.is_root(), |d| {
                 d.child(
                     div()
                         .id("files-dest")
@@ -4844,6 +4729,7 @@ impl FilesPanel {
             .id("conflict-card")
             .when(owns, |d| {
                 d.track_focus(&self.nav.focus)
+                    .key_context(crate::keybinds::CARD_KEYS)
                     .on_key_down(cx.listener(Self::card_key))
             })
             .mx(px(6.0))
@@ -5005,6 +4891,7 @@ impl FilesPanel {
                 0.0
             };
             let bytes = match t.folder {
+                _ if t.retry.is_some() => t.waits().unwrap_or_default(),
                 Some((done, seen)) => tr!("{done} / {seen}+ files", done = done, seen = seen),
                 None if t.done == 0 && t.total == 0 => tr!("queued").to_string(),
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
@@ -5082,22 +4969,26 @@ impl FilesPanel {
         }
         for (i, f) in tm.history.iter().take(HISTORY_SHOWN).enumerate() {
             let (icon_name, icon_col, detail) = match &f.outcome {
-                Outcome::Done(at, check) => ("status-ok", color::OK, format!("{check} · {at}")),
-                Outcome::Folder(at, line, complete) => (
-                    if *complete {
-                        "status-ok"
-                    } else {
-                        "status-error"
-                    },
-                    if *complete { color::OK } else { color::WARN },
-                    format!("{line} · {at}"),
+                Outcome::Done(at, check) => {
+                    let (icon, col) = f.arrived_mark(true);
+                    (icon, col, format!("{check} · {at}"))
+                }
+                Outcome::Folder(at, line, complete) => {
+                    let (icon, col) = f.arrived_mark(*complete);
+                    (icon, col, format!("{line} · {at}"))
+                }
+                Outcome::Failed(m) => (
+                    "status-error",
+                    color::ERROR,
+                    self.fc.read(cx).failed_text(f, m),
                 ),
-                Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
                 Outcome::Skipped(why) => (
                     "info",
                     color::TEXT_TERTIARY,
                     tr!("skipped: {why}", why = why),
                 ),
+                Outcome::Unknown { why, .. } => ("warning", color::WARN, unknown_text(why)),
+                Outcome::Rename(r, why) => ("warning", color::WARN, rename_text(r, why)),
                 Outcome::Cancelled => ("close", color::TEXT_TERTIARY, tr!("cancelled").to_string()),
             };
             let reveal = match &f.outcome {
@@ -5207,20 +5098,44 @@ impl FilesPanel {
                             )
                         }),
                 )
-                .child(
+                .child(crate::page_scroll::block(
+                    "transfers-list-bar",
+                    div().w_full().min_h_0().flex().flex_col(),
                     div()
                         .id("transfers-list")
                         .max_h(px(150.0))
                         .overflow_y_scroll()
+                        .pr(px(crate::page_scroll::ROOM))
                         .pb(px(4.0))
                         .child(list),
-                ),
+                )),
         )
     }
 }
 
+/// What both queues say of an upload the server never confirmed.
+pub(crate) fn unknown_text(why: &str) -> String {
+    tr!(
+        safety,
+        "it may or may not be there: look before you try again ({why})",
+        why = why
+    )
+}
+
+/// What the queue says of a rename on the server that didn't end well.
+pub(crate) fn rename_text(r: &crate::file_conn::SlowRename, why: &str) -> String {
+    tr!(
+        "not renamed to \u{201c}{to}\u{201d}, or not completely: {why}",
+        to = display_name(&r.to),
+        why = why
+    )
+}
+
 /// A text link of the transfer strip.
-fn strip_link(id: impl Into<gpui::ElementId>, label: SharedString) -> gpui::Stateful<gpui::Div> {
+pub(crate) fn strip_link(
+    id: impl Into<gpui::ElementId>,
+    label: SharedString,
+) -> gpui::Stateful<gpui::Div> {
     crate::workspace::focusable_flat(div().id(id))
         .flex_none()
         .px(px(6.0))
@@ -5397,6 +5312,18 @@ pub(crate) fn edit_question_lines(
             )
             .into(),
         ],
+        EditQuestionKind::AttributesLost { lost } => {
+            let mut v = vec![tr!(
+                safety,
+                "Saving \u{201c}{name}\u{201d} on {host} can't keep everything",
+                name = name,
+                host = host
+            )];
+            v.push(path.to_string());
+            v.extend(as_root::lost_lines(lost));
+            v.push(tr!(safety, "Nothing is written yet.").into());
+            v
+        }
         EditQuestionKind::OwnerChange { from, to } => {
             let id = |o: &(Option<u32>, Option<u32>)| {
                 let n = |v: Option<u32>| v.map_or_else(|| "?".to_string(), |v| v.to_string());
@@ -5443,10 +5370,7 @@ fn edit_action_label(a: CardAction, name: &str) -> String {
 /// The strip's state line: failures say the copy is kept, and that files needing root can't be saved this way.
 pub(crate) fn edit_state_line(state: &EditState) -> String {
     match state {
-        EditState::Failed(_) => tr!(
-            "{state} \u{b7} your copy is kept; files that need root (sudo) can't be saved this way",
-            state = state.text()
-        ),
+        EditState::Failed(_) => tr!("{state} \u{b7} your copy is kept", state = state.text()),
         other => other.text(),
     }
 }
@@ -5469,13 +5393,20 @@ impl FilesPanel {
                     old: 0,
                     new: 0,
                 });
-                (
-                    edit_save_lines(&t.name, &path, &host, s.old, s.new),
-                    color::WARN,
-                )
+                let mut lines = edit_save_lines(&t.name, &path, &host, s.old, s.new);
+                if self.is_root() {
+                    lines.extend(as_root::save_lines(&path));
+                }
+                (lines, color::WARN)
             }
             CardId::EditAsk(..) => match &t.question {
-                Some(q) => (edit_question_lines(t, &q.kind, &q.path, &host), color::WARN),
+                Some(q) => {
+                    let mut lines = edit_question_lines(t, &q.kind, &q.path, &host);
+                    if matches!(id, CardId::EditAsk(_, AskKind::Gone)) {
+                        lines.push(tr!(safety, "Files as root doesn't make a file.").into());
+                    }
+                    (lines, color::WARN)
+                }
                 None => (Vec::new(), color::WARN),
             },
             _ => (
@@ -5512,6 +5443,66 @@ impl FilesPanel {
             }))
             .child(buttons)
             .child(self.card_hint())
+    }
+
+    /// The temporary folders in the listed folder that uploads left when their connection was lost (XFER-106).
+    fn broken_uploads(&self, cx: &App) -> Vec<FileEntry> {
+        if self.conn != Conn::Ready || !self.fc.read(cx).transfers.active.is_empty() {
+            // One of them may be in use.
+            return Vec::new();
+        }
+        (self.list.entries.iter())
+            .filter(|e| e.is_dir && !e.is_symlink && myxterm_files::is_staging_name(&e.name))
+            .cloned()
+            .collect()
+    }
+
+    /// "An upload that broke off left…", with a button that asks as Delete always does.
+    fn broken_uploads_row(&self, cx: &mut Context<Self>) -> Option<impl IntoElement> {
+        let n = self.broken_uploads(cx).len();
+        // As root nothing is deleted here.
+        if n == 0 || self.is_root() || self.confirm_delete.is_some() {
+            return None;
+        }
+        Some(
+            div()
+                .flex_none()
+                .px(px(8.0))
+                .py(px(5.0))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(6.0))
+                .border_t_1()
+                .border_color(c(color::SEPARATOR))
+                .bg(c(color::RAISED))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(icon("info", 14.0, color::WARN))
+                .child(div().flex_1().min_w_0().child(trn!(
+                    n = n,
+                    one = "An upload that broke off left {n} temporary folder here.",
+                    other = "Uploads that broke off left {n} temporary folders here."
+                )))
+                .child(
+                    text_button(
+                        "broken-uploads-delete",
+                        tr!(button, ctx = "temporary folder", "Delete…"),
+                        false,
+                    )
+                    .debug_selector(|| "broken-uploads-delete".into())
+                    .tooltip(tip(
+                        tr!("Asks first. Leave it if somebody is copying into this folder now."),
+                        &[],
+                    ))
+                    .on_click(cx.listener(|p, _, window, cx| {
+                        let left = p.broken_uploads(cx);
+                        window.focus(&p.list_focus, cx);
+                        p.begin_delete_of(left, cx);
+                        cx.notify();
+                    })),
+                ),
+        )
     }
 
     /// "N edited files from last time were not uploaded": once, until answered (R1 M8). No re-attach, no upload.
@@ -5758,12 +5749,13 @@ impl FilesPanel {
                 )
                 .children(card)
                 .child(
-                    div()
+                    crate::page_scroll::block("edits-list-bar", div().w_full().min_h_0().flex().flex_col(), div()
                         .id("edits-list")
                         .max_h(px(180.0))
                         .overflow_y_scroll()
+.pr(px(crate::page_scroll::ROOM))
                         .pb(px(4.0))
-                        .child(rows),
+                        .child(rows)),
                 ),
         )
     }
@@ -5796,7 +5788,22 @@ fn text_button_owned(
 
 impl Render for FilesPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.take_root_focus(window, cx);
         self.sync_card(window, cx);
+        if let Some(root) = self.root_shown() {
+            // What this panel still does and asks stays in sight, below the other one's frame.
+            return div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .bg(c(color::SURFACE))
+                .font_family(theme::UI_FONT)
+                .text_size(px(size::UI_TEXT))
+                .child(div().flex_1().min_h_0().child(root))
+                .children(self.transfers(cx))
+                .children(self.edits_strip(cx))
+                .into_any_element();
+        }
         let ready = self.conn == Conn::Ready;
         let width = self.width.clone();
         let entity = cx.entity().downgrade();
@@ -5817,6 +5824,10 @@ impl Render for FilesPanel {
             .flex()
             .flex_col()
             .bg(c(color::SURFACE))
+            // Loud, whatever is in it: this panel writes as root (SFTP-101).
+            .when(self.is_root(), |d| {
+                d.border_2().border_color(c(color::ERROR))
+            })
             // Drag out (SFTP-108): every move of a dock drag, inside or outside the window, and every release.
             .on_drag_move(
                 cx.listener(|p, e: &DragMoveEvent<DraggedRemote>, window, cx| {
@@ -5835,7 +5846,11 @@ impl Render for FilesPanel {
                             let w = f32::from(bounds.size.width);
                             if (w - width.get()).abs() > 0.5 {
                                 width.set(w);
-                                let _ = entity.update(cx, |_, cx| cx.notify());
+                                // Asked for in the middle of a frame, another frame would only come with the next event.
+                                let entity = entity.clone();
+                                cx.defer(move |cx| {
+                                    let _ = entity.update(cx, |_, cx| cx.notify());
+                                });
                             }
                         },
                         |_, _, _, _| {},
@@ -5843,11 +5858,17 @@ impl Render for FilesPanel {
                     .size_full(),
                 ),
             )
-            .child(self.binding_header(cx))
-            .child(self.toolbar(cx))
+            .map(|d| {
+                if self.is_root() {
+                    d.child(self.root_header(cx)).child(self.root_toolbar(cx))
+                } else {
+                    d.child(self.binding_header(cx)).child(self.toolbar(cx))
+                }
+            })
             .child(self.path_row(window, cx))
             .children(self.notice_row(cx))
             .children(self.drag_notice_row(cx))
+            .children(self.root_card_row(cx))
             .children(self.new_folder_row(window, cx))
             .children(self.rename_row(window, cx))
             .children(self.delete_row(cx))
@@ -5913,7 +5934,7 @@ impl Render for FilesPanel {
                             cx.notify();
                         }),
                     )
-                    .when(ready, |d| {
+                    .when(ready && !self.is_root(), |d| {
                         d.drag_over::<ExternalPaths>(|s, _, _, _| {
                             s.border_1()
                                 .border_dashed()
@@ -5938,8 +5959,10 @@ impl Render for FilesPanel {
             )
             .child(self.footer(cx))
             .children(self.transfers(cx))
-            .children(self.leftovers_row(cx))
+            .children(self.broken_uploads_row(cx))
+            .children((!self.is_root()).then(|| self.leftovers_row(cx)).flatten())
             .children(self.edits_strip(cx))
+            .into_any_element()
     }
 }
 
@@ -5948,127 +5971,7 @@ mod tests {
     use super::*;
     use crate::file_list::{Sort, SortKey, build_view, civil_from_days};
     use myxterm_files::FileEntry;
-
-    /// A keystroke from its `combo` form ("ctrl-a", "cmd-shift-left", "x"); a plain printable key types itself.
-    fn stroke(combo: &str) -> gpui::Keystroke {
-        let mut modifiers = Modifiers::default();
-        let mut parts: Vec<&str> = combo.split('-').collect();
-        let key = parts.pop().unwrap_or_default();
-        for m in parts {
-            match m {
-                "ctrl" => modifiers.control = true,
-                "alt" => modifiers.alt = true,
-                "cmd" => modifiers.platform = true,
-                "shift" => modifiers.shift = true,
-                other => panic!("modifier {other}"),
-            }
-        }
-        let typed = key.chars().count() == 1 && !modifiers.control && !modifiers.platform;
-        gpui::Keystroke {
-            modifiers,
-            key: key.into(),
-            key_char: typed.then(|| key.to_string()),
-        }
-    }
-
-    /// BUG-057: F2, then Select All (⌘A / Ctrl+A), then typing replaces the old name instead of appending to it.
-    #[test]
-    fn select_all_then_typing_replaces_the_name() {
-        let mut f = LineEdit::new("report.txt".into());
-        f.caret = "report".len(); // F2 puts the caret before the extension
-        assert_eq!(f.key(&stroke(keys::SELECT_ALL)), FieldKey::Edited);
-        assert!(f.all_selected());
-        assert_eq!(
-            f.display(true, 40),
-            "report.txt",
-            "no caret while all is selected"
-        );
-        f.key(&stroke("n"));
-        f.key(&stroke("e"));
-        f.key(&stroke("w"));
-        assert_eq!(f.text, "new");
-        assert!(!f.all_selected());
-
-        // Backspace / Delete clear a selection; a paste replaces it.
-        for clear in ["backspace", "delete"] {
-            let mut f = LineEdit::new("old-name".into());
-            f.key(&stroke(keys::SELECT_ALL));
-            f.key(&stroke(clear));
-            assert_eq!((f.text.as_str(), f.caret), ("", 0), "{clear}");
-        }
-        let mut f = LineEdit::new("old-name".into());
-        f.key(&stroke(keys::SELECT_ALL));
-        f.insert("pasted");
-        assert_eq!(f.text, "pasted");
-    }
-
-    #[test]
-    fn caret_keys_end_the_selection_at_its_edges() {
-        for (key, caret) in [
-            ("left", 0),
-            ("home", 0),
-            ("up", 0),
-            ("right", 8),
-            ("end", 8),
-        ] {
-            let mut f = LineEdit::new("old-name".into());
-            f.key(&stroke(keys::SELECT_ALL));
-            assert_eq!(f.key(&stroke(key)), FieldKey::Edited);
-            assert!(!f.all_selected(), "{key}");
-            assert_eq!(f.caret, caret, "{key}");
-            f.key(&stroke("x"));
-            assert_eq!(f.text.len(), 9, "{key}: typing inserts, nothing replaced");
-        }
-        // Enter and Escape still submit and cancel with everything selected.
-        let mut f = LineEdit::new("a".into());
-        f.key(&stroke(keys::SELECT_ALL));
-        assert_eq!(f.key(&stroke("enter")), FieldKey::Submit);
-        assert_eq!(f.key(&stroke("escape")), FieldKey::Cancel);
-    }
-
-    #[test]
-    fn copy_and_cut_take_the_selection_only() {
-        let mut f = LineEdit::new("name.log".into());
-        assert_eq!(
-            f.take_selection(false),
-            None,
-            "nothing selected, nothing copied"
-        );
-        f.key(&stroke(keys::SELECT_ALL));
-        assert_eq!(f.take_selection(false).as_deref(), Some("name.log"));
-        assert_eq!(f.text, "name.log", "copy keeps the text");
-        assert_eq!(f.take_selection(true).as_deref(), Some("name.log"));
-        assert_eq!(f.text, "", "cut removes it");
-        let mut empty = LineEdit::new(String::new());
-        empty.key(&stroke(keys::SELECT_ALL));
-        assert!(!empty.all_selected());
-        assert_eq!(empty.take_selection(false), None);
-    }
-
-    /// The clipboard keys of a field per platform; the panel's own list keys never collide with them.
-    #[test]
-    fn field_clipboard_keys() {
-        let (copy, cut, paste) = if cfg!(target_os = "macos") {
-            ("cmd-c", "cmd-x", "cmd-v")
-        } else {
-            ("ctrl-c", "ctrl-x", "ctrl-v")
-        };
-        assert_eq!(clip_for(copy), Some(Clip::Copy));
-        assert_eq!(clip_for(cut), Some(Clip::Cut));
-        assert_eq!(clip_for(paste), Some(Clip::Paste));
-        assert_eq!(clip_for(&combo(&stroke(paste))), Some(Clip::Paste));
-        if !cfg!(target_os = "macos") {
-            assert_eq!(clip_for("shift-insert"), Some(Clip::Paste));
-            assert_eq!(clip_for("ctrl-insert"), Some(Clip::Copy));
-            assert_eq!(clip_for("shift-delete"), Some(Clip::Cut));
-        }
-        assert_eq!(clip_for(keys::SELECT_ALL), None);
-        assert_eq!(clip_for("x"), None);
-        // A clipboard chord never types its letter into the field.
-        let mut f = LineEdit::new("a".into());
-        assert_eq!(f.key(&stroke(copy)), FieldKey::Ignored);
-        assert_eq!(f.text, "a");
-    }
+    use unicode_width::UnicodeWidthStr;
 
     fn entry(name: &str, is_dir: bool, size: u64, mtime: u32) -> FileEntry {
         FileEntry {
@@ -6242,20 +6145,6 @@ mod tests {
         } else {
             assert_eq!((keys::PARENT, keys::REFRESH), ("alt-up", "ctrl-r"));
         }
-    }
-
-    #[test]
-    fn caret_window_keeps_the_caret_visible() {
-        let text = "/very/long/path/that/does/not/fit";
-        assert_eq!(
-            caret_display(text, 5, true, 80),
-            "/very▏/long/path/that/does/not/fit"
-        );
-        assert_eq!(caret_display(text, 5, false, 80), text);
-        let shown = caret_display(text, text.len(), true, 12);
-        assert_eq!(shown, "…es/not/fit▏");
-        assert_eq!(shown.width(), 12);
-        assert_eq!(tail_cols("abcdef", 3), "def");
     }
 
     #[test]
@@ -6522,6 +6411,27 @@ mod tests {
 }
 
 /// Edit in a local editor (SFTP-006): the panel's keyboard and card rules, on a connection without an engine.
+/// Tests: text that comes without a key press of its own, as from an input method, the emoji panel, dictation or
+/// Windows' `VK_PACKET`: the key listeners see nothing they could type, the window's input handler gets the text.
+#[cfg(test)]
+pub(crate) fn text_without_a_key(text: &str, cx: &mut gpui::VisualTestContext) {
+    let keystroke = gpui::Keystroke {
+        modifiers: Modifiers {
+            control: true,
+            alt: true,
+            ..Modifiers::default()
+        },
+        key: "packet".into(),
+        key_char: Some(text.into()),
+    };
+    cx.update(|window, cx| window.dispatch_keystroke(keystroke, cx));
+    cx.run_until_parked();
+}
+
+#[cfg(test)]
+#[path = "root_panel_tests.rs"]
+mod root_panel_tests;
+
 #[cfg(test)]
 mod edit_ui_tests {
     use super::*;
@@ -6538,7 +6448,11 @@ mod edit_ui_tests {
 
     impl Render for Host {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div()
+            // What a window's root does with the keys.
+            crate::held_key::guard(div().key_context("Workspace"))
+                // Bound to Tab where no card walks its own buttons.
+                .on_action(|_: &crate::FocusNextControl, _, _| {})
+                .on_action(|_: &crate::FocusPrevControl, _, _| {})
                 .size_full()
                 .flex()
                 .track_focus(&self.focus)
@@ -6546,11 +6460,11 @@ mod edit_ui_tests {
         }
     }
 
-    struct Open<'a> {
-        panel: Entity<FilesPanel>,
-        fc: Entity<FileConn>,
-        cx: &'a mut VisualTestContext,
-        dir: PathBuf,
+    pub(super) struct Open<'a> {
+        pub(super) panel: Entity<FilesPanel>,
+        pub(super) fc: Entity<FileConn>,
+        pub(super) cx: &'a mut VisualTestContext,
+        pub(super) dir: PathBuf,
     }
 
     impl Drop for Open<'_> {
@@ -6559,7 +6473,7 @@ mod edit_ui_tests {
         }
     }
 
-    fn open(cx: &mut TestAppContext, prod: bool) -> Open<'_> {
+    pub(super) fn open(cx: &mut TestAppContext, prod: bool) -> Open<'_> {
         let dir = std::env::temp_dir().join(format!(
             "myxterm-edit-ui-{}-{}",
             std::process::id(),
@@ -6591,7 +6505,37 @@ mod edit_ui_tests {
         Open { panel, fc, cx, dir }
     }
 
-    fn entry(name: &str, is_dir: bool, size: u64) -> FileEntry {
+    /// CONTAINERS_R1 M5: the Files panel of a tab in a container says whose files these are, and nothing the terminal
+    /// says about folders moves it, whatever host name it gives.
+    #[gpui::test]
+    fn files_of_a_container_tab_never_follow_it(cx: &mut TestAppContext) {
+        let o = open(cx, false);
+        let report = |path: &str| WorkingDir {
+            host: "files.example".into(),
+            path: path.into(),
+        };
+        o.panel.update(o.cx, |p, cx| {
+            p.toggle_follow(cx);
+            assert!(p.follow, "the host's own terminal is followed");
+            p.set_terminal_cwd(report("/etc"), cx);
+            assert_eq!(p.term_cwd, Some(report("/etc")));
+        });
+        assert!(o.cx.debug_bounds("files-not-container").is_none());
+        o.panel.update(o.cx, |p, cx| {
+            p.toggle_follow(cx);
+            (p.term_cwd, p.osc7_seen) = (None, false);
+            p.container = Some("nginx".into());
+            p.toggle_follow(cx);
+            assert!(!p.follow);
+            p.set_terminal_cwd(report("/etc"), cx);
+            assert_eq!(p.term_cwd, None);
+            cx.notify();
+        });
+        o.cx.run_until_parked();
+        assert!(o.cx.debug_bounds("files-not-container").is_some());
+    }
+
+    pub(super) fn entry(name: &str, is_dir: bool, size: u64) -> FileEntry {
         FileEntry {
             name: name.into(),
             is_dir,
@@ -6641,11 +6585,11 @@ mod edit_ui_tests {
         o.fc.read_with(o.cx, |c, _| c.edits.get(key).map_or(0, |t| t.uploads))
     }
 
-    fn top(o: &mut Open) -> Option<CardId> {
+    pub(super) fn top(o: &mut Open) -> Option<CardId> {
         o.panel.read_with(o.cx, |p, _| p.nav.id)
     }
 
-    fn press(o: &mut Open, action: CardAction) {
+    pub(super) fn press(o: &mut Open, action: CardAction) {
         let panel = o.panel.clone();
         o.cx.update(|window, cx| panel.update(cx, |p, cx| p.press(action, window, cx)));
         o.cx.run_until_parked();
@@ -6664,7 +6608,7 @@ mod edit_ui_tests {
         assert_eq!(edit_save_lines("a", "/a", "h", 1, 2).len(), 2);
         let f = edit_state_line(&EditState::Failed("permission denied".into()));
         assert!(f.starts_with("not uploaded: permission denied"), "{f}");
-        assert!(f.contains("kept") && f.contains("root"), "{f}");
+        assert!(f.contains("kept"), "{f}");
         assert!(CardAction::Upload.destructive() && CardAction::Discard.destructive());
         assert!(!CardAction::NotNow.destructive() && !CardAction::KeepMine.destructive());
         // Esc / the first button is always the safe one.
@@ -6799,10 +6743,223 @@ mod edit_ui_tests {
         o.cx.run_until_parked();
     }
 
+    /// XFER-106: what an upload left when its connection was lost is offered for deletion, which asks as always.
+    #[gpui::test]
+    fn the_folder_of_a_broken_upload_is_offered_for_deletion(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let left = ".tar.myxterm-0123456789abcdef01234567.part";
+        let offered = |o: &mut Open| {
+            o.panel
+                .read_with(o.cx, |p, cx| p.broken_uploads(cx))
+                .into_iter()
+                .map(|e| e.name)
+                .collect::<Vec<_>>()
+        };
+        listed(o, &[("a", false), (".tar.myxterm-1.part", true)]);
+        assert!(offered(o).is_empty());
+        // A file of that name isn't one, and hidden names needn't be shown.
+        listed(o, &[("a", false), (left, false)]);
+        assert!(offered(o).is_empty());
+        listed(o, &[("a", false), (left, true)]);
+        assert_eq!(offered(o), [left]);
+        o.panel.update(o.cx, |_, cx| cx.notify());
+        o.cx.run_until_parked();
+        let at =
+            o.cx.debug_bounds("broken-uploads-delete")
+                .expect("a button");
+        o.cx.simulate_click(at.center(), gpui::Modifiers::none());
+        let asks = o.panel.read_with(o.cx, |p, _| p.test_delete_card());
+        assert_eq!(asks, Some(vec![left.to_string()]));
+    }
+
     fn marked(o: &mut Open) -> Vec<String> {
         o.panel.read_with(o.cx, |p, _| {
             p.list.targets().into_iter().map(|e| e.name).collect()
         })
+    }
+
+    fn app_keys(o: &mut Open) {
+        o.cx.update(|_, cx| {
+            crate::bindings(cx);
+            crate::text_input::bind_keys(cx);
+        });
+    }
+
+    /// "report.txt" with F2 pressed on it, and the app's own keys.
+    fn renaming(o: &mut Open) -> Entity<TextInput> {
+        app_keys(o);
+        listed(o, &[("report.txt", false)]);
+        o.cx.simulate_keystrokes("down down f2");
+        let input = (o.panel).read_with(o.cx, |p, _| p.rename.as_ref().map(|r| r.1.input.clone()));
+        input.expect("renaming")
+    }
+
+    fn text_of(input: &Entity<TextInput>, o: &mut Open) -> String {
+        input.read_with(o.cx, |i, _| i.text())
+    }
+
+    /// BUG-243: only `key_char` of a key press got into the names of the Files panel. Every field of it takes text that
+    /// comes any other way, and never a control character.
+    #[gpui::test]
+    fn names_take_text_that_comes_without_a_key(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let input = renaming(o);
+        text_without_a_key(" 報告", o.cx);
+        assert_eq!(
+            text_of(&input, o),
+            "report 報告.txt",
+            "before the extension"
+        );
+        text_without_a_key("\u{1b}😀\n", o.cx);
+        o.cx.simulate_input("é");
+        assert_eq!(text_of(&input, o), "report 報告😀é.txt");
+        o.cx.simulate_keystrokes("enter");
+        o.panel.read_with(o.cx, |p, _| {
+            assert!(p.rename.is_none());
+            assert_eq!(p.reselect.as_deref(), Some("report 報告😀é.txt"));
+        });
+
+        type Begin = fn(&mut FilesPanel, &mut Window, &mut Context<FilesPanel>);
+        type Shown = fn(&FilesPanel) -> Option<&Field>;
+        let fields: [(Begin, Shown, &str); 3] = [
+            (
+                FilesPanel::begin_new_folder,
+                |p| p.new_folder.as_ref(),
+                "新",
+            ),
+            (
+                FilesPanel::begin_path_edit,
+                |p| p.path_field.as_ref(),
+                "/srv新",
+            ),
+            (
+                |p, window, cx| {
+                    p.scp_field = Some(Field::new("", "", cx));
+                    p.conn = Conn::Scp("no SFTP".into());
+                    window.focus(&p.scp_field.as_ref().expect("field").focus, cx);
+                },
+                |p| p.scp_field.as_ref(),
+                "新",
+            ),
+        ];
+        for (begin, field, want) in fields {
+            let panel = o.panel.clone();
+            o.cx.update(|window, cx| {
+                panel.update(cx, |p, cx| {
+                    p.loading = false;
+                    begin(p, window, cx);
+                    cx.notify();
+                })
+            });
+            o.cx.run_until_parked();
+            text_without_a_key("新", o.cx);
+            let typed = (o.panel).read_with(o.cx, |p, cx| field(p).expect("open").typed(cx));
+            assert_eq!(typed, want);
+        }
+    }
+
+    /// The digits of the permissions dialog too, and its boxes follow them.
+    #[gpui::test]
+    fn permissions_follow_text_that_comes_without_a_key(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        app_keys(o);
+        listed(o, &[("a", false)]);
+        o.cx.simulate_keystrokes("down down");
+        o.cx.simulate_keystrokes(keys::PERMISSIONS);
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        text_without_a_key("600", o.cx);
+        let mode = (o.panel).read_with(o.cx, |p, _| p.chmod.as_ref().map(|c| c.mode));
+        assert_eq!(mode, Some(0o600));
+    }
+
+    /// BUG-243: what an input method composes is shown in the name while it does, and it is told where the caret is.
+    #[gpui::test]
+    fn a_composed_name_is_shown_at_the_caret(cx: &mut TestAppContext) {
+        use gpui::EntityInputHandler as _;
+        let o = &mut open(cx, false);
+        let input = renaming(o);
+        let mark = |text: &str, o: &mut Open| {
+            o.cx.update(|window, cx| {
+                input.update(cx, |i, cx| {
+                    i.replace_and_mark_text_in_range(None, text, None, window, cx)
+                })
+            });
+            o.cx.run_until_parked();
+            o.cx.update(|window, cx| {
+                input.update(cx, |i, cx| {
+                    let marked = i.marked_text_range(window, cx).expect("composing");
+                    let field = i.painted_bounds().expect("drawn");
+                    let at = i.bounds_for_range(marked.end..marked.end, field, window, cx);
+                    (marked, field, at.expect("the caret's place"))
+                })
+            })
+        };
+        let (marked, field, first) = mark("ni\r", o);
+        assert_eq!(text_of(&input, o), "reportni.txt");
+        assert_eq!(marked, 6..8);
+        assert!(first.left() > field.left() && first.right() < field.right());
+        let (_, _, later) = mark("nihao", o);
+        assert!(later.left() > first.left(), "it moves along");
+        text_without_a_key("你好", o.cx);
+        assert_eq!(text_of(&input, o), "report你好.txt");
+        let composing =
+            o.cx.update(|window, cx| input.update(cx, |i, cx| i.marked_text_range(window, cx)));
+        assert_eq!(composing, None);
+    }
+
+    /// BUG-057 and the keys the fields have always had: Select All, then typing replaces; the clipboard; caret moves by
+    /// word; a Tab is no text; Escape leaves the name alone.
+    #[gpui::test]
+    fn a_names_editing_keys_stay_in_the_field(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        let input = renaming(o);
+        let (copy, cut, paste) = (
+            crate::platform::key("cmd-c", "ctrl-c"),
+            crate::platform::key("cmd-x", "ctrl-x"),
+            crate::platform::key("cmd-v", "ctrl-v"),
+        );
+        let word = crate::platform::key("alt", "ctrl");
+        let mut text = |keys: &str, typed: &str| {
+            o.cx.simulate_keystrokes(keys);
+            o.cx.simulate_input(typed);
+            input.read_with(o.cx, |i, _| i.text())
+        };
+        assert_eq!(text("up", "x"), "xreport.txt");
+        assert_eq!(text("down", "y"), "xreport.txty");
+        assert_eq!(text("shift-backspace backspace", ""), "xreport.tx");
+        assert_eq!(text(&format!("{word}-left"), "_"), "xreport._tx");
+        assert_eq!(text("backspace", ""), "xreport.tx");
+        assert_eq!(
+            text(&format!("{word}-left {word}-right"), "1"),
+            "xreport1.tx"
+        );
+        assert_eq!(text(&format!("{word}-backspace"), ""), ".tx");
+        assert_eq!(text(keys::SELECT_ALL, "new"), "new");
+        assert_eq!(text(&format!("{} {cut}", keys::SELECT_ALL), ""), "");
+        assert_eq!(text(&format!("{paste} {paste}"), ""), "newnew");
+        assert_eq!(
+            text(&format!("{} {copy} left", keys::SELECT_ALL), "a"),
+            "anewnew"
+        );
+        // The first line of the clipboard, its spaces too.
+        o.cx.write_to_clipboard(ClipboardItem::new_string(" (copy)\nb".into()));
+        o.cx.simulate_keystrokes(&format!("end {paste}"));
+        assert_eq!(text_of(&input, o), "anewnew (copy)");
+        o.cx.simulate_keystrokes(keys::SELECT_ALL);
+        o.cx.simulate_keystrokes("tab");
+        text_without_a_key("\t", o.cx);
+        assert_eq!(
+            text_of(&input, o),
+            "anewnew (copy)",
+            "a Tab deletes nothing"
+        );
+        o.cx.simulate_keystrokes("escape");
+        o.panel.read_with(o.cx, |p, _| {
+            assert!(p.rename.is_none() && p.reselect.is_none());
+            assert!(p.path_field.is_none() && p.new_folder.is_none());
+        });
+        let list = o.panel.read_with(o.cx, |p, _| p.list_focus.clone());
+        assert!(o.cx.update(|window, _| list.is_focused(window)));
     }
 
     /// Keyboard selection in the dock: Select all, Shift+arrows, Space, Esc.
@@ -6843,6 +7000,90 @@ mod edit_ui_tests {
         assert_eq!(copied.as_deref(), Some("/srv/a"));
         o.cx.simulate_keystrokes("ctrl-shift-n");
         assert!(o.panel.read_with(o.cx, |p, _| p.new_folder.is_some()));
+    }
+
+    /// BUG-241 and BUG-234: Tab reaches the card's buttons, also from the list as the card's hint says, and one held
+    /// Enter arms Delete on PROD but never confirms it.
+    #[gpui::test]
+    fn a_held_enter_arms_delete_and_never_confirms_it(cx: &mut TestAppContext) {
+        let o = &mut open(cx, true);
+        o.cx.update(|_, cx| crate::bindings(cx));
+        let armed = |o: &mut Open| {
+            o.panel
+                .read_with(o.cx, |p, _| (p.nav.armed, p.confirm_delete.is_some()))
+        };
+        for marked in [true, false] {
+            listed(o, &[("a", false), ("b", false)]);
+            // Past "..".
+            o.cx.simulate_keystrokes("down down");
+            o.cx.simulate_keystrokes(keys::DELETE);
+            o.cx.simulate_keystrokes("tab");
+            assert_eq!(o.panel.read_with(o.cx, |p, _| p.nav.selected), Some(0));
+            // Back on the list: Tab goes on with the card.
+            let list = o.panel.read_with(o.cx, |p, _| p.list_focus.clone());
+            o.cx.update(|window, cx| window.focus(&list, cx));
+            o.cx.simulate_keystrokes("tab");
+            assert_eq!(o.panel.read_with(o.cx, |p, _| p.nav.selected), Some(0));
+            o.cx.simulate_keystrokes("tab shift-tab tab");
+            assert_eq!(o.panel.read_with(o.cx, |p, _| p.nav.selected), Some(1));
+            crate::held_key::hold("enter", marked, o.cx);
+            assert_eq!(armed(o), (Some(CardAction::Delete), true), "{marked}");
+            crate::held_key::hold("space", marked, o.cx);
+            assert_eq!(armed(o), (None, false), "a new press answers ({marked})");
+        }
+    }
+
+    /// BUG-234: now that Tab stays on the card, "Shift+Tab, Enter" typed for the list at the moment a question comes up
+    /// must not replace the file. The question after an answered one takes keys at once.
+    #[gpui::test]
+    fn keys_typed_for_the_list_answer_no_question(cx: &mut TestAppContext) {
+        let o = &mut open(cx, false);
+        o.cx.update(|_, cx| crate::bindings(cx));
+        listed(o, &[("a", false)]);
+        let ask = |ids: &[u64], o: &mut Open| {
+            o.fc.update(o.cx, |c, cx| {
+                c.transfers.conflicts = (ids.iter())
+                    .map(|&id| ConflictCard {
+                        id,
+                        name: "a".into(),
+                        upload: true,
+                        target: "/srv/a".into(),
+                        local: (1, None),
+                        remote: (2, None),
+                        folder: None,
+                    })
+                    .collect();
+                // The card is in the transfers list, which shows while something is there.
+                c.transfers.paused = true;
+                cx.notify();
+            });
+            o.cx.run_until_parked();
+        };
+        let later = |ms: u64, o: &mut Open| {
+            o.cx.executor()
+                .advance_clock(std::time::Duration::from_millis(ms))
+        };
+        let at = |o: &mut Open| o.panel.read_with(o.cx, |p, _| (p.nav.id, p.nav.selected));
+        ask(&[1, 2], o);
+        let first = Some(CardId::Conflict(1));
+        assert_eq!(at(o), (first, Some(0)));
+        for _ in 0..3 {
+            o.cx.simulate_keystrokes("shift-tab enter");
+            assert_eq!(at(o), (first, Some(0)), "typed for the list");
+            later(300, o);
+        }
+        later(300, o);
+        o.cx.simulate_keystrokes("shift-tab");
+        let last = CONFLICT_ACTIONS.len() - 1;
+        assert_eq!(at(o), (first, Some(last)));
+        // Answered: the next question follows, and the same keys work on it at once.
+        o.panel.update_in(o.cx, |p, window, cx| {
+            p.press(CONFLICT_ACTIONS[0], window, cx)
+        });
+        ask(&[2], o);
+        assert_eq!(at(o), (Some(CardId::Conflict(2)), Some(0)));
+        o.cx.simulate_keystrokes("shift-tab");
+        assert_eq!(at(o).1, Some(last));
     }
 
     /// One card for the whole selection; on PROD the button needs a second press; moving the selection while the card
@@ -6899,6 +7140,7 @@ mod edit_ui_tests {
                     generation: g,
                     path: "/srv".into(),
                     entries: changed,
+                    not_shown: Default::default(),
                 },
                 cx,
             )

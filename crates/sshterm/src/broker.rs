@@ -365,6 +365,19 @@ pub enum Ask {
     /// The password prompt of the system OpenSSH engine (askpass, [`crate::system`]): the target's `password`
     /// method. Answered with [`Answer::Secret`]; Cancel sends the question back to the terminal.
     SystemPassword { hop: HopLabel },
+    /// Files as root (SFTP-101): sudo's question on `hop`, the tab's target. Only ever a typed answer
+    /// ([`Answer::Secret`]): no stored password, no code, nothing remembered (SUDO_FILES_R1 M3).
+    Sudo {
+        hop: HopLabel,
+        question: myxterm_files::root::SudoQuestion,
+    },
+    /// PROD: "a program on `hop` wants to open a window: start MyXterm's X server?" (SSH-018). Answered with
+    /// [`Reply::Confirm`]; asked at most once per connection.
+    StartXServer {
+        hop: HopLabel,
+        /// Full instead of Limited.
+        full: bool,
+    },
     /// "Send the stored password of `credential` to the proxy?" (SSH-010; credentials that require presence). The
     /// proxy sign-in (SOCKS5 user/password, HTTP Basic) is not encrypted.
     ConfirmProxyRelease {
@@ -525,6 +538,11 @@ pub enum NoteLevel {
 pub enum NoteAction {
     /// macOS: XQuartz is installed but not running (SSH-018): start it (`open -a XQuartz`).
     StartXQuartz,
+    /// macOS and Windows: no X server is installed or answering. The pane shows its own offer instead of this note,
+    /// once per session and app run.
+    GetXServer,
+    /// The tab reconnected by itself and left something out that needs a person: connect it again by hand.
+    Reconnect,
 }
 
 /// A non-blocking line for the pane (dismissible). Never contains a secret.
@@ -541,9 +559,12 @@ pub struct HopSummary {
     pub label: HopLabel,
     pub algorithm: String,
     pub fingerprint: String,
-    /// True when the key was in known_hosts; false when the user trusted it on this connection, or replaced the
-    /// host's changed key by it just before.
+    /// True when known_hosts vouched for the key (recorded, or certified by an authority in it); false when the user
+    /// trusted it on this connection, or replaced the host's changed key by it just before.
     pub known: bool,
+    /// The host was trusted through its certificate, although its own known_hosts line or the certificate's name gives
+    /// reason to hold stored secrets back: the reason.
+    pub certificate_hold: Option<String>,
     pub method: &'static str,
     /// Legacy algorithms this hop actually used (#346), in words: "key exchange diffie-hellman-group14-sha1".
     pub legacy: Vec<String>,
@@ -568,6 +589,8 @@ pub enum HardStop {
         /// The presented key itself, for [`myxterm_ssh::KnownHosts::replace`]. `None`: no way to replace it (pinned
         /// connections never carry it: the engine decides, not the UI).
         presented: Option<Box<HostKey>>,
+        /// The certificate the server presented for it, and why that doesn't count.
+        certificate: Option<Box<myxterm_ssh::CertProblem>>,
         /// The known_hosts files this connection consulted, the one MyXterm writes first.
         files: Vec<PathBuf>,
     },
@@ -618,6 +641,7 @@ impl Failure {
                 got,
                 line,
                 presented,
+                certificate,
             } => host_key(
                 hop,
                 HardStop::Changed {
@@ -626,6 +650,7 @@ impl Failure {
                     got: got.clone(),
                     line: *line,
                     presented: presented.clone(),
+                    certificate: certificate.clone(),
                     files: Vec::new(),
                 },
             ),
@@ -656,7 +681,7 @@ impl Failure {
                 hop,
                 HardStop::Unsupported {
                     fingerprint: fingerprint.clone(),
-                    reason: (*reason).to_string(),
+                    reason: reason.clone(),
                 },
             ),
             other => Failure::Other {
@@ -672,6 +697,9 @@ impl Failure {
 #[derive(Debug)]
 pub enum Request {
     Card(Card),
+    /// The record this connection attempt is written into (SSH-002). The first request of an attempt on the built-in
+    /// engine; system OpenSSH has none.
+    Timeline(myxterm_ssh::timeline::Recorder),
     Progress {
         hop: HopLabel,
         step: Step,
@@ -682,6 +710,9 @@ pub enum Request {
         text: Unverified,
     },
     Note(Note),
+    /// Nobody waits for the card with this broker's last sudo question any more ([`Ask::Sudo`]: sudo gave up, or Files
+    /// was closed): a card that isn't live leaves the pane.
+    CardGone,
     Connected(Connected),
     Failed(Failure),
     /// The tab's port forwards and their states (issue #335), whole list each time something changes.
@@ -770,6 +801,18 @@ struct Remembering {
     keep: Keep,
 }
 
+/// Sentences about a hop's certificates kept for the next card: more than a session can choose is the server's or an
+/// agent's flood.
+const MAX_CERTIFICATE_LINES: usize = 4;
+
+/// A host key to save once the key exchange with it is verified.
+struct PendingSave {
+    hop: HopLabel,
+    key: HostKey,
+    /// The card said that known_hosts expects a certificate here, and the person saved the plain key all the same.
+    under_authority: bool,
+}
+
 #[derive(Default)]
 struct State {
     /// Hops whose one release of this connection has been decided (made or attempted).
@@ -788,7 +831,11 @@ struct State {
     remembering: Option<Remembering>,
     probe: Option<Probe>,
     /// Host keys to append once their hop's key exchange is verified ("Trust and save").
-    pending_save: Vec<(HopLabel, HostKey)>,
+    pending_save: Vec<PendingSave>,
+    /// Per hop, why a stored secret doesn't follow its (good) host certificate.
+    certificate_held: HashMap<usize, String>,
+    /// Per hop, what happened to its user certificates, until a card or a note said it.
+    certificates: HashMap<usize, Vec<String>>,
     /// Configured key files of a hop that couldn't be used (name, problem), shown with that hop's next password or
     /// keyboard-interactive question (BUG-056).
     key_files_unavailable: HashMap<usize, Vec<(String, KeyFileProblem)>>,
@@ -829,6 +876,8 @@ pub struct UiBroker {
     /// Nobody is at the pane (an automatic reconnect, issue #327; set by [`crate::Target::unattended`]): never a
     /// card, never a stored secret; the pane is told with [`Request::NeedsUser`].
     nobody_at_pane: bool,
+    /// Somebody took that pane back since (check P2): sudo may ask there. Of no other use.
+    came: std::sync::atomic::AtomicBool,
     state: Mutex<State>,
 }
 
@@ -907,6 +956,7 @@ impl UiBroker {
             legacy_allowed: target.legacy.any(),
             unattended,
             nobody_at_pane: target.unattended,
+            came: Default::default(),
             state: Mutex::new(State::default()),
         };
         (broker, rx)
@@ -951,6 +1001,11 @@ impl UiBroker {
         let _ = self.tx.try_send(r);
     }
 
+    /// The attempt that starts now is written into `rec`.
+    pub(crate) fn timeline(&self, rec: &myxterm_ssh::timeline::Recorder) {
+        self.send(Request::Timeline(rec.clone()));
+    }
+
     /// The tab's forwards changed state (issue #335).
     pub fn forwards(&self, status: crate::forwards::Forwards) {
         self.send(Request::Forwards(status));
@@ -991,13 +1046,31 @@ impl UiBroker {
                 label: h.label.clone(),
                 algorithm: h.host_key.algorithm(),
                 fingerprint: h.host_key.fingerprint(),
-                known: h.host_key_status == HostKeyStatus::Known,
+                known: h.host_key_status.known_host(),
+                certificate_hold: h
+                    .host_certificate
+                    .as_ref()
+                    .and_then(|c| c.hold.as_ref())
+                    .map(ToString::to_string),
                 method: h.authenticated_with,
                 legacy: h.legacy_used.clone(),
             })
             .collect::<Vec<_>>();
         if let Some(text) = legacy_note(self.legacy_allowed, hops.last().map(|h| &h.legacy[..])) {
             self.note(NoteLevel::Warn, text);
+        }
+        for h in conn.hops() {
+            if let Some(c) = &h.host_certificate
+                && let Some(hold) = &c.hold
+            {
+                self.note(
+                    NoteLevel::Warn,
+                    format!(
+                        "{} was trusted through its {c}, but {hold}. No stored password or code is sent to it.",
+                        h.label.host
+                    ),
+                );
+            }
         }
         self.send(Request::Connected(Connected { hops }));
     }
@@ -1007,7 +1080,7 @@ impl UiBroker {
     /// [`UiBroker::connected`], which ends the first use.
     pub(crate) fn withholds_acts(&self, conn: &Connection) -> Withheld {
         let held = conn.hops().last().is_some_and(|h| {
-            h.host_key_status == HostKeyStatus::JustReplaced
+            h.host_key_status.just_replaced()
                 && !self.state().answered.contains(&h.label.index)
                 && !crate::replaced::used(&h.label.host, h.label.port)
         });
@@ -1063,7 +1136,12 @@ impl UiBroker {
         remember: RememberOffer,
         code: Option<CodeOffer>,
     ) -> Reply {
-        let credential = !matches!(&ask, Ask::Ssh(p) if p.kind.tag() == PromptKindTag::HostKey);
+        // Sudo's question says nothing about the sign-in: that is over.
+        let credential = match &ask {
+            Ask::Ssh(p) => p.kind.tag() != PromptKindTag::HostKey,
+            Ask::Sudo { .. } | Ask::StartXServer { .. } => false,
+            _ => true,
+        };
         // The hop the answer goes to. A key file's passphrase stays on this machine: it says nothing about the host
         // (HOST_KEY_REPLACE_R3 N1).
         let hop = match &ask {
@@ -1250,10 +1328,16 @@ impl UiBroker {
                 provider.name()
             )));
         }
-        if p.host_key_first_use || p.host_key_status != Some(HostKeyStatus::Known) {
-            return Err(Some(format!(
-                "\"{label}\" wasn't sent automatically because this host's key was trusted just now. Type the password this time."
-            )));
+        if !key_known_before(p) {
+            let held = self.state().certificate_held.get(&p.hop.index).cloned();
+            return Err(Some(match held {
+                Some(why) => format!(
+                    "\"{label}\" wasn't sent automatically: this host has a good certificate, but {why}. Type the password."
+                ),
+                None => format!(
+                    "\"{label}\" wasn't sent automatically because this host's key was trusted just now. Type the password this time."
+                ),
+            }));
         }
         let engine_ok = if kbd {
             p.may_answer_with_stored_secret()
@@ -1727,12 +1811,24 @@ impl UiBroker {
         }))
     }
 
+    fn certificate(&self, hop: &HopLabel, text: String) {
+        let mut st = self.state();
+        let said = st.certificates.entry(hop.index).or_default();
+        if said.len() < MAX_CERTIFICATE_LINES {
+            said.push(text);
+        }
+    }
+
+    fn take_certificates(&self, hop: usize) -> Option<String> {
+        self.state().certificates.remove(&hop).map(|c| c.join(" "))
+    }
+
     fn save_host_keys(&self, hop: &HopLabel) {
-        let keys: Vec<(HopLabel, HostKey)> = {
+        let keys: Vec<PendingSave> = {
             let mut st = self.state();
             let (mine, rest) = std::mem::take(&mut st.pending_save)
                 .into_iter()
-                .partition(|(h, _)| h.index == hop.index);
+                .partition(|s| s.hop.index == hop.index);
             st.pending_save = rest;
             mine
         };
@@ -1745,11 +1841,12 @@ impl UiBroker {
             }
             return;
         };
-        for (hop, key) in keys {
+        for save in keys {
             let tx = self.tx.clone();
             let path = path.clone();
             let work = move || {
-                let r = save_key(&path, &hop, &key);
+                let r = save_key(&path, &save);
+                let hop = &save.hop;
                 let text = match r {
                     Ok(()) => Note {
                         level: NoteLevel::Info,
@@ -1776,7 +1873,7 @@ impl UiBroker {
     }
 }
 
-fn save_key(path: &std::path::Path, hop: &HopLabel, key: &HostKey) -> std::io::Result<()> {
+fn save_key(path: &std::path::Path, save: &PendingSave) -> std::io::Result<()> {
     if let Some(dir) = path.parent()
         && !dir.exists()
     {
@@ -1789,7 +1886,11 @@ fn save_key(path: &std::path::Path, hop: &HopLabel, key: &HostKey) -> std::io::R
         }
         b.create(dir)?;
     }
-    KnownHosts::add(path, &hop.host, hop.port, key, false).map(|_| ())
+    let add = match save.under_authority {
+        true => KnownHosts::add_under_authority,
+        false => KnownHosts::add,
+    };
+    add(path, &save.hop.host, save.hop.port, &save.key, false).map(|_| ())
 }
 
 /// Credentials that failed at a keyboard-interactive question in this app run, and why: not used for
@@ -1858,9 +1959,10 @@ fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// The host's key was trusted before this connection: neither accepted nor replaced during it, nor pinned.
+/// The host's key was trusted before this connection (recorded, or certified by a recorded authority): neither accepted
+/// nor replaced during it, nor pinned.
 fn key_known_before(p: &Prompt) -> bool {
-    p.host_key_status == Some(HostKeyStatus::Known) && !p.host_key_first_use
+    p.host_key_status.is_some_and(HostKeyStatus::known_host) && !p.host_key_first_use
 }
 
 /// Why no stored code was sent, in plain words.
@@ -2013,6 +2115,59 @@ pub(crate) fn rejected_text(label: &str) -> String {
     )
 }
 
+/// Dropped when a question asked in the open tab has ended, however it did.
+struct Gone(mpsc::Sender<Request>);
+
+impl Drop for Gone {
+    fn drop(&mut self) {
+        let _ = self.0.try_send(Request::CardGone);
+    }
+}
+
+impl UiBroker {
+    /// A person is at the pane and may be asked.
+    pub(crate) fn somebody_is_here(&self) -> bool {
+        !self.unattended
+            && (!self.nobody_at_pane || self.came.load(std::sync::atomic::Ordering::Acquire))
+    }
+
+    pub(crate) fn somebody_came(&self) {
+        self.came.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Asks the pane's person whether MyXterm's X server may start. Nobody there: no.
+    pub(crate) async fn ask_x_server(&self, hop: HopLabel, full: bool) -> bool {
+        if !self.somebody_is_here() {
+            return false;
+        }
+        let _gone = Gone(self.tx.clone());
+        let ask = Ask::StartXServer { hop, full };
+        matches!(
+            self.ask(ask, None, RememberOffer::None).await,
+            Reply::Confirm(true)
+        )
+    }
+
+    /// Asks the pane's person sudo's question. An answer that wasn't typed for it is none.
+    pub(crate) async fn ask_sudo(
+        &self,
+        hop: HopLabel,
+        question: myxterm_files::root::SudoQuestion,
+    ) -> Option<zeroize::Zeroizing<String>> {
+        if !self.somebody_is_here() {
+            return None;
+        }
+        let _gone = Gone(self.tx.clone());
+        let ask = Ask::Sudo { hop, question };
+        match self.ask(ask, None, RememberOffer::None).await {
+            Reply::Answer(Answer::Secret(s)) => {
+                Some(zeroize::Zeroizing::new(s.expose().to_string()))
+            }
+            _ => None,
+        }
+    }
+}
+
 impl Broker for UiBroker {
     async fn prompt(&self, p: Prompt) -> Answer {
         let tag = p.kind.tag();
@@ -2087,6 +2242,14 @@ impl Broker for UiBroker {
         } else {
             None
         };
+        // The same for the user certificates that didn't sign in: why, before a password is typed instead.
+        let key_files = match secret_question.then(|| self.take_certificates(p.hop.index)) {
+            Some(Some(c)) => Some(match key_files {
+                Some(k) => format!("{k} {c}"),
+                None => c,
+            }),
+            _ => key_files,
+        };
         let code_row = self.code_for(&p).cloned();
         // With a code set up, a first question that doesn't name the password may be for the code: nothing is sent by
         // itself, the card offers both (OTP_STORE_R1 M3).
@@ -2148,7 +2311,18 @@ impl Broker for UiBroker {
                 None => k,
             });
         }
-        let save = (p.hop.clone(), p.host_key.clone());
+        let gap = match &p.kind {
+            PromptKind::HostKey { authority, .. } => authority.as_deref(),
+            _ => None,
+        };
+        // A failed certificate of the very authority known_hosts names is never saved over (R1 M6).
+        let save = gap
+            .is_none_or(myxterm_ssh::AuthorityGap::may_save)
+            .then(|| PendingSave {
+                hop: p.hop.clone(),
+                key: p.host_key.clone(),
+                under_authority: gap.is_some(),
+            });
         let prompt = p.clone();
         // A password-like question after an ambiguous failure on this hop: does the typed answer equal the stored
         // password? Decided now, used when the outcome is known.
@@ -2157,9 +2331,12 @@ impl Broker for UiBroker {
         if code_row.is_some() {
             let more = if !key_known_before(&p) {
                 code_row = None;
-                Some(
-                    "The one-time code isn't offered: this host's key was accepted just now. Type the code.",
-                )
+                let held = self.state().certificate_held.contains_key(&p.hop.index);
+                Some(if held {
+                    "The one-time code isn't offered: this host's certificate alone isn't enough for it. Type the code."
+                } else {
+                    "The one-time code isn't offered: this host's key was accepted just now. Type the code."
+                })
             } else if self.state().codes.contains_key(&p.hop.index) {
                 Some("If that was a fresh code, check this computer's clock: codes depend on it.")
             } else {
@@ -2249,7 +2426,7 @@ impl Broker for UiBroker {
             }
             Reply::Answer(a) => a,
             Reply::TrustAndSave if tag == PromptKindTag::HostKey => {
-                self.state().pending_save.push(save);
+                self.state().pending_save.extend(save);
                 Answer::AcceptHostKey
             }
             _ => Answer::Cancel,
@@ -2394,6 +2571,23 @@ impl Broker for UiBroker {
                 .entry(hop.index)
                 .or_default()
                 .push((name, problem)),
+            Notice::HostCertificateHeld(why) => {
+                self.state()
+                    .certificate_held
+                    .insert(hop.index, why.to_string());
+            }
+            Notice::HostCertificateNotUsed(why) => self.note(
+                NoteLevel::Warn,
+                format!(
+                    "{} presented a certificate that doesn't count: {why}. Its key is the recorded one, so the connection goes on.",
+                    hop.host
+                ),
+            ),
+            Notice::CertificateRefused(c) => self.certificate(hop, c.refused_text()),
+            Notice::CertificateNotUsed { name, problem } => self.certificate(
+                hop,
+                format!("The certificate {name} wasn't used: {}.", problem.phrase()),
+            ),
             Notice::Phase(phase) => {
                 let step = match phase {
                     ConnectPhase::Connecting => Step::Connecting,
@@ -2406,6 +2600,9 @@ impl Broker for UiBroker {
                     self.save_host_keys(hop);
                 }
                 if phase == ConnectPhase::Authenticated {
+                    if let Some(c) = self.take_certificates(hop.index) {
+                        self.note(NoteLevel::Warn, c);
+                    }
                     // Only now is a remembered password known to be right: store it.
                     self.store_remembered(hop);
                     let mut st = self.state();
@@ -2592,6 +2789,8 @@ mod tests {
             (Some(HostKeyStatus::AcceptedFirstUse), false),
             (Some(HostKeyStatus::JustReplaced), false),
             (Some(HostKeyStatus::Pinned), false),
+            (Some(HostKeyStatus::Certified), true),
+            (Some(HostKeyStatus::CertifiedUnproven), false),
             (None, false),
         ] {
             p.host_key_status = status;

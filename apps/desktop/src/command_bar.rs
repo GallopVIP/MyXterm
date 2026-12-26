@@ -113,12 +113,16 @@ const MIN_DRAG: f32 = 48.0; // empty space always left for dragging the window
 const SEARCH_W: f32 = 220.0; // the search field's minimum width with its text (DES-007 R2 #11)
 const SEARCH_PAD: f32 = 7.0; // the field's horizontal padding
 const SEARCH_ICON: f32 = 14.0;
-/// The shortcut keycaps at the field's right end (16 px caps, 2 px apart): "⌘ K" or "Ctrl ⇧ K".
-const SEARCH_CAPS: f32 = if crate::platform::IS_MAC { 34.0 } else { 70.0 };
+/// Width of the shortcut keycaps at the field's right end (16 px caps, 2 px apart): "⌘ K" or "Ctrl ⇧ K".
+fn search_caps_w(caps: &[&str]) -> f32 {
+    let cap = |k: &&str| (8.0 + 6.5 * k.chars().count() as f32).max(16.0);
+    caps.iter().map(|k| cap(k) + 2.0).sum::<f32>() - 2.0
+}
 
 /// Width of the search field showing its text and shortcut, so neither is ever clipped.
 fn search_field_w(text_w: f32) -> f32 {
-    (2.0 * SEARCH_PAD + SEARCH_ICON + LABEL_GAP + text_w + LABEL_GAP + SEARCH_CAPS).max(SEARCH_W)
+    let caps = search_caps_w(crate::keybinds::short_caps("a-palette")).max(0.0);
+    (2.0 * SEARCH_PAD + SEARCH_ICON + LABEL_GAP + text_w + LABEL_GAP + caps).max(SEARCH_W)
 }
 
 /// Measured text widths (UI font, 12 px), computed once.
@@ -168,29 +172,40 @@ pub(crate) fn fit(i: &FitInput) -> Fit {
     };
     let width = |f: &Fit| -> f32 {
         let mut w = PAD * 2.0 + i.lead + i.trailing + MIN_DRAG;
+        // The gaps between the bar's items count too: drag space, search, gear, theme, pin, and what is before them.
+        let mut items = 6;
         w += match (i.menus, f.menus_folded) {
             (None, _) => 0.0,
-            (Some(_), true) => ICON_BTN,
-            (Some(m), false) => m,
+            (Some(_), true) => {
+                items += 1;
+                ICON_BTN + SEP - ROW_GAP
+            }
+            (Some(m), false) => {
+                items += crate::palette::MENUS.len();
+                m + SEP - ROW_GAP
+            }
         };
         for b in 0..f.visible {
             w += ICON_BTN;
+            items += 1;
             if f.labels[i.groups[b]] {
                 w += LABEL_GAP + i.label_w[b];
             }
             if b > 0 && i.groups[b] != i.groups[b - 1] {
-                w += SEP;
+                w += SEP - ROW_GAP; // it has a gap on each side, in place of one
             }
         }
         if f.visible < n {
             w += ICON_BTN; // »
+            items += 1;
         }
         w += if f.search_text {
             search_field_w(i.search_text_w)
         } else {
             ICON_BTN
         };
-        w
+        // One more item for drawn window controls; there are gaps only between the items.
+        w + items as f32 * ROW_GAP
     };
     if width(&f) <= i.avail {
         return f;
@@ -253,6 +268,11 @@ pub(crate) fn files_button(
     }
 }
 
+/// Whether the main window's tab bar draws the Settings gear: only while no command bar, pinned or peeking, does.
+fn gear_in_tail(pinned: bool, peek: bool) -> bool {
+    !pinned && !peek
+}
+
 impl Workspace {
     /// The focused pane's SSH target as shown to the user (`user@host[:port]`, plus `via jump`), and whether that
     /// pane is PROD; `None` when the active tab isn't a terminal or its focused pane isn't SSH.
@@ -293,10 +313,12 @@ impl Workspace {
 
     fn metrics(&mut self, window: &Window) -> &Metrics {
         self.bar_metrics.get_or_insert_with(|| {
-            let measure = |t: &str| -> f32 {
+            let measure = |t: &str, weight: FontWeight| -> f32 {
+                let mut font = gpui::font(theme::UI_FONT);
+                font.weight = weight;
                 let run = gpui::TextRun {
                     len: t.len(),
-                    font: gpui::font(theme::UI_FONT),
+                    font,
                     color: c(color::TEXT),
                     background_color: None,
                     underline: None,
@@ -315,15 +337,18 @@ impl Workspace {
             Metrics {
                 labels: std::array::from_fn(|i| {
                     if BUTTONS[i].cmd == "a-multi" {
-                        measure(&multi_widest)
+                        measure(&multi_widest, FontWeight::SEMIBOLD)
                     } else {
-                        measure((BUTTONS[i].label)())
+                        measure((BUTTONS[i].label)(), FontWeight::MEDIUM)
                     }
                 }),
                 menus: std::array::from_fn(|i| {
-                    measure(crate::palette::menu_title(crate::palette::MENUS[i]))
+                    measure(
+                        crate::palette::menu_title(crate::palette::MENUS[i]),
+                        FontWeight::NORMAL,
+                    )
                 }),
-                search: measure(search_label()),
+                search: measure(search_label(), FontWeight::NORMAL),
             }
         })
     }
@@ -356,7 +381,7 @@ impl Workspace {
             label_w: &label_w,
             groups: &groups,
             search_text_w: search_w,
-            trailing: 2.0 * ICON_BTN + controls as f32 * CAPTION_BTN, // theme + pin
+            trailing: 3.0 * ICON_BTN + controls as f32 * CAPTION_BTN, // settings + theme + pin
             labels_on,
         });
 
@@ -489,7 +514,7 @@ impl Workspace {
                 ),
                 ("a-connect", _) => tr!(
                     "Connect: user@host, an ssh command, or a saved name  {keys}",
-                    keys = crate::platform::key("⌘K", "Ctrl+Shift+K")
+                    keys = crate::keybinds::label("a-palette")
                 ),
                 ("a-split-r", _) => match &focused_label {
                     Some(l) if focused_prod => tr!(
@@ -517,8 +542,10 @@ impl Workspace {
                     "Multi-input: type in every pane of this tab (PROD panes left out)  {keys}",
                     keys = cmd.shortcut
                 ),
-                _ => tr!("{name}  {keys}", name = cmd.label, keys = cmd.shortcut),
+                _ => crate::keybinds::with_key(cmd.label, b.cmd),
             }
+            .trim_end() // no shortcut: no gap for one
+            .to_string()
             .into();
             let action = cmd.action;
             let show_label = f.labels[b.group];
@@ -623,15 +650,16 @@ impl Workspace {
                     tr!(
                         "Search tabs, hosts and commands, or type user@host to connect  {keys}",
                         keys = palette
-                    ),
+                    )
+                    .trim_end()
+                    .to_string(),
                     &[],
                 ))
                 .when(f.search_text, |d| d.w(px(search_field_w(search_w))))
                 .child(icon("search", 14.0, color::TEXT_TERTIARY))
                 .when(f.search_text, |d| {
                     let mut caps = div().ml_auto().flex().items_center().gap(px(2.0));
-                    // l10n: not-ui key names
-                    for k in crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]) {
+                    for k in crate::keybinds::short_caps("a-palette") {
                         caps = caps.child(keycap(k));
                     }
                     d.child(SharedString::new_static(search_label()))
@@ -644,6 +672,9 @@ impl Workspace {
                 })),
         );
 
+        row = row.child(Self::settings_gear(cx));
+
+        // The theme button is after the gear: were this end ever too narrow, it goes first (themes are in Settings).
         // Theme picker (owner request 2026-11-28: light/dark one click away; overrides DES-006 "Theme not a button").
         row = row.child(
             Self::bar_icon_button(
@@ -672,6 +703,7 @@ impl Workspace {
                 },
                 cx,
             )
+            .debug_selector(|| "cb-pin".into())
             .on_click(cx.listener(|_, _, window, cx| {
                 window.dispatch_action(Box::new(ToggleCommandBar), cx)
             })),
@@ -741,7 +773,8 @@ impl Workspace {
             }
         } else if !self.bar_pinned {
             // Without the command bar the tab bar's empty end is the only place to grab the window (BUG-129).
-            w += MIN_DRAG - 8.0 + ICON_BTN;
+            // ☰ and the gear.
+            w += MIN_DRAG - 8.0 + 2.0 * ICON_BTN;
             if Self::csd(window) {
                 w += self.caption_count(window) as f32 * CAPTION_BTN;
             }
@@ -795,7 +828,15 @@ impl Workspace {
             ))
             .when(unpinned, |d| {
                 d.when(!detached, |d| {
-                    d.child(
+                    // One gear on screen: the peeking bar covers this row and draws its own.
+                    d.map(|d| {
+                        if gear_in_tail(self.bar_pinned, self.bar_peek) {
+                            d.child(Self::settings_gear(cx))
+                        } else {
+                            d.child(div().w(px(ICON_BTN)).flex_none())
+                        }
+                    })
+                    .child(
                         Self::bar_icon_button("tb-show-bar", "menu", tr!("Menus and commands"), cx)
                             .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
                             .on_click(cx.listener(|_, _, window, cx| {
@@ -982,10 +1023,32 @@ impl Workspace {
         BUTTONS.iter().skip(from).map(|b| b.cmd).collect()
     }
 
+    /// Settings, in sight in every state of the command bar: in the Tools menu alone people don't find it (a user's
+    /// remark, 2026-12-25).
+    fn settings_gear(cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+        let keys = crate::palette::commands()
+            .into_iter()
+            .find(|c| c.id == "a-settings")
+            .map_or("", |c| c.shortcut);
+        Self::bar_icon_button(
+            "settings-gear",
+            "gear",
+            tr!("Settings  {keys}", keys = keys),
+            cx,
+        )
+        .debug_selector(|| "settings-gear".into())
+        .role(gpui::Role::Button)
+        .aria_label(tr!(ctx = "button that opens the Settings tab", "Settings"))
+        .on_click(cx.listener(|ws, _, window, cx| {
+            ws.bar_peek = false;
+            ws.open_settings(window, cx);
+        }))
+    }
+
     fn bar_icon_button(
         id: &'static str,
         icon_name: &'static str,
-        tip: &'static str,
+        tip: impl Into<gpui::SharedString>,
         _cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         focusable_flat(div().id(id))
@@ -1024,6 +1087,15 @@ fn menu_anchor(ev: &gpui::ClickEvent) -> gpui::Point<gpui::Pixels> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// TAB_LOOK_R1 M6: every state of the bar has exactly one gear: the bar's (pinned or peeking) or the tab bar's.
+    #[test]
+    fn exactly_one_settings_gear_is_drawn() {
+        for (pinned, peek) in [(true, false), (false, false), (false, true)] {
+            let bar = usize::from(pinned || peek);
+            assert_eq!(bar + usize::from(gear_in_tail(pinned, peek)), 1);
+        }
+    }
 
     fn input(avail: f32, menus: Option<f32>) -> (Vec<f32>, Vec<usize>, f32, Option<f32>) {
         let labels: Vec<f32> = BUTTONS
@@ -1117,8 +1189,10 @@ mod tests {
         assert_eq!(search_label(), "Search tabs, hosts or commands");
         assert_eq!(search_field_w(10.0), SEARCH_W);
         // A long label widens the field: padding, icon, text and keycaps all inside it.
+        let caps = search_caps_w(crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]));
+        assert_eq!(caps, if crate::platform::IS_MAC { 34.0 } else { 70.0 });
         let w = search_field_w(200.0);
-        assert!(w >= 2.0 * SEARCH_PAD + SEARCH_ICON + 200.0 + SEARCH_CAPS + 2.0 * LABEL_GAP);
+        assert!(w >= 2.0 * SEARCH_PAD + SEARCH_ICON + 200.0 + caps + 2.0 * LABEL_GAP);
     }
 
     #[test]

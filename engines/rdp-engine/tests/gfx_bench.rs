@@ -467,6 +467,8 @@ fn request(
         domain: String::new(),
         legacy_graphics: legacy,
         clipboard: myxterm_rdp::proto::ClipboardMode::Off,
+        folders: Vec::new(),
+        sound: myxterm_rdp::proto::SoundMode::Off,
     }
 }
 

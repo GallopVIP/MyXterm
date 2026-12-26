@@ -23,20 +23,33 @@
 //! in IronRDP's and sspi's own `String`s, which are freed afterwards but not zeroized.
 //!
 //! Nothing here logs: no tracing subscriber is installed, so IronRDP's, sspi's and ironrdp-egfx's logs (which could
-//! name users or carry server-chosen values) go nowhere. Keep it that way. No clipboard, drive, audio, printer or
-//! smart-card channel is registered.
+//! name users or carry server-chosen values) go nowhere. Keep it that way. The clipboard channel is registered unless
+//! the session's clipboard is Off, the sound channels only if the session asks for sound (playback only, see `sound`).
+//! No microphone channel is. The device channel carries the folders the person shares (`folders`: the app does all file
+//! work, this process has none), or, in a session with sound and no folder, no device at all (`rdpdr`). Never a printer,
+//! a port or a smart card. A session with folders and no sound has the static sound channel too, but one that takes nothing
+//! (`no_sound`): Windows wants both.
 //!
 //! Memory: the whole process has a ceiling (`alloc_cap`), the only `unsafe` code in the helper.
 
 #![deny(unsafe_code)]
 
 mod clipboard;
+mod folders;
 mod gfx;
 #[cfg(test)]
 mod gfx_tests;
+mod jitter;
+mod no_sound;
+mod rdpdr;
 mod redirect;
 #[cfg(test)]
 mod redirect_tests;
+mod socket;
+mod sound;
+mod sound_out;
+#[cfg(test)]
+mod sound_tests;
 
 /// The process's memory ceiling (RDP_TLS_GFX_R1 B-1): an allocation past it is refused and the helper aborts (core
 /// dumps are off: `myxterm_helper::harden`). Numbers: proposed, not measured against a 4K GNOME session (an honest 4K
@@ -71,7 +84,8 @@ use ironrdp_session::{ActiveStage, ActiveStageBuilder, ActiveStageOutput};
 use myxterm_rdp::framebuffer::check_size;
 use myxterm_rdp::negotiation::{self, NlaPolicy, Path, Refusal};
 use myxterm_rdp::proto::{
-    self, Command, ConnectRequest, Event, FailKind, FailPhase, PointerShape, Stage, VERSION,
+    self, Command, ConnectRequest, Event, FailKind, FailPhase, PointerShape, SoundMode, SoundState,
+    Stage, VERSION,
 };
 use myxterm_tlstrust::{CertFailure, CertPin, TlsTrust, Trust};
 use std::cell::Cell;
@@ -172,6 +186,8 @@ fn main() {
     myxterm_helper::start("myxterm-rdp-engine");
     let (tx, rx) = mpsc::channel::<Command>(COMMAND_QUEUE);
     let gone = std::sync::Arc::new(tokio::sync::Notify::new());
+    let switch = sound::Switch::default();
+    let off = folders::Off::default();
     // stdin: commands, by myxterm_helper's contract (unbuffered and zeroizing, never blocked on a full queue, the exit
     // sequence on EOF): the session ends at every stage when the app goes away, and a stuck runtime can't keep the
     // process alive.
@@ -181,7 +197,7 @@ fn main() {
             proto::MAX_MESSAGE,
             Command::decode,
             |c| matches!(c, Command::Disconnect),
-            offer_to(tx),
+            with_switch(switch.clone(), with_off(off.clone(), offer_to(tx))),
             move || gone.notify_one(),
         );
     }
@@ -197,7 +213,7 @@ fn main() {
     };
     rt.block_on(async {
         tokio::select! {
-            _ = run(rx, &mut out) => {}
+            _ = run(rx, &mut out, &switch, off) => {}
             _ = gone.notified() => {}
         }
     });
@@ -206,7 +222,12 @@ fn main() {
     std::process::exit(myxterm_helper::exit_code::OK);
 }
 
-async fn run(mut rx: mpsc::Receiver<Command>, out: &mut Out) {
+async fn run(
+    mut rx: mpsc::Receiver<Command>,
+    out: &mut Out,
+    switch: &sound::Switch,
+    off: folders::Off,
+) {
     match rx.recv().await {
         Some(Command::Hello { version }) => {
             let _ = out.event(&Event::HelloAck { version: VERSION });
@@ -216,18 +237,37 @@ async fn run(mut rx: mpsc::Receiver<Command>, out: &mut Out) {
         }
         _ => return,
     }
-    let req = match rx.recv().await {
+    let mut req = match rx.recv().await {
         Some(Command::Connect(r)) => r,
         _ => return,
     };
     if let Err(e) = validate(&req) {
         return out.fail(engine_fail(e));
     }
+    // The player thread sleeps until there is something to play; the device isn't touched before.
+    let sound = if req.sound == SoundMode::Off {
+        None
+    } else {
+        switch.start(sound_out::System)
+    };
+    if sound.is_none() {
+        // Also when the system gave no thread: nothing about sound goes to the server then.
+        req.sound = SoundMode::Off;
+    }
     // Where the connection is, for a timeout's card.
     let phase = Cell::new(FailPhase::Connect);
     let result = tokio::time::timeout(
         HANDSHAKE_TIMEOUT + CONNECT_TIMEOUT + PASSWORD_TIMEOUT,
-        connect(&req, &mut rx, out, &phase),
+        connect(
+            &req,
+            &mut rx,
+            out,
+            &phase,
+            Devices {
+                sound,
+                folders: (!req.folders.is_empty()).then(|| folders::Shared::new(&req.folders, off)),
+            },
+        ),
     )
     .await;
     match result {
@@ -266,13 +306,21 @@ fn desktop_size(w: u16, h: u16) -> DesktopSize {
     DesktopSize { width, height }
 }
 
-type Tls = tokio_rustls::client::TlsStream<tokio::net::TcpStream>;
+type Tls = tokio_rustls::client::TlsStream<socket::Wire>;
 
 /// Pointer updates from the server are decoded (not drawn into the image: no software rendering) so the app can
 /// show a matching cursor (issue #324). Only the shape's name leaves the helper ([`PointerShape`]).
 const SERVER_POINTER: bool = true;
 
+fn wire(tcp: tokio::net::TcpStream) -> socket::Wire {
+    socket::Wire(std::sync::Arc::new(tcp))
+}
+
 struct Session {
+    /// The socket under `framed`.
+    tcp: std::sync::Arc<tokio::net::TcpStream>,
+    /// Folder data for the server, sent behind everything else.
+    bulk: folders::Bulk,
     framed: ironrdp_tokio::TokioFramed<Tls>,
     stage: ActiveStage,
     image: DecodedImage,
@@ -313,6 +361,31 @@ struct Leg {
     clipboard: myxterm_rdp::proto::ClipboardMode,
     /// The clipboard bridge's state for this connection (a handover gets a fresh one).
     clip: std::sync::Arc<std::sync::Mutex<clipboard::Shared>>,
+    devices: Devices,
+}
+
+/// What the person shares with the remote computer besides the clipboard. A handover keeps it.
+#[derive(Clone, Default)]
+struct Devices {
+    /// None: nothing is played, and no sound channel is registered but the empty one folders need. The mute state is in here.
+    sound: Option<sound::Sound>,
+    /// None: nothing is shared, and no drive is ever announced.
+    folders: Option<folders::Shared>,
+}
+
+/// Registers the static sound channel and the device channel, both or neither: Windows uses neither without the other
+/// (docs/design/RDP_SOUND.md, BUG-247). In a session with only one of the two things the other channel is an empty one
+/// ([`no_sound`], [`rdpdr`]). The dynamic sound channel is in [`dynamic_channels`], for a session with sound only.
+fn with_devices(connector: ClientConnector, d: &Devices) -> ClientConnector {
+    let connector = match (&d.sound, &d.folders) {
+        (Some(s), _) => connector.with_static_channel(s.static_channel()),
+        (None, Some(_)) => connector.with_static_channel(no_sound::NoSound),
+        (None, None) => return connector,
+    };
+    match &d.folders {
+        Some(f) => connector.with_static_channel(f.channel()),
+        None => connector.with_static_channel(rdpdr::NoDevices),
+    }
 }
 
 /// Registers the clipboard channel unless the session's clipboard is Off (RDP_CLIPBOARD_R1 B7).
@@ -455,6 +528,7 @@ async fn connect(
     rx: &mut mpsc::Receiver<Command>,
     out: &mut Out,
     phase: &Cell<FailPhase>,
+    devices: Devices,
 ) -> Result<Option<Session>, Fail> {
     let _ = out.event(&Event::Stage(Stage::Connecting));
     let _ = out.flush();
@@ -471,12 +545,15 @@ async fn connect(
     let peer = tcp.peer_addr().map_err(|e| net(e.to_string()))?;
 
     let config = connector_config(req)?;
-    let (drdynvc, gfx_diag) = dynamic_channels(req.legacy_graphics);
+    let (drdynvc, gfx_diag) = dynamic_channels(req.legacy_graphics, devices.sound.as_ref());
     let clip = std::sync::Arc::new(std::sync::Mutex::new(clipboard::Shared::default()));
-    let mut connector = with_clipboard(
-        ClientConnector::new(config, client_addr).with_static_channel(drdynvc),
-        req.clipboard,
-        &clip,
+    let mut connector = with_devices(
+        with_clipboard(
+            ClientConnector::new(config, client_addr).with_static_channel(drdynvc),
+            req.clipboard,
+            &clip,
+        ),
+        &devices,
     );
 
     phase.set(FailPhase::X224);
@@ -511,7 +588,7 @@ async fn connect(
     let trust = TlsTrust::new(&req.server_name, &Trust::Platform, req.pin.map(CertPin))
         .map_err(|e| tls_fail(e.0))?;
     let connector_tls = tokio_rustls::TlsConnector::from(trust.config.clone());
-    let tls = match connector_tls.connect(trust.name.clone(), tcp).await {
+    let tls = match connector_tls.connect(trust.name.clone(), wire(tcp)).await {
         Ok(s) => s,
         Err(e) => {
             trust.handshake_failed();
@@ -630,6 +707,7 @@ async fn connect(
         handovers: 0,
         clipboard: req.clipboard,
         clip,
+        devices,
     };
     let session = session_from(
         result,
@@ -648,12 +726,15 @@ async fn connect(
     Ok(Some(session))
 }
 
-/// Drdynvc with Display Control and, unless legacy graphics, the graphics pipeline.
+/// Drdynvc with Display Control, unless legacy graphics the graphics pipeline, and in a session with sound its channel.
 ///
-/// Both are registered so that the server may close and reopen them: xrdp does that with the graphics channel on
+/// All are registered so that the server may close and reopen them: xrdp does that with the graphics channel on
 /// every desktop resize, and a channel that can be opened only once answers the second open with "no listener",
 /// after which the server draws nothing and the desktop stays black (RC1 S11.04).
-fn dynamic_channels(legacy_graphics: bool) -> (ironrdp_dvc::DrdynvcClient, Option<gfx::Shared>) {
+fn dynamic_channels(
+    legacy_graphics: bool,
+    sound: Option<&sound::Sound>,
+) -> (ironrdp_dvc::DrdynvcClient, Option<gfx::Shared>) {
     let mut drdynvc = ironrdp_dvc::DrdynvcClient::new()
         .with_dynamic_channel_factory(ironrdp_displaycontrol::CHANNEL_NAME, || {
             DisplayControlClient::new(|_| Ok(Vec::new()))
@@ -668,6 +749,12 @@ fn dynamic_channels(legacy_graphics: bool) -> (ironrdp_dvc::DrdynvcClient, Optio
         });
         Some(diag)
     };
+    if let Some(sound) = sound.cloned() {
+        drdynvc = drdynvc
+            .with_dynamic_channel_factory(ironrdp_rdpsnd::client::DVC_CHANNEL_NAME, move || {
+                sound.dynamic_channel()
+            });
+    }
     (drdynvc, gfx_diag)
 }
 
@@ -680,6 +767,10 @@ fn session_from(
     leg: Leg,
     phase: FailPhase,
 ) -> Result<Session, Fail> {
+    let tcp = framed.get_inner().0.get_ref().0.0.clone();
+    if leg.devices.folders.is_some() {
+        socket::limit(&tcp);
+    }
     let (w, h) = (result.desktop_size.width, result.desktop_size.height);
     check_size(w, h).map_err(|e| (FailKind::Protocol, phase, e.to_string()))?;
     let image = DecodedImage::new(PixelFormat::BgrA32, w, h);
@@ -708,6 +799,8 @@ fn session_from(
     }
     .build();
     Ok(Session {
+        tcp,
+        bulk: folders::Bulk::default(),
         framed,
         stage,
         image,
@@ -808,7 +901,7 @@ async fn follow_handover(
     )
     .map_err(|e| rfail(FailKind::Tls, e.0))?;
     let mut tls = match tokio_rustls::TlsConnector::from(trust.config.clone())
-        .connect(trust.name.clone(), tcp)
+        .connect(trust.name.clone(), wire(tcp))
         .await
     {
         Ok(s) => s,
@@ -873,12 +966,19 @@ async fn follow_handover(
     cfg.domain = None;
     cfg.autologon = false;
     let activation_config = password_free(&cfg);
-    let (drdynvc, gfx_diag) = dynamic_channels(leg.legacy_graphics);
+    let (drdynvc, gfx_diag) = dynamic_channels(leg.legacy_graphics, leg.devices.sound.as_ref());
     let next_clip = std::sync::Arc::new(std::sync::Mutex::new(clipboard::Shared::default()));
-    let mut connector = with_clipboard(
-        ClientConnector::new(cfg, client_addr),
-        leg.clipboard,
-        &next_clip,
+    if let Some(sound) = &leg.devices.sound {
+        // What the old connection still had to play belongs to the screen that is gone.
+        sound.player.new_connection();
+    }
+    let mut connector = with_devices(
+        with_clipboard(
+            ClientConnector::new(cfg, client_addr),
+            leg.clipboard,
+            &next_clip,
+        ),
+        &leg.devices,
     )
     .with_static_channel(drdynvc)
     .with_cluster_data(ironrdp_pdu::gcc::ClientClusterData {
@@ -1212,6 +1312,34 @@ fn offer_to(tx: mpsc::Sender<Command>) -> impl FnMut(Command) -> myxterm_helper:
     }
 }
 
+/// Mute is applied here, on the stdin thread, and never queued (see [`sound::Switch`]).
+fn with_switch(
+    switch: sound::Switch,
+    mut offer: impl FnMut(Command) -> myxterm_helper::Offer<Command>,
+) -> impl FnMut(Command) -> myxterm_helper::Offer<Command> {
+    move |c| {
+        if switch.takes(&c) {
+            myxterm_helper::Offer::Sent
+        } else {
+            offer(c)
+        }
+    }
+}
+
+/// "Stop sharing" is noted on the stdin thread and then queued like any command: a connection being made drops its queue,
+/// and must not offer the folders after all.
+fn with_off(
+    off: folders::Off,
+    mut offer: impl FnMut(Command) -> myxterm_helper::Offer<Command>,
+) -> impl FnMut(Command) -> myxterm_helper::Offer<Command> {
+    move |c| {
+        if matches!(c, Command::StopFolders) {
+            off.set();
+        }
+        offer(c)
+    }
+}
+
 /// [`offer_to`] as the stdin thread uses it, with a chosen stall time: `false` when the session is gone or the queue
 /// stayed full.
 #[cfg(test)]
@@ -1320,7 +1448,7 @@ fn connector_config(req: &ConnectRequest) -> Result<ironrdp_connector::Config, F
         hardware_id: None,
         request_data: None,
         autologon: false,
-        enable_audio_playback: false,
+        enable_audio_playback: req.sound != SoundMode::Off,
         enable_audio_capture: false,
         performance_flags: ironrdp_pdu::rdp::client_info::PerformanceFlags::default(),
         license_cache: None,
@@ -1364,9 +1492,16 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
     let mut resize_reported = false;
     let connected_at = Instant::now();
     let mut closing: Option<Instant> = None;
+    // What the app knows about the sound, and when it may be told next (one deadline after a change, no timer).
+    let mut sound_told = SoundState::Off;
+    let mut sound_last: Option<Instant> = None;
+    let mut sound_due: Option<Instant> = None;
+    folders_start(&mut s, out);
     loop {
         let deadline = closing.map(|t| t + Duration::from_secs(2));
         let clip_deadline = lock_clip(&s).deadline();
+        let folder_deadline = s.leg.devices.folders.as_ref().and_then(|f| f.deadline());
+        let tcp = s.tcp.clone();
         tokio::select! {
             pdu = s.framed.read_pdu() => {
                 let (action, payload) = match pdu {
@@ -1390,6 +1525,7 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
                         if let Err(f) = clip_flush(&mut s, out).await {
                             return out.fail(f);
                         }
+                        folders_flush(&mut s, out);
                     }
                     Ok(Flow::Closed(reason)) => {
                         let _ = out.event(&Event::Closed { reason });
@@ -1402,6 +1538,10 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
                                 s = next;
                                 db = Database::new();
                                 stale = false;
+                                folders_start(&mut s, out);
+                                if s.leg.devices.sound.is_some() {
+                                    sound_due = Some(Instant::now() + sound::HANDOVER_GRACE);
+                                }
                                 pending_resize = None;
                                 if !visible {
                                     // The new server doesn't know the tab is hidden.
@@ -1472,7 +1612,7 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
                         lock_clip(&s).offer_text();
                         clip_flush(&mut s, out).await
                     }
-                                        Command::ClipboardText { id, text } => {
+                    Command::ClipboardText { id, text } => {
                         lock_clip(&s).answer_text(id, text);
                         clip_flush(&mut s, out).await
                     }
@@ -1492,6 +1632,18 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
                         lock_clip(&s).answer_chunk(stream, data);
                         clip_flush(&mut s, out).await
                     }
+                    Command::Folder(reply) => {
+                        if let Some(f) = &s.leg.devices.folders {
+                            f.reply(reply);
+                        }
+                        folders_flush(&mut s, out);
+                        Ok(())
+                    }
+                    Command::StopFolders => {
+                        folders_stop(&mut s);
+                        folders_flush(&mut s, out);
+                        Ok(())
+                    }
                     other => input(&mut s, &mut db, other, out).await,
                 };
                 if let Err(f) = r {
@@ -1502,6 +1654,34 @@ async fn session_loop(mut s: Session, rx: &mut mpsc::Receiver<Command>, out: &mu
                 lock_clip(&s).expire(Instant::now());
                 if let Err(f) = clip_flush(&mut s, out).await {
                     return out.fail(f);
+                }
+            }
+            _ = sleep_until(folder_deadline), if closing.is_none() => {
+                if let Some(f) = &s.leg.devices.folders {
+                    f.expire(Instant::now());
+                }
+                folders_flush(&mut s, out);
+            }
+            // Folder data: a small slice when the line has room and no key or mouse movement waits.
+            _ = socket::room(&tcp), if closing.is_none() && !s.bulk.is_empty() && rx.is_empty() => {
+                if let Err(f) = write(&mut s.framed, s.bulk.next()).await {
+                    return out.fail(f);
+                }
+                folders_flush(&mut s, out);
+            }
+            _ = sound::changed(s.leg.devices.sound.as_ref()), if closing.is_none() && sound_due.is_none() => {
+                let now = Instant::now();
+                sound_due = Some(sound_last.map_or(now, |t| (t + sound::REPORT_EVERY).max(now)));
+            }
+            _ = sleep_until(sound_due), if closing.is_none() => {
+                sound_due = None;
+                if let Some(state) = s.leg.devices.sound.as_ref().map(|x| x.state())
+                    && state != sound_told
+                {
+                    sound_told = state;
+                    sound_last = Some(Instant::now());
+                    let _ = out.event(&Event::Sound(state));
+                    let _ = out.flush();
                 }
             }
             _ = sleep_until(deadline) => {
@@ -1624,6 +1804,45 @@ async fn wait_for_disconnect(rx: &mut mpsc::Receiver<Command>) {
 
 fn lock_clip(s: &Session) -> std::sync::MutexGuard<'_, clipboard::Shared> {
     s.leg.clip.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A connection begins: "stop sharing" may have come while it was made.
+fn folders_start(s: &mut Session, out: &mut Out) {
+    if s.leg.devices.folders.as_ref().is_some_and(|f| f.stopped()) {
+        folders_stop(s);
+    }
+    folders_flush(s, out);
+}
+
+fn folders_stop(s: &mut Session) {
+    if let Some(d) = s.stage.get_svc_processor_mut::<folders::Drives>() {
+        d.stop();
+    }
+}
+
+/// Takes what the folder channel queued: requests to the app, packets for the server to [`Session::bulk`]. Nothing here
+/// ends the session.
+fn folders_flush(s: &mut Session, out: &mut Out) {
+    let Some(f) = &s.leg.devices.folders else {
+        return;
+    };
+    let (messages, asks, state) = f.flush(s.bulk.len());
+    if let Some(state) = state {
+        let _ = out.event(&Event::Folders(state));
+    }
+    for a in &asks {
+        let _ = out.w.write_all(a);
+    }
+    if state.is_some() || !asks.is_empty() {
+        let _ = out.flush();
+    }
+    for m in messages {
+        // One that can't be encoded costs its own request (the server's timeout), not the others.
+        let one = ironrdp_svc::SvcProcessorMessages::<folders::Drives>::new(vec![m]);
+        if let Ok(frames) = s.stage.process_svc_processor_messages(one) {
+            s.bulk.push(&frames);
+        }
+    }
 }
 
 /// Sends what the clipboard bridge queued: events to the app, PDUs to the server. A clipboard PDU that can't be built
@@ -2178,6 +2397,8 @@ mod tests {
             domain: String::new(),
             legacy_graphics: false,
             clipboard: myxterm_rdp::proto::ClipboardMode::Text,
+            folders: Vec::new(),
+            sound: myxterm_rdp::proto::SoundMode::Off,
         }
     }
 

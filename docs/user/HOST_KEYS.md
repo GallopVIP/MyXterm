@@ -3,6 +3,17 @@
 Every SSH server has a host key. The first time you connect, you check its fingerprint and MyXterm records the key in
 your `known_hosts` file. From then on that key is how MyXterm knows it reached the same server.
 
+## What the strip over the terminal says
+
+The strip over an SSH terminal shows `user@host`. When MyXterm's own SSH engine found the server's key in `known_hosts`,
+that is all it shows. Anything else has a word that stays even in a narrow pane:
+
+- **connecting**: the server hasn't been checked yet;
+- **new host key**: you accepted this key when this tab connected;
+- **reported**: the system's OpenSSH or mosh made the connection, and MyXterm repeats what that program was told.
+
+Point at the strip for the whole text, "host key verified" included.
+
 ## "Host key changed: not connecting"
 
 The server presented another key than the recorded one. MyXterm stops before it sends anything: no password, no key
@@ -42,6 +53,11 @@ wildcard covers the host, when the file can't be written, and when it changed wh
 A tab that uses the system OpenSSH asks for the password then and says why; typing it there doesn't end the hold. A
 "Run on hosts" job doesn't run on such a host when it needs the saved password: the host's row says to sign in from a
 tab first, and the other hosts run.
+
+## Hosts with a certificate
+
+If `known_hosts` has an `@cert-authority` line for a host, the host can prove itself with a certificate instead of a
+recorded key. See [SSH_CERTIFICATES.md](SSH_CERTIFICATES.md).
 
 ## Remove a recorded key
 

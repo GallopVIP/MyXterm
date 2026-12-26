@@ -85,6 +85,53 @@ impl Workspace {
         }
     }
 
+    /// "Command suggestions" as chosen, or off while a policy holds the setting (TERM-147).
+    pub(super) fn sync_suggestions(&mut self, cx: &mut Context<Self>) {
+        let locked = settings_page::Policy::current()
+            .lock_of(settings_page::SUGGESTIONS)
+            .is_some();
+        crate::terminal_view::suggest_view::set_mode(
+            self.suggestions.mode().in_pane(locked, false),
+        );
+        self.suggest_snippets(cx);
+    }
+
+    /// Gives the panes the snippets a suggestion may offer; none while suggestions are off. A file not read yet is
+    /// read off the UI thread.
+    fn suggest_snippets(&mut self, cx: &mut Context<Self>) {
+        use crate::terminal_view::suggest_view::{mode, set_snippets};
+        // SYNC-001 M10: one that came from another computer is offered after its first use, not before.
+        let lines = |ws: &Workspace, all: &[Snippet]| -> Vec<String> {
+            all.iter()
+                .filter(|s| (ws.sync_mark(myxterm_sync::item::What::Snippet, &s.id)).is_none())
+                .filter_map(|s| myxterm_suggest::snippet_line(&s.text))
+                .collect()
+        };
+        if mode() == myxterm_suggest::Mode::Off {
+            return set_snippets(Vec::new(), cx);
+        }
+        if matches!(self.snip.store, Some(Ok(_))) || self.demo {
+            return set_snippets(lines(self, self.snip.all()), cx);
+        }
+        let Some(dir) = myxterm_sessions::data_dir() else {
+            return;
+        };
+        cx.spawn(async move |ws, cx| {
+            let read = cx
+                .background_spawn(async move { Store::load(dir.join("snippets.toml")) })
+                .await;
+            let _ = ws.update(cx, |ws, cx| {
+                // Turned off, or read and perhaps changed by the Snippets panel meanwhile.
+                if matches!(ws.snip.store, Some(Ok(_))) || mode() == myxterm_suggest::Mode::Off {
+                    ws.suggest_snippets(cx);
+                } else if let Ok(s) = read {
+                    set_snippets(lines(ws, s.all()), cx);
+                }
+            });
+        })
+        .detach();
+    }
+
     /// Every snippet, for the command box.
     pub(super) fn palette_snippets(&self) -> &[Snippet] {
         self.snip.all()
@@ -104,10 +151,11 @@ impl Workspace {
             return None;
         };
         let view = &t.panes.get(t.focused)?.view;
-        let (_, label, prod) = self.history_source(view, cx);
+        let (_, _, prod) = self.history_source(view, cx);
         Some(Target {
             view: view.downgrade(),
-            label: label.to_string(),
+            // The identity strip's own text, as the monitor shows it: never a title that the host set.
+            label: view.read(cx).identity().default_title(),
             prod: prod || view.read(cx).link().prod(),
         })
     }
@@ -115,6 +163,7 @@ impl Workspace {
     /// Puts snippet `id` into the terminal in front of the window it was chosen in; variables are asked for first.
     pub(super) fn use_snippet(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.snip.note = None;
+        self.sync_looked(myxterm_sync::item::What::Snippet, id, cx);
         let Some(s) = self.snip.get(id).cloned() else {
             return;
         };
@@ -155,6 +204,7 @@ impl Workspace {
 
     fn run_snippet_on(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.snip.note = None;
+        self.sync_looked(myxterm_sync::item::What::Snippet, id, cx);
         let Some(s) = self.snip.get(id).cloned() else {
             return;
         };
@@ -200,6 +250,9 @@ impl Workspace {
             self.snippet_says(e, window, cx);
             return;
         }
+        if let Some(id) = id {
+            self.sync_looked(myxterm_sync::item::What::Snippet, id, cx);
+        }
         let old = id.and_then(|id| self.snip.get(id).cloned());
         if id.is_some() && old.is_none() {
             return;
@@ -236,7 +289,7 @@ impl Workspace {
     ) {
         let (mut run_on, mut saved) = (None, None);
         let done = match ev {
-            SheetEvent::Close => Ok(()),
+            SheetEvent::Close | SheetEvent::Inserted => Ok(()),
             SheetEvent::RunOn(text) => {
                 run_on = Some(text.clone());
                 Ok(())
@@ -262,11 +315,14 @@ impl Workspace {
         if saved.is_some() {
             self.snip.selected = saved;
         }
+        self.suggest_snippets(cx);
         if let Err(why) = done {
             sheet.update(cx, |s, cx| s.failed(why, cx));
             return;
         }
         if let Some((_, ret)) = self.snip.sheet.take() {
+            // Not back to the panel's filter: the next Enter there would open the sheet again.
+            let ret = ret.filter(|_| !matches!(ev, SheetEvent::Inserted));
             match (run_on, ret) {
                 (Some(text), _) => self.command_to_run_on(&text, window, cx),
                 (None, Some(f)) => window.focus(&f, cx),
@@ -339,17 +395,17 @@ impl Workspace {
         };
         let list = match &self.snip.store {
             Some(Err(e)) => says(e.clone()),
-            _ if count > 0 => uniform_list(
+            _ if count > 0 => crate::page_scroll::tracked_rows("side-snippets-list-bar", div().flex_1().min_h_0().flex().flex_col(), &self.snip.scroll, uniform_list(
                 "side-snippets-list",
                 count,
-                cx.processor(move |ws, range: std::ops::Range<usize>, _, cx| {
-                    ws.snippet_list_rows(&rows, range, cx)
+                cx.processor(move |ws, range: std::ops::Range<usize>, window, cx| {
+                    let typing = ws.snip.filter.focus_handle(cx).is_focused(window);
+                    ws.snippet_list_rows(&rows, range, typing, cx)
                 }),
             )
             .track_scroll(&self.snip.scroll)
             .flex_1()
-            .min_h_0()
-            .into_any_element(),
+            .min_h_0()).into_any_element(),
             _ if self.snip.all().is_empty() => says(
                 tr!("No snippets yet. Save a command you use often; a double-click then puts it into the terminal in front, without running it.")
                     .into(),
@@ -424,13 +480,16 @@ impl Workspace {
         &self,
         rows: &[String],
         range: std::ops::Range<usize>,
+        typing: bool,
         cx: &mut Context<Self>,
     ) -> Vec<gpui::AnyElement> {
+        // Enter in the filter takes the first row when none is chosen: that row is marked.
+        let first = typing && !(rows.iter()).any(|r| Some(r) == self.snip.selected.as_ref());
         range
             .filter_map(|row| {
                 let s = self.snip.get(rows.get(row)?)?;
                 let id = s.id.clone();
-                let selected = self.snip.selected.as_ref() == Some(&id);
+                let selected = self.snip.selected.as_ref() == Some(&id) || (first && row == 0);
                 let first = s.text.lines().next().unwrap_or_default().to_owned();
                 Some(
                     div()
@@ -470,6 +529,10 @@ impl Workspace {
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(first),
+                        )
+                        .children(
+                            (self.sync_mark(myxterm_sync::item::What::Snippet, &s.id))
+                                .map(sync_run::new_mark),
                         )
                         .on_click(cx.listener(move |ws, ev: &gpui::ClickEvent, window, cx| {
                             ws.snip.selected = Some(id.clone());

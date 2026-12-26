@@ -175,6 +175,8 @@ pub enum Error {
         id: String,
         host: String,
     },
+    /// The saved session a login was asked for leads elsewhere by now, or names another login (GHSA-46cm-f6wh-mw2h).
+    SessionChanged,
     /// No OS secret store is reachable (e.g. no Secret Service on this Linux session). The UI explains how to get
     /// one; MyXterm never falls back to a file.
     Unavailable(String),
@@ -260,6 +262,7 @@ impl std::fmt::Display for Error {
                 f,
                 "credential `{id}` matches `{host}` only through a wildcard; a jump host gets only a credential that lists it exactly"
             ),
+            Error::SessionChanged => f.write_str("the session changed meanwhile"),
             Error::Unavailable(m) => write!(f, "{m}; {UNAVAILABLE_HINT}"),
             Error::Backend(m) => write!(f, "keychain error: {m}"),
             Error::Unsupported => f.write_str(

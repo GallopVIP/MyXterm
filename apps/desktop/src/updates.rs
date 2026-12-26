@@ -13,6 +13,7 @@
 
 use crate::about;
 use myxterm_l10n::tr;
+use myxterm_spawn_lock::SpawnAlone as _;
 use myxterm_update::boot::{self, Layout, Notice, Start};
 use myxterm_update::decision::{self, Offer, Snooze};
 use myxterm_update::policy::{self, Loaded};
@@ -39,7 +40,7 @@ pub fn layout() -> Option<Layout> {
 
 /// `$APPIMAGE`, only when this executable runs from that image's mount (`$APPDIR`); see
 /// [`target::trusted_appimage`].
-fn own_appimage(exe: &Path) -> Option<PathBuf> {
+pub(crate) fn own_appimage(exe: &Path) -> Option<PathBuf> {
     let image = std::env::var_os("APPIMAGE").map(PathBuf::from)?;
     let appdir = std::env::var_os("APPDIR").and_then(|d| std::fs::canonicalize(d).ok());
     let exe = std::fs::canonicalize(exe).ok()?;
@@ -234,12 +235,13 @@ pub fn relaunch() -> std::io::Result<()> {
             c.arg("-n").arg(bundle);
             c
         }
-        None => std::process::Command::new(exe),
+        // An AppImage's executable lives in a mount that ends with this process: start the image itself.
+        None => std::process::Command::new(own_appimage(&exe).unwrap_or(exe)),
     };
     cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .spawn()
+        .spawn_alone()
         .map(|_| ())
 }
 
@@ -356,10 +358,40 @@ pub fn sheet_key(key: &str, focus: SheetButton, restart_enabled: bool) -> SheetA
     } else {
         &[B::InstallOnQuit, B::Cancel]
     };
+    key_in(
+        order,
+        SheetAction::InstallOnQuit,
+        key,
+        focus,
+        restart_enabled,
+    )
+}
+
+/// The same sheet for a setting that applies at the next start (review TAB_LOOK_R1 M7): "Later" ([`SheetButton::Cancel`])
+/// and "Restart now". **Enter and Esc both mean Later**; the restart button is reached with Tab and pressed with Space
+/// (or a click).
+pub fn settings_sheet_key(key: &str, focus: SheetButton, restart_enabled: bool) -> SheetAction {
+    use SheetButton as B;
+    let order: &[B] = if restart_enabled {
+        &[B::Cancel, B::RestartNow]
+    } else {
+        &[B::Cancel]
+    };
+    key_in(order, SheetAction::Cancel, key, focus, restart_enabled)
+}
+
+fn key_in(
+    order: &[SheetButton],
+    enter: SheetAction,
+    key: &str,
+    focus: SheetButton,
+    restart_enabled: bool,
+) -> SheetAction {
+    use SheetButton as B;
     let pos = order.iter().position(|b| *b == focus).unwrap_or(0);
     match key {
         "escape" => SheetAction::Cancel,
-        "enter" => SheetAction::InstallOnQuit,
+        "enter" => enter,
         "space" => match focus {
             B::InstallOnQuit => SheetAction::InstallOnQuit,
             B::RestartNow if restart_enabled => SheetAction::RestartNow,
@@ -565,6 +597,7 @@ impl Updater {
             .unwrap_or_default();
         if let Some(l) = &layout {
             state.keys = state::load_keys(&l.keys());
+            state.x_server = myxterm_update::xserver::load(&l.x_server_stop());
         }
         state.count_launch();
         let policy_load = policy::load();
@@ -714,6 +747,9 @@ impl Updater {
             {
                 let _ = state::save_keys(&l.keys(), k);
             }
+            let _ = myxterm_update::xserver::save(&l.x_server_stop(), self.state.x_server);
+            // After the file: nothing can start in between. Every result of a check passes here.
+            crate::own_x::learnt(self.state.x_server);
             let _ = state::save(&l.state(), &self.state);
         }
     }
@@ -733,11 +769,24 @@ impl Updater {
 
     pub fn env(&self) -> Environment {
         Environment {
-            offline: false,
+            offline: crate::offline::on(),
             policy_off: self.policy.checks.as_deref() == Some("off"),
             unavailable: self.unavailable.is_some(),
             default_on: !self.preset,
         }
+    }
+
+    /// Whether signed data reaches this copy without anybody asking for it.
+    pub fn checks_by_itself(&self) -> bool {
+        let e = self.env();
+        !e.offline
+            && !e.policy_off
+            && !e.unavailable
+            && self.consent() == Consent::On
+            && !matches!(
+                self.state.frequency,
+                Frequency::OnlyWhenAsked | Frequency::Off
+            )
     }
 
     /// The consent in force: not chosen counts as On where checks are on by default.
@@ -1034,6 +1083,16 @@ impl Updater {
         true
     }
 
+    /// The version the next quit installs, and whether Windows Installer does it (then nothing starts MyXterm again).
+    pub fn waiting(&self) -> Option<(&str, bool)> {
+        let Phase::Ready { version } = &self.phase else {
+            return None;
+        };
+        let p = self.prepared.as_ref()?;
+        (!self.elevated && target::replaces_itself(&self.kind))
+            .then_some((version, matches!(p, Prepared::Msi { .. })))
+    }
+
     /// The staging folder for `version`.
     pub fn staging(&self, version: &str) -> Option<PathBuf> {
         self.layout.as_ref().map(|l| l.staging(version))
@@ -1041,11 +1100,16 @@ impl Updater {
 
     /// Runs at quit: installs a staged update (or a revert), then relaunches if asked. Never elevates, and does
     /// nothing while MyXterm runs elevated ([`Updater::deferred_while_elevated`]).
-    pub fn apply_at_quit(&mut self) {
+    ///
+    /// True: the new start is taken care of (a copy was started, or a helper or Windows Installer has the files now),
+    /// so the caller must not start one beside it.
+    pub fn apply_at_quit(&mut self) -> bool {
         clean_exit();
-        let Some(l) = self.layout.clone() else { return };
+        let Some(l) = self.layout.clone() else {
+            return false;
+        };
         if self.deferred_while_elevated(&l) {
-            return;
+            return false;
         }
         let data = myxterm_sessions::data_dir().unwrap_or_default();
         let now = now_secs();
@@ -1062,14 +1126,13 @@ impl Updater {
                             reason: format!("the revert helper didn't start: {e}"),
                         },
                     );
+                    return false;
                 }
-                return;
+                return true;
             }
             if let Some(rec) = boot::read_installed(&l) {
                 match boot::go_back(&l, &data, &rec, boot::Back::Revert, now) {
-                    Ok(()) if self.restart_after => {
-                        let _ = relaunch();
-                    }
+                    Ok(()) if self.restart_after => return relaunch().is_ok(),
                     Ok(()) => {}
                     Err(e) => boot::set_notice(
                         &l,
@@ -1080,17 +1143,17 @@ impl Updater {
                     ),
                 }
             }
-            return;
+            return false;
         }
         let Some(prepared) = self.prepared.take() else {
-            return;
+            return false;
         };
         // Asked again here, whatever was staged: a package manager's copy never replaces its own files.
         if !target::replaces_itself(&self.kind) {
-            return;
+            return false;
         }
         let Phase::Ready { version: to } = self.phase.clone() else {
-            return;
+            return false;
         };
         match prepared {
             Prepared::Swap { pairs } => {
@@ -1108,17 +1171,16 @@ impl Updater {
                                 reason: format!("the update helper didn't start: {e}"),
                             },
                         );
+                        return false;
                     }
-                    return;
+                    return true;
                 }
                 let Ok(plan) = boot::prepare(&to, &pairs) else {
-                    return;
+                    return false;
                 };
-                if boot::apply(&l, &data, about::version(), &to, plan, now, &mut |_| false).is_ok()
+                boot::apply(&l, &data, about::version(), &to, plan, now, &mut |_| false).is_ok()
                     && self.restart_after
-                {
-                    let _ = relaunch();
-                }
+                    && relaunch().is_ok()
             }
             Prepared::Msi { file, target } => {
                 // A checked helper copy re-verifies the MSI through a write-locked handle after this process has
@@ -1132,9 +1194,11 @@ impl Updater {
                             reason: format!("the installer helper didn't start: {e}"),
                         },
                     );
+                    return false;
                 }
                 #[cfg(not(windows))]
                 let _ = (file, target);
+                true
             }
         }
     }
@@ -1154,7 +1218,8 @@ pub fn stage(
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
-            .status()
+            .spawn_alone()
+            .and_then(|mut c| c.wait())
             .map_err(|e| e.to_string())?;
         s.success()
             .then_some(())
@@ -1323,7 +1388,7 @@ fn spawn_helper(l: &Layout, data: &Path, task: HelperTask, relaunch: bool) -> st
         .arg("--apply-update")
         .arg(&job_path)
         .stdin(std::process::Stdio::null())
-        .spawn()
+        .spawn_alone()
         .map(|_| ());
     drop(held); // the image is mapped by now; a running image can't be changed
     spawned
@@ -1355,7 +1420,7 @@ fn spawn_msi_helper(
         .arg(target.size.to_string())
         .arg(&exe)
         .stdin(std::process::Stdio::null())
-        .spawn()
+        .spawn_alone()
         .map(|_| ());
     drop(held);
     spawned
@@ -2100,6 +2165,43 @@ mod tests {
         );
     }
 
+    /// TAB_LOOK_R1 M7: on the sheet of a changed setting Enter and Esc are both "Later", from every focus and however
+    /// often; only Tab and then Space restarts, and unsaved work takes that away.
+    #[test]
+    fn enter_and_escape_on_the_settings_restart_sheet_mean_later() {
+        for start in [SheetButton::Cancel, SheetButton::RestartNow] {
+            for key in ["enter", "escape"] {
+                for enabled in [true, false] {
+                    assert_eq!(
+                        settings_sheet_key(key, start, enabled),
+                        SheetAction::Cancel,
+                        "{key} from {start:?}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            settings_sheet_key("tab", SheetButton::Cancel, true),
+            SheetAction::Focus(SheetButton::RestartNow)
+        );
+        assert_eq!(
+            settings_sheet_key("space", SheetButton::RestartNow, true),
+            SheetAction::RestartNow
+        );
+        assert_eq!(
+            settings_sheet_key("space", SheetButton::Cancel, true),
+            SheetAction::Cancel
+        );
+        assert_eq!(
+            settings_sheet_key("tab", SheetButton::Cancel, false),
+            SheetAction::Focus(SheetButton::Cancel)
+        );
+        assert_eq!(
+            settings_sheet_key("space", SheetButton::RestartNow, false),
+            SheetAction::Nothing
+        );
+    }
+
     #[test]
     fn restart_needs_tab_then_space_and_is_disabled_by_unsaved_work() {
         let f = match sheet_key("tab", SheetButton::InstallOnQuit, true) {
@@ -2620,6 +2722,108 @@ mod tests {
         assert!(swap_failed(&u));
     }
 
+    #[test]
+    fn a_check_with_a_stop_ends_running_x_servers() {
+        crate::workspace::hosts_ui_tests::in_profile("updates::tests::x_server_stop_child");
+    }
+
+    /// Gate R2, M6: "up to date" with a stop in the signed file. The running server ends with a line, the record is
+    /// written, and the stop also holds when the record can't be written.
+    #[test]
+    #[cfg(feature = "update-checker")]
+    #[ignore = "changes process-wide state, started by a_check_with_a_stop_ends_running_x_servers"]
+    fn x_server_stop_child() {
+        use myxterm_x_server::{Launch, Launched, Launcher, Mark, Mode, Own, Pane, SERVER_BUILD};
+        use std::sync::{Arc, Mutex};
+        struct NoServer;
+        impl Launcher for NoServer {
+            fn launch(&self, _: &Launch) -> Result<Launched, String> {
+                Err("not in this test".into())
+            }
+        }
+        let own = |said: &Arc<Mutex<Vec<String>>>| {
+            let to = said.clone();
+            Own::new(
+                Mode::Limited,
+                Mark::new("web01", false),
+                zeroize::Zeroizing::new([9; 16]),
+                Arc::new(NoServer),
+                Pane {
+                    ask: None,
+                    say: Box::new(move |t| to.lock().unwrap().push(t)),
+                },
+            )
+        };
+        let m = Machine::new("x-server-stop");
+        let u = m.root.join("data").join("updates");
+        std::fs::create_dir_all(&u).expect("updates");
+        let l = Layout::new(&u);
+        let mut upd = Updater {
+            unavailable: None,
+            anchors: None,
+            strip: false,
+            preset: false,
+            notes_expanded: false,
+            phase: Phase::Idle,
+            notice: None,
+            #[cfg(feature = "update-checker")]
+            found: None,
+            #[cfg(feature = "update-checker")]
+            ctx: None,
+            prepared: None,
+            restart_after: false,
+            revert_on_quit: false,
+            elevated: false,
+            manual: false,
+            cancel: Default::default(),
+            state: State::default(),
+            layout: Some(Layout::new(&u)),
+            kind: InstallKind::WindowsPortable {
+                dir: m.root.clone(),
+            },
+            policy: Policy::default(),
+            policy_load: Loaded::None,
+        };
+        let answer = |stop| myxterm_update::check::Outcome::UpToDate {
+            latest: "0.1.0".parse().expect("version"),
+            installed: "0.1.0".parse().expect("version"),
+            source: "a test".into(),
+            key_state: None,
+            x_server_stop: stop,
+            date: 1,
+        };
+        let said: Arc<Mutex<Vec<String>>> = Arc::default();
+        let _running = own(&said);
+        assert!(upd.checks_by_itself(), "the editor has nothing to say");
+        for off in ["off", "manual"] {
+            upd.policy.checks = Some(off.into());
+            upd.state.frequency = match off {
+                "manual" => Frequency::OnlyWhenAsked,
+                _ => Default::default(),
+            };
+            assert!(!upd.checks_by_itself(), "{off}");
+        }
+        (upd.policy, upd.state.frequency) = Default::default();
+        upd.state.consent = Consent::Off;
+        assert!(!upd.checks_by_itself(), "switched off by the person");
+        upd.state.consent = Consent::On;
+        upd.finish(answer(None));
+        upd.finish(answer(Some(SERVER_BUILD - 1)));
+        assert!(said.lock().unwrap().is_empty());
+        // The place of the record is taken by a folder: it can't be written.
+        let _ = std::fs::remove_file(l.x_server_stop());
+        std::fs::create_dir_all(l.x_server_stop().join("x")).expect("folder");
+        upd.finish(answer(Some(SERVER_BUILD)));
+        assert!(said.lock().unwrap()[0].contains("switched off by a signed security notice"));
+        assert!(crate::own_x::may_start(SERVER_BUILD).is_err());
+        std::fs::remove_dir_all(l.x_server_stop()).expect("remove");
+        upd.save();
+        assert_eq!(
+            myxterm_update::xserver::load(&l.x_server_stop()),
+            myxterm_update::xserver::Stop::UpTo(SERVER_BUILD)
+        );
+    }
+
     /// M2: an elevated MyXterm hands nothing to the helper at quit: a staged update and an armed revert are dropped
     /// with the notice and a log line, no helper folder is made, and the Updates page says why it doesn't install.
     #[test]
@@ -3027,11 +3231,10 @@ mod tests {
     /// `strace -f -e trace=connect,mkdir` with a fresh HOME and HTTPS_PROXY set to a closed loopback port (ci.yml,
     /// "Zero network before the launch check"), through the app's real start-up path (`early_start`,
     /// `Updater::new`) and the call the GUI's launch and daily timers make (`start_check`). Start-up connects to
-    /// nothing; an explicit Off, a policy that turns checks off, and a preset install (deb, rpm, Flatpak, Store, Scoop)
+    /// nothing; an explicit Off, offline mode (APP-011), a policy that turns checks off, and a preset install (deb, rpm, Flatpak, Store, Scoop)
     /// never connect. The harness fails the job if any connect() happens before the LAUNCH-MARKER folder is created
     /// (standing for the launch timer, 10–60 s after the first frame), or none after it (the default-on launch check
-    /// as the positive control). Offline mode has no switch in the app yet; `Environment::offline` is covered by the
-    /// schedule tests.
+    /// as the positive control).
     #[cfg(feature = "update-checker")]
     #[test]
     #[ignore = "run by the zero-network harness in CI (strace)"]
@@ -3068,6 +3271,13 @@ mod tests {
             "policy off: manual too"
         );
         u.policy.checks = None;
+        crate::offline::apply(true);
+        none(&mut u, "offline mode");
+        assert!(
+            u.start_check(Trigger::Manual).is_none(),
+            "offline mode: manual too"
+        );
+        crate::offline::apply(false);
         // A package manager's copy: not on by default.
         u.preset = true;
         none(&mut u, "preset install");

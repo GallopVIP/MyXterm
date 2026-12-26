@@ -175,6 +175,8 @@ pub(super) struct WsState {
     /// Tabs the queue connects again in place, with the panes it started: only those tell how the tab is doing (its
     /// other panes may have ended long ago).
     again: std::collections::HashMap<u64, Vec<gpui::EntityId>>,
+    /// Waiting tabs that Open all put there, with the sessions it was for: other panes of theirs stay as they are.
+    pub(super) ended: std::collections::HashMap<u64, Vec<String>>,
     pub(super) queue_task: Option<gpui::Task<()>>,
     /// The restore bar is up (after a restore or a bulk open); dismissed by the user or when nothing is cold.
     pub(super) bar: bool,
@@ -204,6 +206,7 @@ impl WsState {
             current: None,
             queue: cold::ConnectQueue::default(),
             again: Default::default(),
+            ended: Default::default(),
             queue_task: None,
             bar: false,
             sheet: None,
@@ -296,6 +299,13 @@ fn web_no_tab() -> &'static str {
     tr!("A web session opens in its own web tab, never in a terminal pane: open it from the tree")
 }
 
+/// Why an FTP or S3 session has no terminal pane (PROTO-006, PROTO-007).
+fn files_no_pane() -> &'static str {
+    tr!(
+        "FTP and S3 sessions open in a Commander tab of their own, never in a terminal pane: open it from the tree"
+    )
+}
+
 impl Workspace {
     // ---------------------------------------------------------------- files
 
@@ -355,6 +365,10 @@ impl Workspace {
     /// `None`: not saveable (unsaved Telnet, serial or mosh; an SSH destination the file couldn't reproduce).
     fn saved_pane_of(&self, p: &Pane, transient: bool, cx: &App) -> Option<SavedPane> {
         let v = p.view.read(cx);
+        // PROTO-104: it would come back as a shell of the host, under the container's title.
+        if v.identity().container().is_some() {
+            return None;
+        }
         let history = v.history().map(str::to_owned);
         if let Some(id) = &p.session {
             let e = self.entry_by_id(id);
@@ -448,6 +462,20 @@ impl Workspace {
                     ..SavedTab::default()
                 }
             }
+            // A files-only session's own tab (a Commander over an SSH tab isn't in `files_ids`).
+            Tab::Commander(v) => {
+                let id = self.files_ids.get(&v.entity_id())?;
+                let e = self.entry_by_id(id);
+                SavedTab {
+                    title,
+                    panes: vec![SavedPane::session(
+                        id,
+                        e.map_or("", |e| e.name.as_str()),
+                        e.and_then(|e| e.environment.as_deref()),
+                    )],
+                    ..SavedTab::default()
+                }
+            }
             // Tool tabs (Settings, Tunnels, …) are window-wide, not part of a workspace.
             _ => return None,
         };
@@ -461,6 +489,10 @@ impl Workspace {
         let mut active = 0;
         for (i, tab) in self.tabs.iter().enumerate() {
             if transient && matches!(tab, Tab::Cold(t) if t.handed) {
+                continue;
+            }
+            // TERM-101: the drop-down terminal's own shell.
+            if self.drop_shell_only(i, cx) {
                 continue;
             }
             let Some(saved) = self.saved_tab_of(tab, transient, cx) else {
@@ -499,7 +531,7 @@ impl Workspace {
         let target = match tab {
             Tab::Terminal(t) => match t.panes.as_slice() {
                 [p] if p.session.is_none() => match p.view.read(cx).identity() {
-                    Identity::Ssh(t) => t.clone(),
+                    Identity::Ssh(t) if t.container.is_none() => t.clone(),
                     _ => return None,
                 },
                 _ => return None,
@@ -523,19 +555,33 @@ impl Workspace {
 
     /// How many unsaved connections a saved workspace leaves out because it couldn't keep their way (BUG-219).
     pub(super) fn left_out(&self, cx: &App) -> usize {
-        let of = |tab: &Tab| match tab {
+        let of = |tab: &Tab| {
+            match tab {
             Tab::Terminal(t) => t
                 .panes
                 .iter()
                 .filter(|p| {
                     p.session.is_none()
-                        && matches!(p.view.read(cx).identity(), Identity::Ssh(t) if loses_way(t))
+                        && matches!(p.view.read(cx).identity(), Identity::Ssh(t) if t.container.is_none() && loses_way(t))
                 })
                 .count(),
             Tab::Cold(t) => usize::from(t.ask.quick.as_ref().is_some_and(|q| loses_way(&q.target))),
             _ => 0,
+        }
         };
         self.tabs.iter().map(of).sum()
+    }
+
+    /// How many container tabs and panes a saved workspace leaves out (PROTO-104).
+    pub(super) fn containers_left_out(&self, cx: &App) -> usize {
+        (self.tabs.iter())
+            .filter_map(|t| match t {
+                Tab::Terminal(t) => Some(&t.panes),
+                _ => None,
+            })
+            .flatten()
+            .filter(|p| p.view.read(cx).identity().container().is_some())
+            .count()
     }
 
     /// How many closed tabs can come back.
@@ -566,12 +612,8 @@ impl Workspace {
 
     /// Whether `p` is PROD for gating: the current entry *or* the saved snapshot (never downgraded, R1 M1).
     pub(super) fn pane_prod(&self, p: &SavedPane) -> bool {
-        let now = p
-            .session
-            .as_deref()
-            .and_then(|id| self.entry_by_id(id))
-            .is_some_and(Entry::is_prod);
-        now || myxterm_sessions::is_prod_tag(p.environment.as_deref())
+        self.session_is_prod(p.session.as_deref())
+            || myxterm_sessions::is_prod_tag(p.environment.as_deref())
     }
 
     /// A saved (or imported) session by id, for what a cold tab will connect to. Unlike `entry_by_id` this skips the
@@ -677,7 +719,7 @@ impl Workspace {
         }
     }
 
-    pub(super) fn cold_title(&self, t: &ColdTab) -> String {
+    pub(super) fn cold_title(&self, t: &ColdTab, cx: &App) -> String {
         match t.saved.panes.first() {
             Some(p) => {
                 // A split of several places: the first and how many others (MULTI_HOST_SPLIT.md §2.6).
@@ -691,9 +733,20 @@ impl Workspace {
                         places.push(place);
                     }
                 }
-                crate::open_split::title(&self.saved_pane_title(p), places.len())
+                crate::open_split::title(&self.short_saved_title(p, cx), places.len())
             }
             None => tr!("Empty tab").to_owned(),
+        }
+    }
+
+    /// As a live pane's: an unsaved host without its user, unless it is open as another user too.
+    fn short_saved_title(&self, p: &SavedPane, cx: &App) -> String {
+        match p.address.as_deref().filter(|_| p.kind == PaneKind::Ssh) {
+            Some(a) => {
+                let me = crate::tab_menu::Place::of_label(a);
+                crate::tab_menu::unsaved_title(a, self.other_user_open(&me, cx))
+            }
+            None => self.saved_pane_title(p),
         }
     }
 
@@ -725,7 +778,7 @@ impl Workspace {
     pub(super) fn cold_env(&self, t: &ColdTab) -> Option<String> {
         most_severe_env(t.saved.panes.iter().map(|p| {
             match p.session.as_deref().and_then(|id| self.entry_by_id(id)) {
-                Some(e) => e.environment.clone(),
+                Some(e) => self.guarded(e).environment.clone(),
                 None => p.environment.clone(),
             }
         }))
@@ -785,6 +838,22 @@ impl Workspace {
                     .cloned()
             {
                 let v = self.web_tab_at_end(&e, window, cx);
+                if let Some(title) = &t.title {
+                    self.tab_names.insert(v.entity_id().as_u64(), title.clone());
+                }
+                continue;
+            }
+            // So does an FTP or S3 session: it connects only on its own Connect.
+            if let [p] = t.panes.as_slice()
+                && p.kind == PaneKind::Session
+                && let Some(e) = p
+                    .session
+                    .as_deref()
+                    .and_then(|id| self.saved_entry(id))
+                    .filter(|e| e.kind.files_only())
+                    .cloned()
+                && let Ok(v) = self.files_tab_at_end(&e, cx)
+            {
                 if let Some(title) = &t.title {
                     self.tab_names.insert(v.entity_id().as_u64(), title.clone());
                 }
@@ -944,6 +1013,8 @@ impl Workspace {
         );
         let queue = &self.wsp.queue;
         self.wsp.again.retain(|k, _| queue.holds(*k));
+        // Not those that start now: `reconnect_queued` takes them.
+        (self.wsp.ended).retain(|k, _| queue.position(*k).is_some() || queue.holds(*k));
         start
     }
 
@@ -1005,6 +1076,7 @@ impl Workspace {
                     }
                     // Review M9: a web session is never opened by restore, a preset or the queue.
                     Kind::Web => return Err(web_no_tab().to_owned()),
+                    Kind::Ftp | Kind::S3 => return Err(files_no_pane().to_owned()),
                     Kind::Serial | Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc => {}
                 }
                 Ok(Plan::Entry(Box::new(e)))
@@ -1057,10 +1129,13 @@ impl Workspace {
                     .term_type()
                     .unwrap_or(myxterm_sessions::DEFAULT_TERM)
                     .to_string();
-                let spec = crate::backends::telnet_spec(&e.host, port, &term, (100, 30));
+                let via = self.telnet_via(e)?;
+                let size = (100, 30);
+                let spec = crate::backends::telnet_spec(&e.host, port, &term, size, via.clone());
                 let identity = Identity::Telnet {
                     host: e.host.trim().to_string(),
                     port,
+                    via,
                 };
                 TerminalView::open_stream(spec, identity, cx)
                     .map(|view| self.wire_pane(view, session, window, cx))
@@ -1074,6 +1149,7 @@ impl Workspace {
             Kind::Rdp | Kind::Vnc => Err(tr!("A remote desktop can't share a tab").to_owned()),
             // Review M9: never opened by restore, presets or a queue; it has no tab.
             Kind::Web => Err(web_no_tab().to_owned()),
+            Kind::Ftp | Kind::S3 => Err(files_no_pane().to_owned()),
         }
     }
 
@@ -1611,7 +1687,7 @@ impl Workspace {
         }
         let prod = ids
             .iter()
-            .filter(|id| self.entry_by_id(id).is_some_and(Entry::is_prod))
+            .filter(|id| self.session_is_prod(Some(id)))
             .count();
         let desktops = ids
             .iter()
@@ -1623,6 +1699,10 @@ impl Workspace {
         let webs = ids
             .iter()
             .filter(|id| self.entry_by_id(id).is_some_and(|e| e.kind == Kind::Web))
+            .count();
+        let files = ids
+            .iter()
+            .filter(|id| self.entry_by_id(id).is_some_and(|e| e.kind.files_only()))
             .count();
         // Built inside the sheet's closure: the PROD line is safety text (a draft shows with its original).
         let cold_mode = self.open_many_cold;
@@ -1641,6 +1721,13 @@ impl Workspace {
                     one = "{n} is a web session: it gets a tab that waits for Load page (a PROD one is skipped).",
                     other =
                         "{n} are web sessions: each gets a tab that waits for Load page (PROD ones are skipped)."
+                ));
+            }
+            if files > 0 {
+                lines.push(trn!(
+                    n = files,
+                    one = "{n} is an FTP or S3 session: it gets a tab that waits for Connect.",
+                    other = "{n} are FTP or S3 sessions: each gets a tab that waits for Connect."
                 ));
             }
             lines.push(from.clone());
@@ -1697,6 +1784,25 @@ impl Workspace {
                 return;
             }
         }
+        // Files-only sessions get Commander tabs that wait for their own Connect (PROTO-006).
+        let (files, rest): (Vec<String>, Vec<String>) = rest
+            .into_iter()
+            .partition(|id| self.entry_by_id(id).is_some_and(|e| e.kind.files_only()));
+        if !files.is_empty() {
+            let entries: Vec<Entry> = files
+                .iter()
+                .filter_map(|id| self.entry_by_id(id).cloned())
+                .collect();
+            for e in &entries {
+                crate::app_settings::push_recent(&mut self.recent, &e.id);
+            }
+            self.save_settings();
+            self.open_files_sessions(&entries, window, cx);
+            if rest.is_empty() {
+                cx.notify();
+                return;
+            }
+        }
         let ids = &rest[..];
         // A tab of one of these sessions that is there but not connected is not "already open": it connects with the
         // others (BUG-079).
@@ -1705,12 +1811,22 @@ impl Workspace {
         });
         let already = split.live;
         // A tab of one of these sessions that ended (refused, sign-in cancelled, disconnected) connects again in
-        // place, at once, like its own Reconnect (BUG-085); PROD stays as it is.
+        // place, like its own Reconnect (BUG-085); PROD stays as it is. Through the queue, like the others: a password
+        // that expired isn't tried on each.
         let mut retried = cold::Retried::default();
+        let mut startup = 0;
         if !self.open_many_cold {
             for (key, id) in &split.ended {
-                retried += self.reconnect_ended(*key, id, cx);
+                let found = self.ended_panes(*key, id, cx);
+                retried.started += found.views.len();
+                retried.prod += found.prod;
+                startup += found.startup;
+                if !found.views.is_empty() {
+                    self.wsp.ended.entry(*key).or_default().push(id.clone());
+                    self.wsp.queue.push([*key]);
+                }
             }
+            self.queue_run(window, cx);
         }
         let mut tabs = Vec::new();
         for id in &split.new {
@@ -1727,7 +1843,7 @@ impl Workspace {
             self.enqueue_eligible(&split.cold, window, cx);
         }
         if tabs.is_empty() {
-            let notes = cold::open_many_notes(already, retried, 0);
+            let notes = cold::with_startup(cold::open_many_notes(already, retried, 0), startup);
             if !notes.is_empty() {
                 self.info = Some(notes);
                 cx.notify();
@@ -1759,7 +1875,7 @@ impl Workspace {
             })
             .count();
         let prod = if self.open_many_cold { 0 } else { prod };
-        let notes = cold::open_many_notes(already, retried, prod);
+        let notes = cold::with_startup(cold::open_many_notes(already, retried, prod), startup);
         if !notes.is_empty() {
             self.info = Some(notes);
         }
@@ -1816,6 +1932,7 @@ impl Workspace {
         let hosts: Vec<os::Host> = terminals
             .iter()
             .filter_map(|id| self.entry_by_id(id))
+            .map(|e| self.guarded(e))
             .map(|e| os::Host {
                 name: e.name.clone(),
                 tag: e.environment.as_deref().map(crate::workspace::env_label),
@@ -1823,7 +1940,7 @@ impl Workspace {
                 // The login happens in the terminal: Telnet, serial, Mosh and system OpenSSH (Fable MI-B M1).
                 typed_login: match e.kind {
                     Kind::Ssh => e.ssh.engine == myxterm_sessions::Engine::System,
-                    Kind::Local | Kind::Rdp | Kind::Vnc => false,
+                    Kind::Local | Kind::Rdp | Kind::Vnc | Kind::Ftp | Kind::S3 => false,
                     Kind::Serial | Kind::Telnet | Kind::Mosh | Kind::Web => true,
                 },
             })
@@ -2087,6 +2204,9 @@ impl Workspace {
                     Ok(id) => self.open_saved_workspace(&id, window, cx),
                     Err(e) => said.push(e),
                 },
+                Open::Folder(at) => {
+                    said.extend(self.open_asked_folder(at, window, cx).err());
+                }
             }
         }
         if !ids.is_empty() {
@@ -2101,6 +2221,9 @@ impl Workspace {
     /// The one saved session the command line means by `name`, or what to say.
     fn asked_session(&self, name: &str) -> Result<&Entry, String> {
         match crate::cli::sessions(self.saved_entries(), name)[..] {
+            [] if name.starts_with(crate::cli::BY_ID) => {
+                Err(tr!("The saved session of this shortcut no longer exists.").into())
+            }
             [] => Err(tr!(
                 "No saved session is called \u{201c}{name}\u{201d}.",
                 name = name
@@ -2155,7 +2278,12 @@ impl Workspace {
                         let _done = done;
                         // One bad request costs itself, never the window and its sessions.
                         let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            ws.open_handed(&r.open, window, cx)
+                            if !r.open.is_empty() {
+                                ws.open_handed(&r.open, window, cx)
+                            }
+                            if r.drop_terminal {
+                                ws.drop_toggle(cx)
+                            }
                         }));
                         if ok.is_err() {
                             eprintln!("myxterm: a request from the command line failed"); // l10n: not-ui stderr log
@@ -2462,11 +2590,24 @@ impl Workspace {
     }
 
     pub(super) fn restore_last_session(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.restore_last_with(self.connect_restored, window, cx);
+    }
+
+    /// After "Restart now" for a setting: the tabs come back whatever "Restore last session" says, and none of them
+    /// connects whatever "connect restored tabs" says. Without that setting their file goes again (R1 S2).
+    pub(super) fn restore_cold(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.restore_last_with(false, window, cx);
+        if !self.restore_last {
+            self.set_restore_last(false);
+        }
+    }
+
+    fn restore_last_with(&mut self, connect: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(path) = self.last_path() else { return };
         match wsf::load_last(&path) {
             Ok(Some(w)) => {
                 self.wsp.last_written = Some(wsf::last_text(&w));
-                self.add_cold_tabs(&w, true, self.connect_restored, window, cx);
+                self.add_cold_tabs(&w, true, connect, window, cx);
             }
             Ok(None) => {}
             Err(e) => {
@@ -2494,7 +2635,8 @@ impl Workspace {
 
     /// Writes the last session now (skipped when the text is unchanged; an empty window removes the file).
     pub(super) fn write_last_session_now(&mut self, cx: &mut Context<Self>) {
-        if !self.restore_last || self.wsp.apart {
+        // "Restart now" for a setting brings the tabs back also without the setting.
+        if (!self.restore_last && self.after_restart.is_empty()) || self.wsp.apart {
             return;
         }
         let Some(path) = self.last_path() else { return };
@@ -2710,6 +2852,17 @@ impl Workspace {
                             other = "Saved workspace \u{201c}{name}\u{201d} ({n} tabs).",
                             name = name.trim()
                         );
+                        let saved = match self.containers_left_out(cx) {
+                            0 => saved,
+                            n => {
+                                let left = trn!(
+                                    n = n,
+                                    one = "Not kept: {n} container tab. Open it again from the containers of its host.",
+                                    other = "Not kept: {n} container tabs. Open them again from the containers of their host."
+                                );
+                                format!("{saved} {left}")
+                            }
+                        };
                         match self.left_out(cx) {
                             0 => saved,
                             n => {
@@ -2823,10 +2976,13 @@ impl Workspace {
                 )));
                 div()
                     .track_focus(&s.buttons)
+                    .key_context(crate::keybinds::CARD_KEYS)
                     .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
                         match ev.keystroke.key.as_str() {
                             "tab" | "left" | "right" => {
                                 if let Some(s) = ws.wsp.sheet.as_mut() {
+                                    // Not on a button that was clicked.
+                                    window.focus(&s.buttons, cx);
                                     s.on_replace = !s.on_replace;
                                 }
                                 cx.notify();
@@ -3395,7 +3551,7 @@ impl Workspace {
                                         self.tab_names
                                             .get(&key)
                                             .cloned()
-                                            .unwrap_or_else(|| self.cold_title(t)),
+                                            .unwrap_or_else(|| self.cold_title(t, cx)),
                                     ),
                             )
                             .when(t.saved.panes.len() > 1, |d| {
@@ -3659,7 +3815,7 @@ impl Workspace {
             let (id1, id2, id3, id4, id5) =
                 (id.clone(), id.clone(), id.clone(), id.clone(), id.clone());
             let t = *template;
-            let mut actions = div().flex().items_center().gap_1().child(
+            let mut actions = div().flex().flex_wrap().items_center().gap_1().child(
                 Self::button_kind(
                     ("wsp-open", n),
                     "",
@@ -3779,6 +3935,8 @@ impl Workspace {
                     .px_3()
                     .py_2()
                     .flex()
+                    // Too narrow for both: the buttons go under the name, which keeps a readable width.
+                    .flex_wrap()
                     .items_center()
                     .gap_3()
                     .rounded(px(size::R_MD))
@@ -3798,8 +3956,9 @@ impl Workspace {
                     .child(icon("grid", 16.0, color::TEXT_SECONDARY))
                     .child(
                         div()
+                            .debug_selector(move || format!("wsp-row-text-{n}"))
                             .flex_1()
-                            .min_w_0()
+                            .min_w(px(180.0))
                             .flex()
                             .flex_col()
                             .child(
@@ -3809,6 +3968,7 @@ impl Workspace {
                                     .gap_2()
                                     .child(
                                         div()
+                                            .min_w_0()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(c(color::TEXT))
                                             .overflow_hidden()
@@ -3834,13 +3994,11 @@ impl Workspace {
             .id("workspaces-page")
             .size_full()
             .overflow_y_scroll()
-            .bg(c(color::APP))
             .track_focus(&self.wsp.page_focus)
             .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| ws.page_key(ev, window, cx)))
             .child(
                 div()
-                    .max_w(px(820.0))
-                    .mx_auto()
+                    .max_w(px(size::TOOL_PAGE))
                     .p_6()
                     .flex()
                     .flex_col()
@@ -4093,6 +4251,50 @@ mod open_all_ui_tests {
 
     fn all_ended(t: &[(String, Option<(u32, bool)>)]) -> bool {
         t.iter().all(|(_, s)| matches!(s, Some((_, true))))
+    }
+
+    #[test]
+    fn tab_reaches_replace_in_the_save_sheet() {
+        in_profile("workspace::workspaces_view::open_all_ui_tests::save_sheet_child");
+    }
+
+    /// BUG-241 and BUG-234: a name that exists asks with Cancel first; Tab goes to Replace and back, and the Enter
+    /// that typed the name, still held, answers nothing.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by tab_reaches_replace_in_the_save_sheet"]
+    fn save_sheet_child(cx: &mut TestAppContext) {
+        profile();
+        let (ws, cx) = cx.add_window_view(Workspace::new);
+        cx.update(|_, cx| crate::bindings(cx));
+        cx.run_until_parked();
+        ws.update_in(cx, |ws, window, cx| {
+            let id = id_of(ws, "lab-1");
+            ws.open_many(&[id], window, cx);
+        });
+        cx.run_until_parked();
+        let open = |cx: &mut VisualTestContext| {
+            ws.update_in(cx, |ws, window, cx| {
+                ws.open_name_sheet(NameMode::SaveWorkspace, window, cx)
+            });
+            cx.run_until_parked();
+        };
+        open(cx);
+        cx.simulate_keystrokes("enter");
+        open(cx);
+        let asked = |cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| {
+                (ws.wsp.sheet.as_ref())
+                    .filter(|s| s.replace.is_some())
+                    .map(|s| s.on_replace)
+            })
+        };
+        assert_eq!(asked(cx), None);
+        crate::held_key::hold("enter", true, cx);
+        assert_eq!(asked(cx), Some(false), "asked, and not answered");
+        cx.simulate_keystrokes("tab");
+        assert_eq!(asked(cx), Some(true));
+        cx.simulate_keystrokes("shift-tab");
+        assert_eq!(asked(cx), Some(false));
     }
 
     /// REG-140 (BUG-085), B15 as QA ran it: lab-1 is open and failed (connection refused), lab-prod too; Open all on

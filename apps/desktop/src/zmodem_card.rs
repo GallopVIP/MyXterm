@@ -53,7 +53,11 @@ pub(super) fn human(n: u64) -> String {
     }
 }
 
-fn button(id: &'static str, label: &'static str, strong: bool) -> gpui::Stateful<gpui::Div> {
+pub(super) fn button(
+    id: &'static str,
+    label: &'static str,
+    strong: bool,
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .h(px(22.0))
@@ -172,8 +176,7 @@ impl TerminalView {
                 true
             }
             Status::Offered { since, .. } if since.elapsed() >= QUIET && key == "escape" => {
-                z.pane.decline(&self.session.raw_writer());
-                cx.notify();
+                self.zm_decline(cx);
                 true
             }
             _ => false,
@@ -187,7 +190,21 @@ impl TerminalView {
         }
     }
 
+    /// A locked pane (SAFE-002) keeps the question open: an answer is input too.
+    fn zm_decline(&mut self, cx: &mut Context<Self>) {
+        if self.locked_out(cx) {
+            return;
+        }
+        if let Some(z) = &self.zm {
+            z.pane.decline(&self.session.raw_writer());
+        }
+        cx.notify();
+    }
+
     fn zm_accept(&mut self, cx: &mut Context<Self>) {
+        if self.locked_out(cx) {
+            return;
+        }
         let prod = self.link.prod();
         let Some(z) = &mut self.zm else { return };
         if prod {
@@ -347,12 +364,7 @@ impl TerminalView {
                         tr!(button, ctx = "zmodem download", "Decline (Esc)"),
                         false,
                     )
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        if let Some(z) = &v.zm {
-                            z.pane.decline(&v.session.raw_writer());
-                        }
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(|v, _, _, cx| v.zm_decline(cx))),
                 );
             }
             Status::Offered {
@@ -445,12 +457,7 @@ impl TerminalView {
                         tr!(button, ctx = "zmodem download", "Decline (Esc)"),
                         false,
                     )
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        if let Some(z) = &v.zm {
-                            z.pane.decline(&v.session.raw_writer());
-                        }
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(|v, _, _, cx| v.zm_decline(cx))),
                 );
             }
             Status::Running(p) | Status::Stopping(p) => {

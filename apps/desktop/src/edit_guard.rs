@@ -29,12 +29,51 @@ pub(super) struct EditsGuard {
     lines: Vec<String>,
     count: usize,
     prod: bool,
+    /// How many are copies of files opened as root (SFTP-101): none of those is kept. With nothing else there is no
+    /// second button.
+    as_root: usize,
     /// 0 Cancel, 1 keep, 2 discard.
     selected: usize,
     armed: bool,
     focus: FocusHandle,
     /// Issue #342 (Fable M-1): the window it was asked in, the only one that draws it (its keyboard is there).
     win: super::strips::WinId,
+}
+
+impl EditsGuard {
+    /// Cancel, keep and discard; without keep when all are copies of files opened as root.
+    fn buttons(&self) -> &'static [usize] {
+        if self.keeps() { &[0, 1, 2] } else { &[0, 2] }
+    }
+
+    fn keeps(&self) -> bool {
+        self.as_root < self.count
+    }
+
+    /// Whether button `i` deletes a changed copy: on PROD it then needs a second press.
+    fn deletes(&self, i: usize) -> bool {
+        i == 2 || i == 1 && self.as_root > 0
+    }
+
+    fn step(&mut self, by: usize) {
+        let all = self.buttons();
+        let at = all.iter().position(|b| *b == self.selected).unwrap_or(0);
+        self.selected = all[(at + by) % all.len()];
+        self.armed = false;
+    }
+}
+
+#[cfg(test)]
+impl EditsGuard {
+    pub(super) fn at_for_test(&self) -> (usize, usize) {
+        (self.selected, self.as_root)
+    }
+}
+
+/// The pane's file connections: its own, and that of Files as root.
+fn conns_in(p: &Pane, cx: &App) -> Vec<Entity<FileConn>> {
+    let root = p.files.as_ref().and_then(|f| f.read(cx).root_conn(cx));
+    p.conn.iter().cloned().chain(root).collect()
 }
 
 /// The card's words (pure, tested).
@@ -108,7 +147,7 @@ impl Workspace {
                     .panes
                     .iter()
                     .filter(|p| pane.is_none_or(|v| &p.view == v))
-                    .filter_map(|p| p.conn.clone())
+                    .flat_map(|p| conns_in(p, cx))
                     .collect(),
                 Some(Tab::Commander(v)) if pane.is_none() => vec![v.read(cx).connection().clone()],
                 _ => Vec::new(),
@@ -140,7 +179,7 @@ impl Workspace {
                             Some(v) => &p.view != v,
                             None => !tabs.contains(&i),
                         })
-                        .filter_map(|p| p.conn.clone())
+                        .flat_map(|p| conns_in(p, cx))
                         .collect(),
                     Some(Tab::Commander(v)) if pane.is_some() || !tabs.contains(&i) => {
                         vec![v.read(cx).connection().clone()]
@@ -185,7 +224,7 @@ impl Workspace {
         };
         let mut lines = Vec::new();
         let mut count = 0;
-        let mut prod = false;
+        let (mut prod, mut as_root) = (false, 0);
         for c in &conns {
             c.update(cx, |c, _| {
                 let n = c.edits.dirty_now();
@@ -194,13 +233,14 @@ impl Workspace {
                 }
                 count += n;
                 prod |= c.is_prod();
+                as_root += if c.is_root() { n } else { 0 };
                 for t in c.edits.items.iter().filter(|t| t.dirty()) {
                     let v = t.view();
-                    lines.push(format!(
-                        "{}: {} on {}",
-                        crate::file_list::display_name(&v.name),
-                        crate::file_list::display_name(&v.path),
-                        c.label
+                    lines.push(tr!(
+                        "{name}: {path} on {host}",
+                        name = crate::file_list::display_name(&v.name),
+                        path = crate::file_list::display_name(&v.path),
+                        host = c.label
                     ));
                 }
             });
@@ -219,6 +259,7 @@ impl Workspace {
             lines,
             count,
             prod,
+            as_root,
             selected: 0,
             armed: false,
             focus,
@@ -231,34 +272,38 @@ impl Workspace {
         let Some(g) = self.edits_guard.as_mut() else {
             return;
         };
+        if i == 1 && !g.keeps() {
+            return;
+        }
         if i == 0 {
             self.edits_guard = None;
             self.activate(self.active_in(window), window, cx);
             cx.notify();
             return;
         }
-        if i == 2 && g.prod && !g.armed {
+        if g.deletes(i) && g.prod && !(g.armed && g.selected == i) {
             g.armed = true;
-            g.selected = 2;
+            g.selected = i;
             cx.notify();
             return;
         }
         let Some(g) = self.edits_guard.take() else {
             return;
         };
-        if i == 2 {
-            for c in &g.conns {
-                c.update(cx, |c, cx| {
+        for c in &g.conns {
+            c.update(cx, |c, cx| {
+                if i == 2 || c.is_root() {
                     c.edits.discard_dirty();
                     cx.notify();
-                });
-            }
+                }
+            });
         }
         self.edits_guard_passed = true;
         match g.then {
             GuardThen::Quit { window_close } => {
                 if self.request_quit(window, cx) {
                     if !window_close {
+                        self.backups.restart.go();
                         quit_app(cx);
                     } else {
                         // What the main window's close handler does when nothing asks (Fable M-3: one function).
@@ -284,21 +329,161 @@ impl Workspace {
         }
     }
 
-    /// The end of the run: clean copies go, changed ones stay for the next start (the card already asked).
+    /// The end of the run: parts of interrupted downloads and clean copies go, changed ones stay for the next start (the card already asked).
     pub(super) fn close_all_edits(&mut self, cx: &mut Context<Self>) {
         for c in self.all_file_conns(cx) {
-            c.update(cx, |c, _| c.edits.close_all());
+            c.update(cx, |c, _| {
+                c.edits.close_all();
+                c.drop_kept();
+            });
+        }
+    }
+
+    /// The pane whose Files panel is in strip `s`'s dock: the one in front, unless Files as root is on in another pane of
+    /// the tab. That one then stays in the dock until it ends, so its mark and End are on screen wherever the keyboard
+    /// goes (SFTP-101, check P1).
+    pub(super) fn dock_pane(&self, s: usize, cx: &App) -> Option<&Pane> {
+        let Some(Tab::Terminal(t)) = self.tabs.get(self.active_of(s)) else {
+            return None;
+        };
+        let root = |p: &&Pane| p.files.as_ref().is_some_and(|f| f.read(cx).root_is_on(cx));
+        let front = t.pane();
+        Some(match root(&front) {
+            true => front,
+            false => t.panes.iter().find(root).unwrap_or(front),
+        })
+    }
+
+    /// Files as root is on in strip `s`'s dock.
+    pub(super) fn root_in_front(&self, s: usize, cx: &App) -> bool {
+        (self.dock_pane(s, cx))
+            .and_then(|p| p.files.as_ref())
+            .is_some_and(|f| f.read(cx).root_is_on(cx))
+    }
+
+    /// Something about Files as root changed in `panel`, of the pane showing `view`: the pane hears whether sudo is
+    /// being asked, and a copy that is still there when the connection goes is named, whatever closed it (R2 S4).
+    pub(super) fn root_changed(
+        &mut self,
+        view: &gpui::WeakEntity<TerminalView>,
+        panel: &Entity<FilesPanel>,
+        seen: &mut Option<gpui::EntityId>,
+        cx: &mut Context<Self>,
+    ) {
+        let (asked, conn) = {
+            let p = panel.read(cx);
+            (p.sudo_asked(cx), p.root_conn(cx))
+        };
+        let _ = view.update(cx, |v, cx| v.set_sudo_asked(asked, cx));
+        if let Some(conn) = conn.filter(|c| Some(c.entity_id()) != *seen) {
+            *seen = Some(conn.entity_id());
+            cx.observe_release(&conn, |ws, c: &mut FileConn, cx| {
+                c.edits.close_all();
+                let left = c.edits.stuck();
+                if !left.is_empty() {
+                    let names: Vec<String> = (left.iter())
+                        .map(|n| crate::file_list::display_name(n).into_owned())
+                        .collect();
+                    ws.banner = Some(tr!(
+                        safety,
+                        "Copies of files opened as root couldn't be deleted from this computer, because another program has them open: {names}. MyXterm deletes them at its next start.",
+                        names = names.join(", ")
+                    ));
+                    cx.notify();
+                }
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
+    /// The Files dock was hidden in strip `s`: Files as root ends in its pane and in every other pane that isn't on
+    /// screen in another window (R2 N3).
+    fn end_hidden_root(&mut self, s: usize, cx: &mut Context<Self>) {
+        let on_screen: Vec<gpui::EntityId> = (0..self.strips.len())
+            .filter(|o| *o != s)
+            .filter_map(|o| match self.tabs.get(self.active_of(o)) {
+                Some(Tab::Terminal(t)) => Some(t.pane().view.entity_id()),
+                _ => None,
+            })
+            .collect();
+        let hidden: Vec<Entity<FilesPanel>> = (self.tabs.iter())
+            .filter_map(|t| match t {
+                Tab::Terminal(t) => Some(&t.panes),
+                _ => None,
+            })
+            .flatten()
+            .filter(|p| !on_screen.contains(&p.view.entity_id()))
+            .filter_map(|p| p.files.clone())
+            .collect();
+        for files in hidden {
+            files.update(cx, |p, cx| {
+                if p.root_is_on(cx) {
+                    p.root_end(
+                        tr!("Files as root ended: the Files panel was hidden.").into(),
+                        cx,
+                    );
+                }
+            });
+        }
+    }
+
+    /// Shows or hides the Files dock. Hidden, it can't show its mark, so Files as root ends with it (SFTP-101).
+    pub(super) fn toggle_files(&mut self, s: usize, cx: &mut Context<Self>) {
+        let open = !self.dock_visible(s, cx);
+        let auto = self.active_files_auto(s);
+        let ti = self.active_of(s);
+        match self.tabs.get_mut(ti) {
+            // Auto mode: the choice belongs to this pane, and it is remembered for the panes without a
+            // choice of their own, in every tab and after a restart (issue #212 item 5): closed by hand,
+            // the dock stops opening by itself until the user opens it again.
+            Some(Tab::Terminal(t)) if auto => {
+                t.pane_mut().dock = Some(open);
+                if self.files_hidden == open {
+                    self.files_hidden = !open;
+                    self.save_settings();
+                }
+            }
+            _ => self.files_open = open,
+        }
+        if open {
+            self.ensure_files(s, cx);
+        }
+        cx.notify();
+        if !open {
+            self.end_hidden_root(s, cx);
+        }
+    }
+
+    /// The palette's "Files as root (sudo)": opens the Files panel with the card that asks, or ends the mode.
+    pub(super) fn files_as_root(&mut self, s: usize, cx: &mut Context<Self>) {
+        if !matches!(self.tabs.get(self.active_of(s)), Some(Tab::Terminal(t))
+            if matches!(t.pane().view.read(cx).identity(), Identity::Ssh(_)))
+        {
+            self.banner = Some(tr!("Files as root works in an SSH tab.").into());
+            return cx.notify();
+        }
+        if !self.dock_visible(s, cx) {
+            self.toggle_files(s, cx);
+        }
+        self.ensure_files(s, cx);
+        let panel = self.dock_pane(s, cx).and_then(|p| p.files.clone());
+        if let Some(p) = panel {
+            p.update(cx, |p, cx| {
+                if p.root_is_on(cx) {
+                    p.root_end(tr!("Files as root ended.").into(), cx)
+                } else {
+                    p.ask_root(cx)
+                }
+            });
         }
     }
 
     /// The palette's "Edit in local editor": the file selected in the active tab's Files panel.
     pub(super) fn edit_in_local_editor(&mut self, s: usize, cx: &mut Context<Self>) {
-        let panel = match self.tabs.get(self.active_of(s)) {
-            Some(Tab::Terminal(t)) => t.pane().files.clone(),
-            _ => None,
-        };
+        let panel = self.dock_pane(s, cx).and_then(|p| p.files.clone());
         match panel {
-            Some(p) => p.update(cx, |p, cx| p.edit_selected(cx)),
+            Some(p) => FilesPanel::shown(&p, cx).update(cx, |p, cx| p.edit_selected(cx)),
             None => {
                 self.banner = Some(
                     tr!("Edit in local editor works on the file selected in the Files panel of an SSH tab: open Files and select a file.")
@@ -311,12 +496,9 @@ impl Workspace {
 
     /// The palette's "Look at the selected file" (F3 in Files).
     pub(super) fn preview_file(&mut self, s: usize, cx: &mut Context<Self>) {
-        let panel = match self.tabs.get(self.active_of(s)) {
-            Some(Tab::Terminal(t)) => t.pane().files.clone(),
-            _ => None,
-        };
+        let panel = self.dock_pane(s, cx).and_then(|p| p.files.clone());
         match panel {
-            Some(p) => p.update(cx, |p, cx| p.preview_selected(cx)),
+            Some(p) => FilesPanel::shown(&p, cx).update(cx, |p, cx| p.preview_selected(cx)),
             None => {
                 self.banner = Some(
                     tr!("Select a file in the Files panel of an SSH tab first: it opens in a tab of its own.")
@@ -698,11 +880,14 @@ impl Workspace {
         );
         let m = myxterm_l10n::modal(|| {
             let (title, body, keep, discard) = guard_text(quit, g.count);
-            let discard = if g.armed {
-                tr!(safety, "Press again: {discard}", discard = discard)
-            } else {
-                discard
+            let again = |i: usize, label: String| {
+                if g.armed && g.selected == i {
+                    tr!(safety, "Press again: {discard}", discard = label)
+                } else {
+                    label
+                }
             };
+            let (keep, discard) = (again(1, keep), again(2, discard));
             (title, body, keep, discard)
         });
         let (title, body, keep, discard) = m.text;
@@ -728,15 +913,13 @@ impl Workspace {
                         .track_focus(&g.focus)
                         .on_action(cx.listener(|ws, _: &FocusNextControl, _, cx| {
                             if let Some(g) = ws.edits_guard.as_mut() {
-                                g.selected = (g.selected + 1) % 3;
-                                g.armed = false;
+                                g.step(1);
                             }
                             cx.notify();
                         }))
                         .on_action(cx.listener(|ws, _: &FocusPrevControl, _, cx| {
                             if let Some(g) = ws.edits_guard.as_mut() {
-                                g.selected = (g.selected + 2) % 3;
-                                g.armed = false;
+                                g.step(g.buttons().len() - 1);
                             }
                             cx.notify();
                         }))
@@ -747,12 +930,10 @@ impl Workspace {
                             match ev.keystroke.key.as_str() {
                                 "escape" => ws.edits_guard_press(0, window, cx),
                                 "tab" | "right" if !ev.keystroke.modifiers.shift => {
-                                    g.selected = (g.selected + 1) % 3;
-                                    g.armed = false;
+                                    g.step(1);
                                 }
                                 "tab" | "left" => {
-                                    g.selected = (g.selected + 2) % 3;
-                                    g.armed = false;
+                                    g.step(g.buttons().len() - 1);
                                 }
                                 "enter" | "space" => {
                                     let i = g.selected;
@@ -805,9 +986,19 @@ impl Workspace {
                             div()
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child(tr!(
-                                    "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
-                                )),
+                                .when(g.as_root > 0, |d| {
+                                    d.child(div().child(trn!(
+                                        safety,
+                                        n = g.as_root,
+                                        one = "{n} of them was opened as root and is deleted either way: copies of such files are never kept. To save it, press Cancel and upload it first.",
+                                        other = "{n} of them were opened as root and are deleted either way: copies of such files are never kept. To save them, press Cancel and upload them first."
+                                    )))
+                                })
+                                .when(g.keeps(), |d| {
+                                    d.child(tr!(
+                                        "Kept copies are listed in Files at the next start (Show in folder / Discard); they can't be uploaded from there."
+                                    ))
+                                }),
                         )
                         .when_some(original, |d, (otitle, obody, okeep, odiscard)| {
                             d.child(crate::lang::original_block(
@@ -828,21 +1019,24 @@ impl Workspace {
                                             ws.edits_guard_press(0, window, cx)
                                         })),
                                 )
-                                .child(
+                                .children(g.keeps().then(|| {
                                     ring(
                                         Self::button_kind("edits-guard-keep", "file", keep, ButtonKind::Secondary),
                                         g.selected == 1,
                                     )
+                                    .when(g.armed && g.selected == 1, |d| {
+                                        d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
+                                    })
                                     .on_click(cx.listener(|ws, _, window, cx| {
                                         ws.edits_guard_press(1, window, cx)
-                                    })),
-                                )
+                                    }))
+                                }))
                                 .child(
                                     ring(
                                         Self::button_kind("edits-guard-discard", "trash", discard, ButtonKind::Danger),
                                         g.selected == 2,
                                     )
-                                    .when(g.armed, |d| {
+                                    .when(g.armed && g.selected == 2, |d| {
                                         d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
                                     })
                                     .on_click(cx.listener(|ws, _, window, cx| {
@@ -873,5 +1067,66 @@ mod tests {
         for t in [title, keep, discard] {
             assert!(!t.contains("Upload"), "{t}");
         }
+    }
+
+    /// SFTP-101 (R2 S4): the end of a pane deletes its copies of files opened as root, so every way to close one asks
+    /// first ([`super::Workspace::edits_guard`]). A new caller of these has to ask too, and is then added here.
+    #[test]
+    fn every_way_to_close_a_pane_asks_about_changed_copies() {
+        let code = |src: &str| -> String {
+            let src = src.split("#[cfg(test)]\nmod ").next().unwrap_or(src);
+            (src.lines().filter(|l| !l.trim_start().starts_with("//")))
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let ws = code(include_str!("workspace.rs"));
+        let arm = ws
+            .split("TerminalEvent::CloseRequested => {")
+            .nth(1)
+            .and_then(|s| s.split("close_pane_of").next())
+            .expect("the ended session's Close");
+        assert!(arm.contains("edits_guard("), "{arm}");
+        let all = [
+            ("workspace.rs", ws),
+            ("tab_window.rs", code(include_str!("tab_window.rs"))),
+            ("tab_menu_view.rs", code(include_str!("tab_menu_view.rs"))),
+            ("pane_split.rs", code(include_str!("pane_split.rs"))),
+            ("pane_move.rs", code(include_str!("pane_move.rs"))),
+            (
+                "workspaces_view.rs",
+                code(include_str!("workspaces_view.rs")),
+            ),
+        ];
+        let calls = |what: &str| -> Vec<(&str, usize)> {
+            (all.iter())
+                .map(|(name, src)| (*name, src.matches(what).count()))
+                .filter(|(_, n)| *n > 0)
+                .collect()
+        };
+        // request_close and the close sheet after it; the sheet's pane; a tab that isn't connected has no copies.
+        assert_eq!(
+            calls("self.close_now("),
+            [
+                ("workspace.rs", 1),
+                ("tab_menu_view.rs", 1),
+                ("workspaces_view.rs", 1)
+            ]
+        );
+        // CloseRequested, close_now for the sheet's pane; request_close_pane.
+        assert_eq!(
+            calls(".close_pane_of("),
+            [("workspace.rs", 2), ("pane_split.rs", 1)]
+        );
+        assert_eq!(calls("self.close("), [("workspace.rs", 1)], "close_pane_of");
+        // The rest moves a pane or a tab: nothing ends.
+        assert_eq!(
+            calls("self.remove_tab("),
+            [
+                ("workspace.rs", 2),
+                ("tab_window.rs", 2),
+                ("pane_move.rs", 2),
+                ("workspaces_view.rs", 1)
+            ]
+        );
     }
 }

@@ -51,8 +51,10 @@ pub(crate) fn live_profile(
         timeout: _,
         // Terminal-only settings: agent connections are exec channels without a PTY.
         term: _,
+        env: _,
         command: _,
         x11: _,
+        x11_own: _,
         // Forwards belong to the human's tab that owns them, never to an agent connection.
         forwards: _,
         // Whether a person is there to answer sign-in questions: how the broker asks, not where or how strongly the
@@ -81,6 +83,7 @@ pub(crate) fn live_profile(
                 user,
                 identity_files,
                 default_identity_files,
+                certificate_files,
             } = h;
             HopPin {
                 host,
@@ -96,6 +99,10 @@ pub(crate) fn live_profile(
                 },
                 credential,
                 identity_files: identity_files
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect(),
+                certificate_files: certificate_files
                     .iter()
                     .map(|p| p.to_string_lossy().into_owned())
                     .collect(),

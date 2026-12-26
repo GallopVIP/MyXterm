@@ -68,7 +68,9 @@ async fn unknown_host_key_is_asked_first_and_not_persisted() {
         PromptKind::HostKey {
             fingerprint,
             algorithm,
+            authority,
         } => {
+            assert_eq!(*authority, None);
             assert_eq!(fingerprint, &server.host_key.fingerprint());
             assert_eq!(algorithm, "ssh-ed25519");
         }
@@ -305,31 +307,20 @@ async fn unreadable_known_hosts_refuses_instead_of_first_use() {
 }
 
 #[tokio::test]
-async fn revoked_and_cert_authority_hosts_are_refused() {
+async fn a_revoked_host_key_is_refused() {
     let server = password_server("pw1");
-    for line in [
-        format!("@revoked * {}", server.host_key.to_openssh()),
-        format!(
-            "@cert-authority [127.0.0.1]:{} {}",
-            server.port(),
-            host_key_of(&ed25519(50)).to_openssh()
-        ),
-    ] {
-        let (_d, kh) = tmp();
-        std::fs::write(&kh, format!("{line}\n")).unwrap();
-        let broker = ScriptBroker::new(vec![accept_host(), password("pw1")]);
-        let err = connect(cfg(&server, &kh), broker.clone())
-            .await
-            .unwrap_err();
-        assert!(
-            matches!(
-                err,
-                Error::HostKeyRevoked { .. } | Error::HostKeyUnsupported { .. }
-            ),
-            "{err}"
-        );
-        assert!(broker.seen().is_empty());
-    }
+    let (_d, kh) = tmp();
+    std::fs::write(
+        &kh,
+        format!("@revoked * {}\n", server.host_key.to_openssh()),
+    )
+    .unwrap();
+    let broker = ScriptBroker::new(vec![accept_host(), password("pw1")]);
+    let err = connect(cfg(&server, &kh), broker.clone())
+        .await
+        .unwrap_err();
+    assert!(matches!(err, Error::HostKeyRevoked { .. }), "{err}");
+    assert!(broker.seen().is_empty());
     assert_eq!(server.count("auth:"), 0);
 }
 
@@ -906,6 +897,33 @@ async fn key_server(seed: u8) -> (TestServer, ConnectConfig, tempfile::TempDir) 
     let mut c = cfg(&server, &kh);
     c.target = c.target.with_identity_file(key_path);
     (server, c, d)
+}
+
+/// SSH-103: between the terminal and the shell, or the command; without an answer from the server.
+#[tokio::test]
+async fn variables_go_before_the_shell() {
+    let (server, c, _d) = key_server(7).await;
+    let conn = connect(c, ScriptBroker::new(vec![])).await.unwrap();
+    let env = vec![
+        ("LANG".to_string(), "de_DE.UTF-8".to_string()),
+        ("A".to_string(), "x=y z".to_string()),
+    ];
+    let pty = || Pty::new("xterm", 80, 24).with_env(env.clone());
+    let _shell = conn.open_shell(pty()).await.unwrap();
+    let _command = conn.open_command(pty(), "true").await.unwrap();
+    let ev: Vec<String> = (server.events().into_iter())
+        .filter(|e| {
+            ["pty:", "env:", "shell", "exec:"]
+                .iter()
+                .any(|p| e.starts_with(p))
+        })
+        .collect();
+    let (first, second) = ev.split_at(4);
+    let sent = ["pty:xterm:80x24", "env:LANG=de_DE.UTF-8", "env:A=x=y z"];
+    assert_eq!(first[..3], sent);
+    assert_eq!(first[3], "shell");
+    assert_eq!(second[..3], sent);
+    assert!(second[3].starts_with("exec:"), "{ev:?}");
 }
 
 #[tokio::test]

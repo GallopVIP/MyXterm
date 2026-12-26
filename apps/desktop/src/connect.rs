@@ -16,9 +16,55 @@ pub struct SshTarget {
     pub options: SshOptions,
     /// The terminal type of a saved session (TERM-126), already checked; `None` = xterm-256color. Terminal only.
     pub term: Option<String>,
+    /// The container of this host the tab is in, or whose log it shows (PROTO-104). Set only from the containers list,
+    /// never read back from a command or saved.
+    pub container: Option<Box<myxterm_containers::Place>>,
+}
+
+/// A container tab's end of the way: "nginx", "nginx · logs".
+pub(crate) fn container_words(p: &myxterm_containers::Place) -> String {
+    match p.what {
+        myxterm_containers::What::Shell => p.name.clone(),
+        myxterm_containers::What::Logs => {
+            tr!(
+                ctx = "a tab that shows a container's log",
+                "{name} \u{b7} logs",
+                name = p.name
+            )
+        }
+    }
 }
 
 impl SshTarget {
+    /// Where a pane is, for every place that names one: [`Self::label`], and the container it is in
+    /// ("ops@web-1 › nginx").
+    pub fn place(&self) -> String {
+        match &self.container {
+            Some(p) => format!("{} \u{203a} {}", self.label(), container_words(p)),
+            None => self.label(),
+        }
+    }
+
+    /// What runs instead of the login shell: the container's command, else the session's own remote command.
+    fn run(&self) -> Option<String> {
+        match &self.container {
+            Some(p) => Some(p.command()),
+            None => self.remote_command().map(str::to_string),
+        }
+    }
+
+    /// This target was made anew from its saved session: it stays in the container, or the tmux session, that
+    /// `current` is in.
+    pub(crate) fn stay_in(&mut self, current: &SshTarget) {
+        let command = current.options.remote_command.as_deref();
+        if current.container.is_some() {
+            self.container = current.container.clone();
+            self.options.remote_command = None;
+        } else if command.and_then(myxterm_tmux::target_of).is_some() {
+            self.options.remote_command = command.map(str::to_string);
+        }
+    }
+
     /// `user@host:port` for display (identity strip, tab title).
     pub fn label(&self) -> String {
         let mut s = String::new();
@@ -76,7 +122,9 @@ impl SshTarget {
             // #346: a session with legacy algorithms never shares a master with one without them (or with other
             // switches): `%C` doesn't cover the algorithm options, and a modern tab must not ride a connection that
             // was set up with SHA-1 key exchange.
-            let legacy = self.legacy_options();
+            let mut legacy = self.legacy_options();
+            // SSH-103: ssh's master sends its own variables with every session it carries.
+            legacy.extend(self.env_option());
             // Issue #335: the tab that runs forwards is always its own master (never a client of another tab's
             // master, which would keep its listeners after this tab closes), and no other tab rides it.
             let forwards = self.forward_args();
@@ -115,10 +163,19 @@ impl SshTarget {
         if let Some(i) = &self.identity_file {
             args.extend(["-i".to_string(), i.clone()]);
         }
+        // SSH-006. Checked by `from_entry`; the same call decides there, so nothing is left out here in silence.
+        if let Some(c) = &self.options.certificate_file
+            && let Ok(o) = myxterm_tunnels::certificate_option(c)
+        {
+            args.extend(["-o".to_string(), o]);
+        }
         // #346: the session's legacy algorithms, also for the Files panel (it may open the connection itself). Target
         // only: options given on the command line apply to the destination, not to `-J` jump hosts (ssh(1),
         // ProxyJump), which keep the user's own ssh_config.
         for o in self.legacy_options() {
+            args.extend(["-o".to_string(), o]);
+        }
+        if let Some(o) = self.env_option() {
             args.extend(["-o".to_string(), o]);
         }
         args
@@ -161,6 +218,14 @@ impl SshTarget {
     }
 
     /// `KexAlgorithms=+…` and friends for system OpenSSH, in a fixed order; empty when no switch is on.
+    /// `SetEnv="A=1" "B=2"` (SSH-103): one option, since ssh takes the first `SetEnv` only. [`from_entry`] refuses values
+    /// that need more than the quotes.
+    fn env_option(&self) -> Option<String> {
+        let env = &self.options.env;
+        let quoted: Vec<String> = env.iter().map(|e| format!("\"{e}\"")).collect();
+        (!env.is_empty()).then(|| format!("SetEnv={}", quoted.join(" ")))
+    }
+
     fn legacy_options(&self) -> Vec<String> {
         self.legacy().openssh_options()
     }
@@ -266,9 +331,13 @@ impl SshTarget {
         if let Some(s) = o.connect_timeout_secs {
             opt("ConnectTimeout", s.to_string());
         }
-        if let Some(cmd) = &o.remote_command {
+        let command = match &self.container {
+            Some(p) => Some(p.command()),
+            None => o.remote_command.clone(),
+        };
+        if let Some(cmd) = command {
             // One argv element; OpenSSH hands it to the remote login shell. Nothing is interpreted locally.
-            opt("RemoteCommand", cmd.clone());
+            opt("RemoteCommand", cmd);
             opt("RequestTTY", "yes".into());
         }
         // Issue #335: the session's forwards (only on the tab that owns them). A forward that can't start is ssh's
@@ -445,14 +514,11 @@ impl SystemX11 {
                 notice: Some(grid_notice_available(name, &status.line())),
                 start_xquartz: false,
             },
-            myxterm_ssh::X11Status::Unavailable {
-                reason,
-                can_start_xquartz,
-            } => SystemX11 {
+            myxterm_ssh::X11Status::Unavailable { reason, why } => SystemX11 {
                 mode,
                 display: None,
                 notice: Some(grid_notice_unavailable(reason)),
-                start_xquartz: *can_start_xquartz,
+                start_xquartz: *why == myxterm_ssh::X11Why::XQuartzStopped,
             },
         }
     }
@@ -824,6 +890,7 @@ pub fn parse(input: &str) -> Result<SshTarget, String> {
 #[derive(Clone, Copy)]
 enum TextField {
     KeyFile,
+    CertificateFile,
     RemoteCommand,
 }
 
@@ -831,6 +898,12 @@ fn clean_text(what: TextField, v: &str, max: usize) -> Result<(), String> {
     if v.len() > max {
         return Err(match what {
             TextField::KeyFile => tr!("key file is too long (max {max} characters)", max = max),
+            TextField::CertificateFile => {
+                tr!(
+                    "certificate file is too long (max {max} characters)",
+                    max = max
+                )
+            }
             TextField::RemoteCommand => {
                 tr!(
                     "remote command is too long (max {max} characters)",
@@ -842,6 +915,7 @@ fn clean_text(what: TextField, v: &str, max: usize) -> Result<(), String> {
     if v.chars().any(char::is_control) {
         return Err(match what {
             TextField::KeyFile => tr!("key file can't contain control characters"),
+            TextField::CertificateFile => tr!("certificate file can't contain control characters"),
             TextField::RemoteCommand => tr!("remote command can't contain control characters"),
         }
         .into());
@@ -850,6 +924,29 @@ fn clean_text(what: TextField, v: &str, max: usize) -> Result<(), String> {
 }
 
 /// Validated SSH target of a saved session (the session editor shows the error next to the field).
+/// The session's variables (SSH-103), or why they can't be used.
+fn check_env(env: &[String]) -> Result<Vec<(&str, &str)>, String> {
+    use myxterm_sessions::EnvProblem as P;
+    myxterm_sessions::check_env(env).map_err(|p| match p {
+        P::TooMany => tr!(
+            "environment variables: at most {n}",
+            n = myxterm_sessions::MAX_ENV
+        ),
+        P::Name(name) => tr!(
+            "environment variables: `{name}` isn't NAME=value with a name of letters, digits and _",
+            name = name
+        ),
+        P::Term => {
+            tr!("environment variables: TERM is set with Terminal type on the Terminal page").into()
+        }
+        P::Twice(name) => tr!("environment variables: {name} is there twice", name = name),
+        P::Value(name) => tr!(
+            "environment variable {name}: the value is too long or has a control character",
+            name = name
+        ),
+    })
+}
+
 pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
     let host = e.host.trim();
     if host.is_empty() {
@@ -874,9 +971,19 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
     if let Some(i) = e.identity_file.as_deref() {
         clean_text(TextField::KeyFile, i, 1024)?;
     }
+    if let Some(c) = e.ssh.certificate_file.as_deref() {
+        clean_text(TextField::CertificateFile, c, 1024)?;
+        if myxterm_tunnels::certificate_option(c).is_err() {
+            return Err(tr!(
+                "certificate file: the path can't be empty or contain a double quote or {variable}",
+                variable = "${"
+            ));
+        }
+    }
     if let Some(cmd) = e.ssh.remote_command.as_deref() {
         clean_text(TextField::RemoteCommand, cmd, 1024)?;
     }
+    check_env(&e.ssh.env)?;
     e.ssh.validate_proxy()?;
     if let Some(v) = e.ssh.keepalive_secs
         && !(1..=3600).contains(&v)
@@ -901,8 +1008,18 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
         term: e
             .term_type()
             .map(|t| (t != myxterm_sessions::DEFAULT_TERM).then(|| t.to_string()))?,
+        container: None,
     };
     if !t.is_builtin() {
+        // ssh's own quoting differs between its versions, and newer ones fill in % and ${…} here.
+        let odd = |v: &str| v.contains(['"', '\\', '%']) || v.contains("${");
+        if let Some((name, _)) = check_env(&t.options.env)?.into_iter().find(|(_, v)| odd(v)) {
+            return Err(tr!(
+                "environment variable {name}: with the system OpenSSH the value can't contain a double quote, a backslash, % or {variable}; turn on the built-in SSH engine in Advanced SSH",
+                name = name,
+                variable = "${"
+            ));
+        }
         if t.has_proxy() && t.jump.is_some() {
             return Err(tr!(
                 "system ssh can't combine a proxy with jump hosts (it would drop the proxy): turn on the built-in SSH engine in Advanced SSH, or remove the jump hosts"
@@ -1215,6 +1332,9 @@ impl SshTarget {
         if let Some(i) = &self.identity_file {
             hop.identity_files.push(expand_home(i));
         }
+        if let Some(c) = &self.options.certificate_file {
+            hop.certificate_files.push(expand_home(c));
+        }
         hop.default_identity_files = defaults.clone();
         // Portable mode: MyXterm's own data/ssh/known_hosts only, never the host computer's (APP-101, ADR-0010).
         let known = match myxterm_paths::known_hosts_override() {
@@ -1255,7 +1375,7 @@ impl SshTarget {
         t.keepalive = secs(self.options.keepalive_secs);
         t.timeout = secs(self.options.connect_timeout_secs);
         // Issue #292: runs on the PTY instead of the login shell, as with `ssh -t` (already checked by `clean_text`).
-        t.command = self.remote_command().map(str::to_string);
+        t.command = self.run();
         // #346: the target hop only (`Target::connect_config`).
         t.legacy = self.legacy();
         // Issue #335: set by the workspace only on the tab that owns the session's forwards.
@@ -1263,6 +1383,9 @@ impl SshTarget {
         if let Some(term) = &self.term {
             t.term = term.clone();
         }
+        t.env = (check_env(&self.options.env)?.into_iter())
+            .map(|(n, v)| (n.to_owned(), v.to_owned()))
+            .collect();
         Ok(t)
     }
 }
@@ -1531,7 +1654,15 @@ mod tests {
             parse("ssh -p 2222 -J ops@bastion:2200,gw -i ~/keys/id_lab root@db.lab").expect("ok");
         t.options.keepalive_secs = Some(20);
         t.options.connect_timeout_secs = Some(5);
+        t.options.certificate_file = Some("~/keys/id lab%1-cert.pub".into());
+        assert!(
+            t.shared_options()
+                .contains(&"CertificateFile=\"~/keys/id lab%%1-cert.pub\"".to_string())
+        );
         let b = t.builtin(Some("me")).expect("builtin");
+        let cert = &b.hop.certificate_files[0];
+        assert!(cert.is_absolute() && cert.ends_with("keys/id lab%1-cert.pub"));
+        assert!(b.jumps.iter().all(|j| j.certificate_files.is_empty()));
         assert_eq!(b.hop.label(), "root@db.lab:2222");
         assert_eq!(b.jumps.len(), 2);
         assert_eq!(b.jumps[0].label(), "ops@bastion:2200");
@@ -1973,6 +2104,39 @@ mod tests {
     /// R1 B3: `%C` doesn't cover the ProxyCommand, so a proxied session gets its own control socket and never
     /// attaches to a direct session's master to the same user@host:port (terminal and Files alike).
     #[cfg(unix)]
+    /// SSH-103: one `SetEnv`, on a master of its own (a master sends its own variables with every session it carries).
+    #[test]
+    fn variables_go_to_both_engines() {
+        use myxterm_sessions::Engine;
+        let mut e = myxterm_sessions::entry("db", "db.example", Some("ops"), None);
+        e.ssh.engine = Engine::System;
+        let plain = from_entry(&e).unwrap();
+        assert!(!plain.command().args.iter().any(|a| a.starts_with("SetEnv")));
+        e.ssh.env = vec!["LANG=de_DE.UTF-8".into(), "A=x y".into()];
+        let t = from_entry(&e).unwrap();
+        let args = t.command().args;
+        assert!(
+            args.iter()
+                .any(|a| a == r#"SetEnv="LANG=de_DE.UTF-8" "A=x y""#),
+            "{args:?}"
+        );
+        assert_ne!(plain.control_key(), t.control_key());
+        let path = |a: &[String]| a.iter().find(|a| a.starts_with("ControlPath=")).cloned();
+        if control_dir().is_some() {
+            assert_ne!(path(&plain.command().args), path(&args));
+        }
+        for bad in ["A=a\"b", "A=a\\b", "A=%h", "A=${HOME}"] {
+            e.ssh.engine = Engine::System;
+            e.ssh.env = vec![bad.into()];
+            assert!(from_entry(&e).is_err(), "{bad}");
+            e.ssh.engine = Engine::Builtin;
+            let b = from_entry(&e).unwrap().builtin(Some("me")).unwrap();
+            assert_eq!(b.env, [("A".to_string(), bad[2..].to_string())]);
+        }
+        e.ssh.env = vec!["TERM=vt100".into()];
+        assert!(from_entry(&e).is_err());
+    }
+
     #[test]
     fn proxied_and_direct_sessions_never_share_a_control_master() {
         use myxterm_sessions::{Engine, ProxyKind};
@@ -2211,7 +2375,7 @@ mod tests {
     fn system_x11_decisions() {
         let none = myxterm_ssh::X11Status::Unavailable {
             reason: "no X server".into(),
-            can_start_xquartz: false,
+            why: myxterm_ssh::X11Why::NoServer,
         };
         assert_eq!(
             SystemX11::decide(X11Forward::Off, &xquartz()),
@@ -2240,7 +2404,7 @@ mod tests {
         assert!(!n.start_xquartz);
         let stopped = myxterm_ssh::X11Status::Unavailable {
             reason: "XQuartz is installed but DISPLAY isn't set".into(),
-            can_start_xquartz: true,
+            why: myxterm_ssh::X11Why::XQuartzStopped,
         };
         let s = SystemX11::decide(X11Forward::Untrusted, &stopped);
         assert!(s.start_xquartz && s.display.is_none());

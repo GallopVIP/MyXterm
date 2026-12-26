@@ -352,18 +352,23 @@ pub(crate) fn disconnect_sheet(tab: &str, live: &[LivePane], sharing: &Sharing) 
     s
 }
 
+/// "2 runs on hosts in progress are cancelled."
+pub(crate) fn runs_cancelled(runs: usize) -> String {
+    trn!(
+        safety,
+        n = runs,
+        one = "{n} run on hosts in progress is cancelled.",
+        other = "{n} runs on hosts in progress are cancelled."
+    )
+}
+
 /// [`sheet`] for a close that also cancels `runs` running "Run on hosts" jobs (TAB_MENU_R1 S2: a bulk close must
 /// say so, even when the run is the only live thing in it).
 pub(crate) fn sheet_with_runs(scope: &Scope, live: &[LivePane], runs: usize) -> Sheet {
     if runs == 0 {
         return sheet(scope, live);
     }
-    let cancelled = trn!(
-        safety,
-        n = runs,
-        one = "{n} run on hosts in progress is cancelled.",
-        other = "{n} runs on hosts in progress are cancelled."
-    );
+    let cancelled = runs_cancelled(runs);
     if live.is_empty() {
         return Sheet {
             title: title_of(Verb::Close, scope),
@@ -385,6 +390,70 @@ pub(crate) fn sheet_with_runs(scope: &Scope, live: &[LivePane], runs: usize) -> 
     s
 }
 
+/// The sheet for closing FTP and S3 tabs with `work` transfers and file operations in progress: they end with the tab's own
+/// connection (one over an SSH tab goes on in that tab).
+pub(crate) fn with_files_work(mut s: Sheet, work: usize) -> Sheet {
+    if work == 0 {
+        return s;
+    }
+    let ends = trn!(
+        safety,
+        n = work,
+        one = "{n} transfer or file operation in progress stops part-way; an incomplete file or upload may stay on the server.",
+        other = "{n} transfers or file operations in progress stop part-way; incomplete files or uploads may stay on the server."
+    );
+    s.tail = if s.tail.is_empty() {
+        ends
+    } else {
+        sentences(&s.tail, &ends)
+    };
+    s
+}
+
+/// The sheet for closing tabs that are the only ones to know of parts of unfinished uploads: `names` of the files, of
+/// `all` there are.
+pub(crate) fn with_leftovers(mut s: Sheet, mut names: Vec<String>, all: usize) -> Sheet {
+    if all == 0 {
+        return s;
+    }
+    if all > names.len() {
+        let n = all - names.len();
+        names.push(trn!(
+            ctx = "file names",
+            n = n,
+            one = "{n} more",
+            other = "{n} more"
+        ));
+    }
+    let stays = trn!(
+        safety,
+        n = all,
+        one = "Parts of {n} unfinished upload stay on the server and take paid space there, unless a last try while closing removes them: {names}.",
+        other = "Parts of {n} unfinished uploads stay on the server and take paid space there, unless a last try while closing removes them: {names}.",
+        names = and_list(names)
+    );
+    s.tail = if s.tail.is_empty() {
+        stays
+    } else {
+        sentences(&s.tail, &stays)
+    };
+    s
+}
+
+/// `s`, and what else stops with it.
+pub(crate) fn also(mut s: Sheet, work: &Sharing) -> Sheet {
+    let stops = work.phrase();
+    if !stops.is_empty() {
+        let also = also_stops(&stops);
+        s.tail = if s.tail.is_empty() {
+            also
+        } else {
+            sentences(&s.tail, &also)
+        };
+    }
+    s
+}
+
 /// The Quit confirmation: [`sheet_with_runs`] plus what else quitting stops, the running tunnels, transfers and file
 /// operations (BUG-064: they stopped without a question when nothing else was live). `work` alone makes Quit ask.
 pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Sheet {
@@ -401,16 +470,7 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
             original: None,
         };
     }
-    let mut s = sheet_with_runs(&Scope::Quit, live, runs);
-    if !stops.is_empty() {
-        let also = also_stops(&stops);
-        s.tail = if s.tail.is_empty() {
-            also
-        } else {
-            sentences(&s.tail, &also)
-        };
-    }
-    s
+    also(sheet_with_runs(&Scope::Quit, live, runs), work)
 }
 
 /// Builds the confirmation for closing `scope`, which holds the live panes `live` (at least one; a close with
@@ -619,6 +679,28 @@ mod tests {
         }
     }
 
+    /// Nobody else names the parts an upload left on a server: the question before the tab goes does, and how many more.
+    #[test]
+    fn files_with_parts_on_a_server_are_named_before_the_tab_closes() {
+        let base = || {
+            sheet(
+                &Scope::Tab("nas".into()),
+                &[ssh("nas", "key@nas:9000", None, None)],
+            )
+        };
+        assert_eq!(with_leftovers(base(), Vec::new(), 0).tail, base().tail);
+        let one = with_leftovers(base(), vec!["a.iso".into()], 1).tail;
+        assert!(
+            one.contains("unfinished upload stay on the server"),
+            "{one}"
+        );
+        let many = with_leftovers(base(), vec!["a.iso".into(), "b.iso".into()], 7).tail;
+        assert!(
+            many.contains("a.iso, b.iso") && many.contains("5 more"),
+            "{many}"
+        );
+    }
+
     /// Issue #360 T8/T10: a closing ADMIN shell is named on the sheet (tag and words); it never makes the sheet a
     /// PROD sheet.
     #[test]
@@ -734,6 +816,24 @@ mod tests {
         let s = sheet(&Scope::Pane, &[ssh("box", "me@box", None, None)]);
         assert_eq!(s.title, "Close \u{201c}box\u{201d}?");
         assert!(!s.prod);
+    }
+
+    /// UI_BATCH_0.1.6_R1 S1: closing a tab says that its transfer stops, as Disconnect and Quit do.
+    #[test]
+    fn a_close_names_the_transfers_it_stops() {
+        let live = [ssh("db", "pg@db", None, None)];
+        let plain = sheet_with_runs(&Scope::Tab("db".into()), &live, 0);
+        assert_eq!(also(plain.clone(), &Sharing::default()), plain);
+        let work = Sharing {
+            transfers: 1,
+            ..Sharing::default()
+        };
+        let s = also(plain, &work);
+        assert!(
+            s.tail.contains("1 transfer in progress (cancelled"),
+            "{}",
+            s.tail
+        );
     }
 
     /// BUG-064: quitting with only tunnels or transfers running asks too, and names them; with sessions as well, the

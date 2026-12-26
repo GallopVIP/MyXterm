@@ -9,8 +9,10 @@
 //!
 //! Security policy (ENGINEERING_RULES §5, VAULT_SESSION_EDITOR_R1):
 //! - **Host keys:** `Known` connects; `Unknown` asks the broker (connect once; persisting is the separate
-//!   [`KnownHosts::add`]); `Changed`, `@revoked` and `@cert-authority`-only hosts are always refused, before any credential
-//!   is sent. Every jump hop is verified the same way.
+//!   [`KnownHosts::add`]); `Changed` and `@revoked` are always refused, before any credential is sent. Every jump hop is
+//!   verified the same way.
+//! - **Host certificates** are asked for only when an `@cert-authority` line covers the host, and trusted only when every
+//!   check passes. A covered host without a good one is a question that warns, never an ordinary first use (SSH-006).
 //! - **Secrets** come only from [`Broker::prompt`], labelled with the hop. Each kind is asked at most once per hop unless
 //!   the broker opts into a retry; a rejected password is never re-sent; Cancel aborts with nothing sent.
 //! - **No `~/.ssh/config`** is read and nothing is written implicitly. Legacy algorithms (SHA-1 `ssh-rsa` host keys,
@@ -27,6 +29,7 @@
 #![forbid(unsafe_code)]
 
 mod broker;
+mod certs;
 mod channel;
 mod client;
 mod config;
@@ -38,11 +41,16 @@ pub mod keys;
 mod known_hosts;
 mod paths;
 pub mod proxy;
+pub mod timeline;
 pub mod x11;
 
 pub use broker::{
     Answer, AuthOutcome, Broker, ConnectPhase, HopLabel, HostKeyStatus, KbdPrompt, KeyFileProblem,
     MAX_ATTEMPTS, MAX_KBD_PROMPTS, Notice, Prompt, PromptKind, PromptKindTag, Secret, Unverified,
+};
+pub use certs::{
+    AuthorityGap, CertDoubt, CertFileProblem, CertProblem, CertSummary, CertifiedHold,
+    HostCertificate, HostsLine, UserCertificate, utc_minute,
 };
 /// The receive window every channel grants its peer (consumer-driven, ADR-0004 point 5).
 pub use channel::WINDOW as CHANNEL_WINDOW;
@@ -57,7 +65,7 @@ pub use config::{
     AgentConnectSpec, AgentSource, AuthMethods, ConnectConfig, HopConfig, Keepalive,
     LegacyAlgorithms, ReplacedHost,
 };
-pub use connection::{Connection, ExecFailure, SftpStream, connect};
+pub use connection::{Connection, ExecFailure, SftpStream, connect, connect_recorded};
 pub use error::{Error, ErrorKind, Result};
 pub use forward::{
     DynamicForward, ForwardHandle, LocalForward, REMOTE_CANCEL_TIMEOUT, RemoteForward,
@@ -73,4 +81,4 @@ pub use proxy::{Proxy, ProxyAuth, ProxyKind, ProxyServer};
 /// Re-exported so callers of [`Connection::open_sftp`] need no direct russh-sftp dependency (the one russh-family type in
 /// the API until our own SFTP engine lands).
 pub use russh_sftp::client::SftpSession;
-pub use x11::{X11Forwarding, X11Mode, X11Outcome, X11Status, XDisplay};
+pub use x11::{X11Forwarding, X11Mode, X11Outcome, X11Status, X11Why, XDisplay};

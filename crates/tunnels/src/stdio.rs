@@ -12,11 +12,14 @@
 //!   time, KILL) and reaps the child.
 //! - [`ssh_failure`] and [`StderrTail`]: ssh's last stderr lines (8 of at most 200 characters), read all the time,
 //!   matched by whole fixed lines where ssh's wording is fixed.
+//! - [`carry`]: the same stream for a client inside the app (Telnet, TUN-101): blocking reads with a time limit.
 //! - [`relay`]: the tab's whole tunnel lifetime: relay threads, the first-byte timer and how the tunnel ended.
 
+pub mod carry;
 pub mod relay;
 
 use crate::{SshVia, ValidationError, err, host_port, valid_host};
+use myxterm_spawn_lock::SpawnAlone as _;
 use std::collections::VecDeque;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -116,6 +119,9 @@ pub fn stdio_args(
     if let Some(i) = &via.identity_file {
         args.extend(["-i".to_string(), i.clone()]);
     }
+    if let Some(c) = &via.certificate_file {
+        args.extend(["-o".to_string(), crate::certificate_option(c)?]);
+    }
     let target = target_host.trim();
     let target = target
         .strip_prefix('[')
@@ -192,7 +198,7 @@ pub fn spawn_stdio(program: &Path, args: &[String]) -> std::io::Result<StdioChil
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
-    let mut child = cmd.spawn()?;
+    let mut child = cmd.spawn_alone()?;
     // Windows: into the job before any relay thread or byte (review VNC-TUNNEL-R2 S5); a ProxyJump child started
     // later is in it too, and closing the guard's handle ends them all.
     #[cfg(windows)]
@@ -542,6 +548,7 @@ mod tests {
             destination: "admin@gw.example.test:2222".into(),
             jump: Some("hop1.example.test, hop2.example.test".into()),
             identity_file: Some("/home/u/.ssh/id_ed25519".into()),
+            certificate_file: None,
         };
         let a = stdio_args(&v, "192.0.2.20", 5901, None).unwrap();
         let mut want: Vec<String> = vec!["-T".into()];

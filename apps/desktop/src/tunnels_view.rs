@@ -65,6 +65,8 @@ pub enum TunnelsEvent {
         credential: String,
         label: String,
     },
+    /// Which program on this computer holds this port? (Network tools, Local ports)
+    WhoHolds(u16),
 }
 
 impl gpui::EventEmitter<TunnelsEvent> for TunnelsView {}
@@ -95,6 +97,8 @@ pub struct TunnelsView {
     form: Option<Form>,
     confirm_delete: Option<String>,
     notice: Option<String>,
+    /// The tunnel that just couldn't start, and why.
+    refused: Option<(String, String)>,
     focus: FocusHandle,
     _events: gpui::Task<()>,
     _query_sub: Option<gpui::Subscription>,
@@ -203,6 +207,7 @@ impl TunnelsView {
             form: None,
             confirm_delete: None,
             notice: None,
+            refused: None,
             focus: cx.focus_handle(),
             _events: events,
             _query_sub: None,
@@ -231,6 +236,43 @@ impl TunnelsView {
             }
         }
         cx.notify();
+    }
+
+    /// Sync sent these sessions to another place (SYNC-001, code review N4). A person took that, and decided nothing about
+    /// the tunnels through them: they no longer start or reconnect by themselves, and accept only this computer. One that
+    /// is up goes on, where it was. `Err`: that couldn't be saved.
+    pub fn rerouted(&mut self, sessions: &[String], cx: &mut Context<Self>) -> Result<(), String> {
+        let store = self.store.as_mut().map_err(|e| e.clone())?;
+        let ids = store.rerouted(sessions).map_err(|e| e.to_string())?;
+        for id in ids {
+            // Its Start was pressed for the old place.
+            if self.reading.remove(&id)
+                && let Some(t) = self.store.as_ref().ok().and_then(|s| s.get(&id))
+            {
+                self.notice = Some(tr!(
+                    "\u{201c}{name}\u{201d} changed while its sign-in was read; it wasn't started. Start it again.",
+                    name = t.name.as_str()
+                ));
+            }
+            self.runner.hold_reconnect(&id);
+            self.builtin.set_moved(&id);
+            for (state, builtin) in [
+                (self.runner.state(&id), false),
+                (self.builtin.state(&id), true),
+            ] {
+                // It is on its way to the old place, or would go again.
+                if state.is_active() && state != State::Up {
+                    if builtin {
+                        self.builtin.stop(&id);
+                    } else {
+                        self.runner.stop(&id);
+                    }
+                }
+            }
+        }
+        self.armed = None;
+        cx.notify();
+        Ok(())
     }
 
     /// Which tunnels are PROD by their carrier or any hop (Fable M3).
@@ -409,6 +451,7 @@ impl TunnelsView {
             self.prod_network_allowed = true;
         }
         self.notice = None;
+        self.refused = None;
         let result = match t.engine {
             Engine::System => match t.via.resolve(&self.sessions) {
                 Ok(carrier) => {
@@ -427,6 +470,7 @@ impl TunnelsView {
             }
         };
         if let Err(e) = result {
+            self.refused = Some((id.to_owned(), e.clone()));
             self.notice = Some(e);
         }
     }
@@ -516,6 +560,7 @@ impl TunnelsView {
         let started = crate::ssh_tab::tunnel_plan(clicked, &self.sessions)
             .and_then(|plan| self.start_planned(clicked, &plan, window, cx));
         if let Err(e) = started {
+            self.refused = Some((clicked.id.clone(), e.clone()));
             self.notice = Some(e);
         }
     }
@@ -570,8 +615,8 @@ impl TunnelsView {
         cx: &mut Context<Self>,
     ) {
         match ev {
-            // Only a tab's failure card has that button.
-            AuthEvent::EditSession => {}
+            // Only a tab's failure card has these buttons.
+            AuthEvent::EditSession | AuthEvent::Details => {}
             AuthEvent::Changed => {
                 // C4: the order in which panes began to ask decides which card is shown.
                 // A tunnel leaves the order when its sign-in ends (`pane_after`), not between two cards.
@@ -1181,6 +1226,14 @@ impl TunnelsView {
     }
 }
 
+/// The port of this computer that another program holds, when that is `why` the tunnel doesn't listen.
+fn taken_port(t: &Tunnel, why: &str) -> Option<u16> {
+    let ours = t.kind != Kind::Remote && t.bind_port != 0;
+    // l10n: not-ui the words of the system and of the tunnel engine
+    let taken = why.to_ascii_lowercase().contains("already in use");
+    (ours && taken).then_some(t.bind_port)
+}
+
 impl Render for TunnelsView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut body = div().flex_1().flex().flex_col().gap_3();
@@ -1257,6 +1310,11 @@ impl Render for TunnelsView {
                         }
                         _ => None,
                     };
+                    let refused = self.refused.as_ref().filter(|(id, _)| *id == t.id);
+                    let taken = [detail.as_deref(), refused.map(|(_, e)| e.as_str())]
+                        .into_iter()
+                        .flatten()
+                        .find_map(|why| taken_port(t, why));
                     let prod = self.is_prod(&t.id);
                     // An up tunnel's pane is kept (C5) but not drawn.
                     let sign_in = self
@@ -1411,6 +1469,21 @@ impl Render for TunnelsView {
                                     )
                                 }
                             })
+                            .children(taken.map(|port| {
+                                div().flex().child(
+                                    Workspace::button_kind(
+                                        "t-who",
+                                        "search",
+                                        tr!("What uses port {port}?", port = port),
+                                        crate::workspace::ButtonKind::Secondary,
+                                    )
+                                    .id(("who", i))
+                                    .debug_selector(move || format!("tunnel-who-{i}"))
+                                    .on_click(cx.listener(
+                                        move |_, _, _, cx| cx.emit(TunnelsEvent::WhoHolds(port)),
+                                    )),
+                                )
+                            }))
                             .when_some(detail, |d, r| {
                                 d.child(
                                     div()
@@ -1423,7 +1496,8 @@ impl Render for TunnelsView {
                             .when_some(
                                 self.last_log
                                     .get(&id3)
-                                    .filter(|_| !matches!(state, State::Up))
+                                    // Stopped by hand: "Listening on …" isn't true any more.
+                                    .filter(|_| !matches!(state, State::Up | State::Stopped))
                                     .cloned(),
                                 |d, l| {
                                     d.child(
@@ -1525,6 +1599,28 @@ mod ui_tests {
     const KEY: &str =
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIM8/1OxuVJfoJwfOegTJmVYKog1p11Ojnp0PmCJDhdF";
 
+    #[test]
+    fn a_taken_port_is_named_only_for_this_computer() {
+        let via = Via::Session("s".into());
+        let mut t = Tunnel::new("db", Kind::Local, 8080, via);
+        let real = myxterm_tunnels::StartError::PortInUse {
+            host: "127.0.0.1".into(),
+            port: 8080,
+        };
+        assert_eq!(taken_port(&t, &real.to_string()), Some(8080));
+        assert_eq!(
+            taken_port(&t, "Address already in use (os error 48)"),
+            Some(8080)
+        );
+        assert_eq!(taken_port(&t, "connection refused"), None);
+        t.kind = Kind::Remote;
+        assert_eq!(
+            taken_port(&t, &real.to_string()),
+            None,
+            "a port of the server"
+        );
+    }
+
     fn password(host: &str) -> Card {
         let key = HostKey::from_openssh(KEY).expect("test key");
         let ask = Ask::Ssh(Box::new(Prompt {
@@ -1610,6 +1706,7 @@ mod ui_tests {
                 TunnelsEvent::AssignCredential { credential, .. } => {
                     seen.borrow_mut().push(credential.clone())
                 }
+                TunnelsEvent::WhoHolds(_) => {}
             })
             .detach()
         });

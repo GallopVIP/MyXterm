@@ -248,12 +248,14 @@ mod tests {
             ("apps/desktop/src/run_on.rs", "asks_each_time(e)"),
             ("apps/desktop/src/agents_profiles.rs", "asks_each_time(e)"),
             ("apps/desktop/src/remote_desktop.rs", "asks_each_time(via)"),
+            ("apps/desktop/src/telnet_via.rs", "asks_each_time(v)"),
             ("apps/desktop/src/ssh_tab.rs", "asks_each_time(e)"),
             ("apps/desktop/src/vnc_view.rs", "v.ssh.ask_sign_in"),
             ("crates/tunnels/src/lib.rs", "e.ssh.ask_sign_in"),
             // Defines it; and tests only.
             ("apps/desktop/src/connect.rs", "fn asks_each_time"),
             ("apps/desktop/src/reconnect.rs", "mod tests"),
+            ("apps/desktop/src/sync_page_tests.rs", "in_profile"),
             ("apps/desktop/src/who.rs", ""),
         ];
         let calls = ["connect::from_entry", "SshVia::from_entry"];

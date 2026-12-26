@@ -8,12 +8,17 @@ use std::sync::OnceLock;
 
 /// What `--help` prints. Every other argument is for MyXterm's own helpers.
 pub(crate) const HELP: &str = "\
-Usage: myxterm [--new] [--session <folder/name>]... [--workspace <name>]...
+Usage: myxterm [--new] [--session <folder/name>]... [--workspace <name>]... [--folder <path>]...
+               [--drop-terminal]
 
   --session <folder/name>  open a saved session; the name alone is enough if only one session has it.
                            For a name that starts with --, write --session=<name>.
   --workspace <name>       open a saved workspace
+  --folder <path>          open a local terminal in that folder, always in a new window
   --new                    open them in a separate MyXterm, also when one is running
+  --drop-terminal          show the drop-down terminal of the MyXterm that is running, or hide it: for a
+                           shortcut of the desktop, where a program can't have a key of its own. It is
+                           turned on in Settings, Terminal.
 
 If MyXterm is running, it adds them as tabs that wait for Connect, behind the tab in front.
 Otherwise a new window opens: sessions connect, except production sessions and those with
@@ -35,6 +40,8 @@ On Windows, use `start /wait myxterm ...` in a script to get the code.
 pub(crate) enum Open {
     Session(String),
     Workspace(String),
+    /// A local terminal in this folder (APP-109). Never handed to a running MyXterm.
+    Folder(String),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -44,26 +51,43 @@ pub(crate) struct Request {
     pub new: bool,
     /// Options without a name after them.
     pub incomplete: Vec<&'static str>,
+    /// `--drop-terminal`: what the drop-down terminal's key does (TERM-101).
+    pub drop_terminal: bool,
 }
 
 impl Request {
     pub fn is_empty(&self) -> bool {
-        self.open.is_empty() && self.incomplete.is_empty()
+        !self.names() && !self.drop_terminal
+    }
+
+    /// Whether this start needs a window of its own: `--new`, or a folder.
+    pub fn own_window(&self) -> bool {
+        self.new || self.open.iter().any(|o| matches!(o, Open::Folder(_)))
+    }
+
+    /// Whether sessions, workspaces or folders are asked for.
+    fn names(&self) -> bool {
+        !(self.open.is_empty() && self.incomplete.is_empty())
     }
 }
 
 /// Reads the arguments (without the program's own name). Others are skipped, as before: the OS adds some of its own.
 pub(crate) fn parse(args: impl IntoIterator<Item = String>) -> Request {
     type Make = fn(String) -> Open;
-    const OPTIONS: [(&str, Make); 2] = [
+    const OPTIONS: [(&str, Make); 3] = [
         ("--session", Open::Session),
         ("--workspace", Open::Workspace),
+        (myxterm_shortcut::explorer::OPTION, Open::Folder),
     ];
     let mut out = Request::default();
     let mut args = args.into_iter().peekable();
     while let Some(a) = args.next() {
         if a == "--new" {
             out.new = true;
+            continue;
+        }
+        if a == crate::workspace::DROP_SWITCH {
+            out.drop_terminal = true;
             continue;
         }
         for (option, make) in OPTIONS {
@@ -94,7 +118,12 @@ pub(crate) fn keep(r: Request) {
 
 /// What this start was asked to open, if anything.
 pub(crate) fn asked() -> Option<&'static Request> {
-    REQUEST.get().filter(|r| !r.is_empty())
+    REQUEST.get().filter(|r| r.names())
+}
+
+/// Whether this process was started to show the drop-down terminal, with no MyXterm running that could.
+pub(crate) fn drop_asked() -> bool {
+    REQUEST.get().is_some_and(|r| r.drop_terminal)
 }
 
 /// `Folder/Sub/Name`, how a session is written on the command line.
@@ -104,20 +133,38 @@ pub(crate) fn path_of(e: &Entry) -> String {
     parts.join("/")
 }
 
-/// The saved sessions `wanted` means: those at exactly that path, else those with exactly that name. Letter case
-/// counts, and nothing similar is ever taken instead.
+/// Before a session's id, in a shortcut MyXterm made (SESS-103).
+pub(crate) const BY_ID: &str = "id:"; // l10n: not-ui command line
+
+/// The saved sessions `wanted` means: the one with that id ([`BY_ID`]), else those at exactly that path, else those with
+/// exactly that name. Letter case counts, and nothing similar is ever taken instead. After [`BY_ID`] a name never counts:
+/// a session named like another one's id would take over its shortcut.
 pub(crate) fn sessions<'a>(entries: &'a [Entry], wanted: &str) -> Vec<&'a Entry> {
-    let at: Vec<&Entry> = entries.iter().filter(|e| path_of(e) == wanted).collect();
-    if at.is_empty() {
-        entries.iter().filter(|e| e.name == wanted).collect()
-    } else {
-        at
+    if let Some(id) = wanted.strip_prefix(BY_ID) {
+        return (entries.iter())
+            .filter(|e| !id.is_empty() && e.id == id)
+            .collect();
     }
+    let at: Vec<&Entry> = entries.iter().filter(|e| path_of(e) == wanted).collect();
+    if !at.is_empty() {
+        return at;
+    }
+    entries.iter().filter(|e| e.name == wanted).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What Explorer's entry starts (APP-109), and that it never goes to a MyXterm that is running.
+    #[test]
+    fn a_folder_gets_a_window_of_its_own() {
+        let r = read(&["--folder", r"C:\Lab 1\."]);
+        assert_eq!(r.open, [Open::Folder(r"C:\Lab 1\.".into())]);
+        assert!(r.own_window() && !r.new && !r.is_empty());
+        assert_eq!(read(&["--folder"]).incomplete, ["--folder"]);
+        assert!(!read(&["--session", "a"]).own_window());
+    }
 
     fn read(args: &[&str]) -> Request {
         parse(args.iter().map(|s| s.to_string()))
@@ -149,6 +196,10 @@ mod tests {
         let r = read(&["--session", "--workspace", "w", "--workspace="]);
         assert_eq!(r.open, [Open::Workspace("w".into())]);
         assert_eq!(r.incomplete, ["--session", "--workspace"]);
+        // TERM-101: handed over on its own, and no session's or workspace's start.
+        let r = read(&["--drop-terminal"]);
+        assert!(r.drop_terminal && !r.is_empty() && !r.names());
+        assert!(!read(&["--new"]).drop_terminal);
     }
 
     #[test]

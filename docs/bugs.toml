@@ -5279,6 +5279,9 @@ regression = "REG-201"
 # attribute, SetWindowPos with SWP_FRAMECHANGED (no move, size, Z order or activation) asks for the redraw now.
 # Automated test covers only that the call keeps the window where it is; the repaint itself is NOT verified by hand on
 # Windows 10.
+# 2026-12-20: the reporter still saw a white bar with 0.1.5 on Windows 10 (light mode, run as administrator). 2026-12-25:
+# the caption is also drawn as inactive and active anew (WM_NCACTIVATE to the default procedure), and attribute 19 is
+# tried where 20 is refused (1809 to 1909). Not verified by hand.
 
 [[regression]]
 id = "REG-201"
@@ -6026,3 +6029,373 @@ status = "fixed"
 # Root cause: pane_title looked at the kind of the pane before it looked for the saved session.
 # Fix: a saved session's name first; two tabs of it are numbered like SSH ones. Other local shells keep their folder.
 notes = "Test: workspace::pane_menu_ui_tests::tabs_of_one_session_get_numbers."
+
+[[bug]]
+id = "BUG-244"
+title = "Windows: Alt+F4 did nothing while a terminal had the keyboard; the key went to the program"
+source = "Design review ALT_KEYS_463_R1, point 10"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the terminal encodes every function key and marks it handled, so Windows never saw the close request.
+# Fix: Alt+F4 alone is left to the system on Windows; the close question is unchanged.
+notes = "Test: terminal_view close_key_tests. The close itself is to be tried by hand on Windows."
+
+[[bug]]
+id = "BUG-243"
+title = "Files and Commander: names and paths took no text from input methods, dead keys, the emoji panel, dictation or Windows' VK_PACKET"
+source = "Lab test of a 0.1.6 test build on Windows (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the fields were hand-made and read only key_char of a key press; they never registered an input handler with the window.
+# Fix: Field in files_panel.rs is the app's TextInput (mode "names": keys by word, the first line of a paste as it is); the hand-made LineEdit is gone.
+notes = "Tests: files_panel::edit_ui_tests names_take_text_that_comes_without_a_key, permissions_follow_text_that_comes_without_a_key, a_composed_name_is_shown_at_the_caret, a_names_editing_keys_stay_in_the_field. Real input methods (Windows, macOS, IBus, Fcitx) are not verified by hand."
+
+[[bug]]
+id = "BUG-242"
+title = "Commander on Windows: a click on the drive in the local path said \"Incorrect function (os error 1)\""
+source = "Lab test of a 0.1.6 test build (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: canonicalize answers in the verbatim form, and the first step of the path was cut before the drive's backslash.
+# Fix: the folder is shown in the usual form where that means the same folder; a drive or a share is one step and ends in a backslash.
+notes = "Tests: myxterm-files local a_windows_folder_is_shown_as_people_write_it, file_list windows_breadcrumbs_start_at_a_drive_or_a_share. To be retested on Windows."
+
+[[bug]]
+id = "BUG-240"
+title = "A shell's own folder reports (OSC 7) were ignored in SSH tabs of the built-in engine"
+source = "Found while writing the containers list (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.2 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: only a local PTY had the OSC 7 watcher; a stream session got an empty slot nobody wrote to.
+# Fix: the stream's reader runs the same watcher, after the transfer filter and before the parser.
+notes = "Test: stream::tests::a_folder_report_of_a_remote_shell_becomes_a_cwd_notice."
+
+[[bug]]
+id = "BUG-233"
+title = "Choosing a language in Settings looked as if it did nothing, and the offer to switch was a bar that pushed the terminals down"
+source = "User remarks (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the language applies at the next start, and only a small "needs a restart" beside the name said so; the offer was a banner in the window's layout.
+# Fix: the row says that it is saved and when it applies, in both languages, with Restart now (its own question when anything is live); the offer is a toast.
+notes = "Tests: workspace::settings_restart::tests::*. Not looked at by hand."
+
+[[bug]]
+id = "BUG-241"
+title = "PROD: one long Enter armed Delete in Files and confirmed it; the same for discarding edited copies and other questions that ask twice"
+source = "bolausson, GitHub discussion #489 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: a held key repeats as further key-down events, and almost every key handler took them for new presses.
+# Fix: held_key.rs. The root of every window drops the repeats of Enter and Space, except in terminals, remote desktops, text
+# fields (Space) and Find, and there too when the key went down somewhere else. X11 marks no repeats: there a key counts as held
+# until its key-up. Two-step shortcuts (paste into a PROD desktop, Reconnect) count a second press only after a release.
+notes = "Tests: held_key::tests, files_panel::edit_ui_tests::a_held_enter_arms_delete_and_never_confirms_it, tab_window a_held_enter_never_discards_the_edited_copies, rdp_view paste and capture tests. Real key repeat on Windows, Linux X11 and Wayland is not verified by hand."
+
+[[bug]]
+id = "BUG-234"
+title = "Tab did nothing in session questions and in the cards of Files and the Commander"
+source = "bolausson, GitHub discussion #489 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: Tab is bound to "next control" app-wide, and bindings run before the card's own key handler (see BUG-230).
+# Fix: these cards have the key context CardKeys, where Tab isn't bound. A question that comes up by itself takes no key until
+# nobody has typed for 500 ms: what is typed for the list must not answer it.
+notes = "Tests: files_panel::edit_ui_tests::keys_typed_for_the_list_answer_no_question and the card tests with the app's key bindings; import_view, workspaces_view, agents_ws."
+
+[[bug]]
+id = "BUG-235"
+title = "Windows and Linux: the PuTTY, SecureCRT and Xshell import could pick folders only, no file"
+source = "bolausson, GitHub discussion #489 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the dialog was asked for files and folders at once. The dialogs of Windows and the Linux portal can't mix them and show
+# folders then.
+# Fix: where they can't be mixed the card has two buttons, "Choose file…" and "Choose folder…".
+notes = "Confirmed by reading the platform code; the system dialogs themselves are not verified by hand. Test: import_view a_file_and_a_folder_can_both_be_chosen_everywhere."
+
+[[bug]]
+id = "BUG-236"
+title = "One unreadable file stopped a whole SecureCRT, Xshell or PuTTY folder import"
+source = "bolausson, GitHub discussion #489 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the walk over the folder returned the first read error.
+# Fix: files and subfolders that can't be read are listed as skipped with the system's reason; only the chosen folder itself is an error.
+notes = "Tests: myxterm-sessions securecrt what_cannot_be_read_is_listed_and_the_rest_come_in, putty an_unreadable_file_is_listed_and_the_rest_come_in; import_view unreadable_files_are_named."
+
+[[bug]]
+id = "BUG-237"
+title = "\"Update the saved password\" was ticked although several sessions share that password"
+source = "bolausson, GitHub discussion #489 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the default looked at PROD only, not at the number of sessions that use the credential.
+# Fix: ticked only when exactly this session uses it (sign-in card and RDP); the count is taken again when the offer appears.
+notes = "Tests: auth_card a_shared_password_is_updated_only_with_the_users_tick, myxterm-vault remember."
+
+[[bug]]
+id = "BUG-245"
+title = "Commander and Files kept the layout of the old width after a resize, until the mouse moved or something else was drawn"
+source = "CI of the joined 0.1.6 branch on Linux and macOS (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the view learns its width while a frame is drawn and asked for the next frame there and then; GPUI only
+# marks the view as changed in that phase and starts no frame.
+# Fix: the request is deferred until the frame is done (commander.rs, files_panel.rs).
+notes = "Test: ftp_ui_tests an_untrusted_certificate_is_trusted_for_this_host_and_port_only changes the sidebar's width both ways. Files panel: the same line, without a test of its own."
+
+[[bug]]
+id = "BUG-246"
+title = "A copied folder ended green although a big file in it had changed on the other side meanwhile"
+source = "Hands-on test on Windows (build a7ff6b23, 2026-12-25): 21 bytes added to a 200 MiB file while its folder was downloaded"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: each file was compared with its source right after its own copy, and never again. The file changed after
+# that, while the rest of the folder was still copied. (A change while the file itself was read failed, never green.)
+# Fix: when a copied folder ends, each file above 1 MiB is looked at once more (size and time, one request a file, 10 s
+# at most); the row names those that changed, isn't green, and Retry copies them. A change while a file is read: read once
+# more, a second one fails; a file that only grew is saved up to its old end, says so, and with checksums on that part is
+# compared.
+notes = "Tests: myxterm-files a_folder_names_the_big_files_that_changed_after_their_copy, a_source_that_changes_while_it_is_read_never_ends_as_a_mix, a_log_that_never_stops_growing_is_copied_without_checksums_too, ftp a_file_that_changes_while_it_is_read_is_no_silent_success, s3 a_local_file_that_changes_is_read_again; desktop files_that_changed_are_named_and_copied_again. Not looked at again: files up to 1 MiB that change after their copy. Not verified by hand on Windows."
+
+[[bug]]
+id = "BUG-247"
+title = "Shared folders in RDP tabs: no drive on a real Windows computer although the strip said \"Shares 1 folder\""
+source = "Hands-on test of the 0.1.6 candidate a7ff6b23 against Windows 10 1809 (2026-12-25)"
+report_date = "2026-12-25"
+affected_version = "0.1.6 development builds only"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root causes, each seen on the wire (names of channels and packet types) against the same server:
+# 1. Windows sends nothing on `rdpdr` to a client that didn't announce `rdpsnd`; ours announced it only in a session with
+#    sound. With a sound channel that does nothing the whole exchange follows and the drives are accepted.
+# 2. Windows reads a drive's name as UTF-8 up to the first zero byte. ironrdp-rdpdr writes UTF-16, as MS-RDPEFS 2.2.3.1 says,
+#    so "Reports" was the drive "R". xrdp couldn't show either.
+# 3. After Stop, requests already on their way got no answer: the program that copied to the folder hung there, and with it
+#    everything that touched \\tsclient, until the disconnect.
+# Fix: both channels or neither (main.rs with_devices, no_sound.rs: takes no sound, opens no device); names rewritten to UTF-8
+# (folders.rs readable_names); an error for every request after the withdrawal (folders.rs gone).
+notes = "Tests: rdp-engine folders::tests windows_shows_the_folders_with_and_without_sound (a fake server with Windows' order and rules, all four combinations of folders and sound), the_sound_channel_of_a_session_without_sound_takes_none, drive_names_are_rewritten_and_nothing_else, requests_that_cross_the_withdrawal_are_answered. Against Windows 10 1809 from macOS with the engine and the app's folder code, not through the app's window: 200 MB both ways with equal SHA-256, read-only refuses 11 kinds of change, links show nothing, Stop and disconnect during a copy, typing during a copy. Open: in 1 of 21 returns to a disconnected session the drives weren't reported as accepted within 20 s; no detail was recorded, 18 later returns were fine, cause unknown. Not verified: other Windows versions, xrdp after this change, Windows and Linux as this computer (junctions), a handover."
+
+[[bug]]
+id = "BUG-248"
+title = "After a cut connection the temporary folder of a folder upload stayed on the server for good"
+source = "Hands-on test on Windows (build b7dabcb5, 2026-12-25): link cut in the middle of 1,004 small files, reconnect, Retry; every file right, but 322 hidden temporary files left"
+report_date = "2026-12-25"
+affected_version = "0.1.0 .. 0.1.5 (single files), 0.1.6 development builds (folders)"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the engine clears up over the connection that just ended, says so and forgets the name.
+# Fix: the tab remembers what it couldn't remove (64 at most, exact names with a random tag) and its next connection removes it:
+# only regular files with the batch's names, owner and size; anything else in the folder stays, and the folder with it. Not as root.
+notes = "Tests: myxterm-files what_couldnt_be_removed_goes_with_the_next_connection. Not covered: MyXterm closed before the tab connected again."
+
+[[bug]]
+id = "BUG-249"
+title = "Reconnect in an open Remote Desktop tab used the session's old settings after it was edited"
+source = "Hands-on test on Windows (build 8e79fc2a, 2026-12-26): shared folder changed to 'allow changes', Reconnect in the same tab still shared it read-only"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: an edited session reached an open RDP tab only with its environment; VNC, files and web tabs took all of it.
+# Fix: the tab keeps the edited session until its attempt is over and then takes it over; a password typed for another computer or
+# user is wiped, changed folders ask for consent again.
+notes = "Test: rdp_view reconnect_uses_the_edited_session. Not covered: tried by hand on Windows."
+
+[[bug]]
+id = "BUG-250"
+title = "Lists in panels and windows had no scroll bar: nothing showed that they go on, and there was nothing to drag"
+source = "Owner's question during development, checked in the code (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: GPUI draws no bar; BUG-110 gave one to the tool pages only.
+# Fix: page_scroll::{block, tracked, rows, tracked_rows}: the same bar over any scrolling block or virtual list, its state kept
+# by GPUI. Rows with buttons at the right end leave room for it.
+notes = "Test: page_scroll a_list_in_a_sheet_has_a_bar_that_can_be_dragged. Without a bar on purpose: the command on an agent's approval card (what covers it counts there) and the wrapping toolbar of a very low Files panel. Not covered: tried by hand on Windows and Linux."
+
+[[bug]]
+id = "BUG-251"
+title = "In a narrow tab (small window, interface at 200 %) Network tools ran past the right edge with its Run button out of reach, and a page of Help was a few letters wide"
+source = "Hand test on Windows 11 at 200 % (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: flex children without a minimum width of 0 grew to their longest line; Help kept its 220 px list beside the page at any width.
+# Fix: the header, form and result rows shrink and wrap; below 620 px Help shows its list or the page, not both.
+notes = "Test: help_view a_narrow_tab_shows_the_list_or_the_page. Network tools: looked at drawn pictures at 600x420, 600x700 and 1200x750. Not covered: tried by hand on Windows with the fix."
+
+[[bug]]
+id = "BUG-252"
+title = "A saved local session marked PROD kept the background picture behind its text, where an SSH session marked so has a plain background"
+source = "Hand test on Windows 11 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the check for the picture used the tint's rule, which leaves local panes out.
+# Fix: for the picture the mark alone counts.
+notes = "Test: a_picture_is_never_behind_production covers it for both kinds. Not covered: seen by hand on Windows with the fix."
+
+[[bug]]
+id = "BUG-253"
+title = "At 200 % in a small window the sheets Your own highlighting and Type the clipboard as keys were pressed together: fields a line high, the list gone, no way to scroll"
+source = "Hand test on Windows 11 at 200 % (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: a sheet is at most 85 % of the window high, and its parts shrank to fit.
+# Fix: the parts keep their height and the sheet scrolls, with a bar.
+notes = "Test: a_sheet_in_a_small_window_scrolls. Not covered: seen by hand on Windows with the fix."
+
+[[bug]]
+id = "BUG-254"
+title = "Type the clipboard as keys: Esc didn't stop the typing when it was started with the button; only the Stop button did"
+source = "Hand test on Windows 11 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: the pressed button held the keyboard and is not drawn while it types, so no key reached the sheet.
+# Fix: the sheet takes the keyboard when the typing starts.
+notes = "Test: a_prod_host_needs_the_button starts with a click and stops with Esc. Not covered: tried by hand with the fix."
+
+[[bug]]
+id = "BUG-255"
+title = "VNC: small Cyrillic letters could arrive as capitals on a TigerVNC server (typed, and with Type the clipboard as keys)"
+source = "Hand test on Windows 11 (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.3 .. 0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: letters outside Latin-1 went as Unicode keysyms; Xvnc adds keys for them and could take the capital of the pair.
+# Fix: a letter that has an older X11 keysym (Cyrillic, Greek, Hebrew, Latin-2 to Latin-9) goes as that, as other viewers do.
+notes = "Test: letters_with_an_older_keysym_go_as_that. Seen on a real Xvnc with a bare client: the same text and speed gave capitals with Unicode keysyms and the right letters with the older ones. Not covered: seen in MyXterm by hand with the fix; affected versions taken from the code, not tried one by one."
+
+[[bug]]
+id = "BUG-256"
+title = "Network tools in the smallest window: the explanation beside a field was a column of single letters, and who can reach a port was cut"
+source = "Hand test on Windows 11 at 200 % (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: label and field stood in one row that could not wrap, and the last cell of a port was cut to one line.
+# Fix: the label goes above the field when both don't fit, and that cell wraps.
+notes = "Test: a_narrow_form_keeps_its_texts_readable. Seen in a drawn picture at 488x700 in German. Not covered: seen by hand at 200 % with the fix."
+
+[[bug]]
+id = "BUG-257"
+title = "ZMODEM: a line of protocol text could show in the terminal when a transfer was accepted in an unlucky moment"
+source = "Own test run under load (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: between taking the offer and telling the filter, a repeated start header counted as output after a declined offer.
+# Fix: the filter looks for a running transfer when its offer is gone, and gives it the bytes.
+notes = "Test: a_header_in_the_moment_of_accepting_is_not_shown. Found by files_of_every_small_size_arrive_intact, 1 failure in one full run and none in 144 repeats."
+
+[[bug]]
+id = "BUG-258"
+title = "The command box and the shortcut list had no scroll bar, and the wheel did nothing in the command box"
+source = "Lab tester on Windows (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: only the rows around the selected one were drawn, so there was nothing to scroll.
+# Fix: a real scrolling list with a bar; the wheel and the bar never change the selected row.
+notes = "Checked in the settings test of workspace.rs (wheel to the end, first and last row by keyboard)."
+
+[[bug]]
+id = "BUG-259"
+title = "The question before a paste was cut off at the bottom in a low pane (four panes, or 200 %)"
+source = "Lab tester on Windows (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.0 .. 0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the card had no height limit, so what didn't fit lay below the pane.
+# Fix: never higher than the pane, scrolls with a bar; in a low pane the text comes right under the title.
+notes = "Test: the low pane part of the compose test in terminal_view.rs."
+
+[[bug]]
+id = "BUG-260"
+title = "An agent's cancel right after a command was sent could be answered with: it didn't run"
+source = "A test that failed about once in some dozens of full runs (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: a request counted as running only when the server had confirmed the command, not when it was sent.
+# Fix: it counts as running from just before it is sent.
+notes = "Test: cancel_and_timeout_report_what_may_have_happened, with a server that has the command and doesn't answer. The final result was right before, too."
+
+[[bug]]
+id = "BUG-261"
+title = "Compose text in a very low pane: the line being written was cut off at the lower edge of the card"
+source = "Windows test of the build f6a3e2f2, four panes at 200 % (2026-12-26)"
+report_date = "2026-12-26"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: a new line scrolled the list of lines, but not the card around it, which scrolls too in a very low pane.
+# Fix: opening the box and every step that gives another line the keyboard scroll both, as Tab does.
+notes = "Test: the_line_being_written_is_in_sight_in_a_very_low_pane."

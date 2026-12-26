@@ -11,7 +11,7 @@
 //!
 //! Keyboard (list focused): Tab switches panel · Enter opens · Backspace up · Space/Insert mark · Shift+arrows extend ·
 //! Cmd/Ctrl+A all · F5 copy · F6 move (UI_SPEC §6 amendment: Shift+F6 still cycles regions) · F7 new folder · F8
-//! delete · F2 rename · Cmd/Ctrl+R refresh · Cmd/Ctrl+L path · a letter jumps to a name. Every F-key has a non-F chord
+//! delete · F2 rename · Shift+Tab the queue (`commander_queue.rs`) · Cmd/Ctrl+R refresh · Cmd/Ctrl+L path · a letter jumps to a name. Every F-key has a non-F chord
 //! and a button in the function bar (MacBooks need Fn for F-keys).
 //!
 //! Performance: both lists are virtualized; local listings run off the UI thread; nothing polls (refresh on demand
@@ -25,26 +25,37 @@ use crate::file_list::{
 };
 use crate::files_panel::{
     CONFLICT_ACTIONS, CardAction, Field, FieldKey, NavKey, PressOutcome, combo, conflict_choice,
-    conflict_lines, conflict_target_line, keys, move_selection, nav_key, press_outcome,
-    queue_links, retry_link, tip,
+    conflict_lines, conflict_target_line, field_key, keys, move_selection, nav_key, press_outcome,
+    queue_links, retry_link, strip_link, tip,
 };
 use crate::terminal_view::TerminalView;
+use crate::text_input::InputEvent;
 use crate::theme::{self, c, color, size};
 use crate::workspace::{env_plate, keycap, plate};
+#[path = "ftp_card.rs"]
+mod login_card;
+#[path = "commander_queue.rs"]
+mod queue;
 use gpui::{
     App, Context, Entity, FocusHandle, Focusable, FontWeight, KeyDownEvent, Modifiers, MouseButton,
     MouseDownEvent, Subscription, WeakEntity, Window, canvas, div, prelude::*, px, relative,
 };
+use myxterm_file_login::{Act, Refusal, Target, Transport, s3_refuses};
+use myxterm_files::compare::compare;
+use myxterm_files::drives::{self, Drives};
 use myxterm_files::{
     DeleteItem, ExistingFolder, FileEntry, Mode, Op, join_remote, local, parent_remote,
 };
 use myxterm_l10n::{tr, trn};
+use queue::QueueRow;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// Below this content width one panel is shown at a time, with a switcher naming both sides (Q4 "narrow").
 pub(crate) const NARROW_W: f32 = 720.0;
+/// Ended transfers the queue shows.
+const HISTORY_ROWS: usize = 5;
 const HEADER_H: f32 = 36.0;
 const BAR_H: f32 = 28.0;
 
@@ -78,6 +89,8 @@ pub(crate) mod aliases {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Cmd {
     SwitchPanel,
+    /// The queue, while something can be done there; else the other panel.
+    Queue,
     Open,
     Up,
     Mark,
@@ -94,6 +107,8 @@ pub(crate) enum Cmd {
     Refresh,
     EditPath,
     ToggleHidden,
+    /// Marks what the other panel lacks or has older.
+    Compare,
     Escape,
 }
 
@@ -101,7 +116,8 @@ pub(crate) enum Cmd {
 /// taken: they stay region cycling (UI_SPEC §6 amendment).
 pub(crate) fn command_for(k: &str) -> Option<Cmd> {
     Some(match k {
-        "tab" | "shift-tab" => Cmd::SwitchPanel,
+        "tab" => Cmd::SwitchPanel,
+        "shift-tab" => Cmd::Queue,
         "enter" => Cmd::Open,
         k if k == keys::OPEN => Cmd::Open,
         "backspace" => Cmd::Up,
@@ -125,6 +141,7 @@ pub(crate) fn command_for(k: &str) -> Option<Cmd> {
         "f8" => Cmd::Delete,
         k if k == keys::DELETE => Cmd::Delete,
         "f2" => Cmd::Rename,
+        "shift-f2" => Cmd::Compare,
         k if k == keys::REFRESH => Cmd::Refresh,
         k if k == keys::EDIT_PATH => Cmd::EditPath,
         k if k == keys::TOGGLE_HIDDEN => Cmd::ToggleHidden,
@@ -138,6 +155,22 @@ fn this_computer() -> &'static str {
     tr!(ctx = "commander", "This computer")
 }
 
+/// The one line for everything the list of drives can't do.
+fn drives_refusal() -> &'static str {
+    tr!("This is the list of drives, not a folder. Open a drive first.")
+}
+
+fn kind_text(kind: drives::Kind) -> &'static str {
+    match kind {
+        drives::Kind::Disk => tr!(ctx = "drive kind", "Local disk"),
+        drives::Kind::Removable => tr!(ctx = "drive kind", "Removable drive"),
+        drives::Kind::Network => tr!(ctx = "drive kind", "Network drive"),
+        drives::Kind::Cd => tr!(ctx = "drive kind", "CD or DVD drive"),
+        drives::Kind::Ram => tr!(ctx = "drive kind", "RAM disk"),
+        drives::Kind::Other => tr!(ctx = "drive kind", "Drive"),
+    }
+}
+
 /// One side of an operation, as the card names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Endpoint {
@@ -146,6 +179,8 @@ pub(crate) struct Endpoint {
     pub identity: String,
     pub env: Option<String>,
     pub path: String,
+    /// The remote end of an FTP or S3 session, and how it is reached.
+    pub own: Option<Transport>,
 }
 
 impl Endpoint {
@@ -233,6 +268,27 @@ pub(crate) struct OpText {
     pub button: String,
 }
 
+/// The footer of a folder whose listing couldn't be shown whole (FTP, S3): never silently less than the server has.
+fn not_shown_note(n: myxterm_files::NotShown, shown: usize, s3: bool) -> Option<String> {
+    if n.more {
+        return Some(tr!("Only the first {max} items are shown.", max = shown));
+    }
+    if n.entries > 0 && s3 {
+        return Some(trn!(
+            n = n.entries,
+            one = "{n} object is not shown: its name doesn't fit a folder view.",
+            other = "{n} objects are not shown: their names don't fit a folder view."
+        ));
+    }
+    (n.entries > 0).then(|| {
+        trn!(
+            n = n.entries,
+            one = "{n} entry is not shown: MyXterm can't read its name or line.",
+            other = "{n} entries are not shown: MyXterm can't read their names or lines."
+        )
+    })
+}
+
 fn what(items: &[FileEntry]) -> String {
     let files: u64 = items.iter().filter(|e| !e.is_dir).map(|e| e.size).sum();
     let dirs = items.iter().any(|e| e.is_dir);
@@ -264,22 +320,57 @@ pub(crate) fn op_text(card: &OpCard) -> OpText {
     let what = what(&card.items);
     let from = card.from.describe();
     let to = card.to.as_ref().map(Endpoint::describe);
+    let own = |e: &Endpoint, s3: bool| e.own.is_some_and(|t| t.s3 == s3);
+    let to_own = |s3: bool| card.to.as_ref().is_some_and(|e| own(e, s3));
+    let dirs = card.items.iter().any(|e| e.is_dir);
+    let from_ftp = own(&card.from, false);
+    let (to_ftp, to_s3) = (to_own(false), to_own(true));
+    let s3 = to_s3 || own(&card.from, true);
     let (headline, note, button) = match card.kind {
         OpKind::Copy => (
             tr!(safety, "Copy {what}", what = what),
-            tr!(
-                safety,
-                "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
-            )
+            if to_s3 {
+                tr!(
+                    safety,
+                    "Each file appears in the bucket only when all of it has arrived; existing files are asked about."
+                )
+            } else if to_ftp {
+                tr!(
+                    safety,
+                    "Each file is written to a temporary name, checked by name, then renamed; how safe the rename is depends on the server. Existing files are asked about."
+                )
+            } else {
+                tr!(
+                    safety,
+                    "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
+                )
+            }
             .to_string(),
             tr!(button, ctx = "commander card", "Copy").to_string(),
         ),
         OpKind::Move => (
             tr!(safety, "Move {what}", what = what),
-            tr!(
-                safety,
-                "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
-            )
+            if s3 {
+                tr!(
+                    safety,
+                    "Each source file is deleted only after its copy is checked. Anything that fails, or that the server never confirmed, stays where it is."
+                )
+            } else if from_ftp && dirs {
+                tr!(
+                    safety,
+                    "Each source file is deleted after a check of its copy: only the size, unless the server offers a checksum. Anything that fails stays where it is. This server may not tell links from folders: files behind a link to a folder are moved too."
+                )
+            } else if from_ftp || to_ftp {
+                tr!(
+                    safety,
+                    "Each source file is deleted after a check of its copy: only the size, unless the server offers a checksum. Anything that fails stays where it is."
+                )
+            } else {
+                tr!(
+                    safety,
+                    "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
+                )
+            }
             .to_string(),
             tr!(button, ctx = "commander card", "Move").to_string(),
         ),
@@ -311,6 +402,17 @@ pub(crate) fn op_text(card: &OpCard) -> OpText {
                 tr!(
                     safety,
                     "There is no Trash for this folder: this is permanent."
+                )
+            } else if s3 && dirs {
+                tr!(
+                    safety,
+                    "This can't be undone. Objects whose names don't fit a folder view are not deleted: they stay in the bucket."
+                )
+            } else if from_ftp && dirs {
+                // FTP_APP_R1 S3: there is no lstat to stop at a link.
+                tr!(
+                    safety,
+                    "This can't be undone. This server may not tell links from folders: a link to a folder is emptied too."
                 )
             } else {
                 tr!(safety, "This can't be undone.")
@@ -422,13 +524,7 @@ impl Edit {
         }
     }
 
-    fn field(&mut self) -> &mut Field {
-        match self {
-            Edit::MakeDir(_, f) | Edit::Rename(_, _, f) | Edit::Path(_, f) => f,
-        }
-    }
-
-    fn field_ref(&self) -> &Field {
+    fn field(&self) -> &Field {
         match self {
             Edit::MakeDir(_, f) | Edit::Rename(_, _, f) | Edit::Path(_, f) => f,
         }
@@ -437,11 +533,20 @@ impl Edit {
 
 pub(crate) struct CommanderView {
     fc: Entity<FileConn>,
-    /// The SSH pane whose connection this uses; gone = "the tab closed" (never reconnects elsewhere).
-    source: WeakEntity<TerminalView>,
+    /// The SSH pane whose connection this uses; gone = "the tab closed" (never reconnects elsewhere). `None`: an FTP
+    /// or S3 session with a connection of its own.
+    source: Option<WeakEntity<TerminalView>>,
     source_title: String,
+    /// The cards of an FTP or S3 session (with `source` `None`).
+    login: Option<login_card::LoginCards>,
+    /// The "write it in place?" question shown (its transfer) and its keyboard state (R1 B6).
+    place_keys: (Option<u64>, CardKeys),
     local: Panel,
     remote: Panel,
+    /// Drive letters (Windows): the local panel can show the list of them.
+    drives: Option<Drives>,
+    /// The drive opened from that list (a mapped drive is shown as its share, which names no letter).
+    entered: Option<char>,
     /// The active panel: F5/F6 act from it to the other one. Only a user action changes it.
     active: Side,
     conn: Conn,
@@ -453,11 +558,19 @@ pub(crate) struct CommanderView {
     card_focus: FocusHandle,
     /// The conflict card shown (its id) and its keyboard state.
     conflict_keys: (Option<u64>, CardKeys),
+    came_up: crate::held_key::CameUp,
     edit: Option<Edit>,
+    /// An S3 rename in `edit`: the file's size, and on PROD the new name that Enter was pressed for once.
+    rename_size: u64,
+    rename_armed: Option<String>,
+    queue_keys: queue::QueueKeys,
     notice: Option<String>,
     /// Requests for local delete counts (their answers arrive from a background thread).
     local_count: u64,
     width: Rc<Cell<f32>>,
+    /// What the last frame was drawn as.
+    #[cfg(test)]
+    drawn_narrow: Cell<bool>,
     _subs: Vec<Subscription>,
 }
 
@@ -482,6 +595,7 @@ impl ListHost for CommanderView {
         self.set_active(side, window, cx);
         let list = &mut self.panel_mut(side).list;
         if (modifiers.platform || modifiers.control)
+            && list.captions.is_none()
             && let Some(name) = list.entry_at(vi).map(|e| e.name.clone())
             && !list.marked.remove(&name)
         {
@@ -505,14 +619,20 @@ impl ListHost for CommanderView {
         self.drop_files(side, Some(dir_name), files, window, cx);
     }
 
-    fn draggable(&self, _: Side) -> bool {
-        self.conn == Conn::Ready && self.card.is_none()
+    fn draggable(&self, side: Side) -> bool {
+        self.conn == Conn::Ready
+            && self.card.is_none()
+            && !(side == Side::Local && self.on_drives())
     }
 }
 
 impl Focusable for CommanderView {
-    fn focus_handle(&self, _: &App) -> FocusHandle {
-        self.panel(self.active).focus.clone()
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        // An open question has the keyboard again when its tab comes back.
+        if self.card.is_some() || self.conflict_keys.0.is_some() || self.place_keys.0.is_some() {
+            return self.card_focus.clone();
+        }
+        self.side_focus(self.active, cx)
     }
 }
 
@@ -521,6 +641,28 @@ impl CommanderView {
         fc: Entity<FileConn>,
         source: WeakEntity<TerminalView>,
         source_title: String,
+        cx: &mut Context<Self>,
+    ) -> CommanderView {
+        Self::build(fc, Some(source), source_title, None, cx)
+    }
+
+    /// A Commander over the own connection of an FTP or S3 session (PROTO-006, PROTO-007). `name`: the saved
+    /// session's.
+    pub(crate) fn new_own(
+        fc: Entity<FileConn>,
+        name: String,
+        cx: &mut Context<Self>,
+    ) -> CommanderView {
+        let s3 = (fc.read(cx).login()).is_some_and(|l| l.target().is_s3());
+        let cards = login_card::LoginCards::new(name, s3, cx);
+        Self::build(fc, None, String::new(), Some(cards), cx)
+    }
+
+    fn build(
+        fc: Entity<FileConn>,
+        source: Option<WeakEntity<TerminalView>>,
+        source_title: String,
+        login: Option<login_card::LoginCards>,
         cx: &mut Context<Self>,
     ) -> CommanderView {
         let subs = vec![
@@ -534,8 +676,12 @@ impl CommanderView {
             fc,
             source,
             source_title,
+            login,
+            place_keys: (None, CardKeys::default()),
             local: Panel::new(cx),
             remote: Panel::new(cx),
+            drives: None,
+            entered: None,
             active: Side::Local,
             conn: Conn::Starting,
             label,
@@ -545,16 +691,115 @@ impl CommanderView {
             keys: CardKeys::default(),
             card_focus: cx.focus_handle(),
             conflict_keys: (None, CardKeys::default()),
+            came_up: Default::default(),
             edit: None,
+            rename_size: 0,
+            rename_armed: None,
+            queue_keys: queue::QueueKeys::new(cx),
             notice: None,
             local_count: 0,
             width: Rc::new(Cell::new(1000.0)),
+            #[cfg(test)]
+            drawn_narrow: Cell::new(false),
             _subs: subs,
         };
+        v.set_drives(Drives::system());
         let start = local::home().unwrap_or_else(|| PathBuf::from("/"));
         v.list_local(start.display().to_string(), None, cx);
         v.sync_state(cx);
         v
+    }
+
+    fn set_drives(&mut self, drives: Option<Drives>) {
+        self.local.list.roots_lead_up = drives.is_some();
+        self.drives = drives;
+    }
+
+    /// The local panel shows the drives: a place, not a folder. Nothing is read from it or written into it.
+    fn on_drives(&self) -> bool {
+        self.local.list.path == drives::PLACE
+    }
+
+    /// Says why, if the local panel shows the drives.
+    fn refused_on_drives(&mut self, side: Side) -> bool {
+        let refused = side == Side::Local && self.on_drives();
+        if refused {
+            self.notice = Some(drives_refusal().into());
+        }
+        refused
+    }
+
+    /// Marks in both panels what the other one lacks or has older, and says what wasn't compared (SFTP-103).
+    /// Only visible items are marked, as everywhere; nothing is copied.
+    fn compare(&mut self, cx: &App) {
+        if self.on_drives() {
+            self.notice = Some(drives_refusal().into());
+            return;
+        }
+        let sides = [&self.local, &self.remote];
+        if sides.iter().any(|p| p.loading || p.error.is_some()) {
+            self.notice = Some(tr!("Both folders have to be open to compare them.").into());
+            return;
+        }
+        // A name missing from a cut list says nothing about the folder.
+        if sides.iter().any(|p| p.note.is_some()) {
+            self.notice = Some(
+                tr!("Not everything in these folders is shown, so they can't be compared.").into(),
+            );
+            return;
+        }
+        // FTP and S3 tell the time of the upload, or a time without its zone.
+        let dates = self.transport(cx).is_none();
+        let found = compare(&self.local.list.entries, &self.remote.list.entries, dates);
+        for (p, names) in [
+            (&mut self.local, found.left),
+            (&mut self.remote, found.right),
+        ] {
+            let list = &mut p.list;
+            list.marked = (list.view.iter())
+                .map(|&i| &list.entries[i].name)
+                .filter(|n| names.contains(*n))
+                .cloned()
+                .collect();
+        }
+        let marks = [&self.local, &self.remote].map(|p| p.list.marked.len());
+        let mut said = vec![if marks == [0, 0] {
+            tr!("No differences in the items shown.").to_string()
+        } else if dates {
+            tr!(
+                "Marked what is missing or older on the other side: {here} here, {there} on the server.",
+                here = marks[0],
+                there = marks[1]
+            )
+        } else {
+            tr!(
+                "Marked what is missing or has another size on the other side: {here} here, {there} on the server.",
+                here = marks[0],
+                there = marks[1]
+            )
+        }];
+        if dates && found.unknown > 0 {
+            said.push(trn!(
+                n = found.unknown,
+                one = "{n} file differs in size only and is marked on both sides.",
+                other = "{n} files differ in size only and are marked on both sides."
+            ));
+        }
+        if found.not_looked_into > 0 {
+            said.push(trn!(
+                n = found.not_looked_into,
+                one = "{n} folder or link on both sides wasn't looked into.",
+                other = "{n} folders or links on both sides weren't looked into."
+            ));
+        }
+        if found.clash > 0 {
+            said.push(trn!(
+                n = found.clash,
+                one = "{n} name is a file on one side and a folder on the other.",
+                other = "{n} names are a file on one side and a folder on the other."
+            ));
+        }
+        self.notice = Some(said.join(" "));
     }
 
     /// The connection this Commander shows (one Commander per connection).
@@ -562,9 +807,76 @@ impl CommanderView {
         &self.fc
     }
 
-    /// The title of the tab: "Commander · user@host".
+    /// The title of the tab: "Commander · user@host"; a files-only session's name.
     pub(crate) fn title(&self) -> String {
-        format!("Commander · {}", self.label)
+        match &self.login {
+            Some(f) => f.name.clone(),
+            None => format!("Commander · {}", self.label),
+        }
+    }
+
+    /// The kind of a files-only session's own tab; `None` for a Commander beside an SSH tab.
+    pub(crate) fn own_kind(&self, cx: &App) -> Option<myxterm_sessions::Kind> {
+        Some(if self.transport(cx)?.s3 {
+            myxterm_sessions::Kind::S3
+        } else {
+            myxterm_sessions::Kind::Ftp
+        })
+    }
+
+    /// Transfers and file operations that closing this tab would stop, for a Commander with its own connection (one
+    /// over an SSH tab's connection leaves them running in that tab).
+    pub(crate) fn work_lost_on_close(&self, cx: &App) -> usize {
+        if self.login.is_none() {
+            return 0;
+        }
+        let c = self.fc.read(cx);
+        c.transfers.active.len() + c.ops_in_flight()
+    }
+
+    /// Files whose unfinished upload left something on the server, a few by name, and how many. Nothing but this tab knows
+    /// of them.
+    pub(crate) fn leftover_names(&self, cx: &App) -> (Vec<String>, usize) {
+        let fc = self.fc.read(cx);
+        (fc.login()).map_or_else(Default::default, |l| l.leftovers().names(5))
+    }
+
+    /// Closing this tab is asked about: it stops work, leaves parts of uploads behind, or cuts a PROD connection
+    /// (UI_SPEC §5).
+    pub(crate) fn asks_on_close(&self, cx: &App) -> bool {
+        self.work_lost_on_close(cx) > 0
+            || self.leftover_names(cx).1 > 0
+            || self.login.is_some() && self.conn == Conn::Ready && self.is_prod()
+    }
+
+    /// The saved session was edited: its name and environment apply at once (a session that became PROD is PROD here
+    /// before anything else happens); where it connects, from the next connection on.
+    pub(crate) fn rebind_own(&mut self, e: &myxterm_sessions::Entry, cx: &mut Context<Self>) {
+        let Some(f) = self.login.as_mut() else { return };
+        f.name = e.name.clone();
+        let target = Target::of(e);
+        self.fc.update(cx, |c, cx| {
+            if c.environment != e.environment {
+                c.set_environment(e.environment.clone(), cx);
+            }
+            // An edit that left no valid host keeps the old target; opening it again says why.
+            if let Ok(t) = target {
+                c.set_login_target(t, cx);
+            }
+        });
+        cx.notify();
+    }
+
+    pub(crate) fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// What has the keyboard when `side` is the active one: its list, or the card in its place.
+    fn side_focus(&self, side: Side, cx: &App) -> FocusHandle {
+        (side == Side::Remote)
+            .then(|| self.login_focus(cx))
+            .flatten()
+            .unwrap_or_else(|| self.panel(side).focus.clone())
     }
 
     pub(crate) fn environment(&self) -> Option<String> {
@@ -585,34 +897,37 @@ impl CommanderView {
         }
     }
 
-    fn is_prod(&self) -> bool {
+    pub(crate) fn is_prod(&self) -> bool {
         self.environment
             .as_deref()
             .is_some_and(myxterm_sessions::is_prod_env)
     }
 
     fn source_alive(&self) -> bool {
-        self.source.upgrade().is_some()
+        self.source.as_ref().is_none_or(|s| s.upgrade().is_some())
     }
 
     fn set_active(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
         self.active = side;
-        window.focus(&self.panel(side).focus, cx);
+        let h = self.side_focus(side, cx);
+        window.focus(&h, cx);
     }
 
-    fn endpoint(&self, side: Side, path: String) -> Endpoint {
+    fn endpoint(&self, side: Side, path: String, cx: &App) -> Endpoint {
         match side {
             Side::Local => Endpoint {
                 side,
                 identity: this_computer().into(),
                 env: None,
                 path,
+                own: None,
             },
             Side::Remote => Endpoint {
                 side,
                 identity: self.label.clone(),
                 env: self.environment.clone(),
                 path,
+                own: self.transport(cx),
             },
         }
     }
@@ -620,15 +935,26 @@ impl CommanderView {
     // ---- Connection ----
 
     fn sync_state(&mut self, cx: &mut Context<Self>) {
-        let (conn, home, env) = {
+        let (conn, home, env, label) = {
             let f = self.fc.read(cx);
-            (f.conn.clone(), f.home.clone(), f.environment.clone())
+            (
+                f.conn.clone(),
+                f.home.clone(),
+                f.environment.clone(),
+                f.label.clone(),
+            )
         };
+        self.label = label; // an FTP session's login name is known only after the sign-in
         let was_ready = self.conn == Conn::Ready;
         self.conn = conn;
         self.home = home.clone();
         self.environment = env;
-        if self.conn == Conn::Ready && !was_ready {
+        if self.conn == Conn::Ready && !was_ready && self.login.is_some() {
+            // What the sign-in had to say stays on screen.
+            let notice = self.notice.take();
+            self.list_start(home, cx);
+            self.notice = notice;
+        } else if self.conn == Conn::Ready && !was_ready {
             let start = if self.remote.list.path.is_empty() {
                 home
             } else {
@@ -649,19 +975,35 @@ impl CommanderView {
         // Background events never move focus or change the active panel (FTP_COMMANDER_R1 acceptance 7).
         match e.clone() {
             ConnEvent::State => self.sync_state(cx),
-            ConnEvent::RemoteHost(_) | ConnEvent::TermFolder(_) => {}
+            ConnEvent::RemoteHost(_) | ConnEvent::TermFolder(_) | ConnEvent::TempFolder(_) => {}
             // Edits run from the Files dock; its notice line says these.
             // For the tab that asked (preview_view.rs).
             ConnEvent::Preview { .. } => {}
             ConnEvent::EditNotice(_) => {}
+            ConnEvent::Notice(text) => self.notice = Some(text),
+            // The workspace's (it owns the saved sessions).
+            ConnEvent::AssignCredential { .. } => {}
+            ConnEvent::Error {
+                generation,
+                message,
+            } if self.awaits_start(generation) => self.start_failed(message, cx),
+            ConnEvent::NotADirectory { generation, .. } if self.awaits_start(generation) => {
+                self.start_failed(tr!("not a folder").into(), cx)
+            }
             ConnEvent::Listing {
                 generation,
                 path,
                 entries,
+                not_shown,
             } if generation == self.remote.generation => {
+                if let Some(f) = self.login.as_mut() {
+                    f.start = None;
+                }
+                let s3 = self.transport(cx).is_some_and(|t| t.s3);
                 let p = &mut self.remote;
                 p.loading = false;
                 p.error = None;
+                p.note = not_shown_note(not_shown, entries.len(), s3);
                 let select = p.reselect.take();
                 p.list.set_listing(path, entries, select);
             }
@@ -745,6 +1087,10 @@ impl CommanderView {
         if path.is_empty() {
             return;
         }
+        if path == drives::PLACE {
+            return self.show_drives(reselect, cx);
+        }
+        let drives = self.drives.clone();
         let p = &mut self.local;
         p.generation += 1;
         let generation = p.generation;
@@ -754,7 +1100,12 @@ impl CommanderView {
         cx.spawn(async move |this, cx| {
             let target = PathBuf::from(&path);
             let result = cx
-                .background_spawn(async move { local::list(&target) })
+                .background_spawn(async move {
+                    match drives {
+                        Some(d) => d.list_folder(&target),
+                        None => local::list(&target),
+                    }
+                })
                 .await;
             let _ = this.update(cx, |v, cx| {
                 let p = &mut v.local;
@@ -779,6 +1130,7 @@ impl CommanderView {
                             )),
                         };
                         let select = p.reselect.take();
+                        p.list.captions = None;
                         p.list.set_listing(
                             listing.path.display().to_string(),
                             listing.entries,
@@ -790,13 +1142,75 @@ impl CommanderView {
                     }
                     Err(e) => {
                         p.reselect = None;
-                        p.error = Some((p.requested.clone(), e.to_string()));
+                        let failed = p.requested.clone();
+                        if v.drives.as_ref().is_some_and(|d| d.leads_back(&failed)) {
+                            v.notice = Some(e.to_string());
+                            let drive = drives::letter_of(&failed).map(|l| format!("{l}:"));
+                            v.show_drives(drive, cx);
+                        } else {
+                            p.error = Some((failed, e.to_string()));
+                        }
                     }
                 }
                 cx.notify();
             });
         })
         .detach();
+    }
+
+    /// The local panel shows the drives, at once; their labels follow as each drive answers.
+    fn show_drives(&mut self, select: Option<String>, cx: &mut Context<Self>) {
+        let Some(source) = self.drives.clone() else {
+            return;
+        };
+        let found = source.list();
+        let p = &mut self.local;
+        p.generation += 1;
+        let generation = p.generation;
+        p.loading = false;
+        p.requested = drives::PLACE.into();
+        p.reselect = None;
+        p.error = None;
+        p.note = None;
+        p.list.captions = Some(
+            found
+                .iter()
+                .map(|d| (d.name(), kind_text(d.kind).to_string()))
+                .collect(),
+        );
+        let entries = found
+            .iter()
+            .map(|d| FileEntry {
+                name: d.name(),
+                is_dir: true,
+                is_symlink: false,
+                size: 0,
+                mtime: None,
+                permissions: None,
+            })
+            .collect();
+        p.list.set_listing(drives::PLACE.into(), entries, select);
+        for drive in found {
+            let source = source.clone();
+            cx.spawn(async move |this, cx| {
+                let label = cx
+                    .background_spawn(async move { source.label(drive.letter) })
+                    .await;
+                let Some(label) = label else { return };
+                let _ = this.update(cx, |v, cx| {
+                    if v.local.generation != generation {
+                        return;
+                    }
+                    if let Some(captions) = v.local.list.captions.as_mut() {
+                        captions
+                            .insert(drive.name(), format!("{label} · {}", kind_text(drive.kind)));
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        }
+        cx.notify();
     }
 
     fn refresh(&mut self, side: Side, cx: &mut Context<Self>) {
@@ -817,6 +1231,17 @@ impl CommanderView {
     fn go_up(&mut self, side: Side, cx: &mut Context<Self>) {
         let path = self.panel(side).list.path.clone();
         match side {
+            Side::Local if self.on_drives() => {
+                // Nothing is above the drives; after an error this is the way back to them.
+                if self.local.error.is_some() {
+                    self.list_local(path, None, cx);
+                }
+            }
+            Side::Local if self.drives.is_some() && drives::is_root(&path) => {
+                let from = drives::letter_of(&path).or(self.entered);
+                let from = from.map(|l| format!("{l}:"));
+                self.list_local(drives::PLACE.into(), from, cx);
+            }
             Side::Local => {
                 let p = Path::new(&path);
                 if let Some(parent) = local::parent(p) {
@@ -846,6 +1271,12 @@ impl CommanderView {
         };
         let dir = self.panel(side).list.path.clone();
         match side {
+            Side::Local if self.on_drives() => {
+                if let Some(letter) = drives::letter_of(&e.name) {
+                    self.entered = Some(letter);
+                    self.list_local(format!("{letter}:\\"), None, cx);
+                }
+            }
             Side::Local => {
                 let Some(full) = local::join_name(Path::new(&dir), &e.name) else {
                     return;
@@ -886,6 +1317,68 @@ impl CommanderView {
 
     // ---- Operations ----
 
+    /// Why `act` in `dir` of the server can't be done, for a server that has no such thing (S3): said instead of asked
+    /// for and refused.
+    fn refusal(&self, act: Act, dir: &str, cx: &App) -> Option<&'static str> {
+        let why = s3_refuses(act, dir).filter(|_| self.transport(cx).is_some_and(|t| t.s3))?;
+        Some(match why {
+            Refusal::Buckets => {
+                tr!(
+                    "Buckets are created, renamed and deleted in the storage service's own console."
+                )
+            }
+            Refusal::OutsideBucket => tr!("Open a bucket first: files can only be inside one."),
+            Refusal::FolderRename => {
+                tr!(
+                    "S3 can't rename a folder. Make a new one and move the files through this computer."
+                )
+            }
+        })
+    }
+
+    /// Why a button of the function bar does nothing in the folders that are open now.
+    fn bar_refusal(&self, cmd: Cmd, cx: &App) -> Option<&'static str> {
+        let on_it = self.active == Side::Local;
+        if self.on_drives()
+            && match cmd {
+                Cmd::Copy | Cmd::Move | Cmd::Compare => true,
+                Cmd::MakeDir | Cmd::Delete | Cmd::Mark => on_it,
+                _ => false,
+            }
+        {
+            return Some(drives_refusal());
+        }
+        let act = match (cmd, self.active) {
+            (Cmd::MakeDir, Side::Remote) => Act::MakeDir,
+            (Cmd::Delete | Cmd::Move, Side::Remote) => Act::TakeAway,
+            (Cmd::Copy | Cmd::Move, Side::Local) => Act::Put,
+            _ => return None,
+        };
+        self.refusal(act, &self.remote.list.path, cx)
+    }
+
+    fn begin_make_dir(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
+        if self.refused_on_drives(side) {
+            return;
+        }
+        if side == Side::Remote
+            && let Some(why) = self.refusal(Act::MakeDir, &self.remote.list.path, cx)
+        {
+            self.notice = Some(why.into());
+            return;
+        }
+        let f = Field::new("", "", cx);
+        self.begin_edit(Edit::MakeDir(side, f), window, cx);
+    }
+
+    /// Shows the remote file `target` in its folder, if it is there.
+    fn look_at(&mut self, target: &str, cx: &mut Context<Self>) {
+        let (dir, name) = target.rsplit_once('/').unwrap_or(("", target));
+        let dir = if dir.is_empty() { "/" } else { dir };
+        self.list_remote(dir.to_string(), Some(name.to_string()), cx);
+        cx.notify();
+    }
+
     /// F5 / F6: the card for copying or moving the active panel's targets to the other panel (or into `into`, a
     /// folder row of the other panel the files were dropped on).
     fn begin_transfer(
@@ -899,6 +1392,10 @@ impl CommanderView {
     ) {
         if self.conn != Conn::Ready {
             self.notice = Some(tr!("The connection isn't ready.").into());
+            return;
+        }
+        // Source or target, the drives are one of the two panels.
+        if self.refused_on_drives(Side::Local) {
             return;
         }
         if items.is_empty() {
@@ -918,11 +1415,20 @@ impl CommanderView {
                     .unwrap_or(to_path),
             };
         }
+        let refused = match (from, kind) {
+            (Side::Local, _) => self.refusal(Act::Put, &to_path, cx),
+            (Side::Remote, OpKind::Move) => self.refusal(Act::TakeAway, &from_path, cx),
+            (Side::Remote, _) => None,
+        };
+        if let Some(why) = refused {
+            self.notice = Some(why.into());
+            return;
+        }
         let card = OpCard {
             kind,
             items,
-            from: self.endpoint(from, from_path),
-            to: Some(self.endpoint(to_side, to_path)),
+            from: self.endpoint(from, from_path, cx),
+            to: Some(self.endpoint(to_side, to_path, cx)),
             count: None,
         };
         self.show_card(card, window, cx);
@@ -930,11 +1436,45 @@ impl CommanderView {
 
     /// F8: delete the active panel's targets (local: to the Trash where one is reachable).
     fn begin_delete(&mut self, side: Side, window: &mut Window, cx: &mut Context<Self>) {
+        if side == Side::Remote && self.conn != Conn::Ready {
+            self.notice = Some(tr!("The connection isn't ready.").into());
+            return;
+        }
+        if self.refused_on_drives(side) {
+            return;
+        }
         let items = self.panel(side).list.targets();
         if items.is_empty() {
             return;
         }
+        // Q6: over FTP and S3 a folder is emptied file by file with nothing to undo it, so on PROD one folder at a time.
+        if side == Side::Remote
+            && self.login.is_some()
+            && self.is_prod()
+            && items.len() > 1
+            && items.iter().any(|e| e.is_dir)
+        {
+            let text = if self.transport(cx).is_some_and(|t| t.s3) {
+                tr!(
+                    safety,
+                    "PROD over S3: delete one folder at a time, without other items marked."
+                )
+            } else {
+                tr!(
+                    safety,
+                    "PROD over FTP: delete one folder at a time, without other items marked."
+                )
+            };
+            self.notice = Some(text.into());
+            return;
+        }
         let path = self.panel(side).list.path.clone();
+        if side == Side::Remote
+            && let Some(why) = self.refusal(Act::TakeAway, &path, cx)
+        {
+            self.notice = Some(why.into());
+            return;
+        }
         let kind = if side == Side::Local && local::trash_program().is_some() {
             OpKind::Trash
         } else {
@@ -984,7 +1524,7 @@ impl CommanderView {
         let card = OpCard {
             kind,
             items,
-            from: self.endpoint(side, path),
+            from: self.endpoint(side, path, cx),
             to: None,
             count,
         };
@@ -1007,7 +1547,8 @@ impl CommanderView {
         self.card = None;
         self.keys = CardKeys::default();
         if self.card_focus.is_focused(window) {
-            window.focus(&self.panel(self.active).focus, cx);
+            let h = self.side_focus(self.active, cx);
+            window.focus(&h, cx);
         }
         cx.notify();
     }
@@ -1196,27 +1737,42 @@ impl CommanderView {
     // ---- Inline fields ----
 
     fn begin_edit(&mut self, edit: Edit, window: &mut Window, cx: &mut Context<Self>) {
-        window.focus(&edit.field_ref().focus, cx);
+        window.focus(&edit.field().focus, cx);
+        // Another name wasn't pressed for.
+        cx.subscribe(&edit.field().input, |v, _, _: &InputEvent, cx| {
+            v.rename_armed = None;
+            cx.notify();
+        })
+        .detach();
         self.edit = Some(edit);
         cx.notify();
     }
 
     fn edit_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(edit) = self.edit.as_mut() else {
+        let Some(side) = self.edit.as_ref().map(Edit::side) else {
             return;
         };
-        match edit.field().edit_key(ev, cx) {
+        match field_key(ev) {
             FieldKey::Ignored => return,
-            FieldKey::Edited => {}
+            // PROD: the first Enter says what will be copied and deleted, and where; the second does it.
+            FieldKey::Submit if self.rename_needs_press(cx) => {
+                if !ev.is_held
+                    && let Some(Edit::Rename(_, _, f)) = &self.edit
+                {
+                    self.rename_armed = Some(f.typed(cx));
+                }
+            }
+            FieldKey::Submit if ev.is_held && self.rename_armed.is_some() => {}
             FieldKey::Cancel => {
-                let side = edit.side();
                 self.edit = None;
-                window.focus(&self.panel(side).focus, cx);
+                let h = self.side_focus(side, cx);
+                window.focus(&h, cx);
             }
             FieldKey::Submit => {
                 if let Some(edit) = self.edit.take() {
                     let side = edit.side();
-                    window.focus(&self.panel(side).focus, cx);
+                    let h = self.side_focus(side, cx);
+                    window.focus(&h, cx);
                     self.submit_edit(edit, cx);
                 }
             }
@@ -1225,12 +1781,40 @@ impl CommanderView {
         cx.notify();
     }
 
+    /// A rename on a PROD S3 server that hasn't been pressed for with this very name. It deletes the old one.
+    fn rename_needs_press(&self, cx: &App) -> bool {
+        let Some(Edit::Rename(Side::Remote, from, f)) = &self.edit else {
+            return false;
+        };
+        let to = f.typed(cx);
+        self.is_prod()
+            && self.is_s3(cx)
+            && !to.is_empty()
+            && to != *from
+            && self.rename_armed.as_ref() != Some(&to)
+    }
+
     fn submit_edit(&mut self, edit: Edit, cx: &mut Context<Self>) {
         match edit {
             Edit::Path(side, f) => {
-                let typed = f.text.trim().to_string();
+                let typed = f.typed(cx);
                 if typed.is_empty() {
                     return;
+                }
+                if side == Side::Local && self.drives.is_some() {
+                    self.entered = drives::letter_of(&typed);
+                    if let Some(root) = drives::typed_root(&typed) {
+                        return self.navigate(side, root, cx);
+                    }
+                    // Among the drives there is no folder to start a relative path from.
+                    if self.on_drives()
+                        && self.entered.is_none()
+                        && !Path::new(&typed).is_absolute()
+                        && !typed.starts_with(r"\\")
+                    {
+                        self.notice = Some(drives_refusal().into());
+                        return;
+                    }
                 }
                 let target = match side {
                     Side::Remote if typed.starts_with('/') => typed,
@@ -1254,8 +1838,8 @@ impl CommanderView {
                 self.navigate(side, target, cx);
             }
             Edit::MakeDir(side, f) => {
-                let name = f.text.trim().to_string();
-                if name.is_empty() {
+                let name = f.typed(cx);
+                if name.is_empty() || self.refused_on_drives(side) {
                     return;
                 }
                 let dir = self.panel(side).list.path.clone();
@@ -1285,8 +1869,8 @@ impl CommanderView {
                 }
             }
             Edit::Rename(side, from, f) => {
-                let to = f.text.trim().to_string();
-                if to.is_empty() || to == from {
+                let to = f.typed(cx);
+                if to.is_empty() || to == from || self.refused_on_drives(side) {
                     return;
                 }
                 let dir = self.panel(side).list.path.clone();
@@ -1369,8 +1953,16 @@ impl CommanderView {
             return;
         };
         self.active = side;
+        // Nothing to mark among the drives.
+        if matches!(cmd, Cmd::Mark | Cmd::MarkAll | Cmd::Extend(_)) && self.refused_on_drives(side)
+        {
+            cx.stop_propagation();
+            cx.notify();
+            return;
+        }
         match cmd {
-            Cmd::SwitchPanel => {
+            Cmd::Queue if self.enter_queue(window, cx) => {}
+            Cmd::SwitchPanel | Cmd::Queue => {
                 let other = side.other();
                 self.set_active(other, window, cx);
             }
@@ -1391,33 +1983,31 @@ impl CommanderView {
                 let items = self.panel(side).list.targets();
                 self.begin_transfer(kind, side, items, None, window, cx);
             }
-            Cmd::MakeDir => {
-                let f = Field::new(String::new(), cx.focus_handle());
-                self.begin_edit(Edit::MakeDir(side, f), window, cx);
-            }
+            Cmd::MakeDir => self.begin_make_dir(side, window, cx),
             Cmd::Delete => self.begin_delete(side, window, cx),
+            Cmd::Rename if self.refused_on_drives(side) => {}
             Cmd::Rename => {
-                if let Some(name) = self
-                    .panel(side)
-                    .list
-                    .selected_entry()
-                    .map(|e| e.name.clone())
-                {
-                    let mut f = Field::new(name.clone(), cx.focus_handle());
-                    if let Some((stem, _)) = name.rsplit_once('.')
-                        && !stem.is_empty()
-                    {
-                        f.caret = stem.len();
-                    }
+                let selected = self.panel(side).list.selected_entry();
+                let folder = selected.is_some_and(|e| e.is_dir);
+                let refused = (side == Side::Remote && selected.is_some())
+                    .then(|| self.refusal(Act::Rename { folder }, &self.remote.list.path, cx))
+                    .flatten();
+                if let Some(why) = refused {
+                    self.notice = Some(why.into());
+                } else if let Some((name, size)) = selected.map(|e| (e.name.clone(), e.size)) {
+                    self.rename_size = size;
+                    self.rename_armed = None;
+                    let f = Field::rename(&name, cx);
                     self.begin_edit(Edit::Rename(side, name, f), window, cx);
                 }
             }
             Cmd::Refresh => self.refresh(side, cx),
             Cmd::EditPath => {
-                let f = Field::new(self.panel(side).list.path.clone(), cx.focus_handle());
+                let f = Field::new(&self.path_for_field(side), "", cx);
                 self.begin_edit(Edit::Path(side, f), window, cx);
             }
             Cmd::ToggleHidden => self.panel_mut(side).list.toggle_hidden(),
+            Cmd::Compare => self.compare(cx),
             Cmd::Escape => {
                 // A conflict question on screen is answered first, with Skip (S8.05: Esc is the safe choice even
                 // while the keyboard is on a list, not on the card).
@@ -1450,18 +2040,29 @@ impl CommanderView {
         };
         let k = &ev.keystroke;
         let key = nav_key(k.key.as_str(), k.modifiers.shift);
-        if key == NavKey::ToggleAll {
-            self.fc.update(cx, |c, cx| c.toggle_apply_all(cx));
-        } else if key == NavKey::Ignored {
+        if key == NavKey::Ignored {
             return;
+        } else if (self.came_up).takes_no_key(cx.background_executor().now()) {
+            // Typed for the list.
+        } else if key == NavKey::ToggleAll {
+            self.fc.update(cx, |c, cx| c.toggle_apply_all(cx));
         } else if let Some(a) = {
             let prod = self.is_prod();
             card_input(&mut self.conflict_keys.1, key, CONFLICT_ACTIONS, prod)
-        } {
+        } && !(a == CardAction::NewerOnly && self.inexact_times(cx))
+        {
             self.answer_conflict(id, a, window, cx);
         }
         cx.stop_propagation();
         cx.notify();
+    }
+
+    /// The server's times are a listing's approximation, so "newer" can't be told (R1 M7).
+    fn inexact_times(&self, cx: &App) -> bool {
+        self.fc
+            .read(cx)
+            .login_caps()
+            .is_some_and(|c| !c.exact_mtime)
     }
 
     fn answer_conflict(
@@ -1475,8 +2076,10 @@ impl CommanderView {
         self.fc
             .update(cx, |c, cx| c.resolve(id, conflict_choice(a), cx));
         self.conflict_keys = (None, CardKeys::default());
+        (self.came_up).answered(cx.background_executor().now());
         if refocus {
-            window.focus(&self.panel(self.active).focus, cx);
+            let h = self.side_focus(self.active, cx);
+            window.focus(&h, cx);
         }
     }
 
@@ -1496,14 +2099,248 @@ impl CommanderView {
                 },
             );
             let ours = self.local.focus.is_focused(window) || self.remote.focus.is_focused(window);
+            let took = top.is_some() && self.card.is_none() && (ours || had_card);
+            (self.came_up).shown(took, cx.background_executor().now());
             if top.is_some() && self.card.is_none() && ours {
                 window.focus(&self.card_focus, cx);
             } else if top.is_none() && had_card && self.card.is_none() {
-                window.focus(&self.panel(self.active).focus, cx);
+                let h = self.side_focus(self.active, cx);
+                window.focus(&h, cx);
             }
         }
     }
+
+    /// The first listing of a connection of its own: where the user was, if it is still the same server and login; else the
+    /// session's start folder, else the login folder.
+    fn list_start(&mut self, home: String, cx: &mut Context<Self>) {
+        let Some(target) = self.fc.read(cx).login().map(|l| l.target().clone()) else {
+            return;
+        };
+        let folder = target.start_folder().map(str::to_string);
+        let Some(f) = self.login.as_mut() else { return };
+        let same = f.listed.as_ref().is_some_and(|l| l.same_files(&target));
+        f.listed = Some(target);
+        f.start = None;
+        if same && !self.remote.list.path.is_empty() {
+            let path = self.remote.list.path.clone();
+            return self.list_remote(path, None, cx);
+        }
+        // Another server's files are never on screen under this one's name.
+        let mut list = FileList::new();
+        list.cursor_on_open = true;
+        self.remote.list = list;
+        self.remote.error = None;
+        match folder {
+            Some(dir) => {
+                self.list_remote(dir.clone(), None, cx);
+                let g = self.remote.generation;
+                if let Some(f) = self.login.as_mut() {
+                    f.start = Some((g, dir));
+                }
+            }
+            None => self.list_remote(home, None, cx),
+        }
+    }
+
+    fn awaits_start(&self, generation: u64) -> bool {
+        self.login
+            .as_ref()
+            .and_then(|f| f.start.as_ref())
+            .is_some_and(|(g, _)| *g == generation)
+    }
+
+    /// The session's start folder can't be shown: the login folder instead, and why.
+    fn start_failed(&mut self, why: String, cx: &mut Context<Self>) {
+        let Some((_, dir)) = self.login.as_mut().and_then(|f| f.start.take()) else {
+            return;
+        };
+        let home = self.home.clone();
+        self.list_remote(home, None, cx);
+        self.notice = Some(tr!(
+            "Couldn't open the start folder {folder}: {why}. This is the folder the server opened.",
+            folder = display_name(&dir),
+            why = why
+        ));
+    }
+
+    // ---- "Write it in place?" (R1 B6: a server that takes no temporary file) ----
+
+    /// Like [`Self::sync_conflict`], for the shown in-place question. Nothing is ever selected.
+    fn sync_place(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let top = {
+            let c = self.fc.read(cx);
+            (self.login.is_some() && c.transfers.conflicts.is_empty())
+                .then(|| c.in_place.shown().map(|a| a.id))
+                .flatten()
+        };
+        if self.place_keys.0 == top {
+            return;
+        }
+        let had_card = self.card_focus.is_focused(window);
+        self.place_keys = (top, CardKeys::default());
+        if self.card.is_some() || self.conflict_keys.0.is_some() {
+            return;
+        }
+        let ours = self.local.focus.is_focused(window) || self.remote.focus.is_focused(window);
+        let took = top.is_some() && (ours || had_card);
+        (self.came_up).shown(took, cx.background_executor().now());
+        if top.is_some() && ours {
+            window.focus(&self.card_focus, cx);
+        } else if top.is_none() && had_card {
+            let h = self.side_focus(self.active, cx);
+            window.focus(&h, cx);
+        }
+    }
+
+    fn place_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.place_keys.0 else { return };
+        let k = &ev.keystroke;
+        let key = nav_key(k.key.as_str(), k.modifiers.shift);
+        if key == NavKey::Ignored {
+            return;
+        }
+        let prod = self.is_prod();
+        if (self.came_up).takes_no_key(cx.background_executor().now()) {
+            // Typed for the list.
+        } else if let Some(a) = card_input(&mut self.place_keys.1, key, &PLACE_ACTIONS, prod) {
+            self.answer_place(id, a, window, cx);
+        }
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    fn answer_place(
+        &mut self,
+        id: u64,
+        a: CardAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let refocus = self.card_focus.is_focused(window);
+        self.fc.update(cx, |c, cx| {
+            if a == CardAction::Overwrite {
+                c.replace_in_place(id, cx)
+            } else {
+                c.keep_in_place(id, cx)
+            }
+        });
+        self.place_keys = (None, CardKeys::default());
+        (self.came_up).answered(cx.background_executor().now());
+        if refocus {
+            let h = self.side_focus(self.active, cx);
+            window.focus(&h, cx);
+        }
+    }
 }
+
+#[cfg(test)]
+impl CommanderView {
+    pub(crate) fn local_names(&self) -> Vec<String> {
+        let l = &self.local.list;
+        l.entries.iter().map(|e| e.name.clone()).collect()
+    }
+
+    pub(crate) fn remote_names(&self) -> Vec<String> {
+        self.remote
+            .list
+            .entries
+            .iter()
+            .map(|e| e.name.clone())
+            .collect()
+    }
+
+    pub(crate) fn notice_text(&self) -> Option<String> {
+        self.notice.clone()
+    }
+
+    pub(crate) fn drawn_narrow_for_test(&self) -> bool {
+        self.drawn_narrow.get()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn card_focus_for_test(&self) -> FocusHandle {
+        self.card_focus.clone()
+    }
+
+    /// How many buttons the operation card has, while it is there.
+    pub(crate) fn card_actions_for_test(&self) -> Option<usize> {
+        self.card.as_ref().map(|_| self.card_actions().len())
+    }
+
+    /// The operation card is there and its second button does something.
+    pub(crate) fn card_ready_for_test(&self) -> bool {
+        self.card.as_ref().is_some_and(OpCard::ready)
+    }
+
+    pub(crate) fn mark_for_test(&mut self, names: &[&str]) {
+        self.active = Side::Remote;
+        self.remote.list.marked = names.iter().map(|n| n.to_string()).collect();
+    }
+
+    pub(crate) fn mark_local_for_test(&mut self, names: &[&str]) {
+        self.active = Side::Local;
+        self.local.list.marked = names.iter().map(|n| n.to_string()).collect();
+    }
+
+    pub(crate) fn cursor_for_test(&mut self, name: &str) {
+        self.active = Side::Remote;
+        let l = &mut self.remote.list;
+        l.marked.clear();
+        let row = l.position_of(name).expect("listed");
+        l.select(row);
+    }
+
+    pub(crate) fn go_remote_for_test(&mut self, dir: &str, cx: &mut Context<Self>) {
+        self.list_remote(dir.to_string(), None, cx);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn clear_notice_for_test(&mut self) {
+        self.notice = None;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn own_line_for_test(&self, cx: &App) -> String {
+        self.own_connection_whole(cx)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn selected_for_test(&self) -> Option<String> {
+        Some(self.remote.list.selected_entry()?.name.clone())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_drives_for_test(&mut self, drives: Drives) {
+        self.set_drives(Some(drives));
+    }
+
+    pub(crate) fn go_local_for_test(&mut self, dir: &Path, cx: &mut Context<Self>) {
+        self.list_local(dir.display().to_string(), None, cx);
+    }
+
+    pub(crate) fn delete_for_test(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.begin_delete(Side::Remote, window, cx);
+        cx.notify();
+    }
+
+    pub(crate) fn newer_only_for_test(&self) -> usize {
+        CONFLICT_ACTIONS
+            .iter()
+            .position(|a| *a == CardAction::NewerOnly)
+            .expect("a button")
+    }
+
+    pub(crate) fn conflict_selected_for_test(&self) -> Option<usize> {
+        self.conflict_keys.1.selected
+    }
+
+    pub(crate) fn local_focus_for_test(&self) -> FocusHandle {
+        self.local.focus.clone()
+    }
+}
+
+/// The in-place card's buttons, the safe one first.
+const PLACE_ACTIONS: [CardAction; 2] = [CardAction::Skip, CardAction::Overwrite];
 
 // ---------- Rendering ----------
 
@@ -1572,10 +2409,16 @@ fn card_button(
 impl CommanderView {
     /// The panel's identity header. Remote: the non-hideable strip (user@host, environment plate, SFTP, the tab it
     /// rides on); local: "This computer" in the neutral local colour. The active panel has an accent top line.
-    fn panel_header(&self, side: Side, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn panel_header(
+        &self,
+        side: Side,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let active = self.active == side;
         let hc = !theme::tints();
         let alive = self.source_alive();
+        let transport = self.transport(cx);
         let mut row = div()
             .id(("cmd-header", side as usize))
             .relative()
@@ -1637,6 +2480,9 @@ impl CommanderView {
                         .child(this_computer()),
                 )
                 .child(plate("LOCAL".into(), color::LOCAL, false)),
+            Side::Remote if transport.is_some() => {
+                inner.child(self.own_identity(width, active, cx))
+            }
             Side::Remote => inner
                 .child(icon("server", 16.0, color::TEXT_SECONDARY))
                 .child(
@@ -1662,7 +2508,7 @@ impl CommanderView {
                 .child(
                     div()
                         .flex_none()
-                        .max_w(px(220.0))
+                        .max_w(px(260.0))
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_ellipsis()
@@ -1676,6 +2522,118 @@ impl CommanderView {
                 ),
         };
         row.child(inner)
+    }
+
+    /// The identity of a files-only session's own connection: who, where and whether production in the first line, the
+    /// region and a certificate the user trusted at the start of the second. Neither is what gives way when it is narrow
+    /// (S3 stage 2b review, S5).
+    fn own_identity(&self, width: f32, active: bool, cx: &Context<Self>) -> gpui::AnyElement {
+        let Some(t) = self.transport(cx) else {
+            return div().into_any_element();
+        };
+        let (word, warn) = login_card::transport_plate(t);
+        let env = self.environment.as_deref();
+        let label = self.strip_label(width, cx);
+        let (facts, rest) = self.own_connection_line(cx);
+        let whole = self.own_connection_whole(cx);
+        div()
+            .id("cmd-identity")
+            .debug_selector(|| "cmd-identity".into())
+            .aria_label(whole.clone())
+            .tooltip(tip(whole, &[]))
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(icon(
+                (self.own_kind(cx)).map_or("server", crate::workspace::kind_icon),
+                16.0,
+                color::TEXT_SECONDARY,
+            ))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.0))
+                            .h(px(18.0))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .font_family(theme::MONO_FONT)
+                                    .text_size(px(size::UI_SECONDARY))
+                                    .text_color(c(if active {
+                                        color::TEXT
+                                    } else {
+                                        color::TEXT_SECONDARY
+                                    }))
+                                    .when(active, |d| d.font_weight(FontWeight::SEMIBOLD))
+                                    .child(label),
+                            )
+                            .when_some(env, |d, env| d.child(env_plate(env, true)))
+                            // Never hidden and never colour alone: the word says it (UI_SPEC §3, R1 Q3).
+                            .child(plate(
+                                word.into(),
+                                if warn {
+                                    color::WARN
+                                } else {
+                                    color::TEXT_TERTIARY
+                                },
+                                false,
+                            ))
+                            .when(self.conn != Conn::Ready, |d| {
+                                d.child(plate("DISCONNECTED".into(), color::WARN, false))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(5.0))
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_size(px(size::TAG))
+                            .line_height(px(14.0))
+                            .text_color(c(color::TEXT_TERTIARY))
+                            .children((!facts.is_empty()).then(|| {
+                                div()
+                                    .debug_selector(|| "cmd-identity-facts".into())
+                                    .flex_none()
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(format!("{facts} \u{b7}"))
+                            }))
+                            .child(
+                                div()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .text_ellipsis()
+                                    .child(rest),
+                            ),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// The label as far as a panel of `width` has room for it beside the plates.
+    fn strip_label(&self, width: f32, cx: &App) -> String {
+        let plate = |s: &str| s.chars().count() as f32 * 7.5 + 18.0;
+        let mut taken = 20.0 + 16.0 + 8.0;
+        taken +=
+            (self.environment.as_deref()).map_or(0.0, |e| plate(&crate::workspace::env_label(e)));
+        taken += (self.transport(cx)).map_or(0.0, |t| plate(login_card::transport_plate(t).0));
+        if self.conn != Conn::Ready {
+            taken += plate("DISCONNECTED");
+        }
+        let room = ((width - taken) / crate::file_list::MONO_CHAR_PX).max(0.0);
+        myxterm_file_login::fit_label(&self.label, room as usize)
     }
 
     fn path_row(
@@ -1708,7 +2666,6 @@ impl CommanderView {
                     ("cmd-path-field", side as usize),
                     f,
                     focused,
-                    width,
                     cx,
                 ))
                 .child(
@@ -1729,7 +2686,7 @@ impl CommanderView {
         }
         let all = match side {
             Side::Remote => crumbs(&p.list.path),
-            Side::Local => local_crumbs(Path::new(&p.list.path)),
+            Side::Local => self.local_path_crumbs(),
         };
         let inner = (width - 16.0).max(80.0);
         let (start, collapsed) = fit_crumbs(&all, inner - 24.0);
@@ -1741,7 +2698,7 @@ impl CommanderView {
                 keys::EDIT_PATH_CAPS,
             ))
             .on_click(cx.listener(move |v, _, window, cx| {
-                let f = Field::new(v.panel(side).list.path.clone(), cx.focus_handle());
+                let f = Field::new(&v.path_for_field(side), "", cx);
                 v.set_active(side, window, cx);
                 v.begin_edit(Edit::Path(side, f), window, cx);
             }));
@@ -1808,27 +2765,39 @@ impl CommanderView {
         .into_any_element()
     }
 
+    /// The local breadcrumbs; with drive letters "This PC" comes first and leads to the drives from everywhere.
+    fn local_path_crumbs(&self) -> Vec<(String, String)> {
+        let path = &self.local.list.path;
+        let mut all = Vec::new();
+        if self.drives.is_some() {
+            let this_pc = tr!(ctx = "commander", "This PC");
+            all.push((this_pc.to_string(), drives::PLACE.to_string()));
+        }
+        if !self.on_drives() {
+            all.extend(local_crumbs(Path::new(path)));
+        }
+        all
+    }
+
+    /// What the path field starts with: the list of drives has no path to edit.
+    fn path_for_field(&self, side: Side) -> String {
+        let path = &self.panel(side).list.path;
+        if side == Side::Local && self.on_drives() {
+            String::new()
+        } else {
+            path.clone()
+        }
+    }
+
     fn field_box(
         id: (&'static str, usize),
         f: &Field,
         focused: bool,
-        width: f32,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         div()
             .id(id)
-            .track_focus(&f.focus)
-            .key_context("TextInput")
             .on_key_down(cx.listener(Self::edit_key))
-            .on_action(cx.listener(|v, _: &crate::Paste, _, cx| {
-                if let (Some(e), Some(text)) = (
-                    v.edit.as_mut(),
-                    cx.read_from_clipboard().and_then(|i| i.text()),
-                ) {
-                    e.field().insert(text.lines().next().unwrap_or_default());
-                    cx.notify();
-                }
-            }))
             .flex_1()
             .min_w_0()
             .h(px(22.0))
@@ -1846,13 +2815,12 @@ impl CommanderView {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_color(c(color::TEXT))
-            .child(f.text_element(focused, (((width - 60.0) / MONO_CHAR_PX).max(8.0)) as usize))
+            .child(f.input.clone())
     }
 
     fn edit_row(
         &self,
         side: Side,
-        width: f32,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
@@ -1866,7 +2834,44 @@ impl CommanderView {
             _ => return None,
         };
         let focused = f.focus.is_focused(window);
-        Some(
+        let about = match &self.edit {
+            Some(Edit::Rename(Side::Remote, from, _)) if self.is_s3(cx) => {
+                Some(match &self.rename_armed {
+                    Some(to) => (
+                        tr!(
+                            safety,
+                            "PROD {address}: press Enter again. In {folder}, \u{201c}{from}\u{201d} is copied to \u{201c}{to}\u{201d}, then \u{201c}{from}\u{201d} is deleted.",
+                            address = self.label,
+                            folder = display_name(&self.remote.list.path),
+                            from = display_name(from),
+                            to = display_name(to)
+                        ),
+                        color::PROD_TEXT,
+                    ),
+                    None => (
+                        tr!(
+                            "S3 can't rename: the file ({size}) is copied on the server, then the old name is deleted.",
+                            size = human_size(self.rename_size)
+                        ),
+                        color::TEXT_SECONDARY,
+                    ),
+                })
+            }
+            _ => None,
+        };
+        let about = about.map(|(text, col)| {
+            div()
+                .debug_selector(|| "cmd-rename-about".into())
+                .flex_none()
+                .px(px(8.0))
+                .py(px(4.0))
+                .border_b_1()
+                .border_color(c(color::SEPARATOR))
+                .text_size(px(size::CAPTION))
+                .text_color(c(col))
+                .child(text)
+        });
+        let row = Some(
             div()
                 .h(px(BAR_H))
                 .flex_none()
@@ -1883,13 +2888,7 @@ impl CommanderView {
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(label),
                 )
-                .child(Self::field_box(
-                    ("cmd-edit", side as usize),
-                    f,
-                    focused,
-                    width - 80.0,
-                    cx,
-                ))
+                .child(Self::field_box(("cmd-edit", side as usize), f, focused, cx))
                 .child(
                     div()
                         .flex_none()
@@ -1897,7 +2896,15 @@ impl CommanderView {
                         .gap(px(2.0))
                         .child(keycap("↵"))
                         .child(keycap("esc")),
-                )
+                ),
+        );
+        Some(
+            div()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .children(row)
+                .children(about)
                 .into_any_element(),
         )
     }
@@ -1958,6 +2965,8 @@ impl CommanderView {
                         ],
                     );
                 }
+                // Its card is drawn in place of the list (`login_body`).
+                Conn::Asking(_) => return div().into_any_element(),
                 Conn::Unavailable(reason) | Conn::NoSftp(reason) | Conn::Unsupported(reason) => {
                     let alive = self.source_alive() && self.fc.read(cx).can_reconnect();
                     let m = message(
@@ -1966,7 +2975,7 @@ impl CommanderView {
                         vec![
                             reason.clone(),
                             if alive {
-                                tr!("Transfers that were running failed; nothing half-written was kept.")
+                                tr!("Transfers that were running stopped; each row says whether Retry goes on from there.")
                                     .into()
                             } else {
                                 tr!("Its tab was closed. The Commander never connects anywhere else on its own.").into()
@@ -2040,7 +3049,15 @@ impl CommanderView {
         p.list.list_element(id, side, focused, width, cx)
     }
 
-    fn panel_footer(&self, side: Side) -> impl IntoElement + use<> {
+    /// Transfers and browsing share one login on this server, and one runs now.
+    fn browsing_waits(&self, cx: &App) -> bool {
+        let c = self.fc.read(cx);
+        c.login_caps().is_some_and(|caps| !caps.concurrent_ops)
+            && !c.transfers.active.is_empty()
+            && !c.transfers.paused
+    }
+
+    fn panel_footer(&self, side: Side, cx: &App) -> impl IntoElement + use<> {
         let p = self.panel(side);
         let n = p.list.view.len();
         let marked = p.list.targets();
@@ -2068,7 +3085,10 @@ impl CommanderView {
                 other = "{n} items"
             )
         };
-        let right = if p.loading {
+        let right = if side == Side::Remote && self.browsing_waits(cx) {
+            // One login (R1 M11): said, not left to look stuck.
+            tr!("Browsing waits while a transfer runs").to_string()
+        } else if p.loading {
             tr!(ctx = "commander", "Loading…").to_string()
         } else {
             p.note.clone().unwrap_or_default()
@@ -2105,8 +3125,26 @@ impl CommanderView {
     ) -> impl IntoElement + use<> {
         let p = self.panel(side);
         let focused = p.focus.is_focused(window);
-        let show_columns = !(side == Side::Remote && self.conn != Conn::Ready) && p.error.is_none();
+        let show_columns = !(side == Side::Remote && self.conn != Conn::Ready)
+            && p.error.is_none()
+            && p.list.captions.is_none();
         let path = p.list.path.clone();
+        let card = (side == Side::Remote)
+            .then(|| self.login_body(cx))
+            .flatten();
+        if let Some(card) = card {
+            // Not inside the list area: its keys (F5, letters, Tab) are not the card's.
+            return div()
+                .id(("cmd-panel", side as usize))
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .flex()
+                .flex_col()
+                .bg(c(color::SURFACE))
+                .child(self.panel_header(side, width, cx))
+                .child(card);
+        }
         div()
             .id(("cmd-panel", side as usize))
             .flex_1()
@@ -2115,9 +3153,9 @@ impl CommanderView {
             .flex()
             .flex_col()
             .bg(c(color::SURFACE))
-            .child(self.panel_header(side, cx))
+            .child(self.panel_header(side, width, cx))
             .child(self.path_row(side, width, window, cx))
-            .children(self.edit_row(side, width, window, cx))
+            .children(self.edit_row(side, window, cx))
             .when(show_columns, |d| {
                 d.child(p.list.column_headers(side, Columns::for_width(width), cx))
             })
@@ -2158,7 +3196,7 @@ impl CommanderView {
                     .when(p.loading, |d| d.opacity(0.6))
                     .child(self.panel_body(side, width, focused, cx)),
             )
-            .child(self.panel_footer(side))
+            .child(self.panel_footer(side, cx))
     }
 
     fn op_card(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
@@ -2186,6 +3224,10 @@ impl CommanderView {
                     color::TEXT_SECONDARY,
                 ))
                 .when_some(ep.env.as_deref(), |d, env| d.child(env_plate(env, true)))
+                .when_some(ep.own.filter(|t| t.plain), |d, t| {
+                    let text = login_card::transport_plate(t).0;
+                    d.child(plate(text.into(), color::WARN, false))
+                })
                 .child(
                     div()
                         .min_w_0()
@@ -2206,6 +3248,7 @@ impl CommanderView {
         let mut d = div()
             .id("cmd-op-card")
             .track_focus(&self.card_focus)
+            .key_context(crate::keybinds::CARD_KEYS)
             .on_key_down(cx.listener(Self::card_key))
             .mx(px(8.0))
             .my(px(6.0))
@@ -2314,6 +3357,8 @@ impl CommanderView {
         let lines = conflict_lines(card, &self.label, now_secs());
         let prod = self.is_prod();
         let rest = tm.batch_rest(card);
+        let inexact = self.inexact_times(cx);
+        let s3 = self.transport(cx).is_some_and(|t| t.s3);
         let mut buttons = div().flex().flex_wrap().gap(px(8.0));
         for (i, (a, label)) in [
             (CardAction::Skip, tr!(button, ctx = "conflict card", "Skip")),
@@ -2339,6 +3384,7 @@ impl CommanderView {
             } else {
                 label.to_string()
             };
+            let enabled = !(inexact && a == CardAction::NewerOnly);
             buttons = buttons.child(
                 card_button(
                     ("cmd-conflict-btn", i),
@@ -2346,16 +3392,20 @@ impl CommanderView {
                     a == CardAction::Overwrite,
                     self.conflict_keys.1.selected == Some(i),
                     armed,
-                    true,
+                    enabled,
                 )
-                .on_click(cx.listener(move |v, _, window, cx| {
-                    let prod = v.is_prod();
-                    v.conflict_keys.1.selected = Some(i);
-                    if let Some(a) = card_press(&mut v.conflict_keys.1, a, CONFLICT_ACTIONS, prod) {
-                        v.answer_conflict(id, a, window, cx);
-                    }
-                    cx.notify();
-                })),
+                .when(enabled, |b| {
+                    b.on_click(cx.listener(move |v, _, window, cx| {
+                        let prod = v.is_prod();
+                        v.conflict_keys.1.selected = Some(i);
+                        if let Some(a) =
+                            card_press(&mut v.conflict_keys.1, a, CONFLICT_ACTIONS, prod)
+                        {
+                            v.answer_conflict(id, a, window, cx);
+                        }
+                        cx.notify();
+                    }))
+                }),
             );
         }
         let on = tm.apply_all;
@@ -2363,6 +3413,7 @@ impl CommanderView {
             div()
                 .id("cmd-conflict-card")
                 .track_focus(&self.card_focus)
+                .key_context(crate::keybinds::CARD_KEYS)
                 .on_key_down(cx.listener(Self::conflict_key))
                 .mx(px(8.0))
                 .my(px(6.0))
@@ -2415,6 +3466,18 @@ impl CommanderView {
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(lines.incoming),
                 )
+                .when(card.upload && s3, |d| {
+                    d.child(
+                        div()
+                            .text_color(c(color::WARN))
+                            .child(login_card::replacement_loses()),
+                    )
+                })
+                .when(inexact, |d| {
+                    d.child(div().text_color(c(color::TEXT_TERTIARY)).child(tr!(
+                        "This server's file times are not exact, so \"Newer only\" is off."
+                    )))
+                })
                 .child(buttons)
                 .when(rest > 0, |d| {
                     d.child(
@@ -2454,16 +3517,257 @@ impl CommanderView {
         )
     }
 
+    /// "Write it in place?": the server takes no temporary file, so an interrupted upload leaves a damaged file under
+    /// the real name. Names the host and the path, has no default, and is asked for every file (R1 B6).
+    fn place_card(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        let id = self.place_keys.0?;
+        let conn = self.fc.read(cx);
+        let ask = conn.in_place.shown().filter(|a| a.id == id)?.clone();
+        let waiting = conn.in_place.len();
+        let prod = self.is_prod();
+        let armed = self.place_keys.1.armed == Some(CardAction::Overwrite);
+        let write = tr!(button, "Write in place");
+        let write = if armed {
+            tr!(button, "Press again: {label} on PROD", label = write)
+        } else {
+            write.to_string()
+        };
+        let mut buttons = div().pt(px(4.0)).flex().flex_wrap().gap(px(8.0));
+        for (i, (a, label)) in PLACE_ACTIONS
+            .into_iter()
+            .zip([tr!(button, "Don't upload").to_string(), write])
+            .enumerate()
+        {
+            buttons = buttons.child(
+                card_button(
+                    ("cmd-place-btn", i),
+                    label,
+                    a == CardAction::Overwrite,
+                    self.place_keys.1.selected == Some(i),
+                    armed && a == CardAction::Overwrite,
+                    true,
+                )
+                .on_click(cx.listener(move |v, _, window, cx| {
+                    let prod = v.is_prod();
+                    if let Some(a) = card_press(&mut v.place_keys.1, a, &PLACE_ACTIONS, prod) {
+                        v.answer_place(id, a, window, cx);
+                    }
+                    cx.notify();
+                })),
+            );
+        }
+        Some(
+            div()
+                .id("cmd-place-card")
+                .debug_selector(|| "cmd-place-card".into())
+                .track_focus(&self.card_focus)
+                .key_context(crate::keybinds::CARD_KEYS)
+                .on_key_down(cx.listener(Self::place_key))
+                .mx(px(8.0))
+                .my(px(6.0))
+                .px(px(14.0))
+                .py(px(10.0))
+                .flex()
+                .flex_col()
+                .gap(px(4.0))
+                .rounded(px(size::R_LG))
+                .bg(c(color::RAISED))
+                .border_1()
+                .border_color(c(if prod { color::PROD } else { color::WARN }))
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_SECONDARY))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.0))
+                        .child(icon("warning", 14.0, color::WARN))
+                        .when(prod, |d| d.child(plate("PROD".into(), color::PROD, true)))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(color::TEXT))
+                                .child(tr!(
+                                    safety,
+                                    "Write “{name}” in place on {host}?",
+                                    name = display_name(&ask.name),
+                                    host = self.label
+                                )),
+                        ),
+                )
+                .child(
+                    div()
+                        .font_family(theme::MONO_FONT)
+                        .child(display_name(&ask.target).into_owned()),
+                )
+                .child(tr!(
+                    safety,
+                    "This server takes no temporary file. If the upload is interrupted, this file is left incomplete and what was there before is lost."
+                ))
+                .when(waiting > 1, |d| {
+                    d.child(trn!(
+                        n = waiting - 1,
+                        one = "{n} more upload waits for an answer.",
+                        other = "{n} more uploads wait for an answer."
+                    ))
+                })
+                .child(buttons)
+                .into_any_element(),
+        )
+    }
+
+    /// S3: what happens or is left on the server itself, above the queue: renames that copy there, and the parts of
+    /// uploads that never became a file.
+    /// A row of the queue is where the keyboard is.
+    fn queue_mark<E: Styled>(&self, d: E, row: &QueueRow) -> E {
+        if self.queue_keys.at.as_ref() == Some(row) {
+            d.bg(c(color::HOVER)).shadow(theme::focus_ring_inside())
+        } else {
+            d
+        }
+    }
+
+    fn server_rows(&self, cx: &mut Context<Self>) -> Vec<(Option<QueueRow>, gpui::AnyElement)> {
+        let row = |id: gpui::ElementId, (icon_name, col), name: &str, text: String, whole| {
+            div()
+                .id(id)
+                .tooltip(tip(whole, &[]))
+                .min_h(px(22.0))
+                .px(px(10.0))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(size::CAPTION))
+                .child(icon(icon_name, 14.0, col))
+                .child(
+                    div()
+                        .w(px(180.0))
+                        .flex_none()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_color(c(color::TEXT))
+                        .child(display_name(name).into_owned()),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(text),
+                )
+        };
+        let fc = self.fc.read(cx);
+        let ready = fc.takes_transfers();
+        let server = fc.server();
+        let renames = fc.renames().to_vec();
+        let left = fc.login().map(|l| l.leftovers());
+        let more = left.map_or(0, |l| l.dropped());
+        let left = left.map(|l| l.all().to_vec());
+        let mut rows = Vec::new();
+        for r in renames {
+            let g = r.generation;
+            let text = if r.stopping {
+                tr!("stopping the rename\u{2026}")
+            } else {
+                tr!(
+                    "renaming: S3 copies the file on the server and deletes the old one; browsing waits until it is done"
+                )
+            };
+            let look = ("info", color::TEXT_SECONDARY);
+            let key = QueueRow::Rename(g);
+            let whole = format!(
+                "{} \u{2192} {}: {text}",
+                display_name(&r.name),
+                display_name(&r.to)
+            );
+            let d = row(
+                ("cmd-rename", g as usize).into(),
+                look,
+                &r.name,
+                text.into(),
+                whole,
+            )
+            .when(!r.stopping, |d| {
+                let key = key.clone();
+                d.child(
+                    strip_link(
+                        ("cmd-rename-stop", g as usize),
+                        tr!(ctx = "rename on the server", "Stop").into(),
+                    )
+                    .debug_selector(|| "cmd-rename-stop".into())
+                    .on_click(cx.listener(move |v, _, _, cx| v.queue_do(&key, cx))),
+                )
+            });
+            let d = self.queue_mark(d, &key).into_any_element();
+            rows.push((Some(key), d));
+        }
+        for (i, l) in left.into_iter().flatten().enumerate() {
+            let here = ready && l.server == server;
+            let key = QueueRow::Leftover(l.upload.upload_id.clone());
+            let armed = self.queue_keys.armed.as_ref() == Some(&l.upload.upload_id);
+            let text = queue::leftover_text(&l, here, armed);
+            // The file's name on the row; where it was to be, and all of the text, on hover.
+            let whole = format!("{}: {text}", display_name(&l.upload.path));
+            let d = row(
+                ("cmd-leftover", i).into(),
+                ("warning", color::WARN),
+                l.name(),
+                text,
+                whole,
+            )
+            .when(here && !l.removing, |d| {
+                let key = key.clone();
+                d.child(
+                    strip_link(
+                        ("cmd-leftover-remove", i),
+                        tr!(ctx = "unfinished upload", "Remove").into(),
+                    )
+                    .debug_selector(move || format!("cmd-leftover-remove-{i}"))
+                    .on_click(cx.listener(
+                        move |v, ev: &gpui::ClickEvent, _, cx| {
+                            // The second half of a double-click is not the second press.
+                            if ev.click_count() < 2 {
+                                v.queue_do(&key, cx)
+                            }
+                        },
+                    )),
+                )
+            });
+            let d = self.queue_mark(d, &key).into_any_element();
+            rows.push((Some(key), d));
+        }
+        if more > 0 {
+            let text = trn!(
+                n = more,
+                one = "{n} more file left parts on the server and isn't listed here",
+                other = "{n} more files left parts on the server and aren't listed here"
+            );
+            let look = ("warning", color::WARN);
+            let whole = text.clone();
+            let d = row("cmd-leftover-more".into(), look, "\u{2026}", text, whole);
+            rows.push((None, d.into_any_element()));
+        }
+        rows
+    }
+
     /// The shared queue of this connection (the same rows the Files dock shows).
     fn queue(&self, tm: &TransferModel, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
-        if tm.is_empty() {
+        let server_rows = self.server_rows(cx);
+        if tm.is_empty() && server_rows.is_empty() {
             return None;
         }
         let ready = self.fc.read(cx).takes_transfers();
-        let mut rows = div().flex().flex_col();
+        let mut rows = server_rows;
         let links = queue_links(&self.fc, tm, ready);
         if !links.is_empty() {
-            rows = rows.child(
+            rows.push((
+                None,
                 div()
                     .h(px(22.0))
                     .px(px(10.0))
@@ -2471,8 +3775,9 @@ impl CommanderView {
                     .items_center()
                     .justify_end()
                     .gap(px(6.0))
-                    .children(links),
-            );
+                    .children(links)
+                    .into_any_element(),
+            ));
         }
         for t in &tm.active {
             let id = t.id;
@@ -2482,97 +3787,110 @@ impl CommanderView {
                 0.0
             };
             let what = match t.folder {
+                _ if t.retry.is_some() => t.waits().unwrap_or_default(),
                 Some((done, seen)) => tr!("{done} / {seen}+ files", done = done, seen = seen),
                 None if t.total == 0 && t.done == 0 => {
                     tr!(ctx = "commander transfers", "queued").to_string()
                 }
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
-            rows =
-                rows.child(
+            let key = QueueRow::Active(id);
+            let row = div()
+                .px(px(10.0))
+                .py(px(3.0))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(size::UI_SECONDARY))
+                .child(icon(
+                    if t.upload { "arrow-up" } else { "arrow-down" },
+                    14.0,
+                    color::TEXT_SECONDARY,
+                ))
+                .child(
                     div()
-                        .px(px(10.0))
-                        .py(px(3.0))
+                        .w(px(180.0))
+                        .flex_none()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_color(c(color::TEXT))
+                        .child(display_name(&t.name).into_owned()),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .h(px(2.0))
+                        .rounded(px(1.0))
+                        .bg(c(color::SEPARATOR))
+                        .child(
+                            div()
+                                .h_full()
+                                .w(relative(frac))
+                                .rounded(px(1.0))
+                                .bg(c(color::ACCENT)),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .font_family(theme::MONO_FONT)
+                        .text_size(px(size::TAG))
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(what),
+                )
+                .child(
+                    div()
+                        .id(("cmd-cancel", id as usize))
+                        .size(px(20.0))
+                        .flex_none()
                         .flex()
                         .items_center()
-                        .gap(px(8.0))
-                        .text_size(px(size::UI_SECONDARY))
-                        .child(icon(
-                            if t.upload { "arrow-up" } else { "arrow-down" },
-                            14.0,
-                            color::TEXT_SECONDARY,
+                        .justify_center()
+                        .rounded(px(size::R_SM))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(c(color::HOVER)))
+                        .tooltip(tip(
+                            tr!(ctx = "commander transfers", "Cancel transfer"),
+                            &[],
                         ))
-                        .child(
-                            div()
-                                .w(px(180.0))
-                                .flex_none()
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_ellipsis()
-                                .text_color(c(color::TEXT))
-                                .child(display_name(&t.name).into_owned()),
+                        .on_click(
+                            cx.listener(move |v, _, _, cx| v.fc.update(cx, |c, _| c.cancel(id))),
                         )
-                        .child(
-                            div()
-                                .flex_1()
-                                .h(px(2.0))
-                                .rounded(px(1.0))
-                                .bg(c(color::SEPARATOR))
-                                .child(
-                                    div()
-                                        .h_full()
-                                        .w(relative(frac))
-                                        .rounded(px(1.0))
-                                        .bg(c(color::ACCENT)),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .font_family(theme::MONO_FONT)
-                                .text_size(px(size::TAG))
-                                .text_color(c(color::TEXT_SECONDARY))
-                                .child(what),
-                        )
-                        .child(
-                            div()
-                                .id(("cmd-cancel", id as usize))
-                                .size(px(20.0))
-                                .flex_none()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded(px(size::R_SM))
-                                .cursor_pointer()
-                                .hover(|s| s.bg(c(color::HOVER)))
-                                .tooltip(tip(
-                                    tr!(ctx = "commander transfers", "Cancel transfer"),
-                                    &[],
-                                ))
-                                .on_click(cx.listener(move |v, _, _, cx| {
-                                    v.fc.update(cx, |c, _| c.cancel(id))
-                                }))
-                                .child(icon("close", 12.0, color::TEXT_SECONDARY)),
-                        ),
+                        .child(icon("close", 12.0, color::TEXT_SECONDARY)),
                 );
+            let row = self.queue_mark(row, &key).into_any_element();
+            rows.push((Some(key), row));
         }
-        for f in tm.history.iter().take(5) {
+        for f in tm.history.iter().take(HISTORY_ROWS) {
             let (icon_name, col, detail) = match &f.outcome {
-                Outcome::Done(at, check) => ("status-ok", color::OK, format!("{check} · {at}")),
-                Outcome::Folder(at, line, complete) => (
-                    if *complete {
-                        "status-ok"
-                    } else {
-                        "status-error"
-                    },
-                    if *complete { color::OK } else { color::WARN },
-                    format!("{line} · {at}"),
+                Outcome::Done(at, check) => {
+                    let (icon, col) = f.arrived_mark(true);
+                    (icon, col, format!("{check} · {at}"))
+                }
+                Outcome::Folder(at, line, complete) => {
+                    let (icon, col) = f.arrived_mark(*complete);
+                    (icon, col, format!("{line} · {at}"))
+                }
+                Outcome::Failed(m) => (
+                    "status-error",
+                    color::ERROR,
+                    self.fc.read(cx).failed_text(f, m),
                 ),
-                Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
                 Outcome::Skipped(w) => (
                     "info",
                     color::TEXT_TERTIARY,
                     tr!(ctx = "commander transfers", "skipped: {why}", why = w),
+                ),
+                Outcome::Unknown { why, .. } => (
+                    "warning",
+                    color::WARN,
+                    crate::files_panel::unknown_text(why),
+                ),
+                Outcome::Rename(r, why) => (
+                    "warning",
+                    color::WARN,
+                    crate::files_panel::rename_text(r, why),
                 ),
                 Outcome::Cancelled => (
                     "close",
@@ -2580,64 +3898,102 @@ impl CommanderView {
                     tr!(ctx = "commander transfers", "cancelled").into(),
                 ),
             };
-            rows = rows.child(
-                div()
-                    .h(px(22.0))
-                    .px(px(10.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .text_size(px(size::CAPTION))
-                    .child(icon(icon_name, 14.0, col))
-                    .child(
-                        div()
-                            .w(px(180.0))
-                            .flex_none()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_ellipsis()
-                            .text_color(c(color::TEXT_SECONDARY))
-                            .child(display_name(&f.name).into_owned()),
+            // Cut on screen, whole on hover: a failure can name an upload that stayed on the server.
+            let whole = detail.clone();
+            // The one thing to do about an unknown outcome. What it left on the server is a row of its own.
+            let look = ready && matches!(f.outcome, Outcome::Unknown { .. } | Outcome::Rename(..));
+            let id = f.id;
+            let key = QueueRow::Done(id);
+            let row = div()
+                .id(("cmd-done", f.id as usize))
+                .tooltip(tip(whole, &[]))
+                .h(px(22.0))
+                .px(px(10.0))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .text_size(px(size::CAPTION))
+                .child(icon(icon_name, 14.0, col))
+                .child(
+                    div()
+                        .w(px(180.0))
+                        .flex_none()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(display_name(&f.name).into_owned()),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_color(c(color::TEXT_TERTIARY))
+                        .child(detail),
+                )
+                .when(ready && f.can_retry(), |d| {
+                    d.child(retry_link(&self.fc, f.id))
+                })
+                .when(look, |d| {
+                    let key = key.clone();
+                    d.child(
+                        strip_link(
+                            ("cmd-look", id as usize),
+                            tr!(ctx = "transfers", "Show").into(),
+                        )
+                        .debug_selector(move || format!("cmd-look-{id}"))
+                        .tooltip(tip(tr!("Open its folder on the server"), &[]))
+                        .on_click(cx.listener(move |v, _, _, cx| v.queue_do(&key, cx))),
                     )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_ellipsis()
-                            .text_color(c(color::TEXT_TERTIARY))
-                            .child(detail),
-                    )
-                    .when(ready && f.can_retry(), |d| {
-                        d.child(retry_link(&self.fc, f.id))
-                    }),
-            );
+                });
+            let row = self.queue_mark(row, &key).into_any_element();
+            rows.push((Some(key), row));
+        }
+        if self.queue_keys.moved.take()
+            && let Some(at) = &self.queue_keys.at
+            && let Some(i) = rows.iter().position(|(k, _)| k.as_ref() == Some(at))
+        {
+            self.queue_keys.scroll.scroll_to_item(i);
         }
         Some(
-            div()
-                .id("cmd-queue")
-                .flex_none()
-                .max_h(px(140.0))
-                .overflow_y_scroll()
-                .border_t_1()
-                .border_color(c(color::SEPARATOR))
-                .bg(c(color::SURFACE))
-                .py(px(2.0))
-                .child(rows)
-                .into_any_element(),
+            crate::page_scroll::tracked(
+                "cmd-queue-bar",
+                div().w_full().flex_none().flex().flex_col(),
+                &self.queue_keys.scroll,
+                div()
+                    .id("cmd-queue")
+                    .debug_selector(|| "cmd-queue".into())
+                    .track_focus(&self.queue_keys.focus)
+                    .track_scroll(&self.queue_keys.scroll)
+                    .on_key_down(cx.listener(Self::queue_key))
+                    .flex_none()
+                    .max_h(px(140.0))
+                    .overflow_y_scroll()
+                    .pr(px(crate::page_scroll::ROOM))
+                    .border_t_1()
+                    .border_color(c(color::SEPARATOR))
+                    .bg(c(color::SURFACE))
+                    .py(px(2.0))
+                    .children(rows.into_iter().map(|(_, row)| row)),
+            )
+            .into_any_element(),
         )
     }
 
     /// The function bar: every F-key action as a button with its keycaps (the mouse and discoverability route).
     fn function_bar(&self, narrow: bool, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let enabled = self.card.is_none();
+        let free = self.card.is_none();
         let item = |i: usize,
                     key: &'static str,
                     label: &'static str,
                     alias: &'static [&'static str],
                     cmd: Cmd,
                     cx: &mut Context<Self>| {
+            let refused = self.bar_refusal(cmd, cx);
+            let enabled = free && refused.is_none();
             div()
                 .id(("cmd-fn", i))
                 .h(px(28.0))
@@ -2653,7 +4009,10 @@ impl CommanderView {
                         .hover(|s| s.bg(c(color::HOVER)).text_color(c(color::TEXT)))
                 })
                 .when(!enabled, |d| d.opacity(0.45))
-                .tooltip(tip(label, alias))
+                .map(|d| match refused {
+                    Some(why) => d.tooltip(tip(why, &[])),
+                    None => d.tooltip(tip(label, alias)),
+                })
                 .child(keycap(key))
                 .child(label)
                 .when(enabled, |d| {
@@ -2669,14 +4028,15 @@ impl CommanderView {
                                 let items = v.panel(side).list.targets();
                                 v.begin_transfer(kind, side, items, None, window, cx);
                             }
-                            Cmd::MakeDir => {
-                                let f = Field::new(String::new(), cx.focus_handle());
-                                v.begin_edit(Edit::MakeDir(side, f), window, cx);
-                            }
+                            Cmd::MakeDir => v.begin_make_dir(side, window, cx),
                             Cmd::Delete => v.begin_delete(side, window, cx),
                             Cmd::Refresh => v.refresh(side, cx),
                             Cmd::SwitchPanel => v.set_active(side.other(), window, cx),
+                            Cmd::Queue => {
+                                v.enter_queue(window, cx);
+                            }
                             Cmd::Mark => v.panel_mut(side).list.toggle_mark_and_advance(),
+                            Cmd::Compare => v.compare(cx),
                             _ => {}
                         }
                         cx.notify();
@@ -2728,6 +4088,18 @@ impl CommanderView {
             ))
             .when(!narrow, |d| {
                 d.child(div().flex_1())
+                    .when(!self.queue_rows(cx).is_empty(), |d| {
+                        let label = tr!(ctx = "commander bar", "Queue");
+                        d.child(item(6, "⇧⇥", label, &[], Cmd::Queue, cx))
+                    })
+                    .child(item(
+                        7,
+                        "⇧F2",
+                        tr!(ctx = "commander bar", "Compare"),
+                        &[],
+                        Cmd::Compare,
+                        cx,
+                    ))
                     .child(item(4, "⇥", tr!("Switch panel"), &[], Cmd::SwitchPanel, cx))
                     .child(item(
                         5,
@@ -2749,6 +4121,7 @@ impl CommanderView {
             .gap(px(2.0))
             .rounded(px(size::R_LG))
             .bg(c(color::APP));
+        let plain = self.transport(cx).filter(|t| t.plain);
         for side in [Side::Local, Side::Remote] {
             let name = match side {
                 Side::Local => this_computer().to_string(),
@@ -2775,6 +4148,10 @@ impl CommanderView {
                             .text_ellipsis()
                             .child(name),
                     )
+                    .when_some(plain.filter(|_| side == Side::Remote), |d, t| {
+                        let text = login_card::transport_plate(t).0;
+                        d.child(plate(text.into(), color::WARN, false))
+                    })
                     .when(side == Side::Remote, |d| {
                         d.when_some(self.environment.as_deref(), |d, env| {
                             d.child(env_plate(env, true))
@@ -2794,14 +4171,24 @@ impl Render for CommanderView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tm = self.fc.read(cx).transfers.clone();
         self.sync_conflict(&tm, window, cx);
+        self.sync_place(window, cx);
+        self.sync_login(window, cx);
+        self.sync_queue(window, cx);
         let width = self.width.get();
         let narrow = width < NARROW_W;
+        #[cfg(test)]
+        self.drawn_narrow.set(narrow);
         let measure = self.width.clone();
         let entity = cx.entity().downgrade();
         let panel_w = if narrow { width } else { (width - 1.0) / 2.0 };
         let card = self.op_card(cx);
         let conflict = if card.is_none() {
             self.conflict_card(&tm, cx)
+        } else {
+            None
+        };
+        let place = if card.is_none() && conflict.is_none() {
+            self.place_card(cx)
         } else {
             None
         };
@@ -2836,7 +4223,11 @@ impl Render for CommanderView {
                             let w = f32::from(bounds.size.width);
                             if (w - measure.get()).abs() > 0.5 {
                                 measure.set(w);
-                                let _ = entity.update(cx, |_, cx| cx.notify());
+                                // Asked for in the middle of a frame, another frame would only come with the next event.
+                                let entity = entity.clone();
+                                cx.defer(move |cx| {
+                                    let _ = entity.update(cx, |_, cx| cx.notify());
+                                });
                             }
                         },
                         |_, _, _, _| {},
@@ -2882,10 +4273,15 @@ impl Render for CommanderView {
             .child(panels)
             .children(card)
             .children(conflict)
+            .children(place)
             .children(self.queue(&tm, cx))
             .child(self.function_bar(narrow, cx))
     }
 }
+
+#[cfg(test)]
+#[path = "commander_drives_tests.rs"]
+mod drives_tests;
 
 #[cfg(test)]
 mod tests {
@@ -2908,6 +4304,7 @@ mod tests {
             identity: "This computer".into(),
             env: None,
             path: path.into(),
+            own: None,
         }
     }
 
@@ -2917,6 +4314,7 @@ mod tests {
             identity: "deploy@web01:22".into(),
             env: env.map(str::to_string),
             path: path.into(),
+            own: None,
         }
     }
 
@@ -2933,6 +4331,7 @@ mod tests {
     #[test]
     fn the_key_map_is_total_commander_with_safe_aliases() {
         assert_eq!(command_for("tab"), Some(Cmd::SwitchPanel));
+        assert_eq!(command_for("shift-tab"), Some(Cmd::Queue));
         assert_eq!(command_for("enter"), Some(Cmd::Open));
         assert_eq!(command_for("backspace"), Some(Cmd::Up));
         assert_eq!(command_for("space"), Some(Cmd::Mark));
@@ -3105,6 +4504,72 @@ mod tests {
             card_press(&mut k, CardAction::Copy, &actions, true),
             Some(CardAction::Copy)
         );
+    }
+
+    /// PROTO-007: a card names S3's own rules: complete or not there, what a folder delete leaves, and nothing about
+    /// links, which S3 hasn't.
+    #[test]
+    fn s3_cards_say_what_is_true_of_s3() {
+        let mut s3 = remote_ep("/bucket", None);
+        s3.own = Some(Transport {
+            s3: true,
+            plain: false,
+        });
+        let note = |c: &OpCard| op_text(c).note.to_string();
+        let up = card(OpKind::Copy, local_ep("/tmp"), Some(s3.clone()));
+        assert!(note(&up).contains("only when all of it has arrived"));
+        for (from, to) in [
+            (s3.clone(), local_ep("/tmp")),
+            (local_ep("/tmp"), s3.clone()),
+        ] {
+            let m = note(&card(OpKind::Move, from, Some(to)));
+            assert!(m.contains("never confirmed, stays"), "{m}");
+        }
+        let mut c = card(OpKind::Delete, s3, None);
+        assert!(note(&c).contains("they stay in the bucket"));
+        c.items = vec![entry("a.txt", false, 1)];
+        assert_eq!(note(&c), "This can't be undone.");
+        let skipped = myxterm_files::NotShown {
+            entries: 2,
+            more: false,
+            dots: false,
+        };
+        let footer = not_shown_note(skipped, 5, true).unwrap();
+        assert!(footer.starts_with("2 objects are not shown"), "{footer}");
+    }
+
+    /// Security review FTP_APP_R1 S3 and S2: over FTP a folder's card says that links may be followed, and a listing
+    /// that isn't whole says so in the footer.
+    #[test]
+    fn ftp_cards_and_footers_say_what_the_server_cant_tell() {
+        let mut from = remote_ep("/srv", None);
+        from.own = Some(Transport {
+            s3: false,
+            plain: false,
+        });
+        let mut c = card(OpKind::Delete, from.clone(), None);
+        assert!(op_text(&c).note.contains("may not tell links from folders"));
+        let m = card(OpKind::Move, from, Some(local_ep("/tmp")));
+        assert!(op_text(&m).note.contains("may not tell links from folders"));
+        c.items = vec![entry("a.txt", false, 1)];
+        assert_eq!(op_text(&c).note, "This can't be undone.");
+        let sftp = card(OpKind::Delete, remote_ep("/srv", None), None);
+        assert_eq!(op_text(&sftp).note, "This can't be undone.");
+
+        let note = |entries, more, shown| {
+            not_shown_note(
+                myxterm_files::NotShown {
+                    entries,
+                    more,
+                    dots: false,
+                },
+                shown,
+                false,
+            )
+        };
+        assert_eq!(note(0, false, 5), None);
+        assert!(note(2, false, 5).is_some_and(|t| t.starts_with("2 entries are not shown")));
+        assert!(note(0, true, 5).is_some_and(|t| t.contains("first 5 items")));
     }
 
     #[test]

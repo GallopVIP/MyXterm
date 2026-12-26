@@ -17,6 +17,8 @@ use crate::workspace::{ButtonKind, Workspace, focusable_flat, plate};
 
 pub enum SheetEvent {
     Close,
+    /// Put into the terminal, which gets the keyboard.
+    Inserted,
     /// Save this; `id`: instead of that one. The sheet stays until [`SnippetSheet::failed`] or the workspace drops it.
     Save {
         id: Option<String>,
@@ -239,7 +241,9 @@ impl SnippetSheet {
         let Mode::Edit { id, warned, .. } = &mut self.mode else {
             return;
         };
-        let secret = text.split('\n').any(crate::secret_hint::line_is_secret);
+        let secret = text
+            .split('\n')
+            .any(myxterm_suggest::secret::line_is_secret);
         if secret && warned.as_ref() != Some(&text) {
             *warned = Some(text);
             self.note = Some(tr!(
@@ -294,7 +298,7 @@ impl SnippetSheet {
                 let sent = (t.view.update(cx, |v, cx| v.insert_command(&text, cx)))
                     .unwrap_or(Err(tr!("The terminal it was opened from is closed.")));
                 match sent {
-                    Ok(()) => cx.emit(SheetEvent::Close),
+                    Ok(()) => cx.emit(SheetEvent::Inserted),
                     Err(why) => {
                         self.note = Some(why.into());
                         cx.notify();
@@ -494,16 +498,16 @@ impl SnippetSheet {
         });
         vec![
             name.clone().into_any_element(),
-            div()
+            crate::page_scroll::tracked("snippet-lines-bar", div().w_full().min_h_0().flex().flex_col(), &self.scroll, div()
                 .id("snippet-lines")
                 .max_h(px(280.0))
                 .overflow_y_scroll()
+.pr(px(crate::page_scroll::ROOM))
                 .track_scroll(&self.scroll)
                 .flex()
                 .flex_col()
                 .gap_1()
-                .children(rows)
-                .into_any_element(),
+                .children(rows)).into_any_element(),
             div()
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
@@ -541,42 +545,52 @@ impl SnippetSheet {
                 )
         });
         vec![
-            div()
-                .id("snippet-vars")
-                .max_h(px(220.0))
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
-                .flex()
-                .flex_col()
-                .gap_1()
-                .text_size(px(size::UI_TEXT))
-                .children(fields)
-                .into_any_element(),
-            div()
-                .id("snippet-preview")
-                .role(gpui::Role::Group)
-                .aria_label(tr!("The command: {text}", text = text))
-                .max_h(px(180.0))
-                .overflow_y_scroll()
-                .p_2()
-                .rounded(px(size::R_MD))
-                .bg(c(color::HOVER))
-                .font(theme::mono_font())
-                .text_size(px(size::UI_TEXT))
-                .text_color(c(color::TEXT))
-                .children(
-                    // A value may hold something that can't be seen; the paste card would stop it later.
-                    myxterm_runon::command::visible_command(&text)
-                        .split('\n')
-                        .map(|l| {
-                            div().child(if l.is_empty() {
-                                " ".into()
-                            } else {
-                                l.to_owned()
-                            })
-                        }),
-                )
-                .into_any_element(),
+            crate::page_scroll::tracked(
+                "snippet-vars-bar",
+                div().w_full().min_h_0().flex().flex_col(),
+                &self.scroll,
+                div()
+                    .id("snippet-vars")
+                    .max_h(px(220.0))
+                    .overflow_y_scroll()
+                    .pr(px(crate::page_scroll::ROOM))
+                    .track_scroll(&self.scroll)
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .text_size(px(size::UI_TEXT))
+                    .children(fields),
+            )
+            .into_any_element(),
+            crate::page_scroll::block(
+                "snippet-preview-bar",
+                div().w_full().min_h_0().flex().flex_col(),
+                div()
+                    .id("snippet-preview")
+                    .role(gpui::Role::Group)
+                    .aria_label(tr!("The command: {text}", text = text))
+                    .max_h(px(180.0))
+                    .overflow_y_scroll()
+                    .p_2()
+                    .rounded(px(size::R_MD))
+                    .bg(c(color::HOVER))
+                    .font(theme::mono_font())
+                    .text_size(px(size::UI_TEXT))
+                    .text_color(c(color::TEXT))
+                    .children(
+                        // A value may hold something that can't be seen; the paste card would stop it later.
+                        myxterm_runon::command::visible_command(&text)
+                            .split('\n')
+                            .map(|l| {
+                                div().child(if l.is_empty() {
+                                    " ".into()
+                                } else {
+                                    l.to_owned()
+                                })
+                            }),
+                    ),
+            )
+            .into_any_element(),
         ]
     }
 

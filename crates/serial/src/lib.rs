@@ -17,7 +17,6 @@
 use std::io::{self, Read, Write};
 #[cfg(unix)]
 use std::sync::Arc;
-#[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -67,6 +66,8 @@ pub struct LineSettings {
     /// 1 or 2.
     pub stop_bits: u8,
     pub flow: FlowControl,
+    /// Keep DTR and RTS off (SER-104). They are on by default, on every system.
+    pub lines_off: bool,
 }
 
 impl Default for LineSettings {
@@ -77,6 +78,7 @@ impl Default for LineSettings {
             parity: Parity::None,
             stop_bits: 1,
             flow: FlowControl::None,
+            lines_off: false,
         }
     }
 }
@@ -132,6 +134,7 @@ impl LineSettings {
                 FlowControl::RtsCts => Flow::RtsCts,
                 FlowControl::XonXoff => Flow::XonXoff,
             },
+            lines_off: self.lines_off,
             write_timeout: WRITE_TIMEOUT,
         })
     }
@@ -198,6 +201,7 @@ const CONSOLE_9600: LineSettings = LineSettings {
     parity: Parity::None,
     stop_bits: 1,
     flow: FlowControl::None,
+    lines_off: false,
 };
 
 /// Console presets (SER-001 acceptance 3). Values checked against the cited pages on 2026-11-27.
@@ -484,10 +488,21 @@ fn open_native(path: String, settings: &LineSettings) -> Result<Connection, Open
     let builder = settings
         .builder(&path)
         .map_err(OpenError::InvalidSettings)?;
-    let port = builder
+    let mut port = builder
         .open_native()
         .map_err(|e| map_open_error(&path, e))?;
-    attach(port, path.clone()).map_err(|e| OpenError::Other(format!("couldn't open {path}: {e}")))
+    if settings.lines_off {
+        use serialport::SerialPort;
+        // Opening raised both; a port without modem lines (a pseudo-terminal) refuses, and has nothing to lower.
+        let _ = port.write_data_terminal_ready(false);
+        if settings.flow != FlowControl::RtsCts {
+            let _ = port.write_request_to_send(false);
+        }
+    }
+    let mut open = attach(port, path.clone())
+        .map_err(|e| OpenError::Other(format!("couldn't open {path}: {e}")))?;
+    open.control.own = Own::new(settings);
+    Ok(open)
 }
 
 #[cfg(windows)]
@@ -498,7 +513,10 @@ fn open_native(path: String, settings: &LineSettings) -> Result<Connection, Open
     Ok(Connection {
         reader: PortReader { port: reader },
         writer: PortWriter { port: writer },
-        control: Control { port: control },
+        control: Control {
+            own: Own::new(settings),
+            port: control,
+        },
         path,
     })
 }
@@ -516,6 +534,7 @@ pub fn attach(port: Native, path: String) -> io::Result<Connection> {
         reader,
         writer: PortWriter { port: writer },
         control: Control {
+            own: Own::new(&LineSettings::default()),
             port: std::sync::Mutex::new(ctl),
             closed,
             waker,
@@ -652,8 +671,38 @@ impl Write for PortWriter {
     }
 }
 
-/// BREAK and close. Safe to share between threads.
+/// The control lines of a port (SER-102).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Lines {
+    /// What was set last.
+    pub dtr: bool,
+    /// The same; `None` while RTS/CTS flow control drives it.
+    pub rts: Option<bool>,
+    /// What the device sets.
+    pub cts: bool,
+    pub dsr: bool,
+    pub dcd: bool,
+    pub ri: bool,
+}
+
+/// What this side set: no system says it in a common way.
+struct Own {
+    dtr: AtomicBool,
+    rts: Option<AtomicBool>,
+}
+
+impl Own {
+    fn new(s: &LineSettings) -> Own {
+        Own {
+            dtr: AtomicBool::new(!s.lines_off),
+            rts: (s.flow != FlowControl::RtsCts).then(|| AtomicBool::new(!s.lines_off)),
+        }
+    }
+}
+
+/// BREAK, the control lines and close. Safe to share between threads.
 pub struct Control {
+    own: Own,
     #[cfg(unix)]
     port: std::sync::Mutex<Box<dyn serialport::SerialPort>>,
     #[cfg(unix)]
@@ -682,6 +731,69 @@ impl Control {
         self.port.set_break(true)?;
         std::thread::sleep(duration.min(MAX_BREAK));
         self.port.set_break(false)
+    }
+
+    /// The lines now. Asks the driver; an adapter without them may say no or report them off.
+    pub fn lines(&self) -> io::Result<Lines> {
+        let (cts, dsr, dcd, ri) = self.device_lines()?;
+        Ok(Lines {
+            dtr: self.own.dtr.load(Ordering::Acquire),
+            rts: self.own.rts.as_ref().map(|r| r.load(Ordering::Acquire)),
+            cts,
+            dsr,
+            dcd,
+            ri,
+        })
+    }
+
+    #[cfg(unix)]
+    fn device_lines(&self) -> io::Result<(bool, bool, bool, bool)> {
+        let mut port = self.port.lock().unwrap_or_else(|e| e.into_inner());
+        Ok((
+            port.read_clear_to_send().map_err(io::Error::other)?,
+            port.read_data_set_ready().map_err(io::Error::other)?,
+            port.read_carrier_detect().map_err(io::Error::other)?,
+            port.read_ring_indicator().map_err(io::Error::other)?,
+        ))
+    }
+
+    #[cfg(windows)]
+    fn device_lines(&self) -> io::Result<(bool, bool, bool, bool)> {
+        self.port.device_lines()
+    }
+
+    /// Switches DTR.
+    pub fn set_dtr(&self, on: bool) -> io::Result<()> {
+        #[cfg(unix)]
+        self.port
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .write_data_terminal_ready(on)
+            .map_err(io::Error::other)?;
+        #[cfg(windows)]
+        self.port.set_dtr(on)?;
+        self.own.dtr.store(on, Ordering::Release);
+        Ok(())
+    }
+
+    /// Switches RTS. Refused while the flow control drives it.
+    pub fn set_rts(&self, on: bool) -> io::Result<()> {
+        let Some(own) = &self.own.rts else {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "RTS/CTS flow control drives RTS",
+            ));
+        };
+        #[cfg(unix)]
+        self.port
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .write_request_to_send(on)
+            .map_err(io::Error::other)?;
+        #[cfg(windows)]
+        self.port.set_rts(on)?;
+        own.store(on, Ordering::Release);
+        Ok(())
     }
 
     /// Ends the session: the reader returns end-of-stream at once. Never blocks.
@@ -715,11 +827,13 @@ mod tests {
             parity: Parity::Even,
             stop_bits: 2,
             flow: FlowControl::RtsCts,
+            lines_off: false,
         };
         assert_eq!(s.summary(), "115200 7E2 RTS/CTS");
         let s = LineSettings {
             parity: Parity::Odd,
             flow: FlowControl::XonXoff,
+            lines_off: false,
             ..LineSettings::default()
         };
         assert_eq!(s.summary(), "9600 8O1 XON/XOFF");

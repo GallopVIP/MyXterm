@@ -411,8 +411,10 @@ impl Workspace {
             self.agents_open_review(cx);
         } else if self.agents.host.is_some() && self.agents.not_serving.is_none() {
             self.open_agents_page(window, cx);
-        } else {
-            self.open_settings(window, cx);
+        } else if let Some(d) = (settings_page::SETTINGS.iter()).find(|d| d.id == "agents_enabled")
+        {
+            // Its row says why nothing is served.
+            self.open_settings_at(d, window, cx);
         }
     }
 
@@ -437,7 +439,9 @@ impl Workspace {
         let user = crate::connect::local_user();
         let mut map = std::collections::HashMap::new();
         for id in granted {
-            if let Some(e) = self.agents_entry(&id)
+            // One that sync brought is nobody's to use before a person has looked at it (SYNC-001, code review S2).
+            if (self.sync_mark(myxterm_sync::item::What::Session, &id)).is_none()
+                && let Some(e) = self.agents_entry(&id)
                 && let Ok(live) = crate::agents_profiles::live_profile(e, state, user.as_deref())
             {
                 map.insert(id, live);
@@ -835,7 +839,7 @@ impl Workspace {
                         .child(small(tr!("Until you allow it, agents get no answer but \"review needed\". Every command still needs your approval on its card.").into()))
                         .child(summary)
                         .child(
-                            div()
+                            crate::page_scroll::block("agents-review-list-bar", div().flex_1().min_h_0().flex().flex_col(), div()
                                 .id("agents-review-list")
                                 .flex_1()
                                 .min_h_0()
@@ -843,7 +847,7 @@ impl Workspace {
                                 .border_t_1()
                                 .border_color(c(color::BORDER))
                                 .pt_2()
-                                .child(body),
+                                .child(body)),
                         )
                         .child(
                             div()
@@ -2259,6 +2263,8 @@ mod ui_tests {
             }
             panic!("Tab never reached Save");
         };
+        // With the app's own keys, where Tab is a shortcut (BUG-234).
+        cx.update(|_, cx| crate::bindings(cx));
         to_save(cx);
         click(cx, "agents-draft-filter".into());
         press(cx, "space");
@@ -2348,6 +2354,27 @@ mod ui_tests {
         assert_eq!(again.list().len(), 1, "one grant per client and profile");
         assert_ne!(again.list()[0].id, g.id);
         assert!(!again.list()[0].show_addresses, "the new one, as shown");
+        // A session under this id that sync has just brought: no agent gets it before a person has looked at it
+        // (SYNC-001, code review S2).
+        let live = |new: bool, ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.update(cx, |ws, cx| {
+                use myxterm_agent_service::Profiles as _;
+                let fresh = (
+                    myxterm_sync::item::What::Session,
+                    pid.clone(),
+                    "Laptop".into(),
+                );
+                let r = myxterm_sync::engine::Report {
+                    fresh: new.then_some(fresh).into_iter().collect(),
+                    ..Default::default()
+                };
+                ws.sync_show(r, false, cx);
+                let h = ws.agents.host.as_ref().unwrap();
+                h.profiles.live(&pid).is_some()
+            })
+        };
+        assert!(!live(true, &ws, cx));
+        assert!(live(false, &ws, cx));
         // Step 3e (design 7.3, review 3e M1): the session changes under a grant; the page lists the suspension, and
         // Confirm is two steps: Review new pins… shows in full what would be pinned now, and Confirm these pins
         // resolves again and refuses if anything differs from what was shown.

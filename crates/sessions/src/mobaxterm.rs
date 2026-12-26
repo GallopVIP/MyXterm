@@ -475,7 +475,9 @@ impl Parser<'_> {
             | Kind::Serial
             | Kind::Telnet
             | Kind::Mosh
-            | Kind::Web => (field(5), String::new()),
+            | Kind::Web
+            | Kind::Ftp
+            | Kind::S3 => (field(5), String::new()),
         };
         if !gw_hosts.replace('|', "").trim().is_empty() {
             return self.skip(
@@ -519,7 +521,9 @@ impl Parser<'_> {
             | Kind::Serial
             | Kind::Telnet
             | Kind::Mosh
-            | Kind::Web => {
+            | Kind::Web
+            | Kind::Ftp
+            | Kind::S3 => {
                 if field(4) == "-1" {
                     *self.unsupported.entry("VNC view only").or_default() += 1;
                 }
@@ -641,6 +645,7 @@ fn serial_options(fields: &[&str]) -> Result<SerialOptions, String> {
             _ => return Err("DSR/DTR flow control can't be set in MyXterm".into()),
         },
         break_ms: None,
+        lines_off: false,
     })
 }
 

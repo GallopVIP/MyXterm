@@ -23,6 +23,8 @@
 //! - **Resize**: a settled pane size (debounced) asks the server over Display Control; servers without it are scaled
 //!   to fit, aspect kept.
 
+mod folders;
+
 use crate::app_settings::RdpSharp;
 use crate::rdp_files::{Download, Next, Offer, OfferedFile, Sending};
 use crate::secure_input::SecureInput;
@@ -36,12 +38,12 @@ use gpui::{
     Window, canvas, div, prelude::*, px, size as gsize,
 };
 use myxterm_l10n::{tr, trn};
-use myxterm_rdp::client::{Flush, Outbox};
+use myxterm_rdp::client::{Flush, Outbox, TrySend};
 use myxterm_rdp::host_security::{HostSecurity, TlsGate};
 use myxterm_rdp::input::{Keyboard, Mods, Wheel, is_text_key};
 use myxterm_rdp::proto::{
-    ClipboardMode, Command, ConnectRequest, Event, NlaPolicy, RemoteFile, SecretText, Stage,
-    clipboard_text_fits,
+    ClipboardMode, Command, ConnectRequest, Event, NlaPolicy, RemoteFile, SecretText, SoundMode,
+    SoundState, Stage, clipboard_text_fits,
 };
 use myxterm_rdp::{Client, Rect, Update};
 use myxterm_sessions::{Entry, RDP_PORT};
@@ -527,29 +529,47 @@ pub(crate) fn pin_in_scope(
     port: u16,
 ) -> Result<Option<[u8; 32]>, String> {
     use myxterm_tlstrust::pins::{Lookup, PinStore};
-    let file = path.display();
-    let store = PinStore::open(path).map_err(|e| {
-        tr!(
-            safety,
-            "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect.",
-            file = file,
-            e = e,
-            host = host,
-            port = port
-        )
-    })?;
+    let store =
+        PinStore::open(path).map_err(|e| pins_unreadable_text(path, &e.to_string(), host, port))?;
     match store.lookup(scope, host, port) {
         Lookup::Pinned(p) => Ok(Some(p.0)),
         Lookup::Unpinned => Ok(None),
-        Lookup::Damaged { line } => Err(tr!(
-            safety,
-            "Line {line} of MyXterm's list of trusted certificates ({file}) can't be read, so MyXterm can't tell which certificate you trusted for {host}:{port}. Nothing was sent. Correct or remove that line, then press Connect.",
-            line = line,
-            file = file,
-            host = host,
-            port = port
-        )),
+        Lookup::Damaged { line } => Err(pin_damaged_text(path, line, host, port)),
     }
+}
+
+/// The whole pin file can't be read.
+pub(crate) fn pins_unreadable_text(
+    file: &std::path::Path,
+    e: &str,
+    host: &str,
+    port: u16,
+) -> String {
+    tr!(
+        safety,
+        "MyXterm can't read its list of trusted certificates ({file}): {e}. Without it the certificate of {host}:{port} can't be checked, so nothing was sent. Repair the file, or remove it to start over (every server will ask to be trusted again), then press Connect.",
+        file = file.display(),
+        e = e,
+        host = host,
+        port = port
+    )
+}
+
+/// A line of the pin file that may have been this server's can't be read.
+pub(crate) fn pin_damaged_text(
+    file: &std::path::Path,
+    line: usize,
+    host: &str,
+    port: u16,
+) -> String {
+    tr!(
+        safety,
+        "Line {line} of MyXterm's list of trusted certificates ({file}) can't be read, so MyXterm can't tell which certificate you trusted for {host}:{port}. Nothing was sent. Correct or remove that line, then press Connect.",
+        line = line,
+        file = file.display(),
+        host = host,
+        port = port
+    )
 }
 
 /// See [`pin_in`]. Demo mode and a machine without a data folder have no pin file: the system's trust only.
@@ -898,6 +918,8 @@ enum Phase {
         downgrade: bool,
     },
     Connecting(Stage),
+    /// Shared folders nobody agreed to here yet (PROTO-107): nothing is started or dialled. No default button.
+    Share(Box<folders::Dial>),
     /// First use: the certificate isn't trusted by the OS. No default button.
     Trust(Box<CertInfo>),
     /// The pinned certificate changed: hard stop.
@@ -923,6 +945,28 @@ struct CardFocus {
     system: FocusHandle,
 }
 
+/// The strip's sound mark (PROTO-107).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SoundMark {
+    /// With what the tooltip says.
+    On(&'static str),
+    Muted,
+    /// Sound is asked for and there is none, and why.
+    None(&'static str),
+}
+
+fn update_default(prod: bool, sessions: usize) -> bool {
+    use myxterm_vault::remember::{update_ticked, update_ticked_for};
+    update_ticked_for(update_ticked(prod), sessions)
+}
+
+/// The first press of a multi-line paste into a PROD host: it asks, and the same text pasted again answers.
+struct ProdPaste {
+    text: u64,
+    at: Instant,
+    again: crate::held_key::Again,
+}
+
 pub struct RdpView {
     entry: Entry,
     /// The endpoint this tab was opened for (the session as it was then).
@@ -937,17 +981,28 @@ pub struct RdpView {
     /// The session's "legacy bitmap graphics" setting, and a one-time "Reconnect with legacy graphics".
     legacy_graphics: bool,
     legacy_once: bool,
+    /// The session's "Play sound from the remote computer" (PROTO-107), what the helper last said about it, and the
+    /// tab's own mute: kept over a reconnect and a handover, never saved.
+    play_sound: bool,
+    sound: SoundState,
+    muted: bool,
+    /// The helper's queue was full when mute was pressed: sent before anything that waits in the outbox.
+    mute_unsent: bool,
+    /// Folders of this computer the remote computer sees (PROTO-107), and the task that opens them (dropped, so
+    /// cancelled, with its connection attempt).
+    shares: crate::rdp_shares::Shares,
+    folders_task: Option<Task<()>>,
     /// The ended card offers "Reconnect with legacy graphics".
     ended_legacy_offer: bool,
     user: gpui::Entity<TextInput>,
     password: gpui::Entity<SecureInput>,
     /// The session's saved credential (label, its user name), used instead of the typed password when ticked.
     /// Read through [`Self::login`].
-    credential: Option<(String, String, Option<String>)>,
+    credential: Named,
     /// Whether the session still leads here and names `credential`.
     still: myxterm_sshterm::broker::Still,
-    /// The saved session as it was edited while this tab was open ([`Self::set_login`]).
-    newer: Option<Entry>,
+    /// The session as it was edited since this attempt began ([`RdpView::set_entry`]).
+    edited: Option<Box<Entry>>,
     /// It was imported, and no server has accepted it yet (read when the tab opens).
     credential_unproven: bool,
     use_credential: bool,
@@ -986,6 +1041,8 @@ pub struct RdpView {
     /// The sign-in card's controls that aren't text fields, as Tab stops (see [`card_stops`]).
     card_focus: CardFocus,
     captured: bool,
+    /// Enter did it and has not come up yet.
+    captured_by: Option<crate::held_key::Again>,
     keyboard: Keyboard,
     /// The helper's clipboard channel is up.
     clip_ready: bool,
@@ -1006,7 +1063,7 @@ pub struct RdpView {
     /// Remote text held because it arrived without recent input (see [`RemoteCopy::Hold`]).
     remote_held: Option<Zeroizing<String>>,
     /// A multi-line paste into a PROD host waiting for its confirming second press: (text hash, asked at).
-    prod_paste: Option<(u64, Instant)>,
+    prod_paste: Option<ProdPaste>,
     /// The session may move files (Text and files): never for PROD hosts (RDP_CLIPBOARD_R1 B7).
     clip_files: bool,
     /// Files the remote copied, not saved: (list id, entries). Nothing downloads until "Save".
@@ -1155,6 +1212,43 @@ pub fn tab_title<'a>(
     }
 }
 
+/// A session's credential: its id, its label, and the user name it holds.
+type Named = Option<(String, String, Option<String>)>;
+
+/// How the sign-in card starts for a session: the credential it names, and what is ticked.
+struct Login {
+    credential: Named,
+    use_credential: bool,
+    unproven: bool,
+    users: usize,
+    blank: bool,
+    update_saved: bool,
+}
+
+/// Whether `entry` still leads to the same computer and names `credential`, asked anew at every use.
+fn still_of(entry: &Entry, credential: &Named) -> myxterm_sshterm::broker::Still {
+    (credential.as_ref()).map_or_else(Default::default, |c| crate::place::still(entry, &c.0))
+}
+
+impl Login {
+    fn of(entry: &Entry, saved: bool, prod: bool) -> Login {
+        let credential = crate::ssh_tab::credential_label(entry);
+        // Refused earlier in this run (the password was changed on the server): the card asks for the new one.
+        let refused = (credential.as_ref()).is_some_and(|c| crate::ssh_tab::is_rejected(&c.0));
+        let users = (credential.as_ref()).map_or(0, |c| crate::vault_io::sessions_using(&c.0));
+        Login {
+            use_credential: credential.is_some() && !refused,
+            unproven: (credential.as_ref())
+                .is_some_and(|c| crate::credentials_view::is_unproven(&c.0)),
+            users,
+            // Only for a session of this user's own list: in someone else's file nobody here said it.
+            blank: saved && entry.has_no_password(),
+            update_saved: refused && update_default(prod, users),
+            credential,
+        }
+    }
+}
+
 impl RdpView {
     pub fn new(entry: &Entry, saved: bool, window: &mut Window, cx: &mut Context<Self>) -> RdpView {
         let host = entry.host.trim().to_string();
@@ -1163,20 +1257,11 @@ impl RdpView {
             .environment
             .as_deref()
             .is_some_and(myxterm_sessions::is_prod_env);
-        let credential = crate::ssh_tab::credential_label(entry);
-        // Refused earlier in this run (the password was changed on the server): the card asks for the new one.
-        let refused = credential
-            .as_ref()
-            .is_some_and(|c| crate::ssh_tab::is_rejected(&c.0));
-        let credential_unproven =
-            (credential.as_ref()).is_some_and(|c| crate::credentials_view::is_unproven(&c.0));
-        let credential_users = credential
-            .as_ref()
-            .map_or(0, |c| crate::vault_io::sessions_using(&c.0));
+        let login = Login::of(entry, saved, prod);
         let user_value = entry
             .user
             .clone()
-            .or_else(|| credential.as_ref().and_then(|c| c.2.clone()))
+            .or_else(|| login.credential.as_ref().and_then(|c| c.2.clone()))
             .unwrap_or_default();
         let user = cx.new(|cx| {
             TextInput::new(
@@ -1248,28 +1333,31 @@ impl RdpView {
             policy: nla_policy(entry),
             legacy_graphics: entry.desktop.legacy_graphics,
             legacy_once: false,
+            play_sound: entry.desktop.play_sound,
+            sound: SoundState::Off,
+            muted: false,
+            mute_unsent: false,
+            shares: crate::rdp_shares::Shares::new(&entry.desktop.shared_folders),
+            folders_task: None,
             ended_legacy_offer: false,
             user,
             password,
-            use_credential: credential.is_some() && !refused,
-            still: credential
-                .as_ref()
-                .map_or_else(Default::default, |c| crate::place::still(entry, &c.0)),
-            newer: None,
-            credential_unproven,
-            // Only for a session of this user's own list: in someone else's file nobody here said it.
-            blank: saved && entry.has_no_password(),
+            use_credential: login.use_credential,
+            credential_unproven: login.unproven,
+            blank: login.blank,
             saved,
             remember: false,
-            update_saved: refused && myxterm_vault::remember::update_ticked(prod),
-            credential_users,
+            update_saved: login.update_saved,
+            credential_users: login.users,
             pending_remember: None,
             gate: PasswordGate::new(Source::Typed),
             connect_user: String::new(),
             vault_task: None,
             save_task: None,
             sequence: None,
-            credential,
+            still: still_of(entry, &login.credential),
+            credential: login.credential,
+            edited: None,
             phase: Phase::Card,
             card_error: None,
             focus_field: false,
@@ -1285,6 +1373,7 @@ impl RdpView {
                 system: cx.focus_handle().tab_stop(true),
             },
             captured: false,
+            captured_by: None,
             keyboard: Keyboard::new(),
             clip_ready: false,
             clip_offered: None,
@@ -1385,9 +1474,80 @@ impl RdpView {
         cx.notify();
     }
 
+    /// The saved session was edited. The name and the environment follow at once; all else from the next attempt on,
+    /// so the settings of a running connection are the ones it was made with.
+    pub fn set_entry(&mut self, entry: &Entry, cx: &mut Context<Self>) {
+        self.set_environment(entry.environment.clone(), cx);
+        if self.entry.name != entry.name {
+            self.entry.name = entry.name.clone();
+            cx.notify();
+        }
+        self.edited = (self.entry != *entry).then(|| Box::new(entry.clone()));
+        self.settle_edit(cx);
+    }
+
+    /// Takes over an edited session while nothing runs and no question waits for an answer.
+    fn settle_edit(&mut self, cx: &mut Context<Self>) {
+        if self.client.is_some() || !matches!(self.phase, Phase::Card | Phase::Ended { .. }) {
+            return;
+        }
+        let Some(entry) = self.edited.take() else {
+            return;
+        };
+        let endpoint = Endpoint::of(&entry);
+        if endpoint != self.endpoint {
+            // What was typed for one computer or person is never sent to another.
+            self.password.update(cx, |p, cx| p.clear(cx));
+            self.card_error = None;
+            self.disarm();
+        }
+        self.endpoint = endpoint;
+        self.host = entry.host.trim().to_string();
+        self.port = entry.port.unwrap_or(RDP_PORT);
+        self.policy = nla_policy(&entry);
+        self.legacy_graphics = entry.desktop.legacy_graphics;
+        self.play_sound = entry.desktop.play_sound;
+        self.keep_alive = entry.desktop.keep_alive();
+        self.sharp_own = entry.desktop.sharp_picture;
+        if self.entry.desktop.shared_folders != entry.desktop.shared_folders {
+            self.shares = crate::rdp_shares::Shares::new(&entry.desktop.shared_folders);
+        }
+        let login = Login::of(&entry, self.saved, self.prod);
+        let id = |c: &Named| c.as_ref().map(|c| c.0.clone());
+        let other = id(&self.credential) != id(&login.credential);
+        if other || self.entry.user != entry.user {
+            let user = (entry.user.clone())
+                .or_else(|| login.credential.as_ref().and_then(|c| c.2.clone()))
+                .unwrap_or_default();
+            self.user.update(cx, |u, cx| u.set_text(&user, cx));
+        }
+        if other || self.entry.has_no_password() != entry.has_no_password() {
+            self.use_credential = login.use_credential;
+            self.update_saved = login.update_saved;
+            self.blank = login.blank;
+            self.remember = false;
+        }
+        self.credential_unproven = login.unproven;
+        self.credential_users = login.users;
+        self.still = still_of(&entry, &login.credential);
+        self.credential = login.credential;
+        self.entry = *entry;
+        cx.notify();
+    }
+
     /// `host:port (RDP)`, for the close sheet.
     pub fn close_label(&self) -> String {
         format!("{} (RDP)", self.address())
+    }
+
+    /// For the list of last connections (SESS-112).
+    pub(crate) fn link_now(&self) -> crate::workspace::last_view::LinkNow {
+        use crate::workspace::last_view::LinkNow;
+        match self.phase {
+            Phase::Connected => LinkNow::Up,
+            Phase::Ended { error: true, .. } => LinkNow::Broken,
+            _ => LinkNow::Quiet,
+        }
     }
 
     /// A connection is up or being set up (the close guard asks first).
@@ -1503,12 +1663,74 @@ impl RdpView {
     fn flush_outbox(&mut self) -> bool {
         let Some(cl) = &self.client else {
             self.outbox.clear();
+            self.mute_unsent = false;
+            self.shares.stop_unsent = false;
             return false;
         };
+        if self.shares.stop_unsent {
+            match cl.try_send_frame(Command::StopFolders.encode()) {
+                TrySend::Sent | TrySend::Gone => self.shares.stop_unsent = false,
+                TrySend::Full(_) => return true,
+            }
+        }
+        if self.mute_unsent {
+            match cl.try_send_frame(Command::Mute(self.muted).encode()) {
+                TrySend::Sent | TrySend::Gone => self.mute_unsent = false,
+                TrySend::Full(_) => return true,
+            }
+        }
         match self.outbox.flush(|f| cl.try_send_frame(f)) {
             Flush::Blocked => true,
             Flush::Empty | Flush::Gone => false,
         }
+    }
+
+    /// The tab menu's Mute row: `None` while there is no desktop with sound.
+    pub(crate) fn muted(&self) -> Option<bool> {
+        (self.play_sound && matches!(self.phase, Phase::Connected)).then_some(self.muted)
+    }
+
+    /// Mute and Unmute (strip, tab menu): this tab only, at once. It goes around the input backlog, so a long paste
+    /// doesn't hold it up, and it isn't input: the keep-alive's idle time runs on.
+    pub(crate) fn toggle_mute(&mut self, cx: &mut Context<Self>) {
+        if self.muted().is_none() {
+            return;
+        }
+        self.muted = !self.muted;
+        #[cfg(test)]
+        self.sent_for_test
+            .push(format!("{:?}", Command::Mute(self.muted)));
+        self.mute_unsent = true;
+        if self.flush_outbox() {
+            let _ = self.drain.unbounded_send(());
+        }
+        cx.notify();
+    }
+
+    /// The strip's sound mark; `None` without sound.
+    fn sound_mark(&self) -> Option<SoundMark> {
+        let muted = self.muted()?;
+        Some(match self.sound {
+            SoundState::NoFormat => SoundMark::None(tr!(
+                "The remote computer offers no sound that MyXterm plays (uncompressed 16-bit sound at 48, 44.1 or 22.05 kHz). The desktop works as usual."
+            )),
+            SoundState::NoDevice if cfg!(target_os = "linux") => SoundMark::None(tr!(
+                "No sound output was found on this computer. MyXterm needs the ALSA library (libasound.so.2) and an output device; it tries again while the remote computer plays sound."
+            )),
+            SoundState::NoDevice => SoundMark::None(tr!(
+                "No sound output was found on this computer. MyXterm tries again while the remote computer plays sound."
+            )),
+            SoundState::Stopped => SoundMark::None(tr!(
+                "Sound stopped after an error in the sound channel. Reconnect to try again."
+            )),
+            SoundState::Off | SoundState::Ready if muted => SoundMark::Muted,
+            SoundState::Off => SoundMark::On(tr!(
+                "Sound is on, but the remote computer has no sound channel open right now."
+            )),
+            SoundState::Ready => SoundMark::On(tr!(
+                "Sound from the remote computer plays here, also while another tab is in front. Mute is for this tab only."
+            )),
+        })
     }
 
     fn release_keyboard(&mut self, cx: &mut Context<Self>) {
@@ -1539,6 +1761,16 @@ impl RdpView {
         self.win_grab = None;
     }
 
+    /// The Enter that gave this desktop the keyboard is still down: its repeats are not typed there.
+    fn capture_key_repeats(&mut self, k: &Keystroke) -> bool {
+        let repeats = k.key == "enter"
+            && (self.captured_by.as_mut()).is_some_and(|a| !a.pressed(Instant::now()));
+        if !repeats {
+            self.captured_by = None;
+        }
+        repeats
+    }
+
     /// The keystroke interceptor: returns true when the keystroke went to the remote (the keymap never sees it).
     fn intercept(&mut self, k: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !self.captured
@@ -1549,6 +1781,9 @@ impl RdpView {
         }
         if self.marked.is_some() {
             return false; // An IME composition is in progress: every key belongs to the input method.
+        }
+        if self.capture_key_repeats(k) {
+            return true;
         }
         self.send_win_keys();
         self.keyboard.note_down(&k.key);
@@ -1612,6 +1847,19 @@ impl RdpView {
         self.send(&[Command::ClipboardAvailable]);
     }
 
+    /// The saved password was refused: how its "Update" box starts, with the sessions that use it counted now.
+    fn offer_update(&mut self) {
+        self.credential_users =
+            (self.credential.as_ref()).map_or(0, |c| crate::vault_io::sessions_using(&c.0));
+        self.update_saved = update_default(self.prod, self.credential_users);
+    }
+
+    fn paste_keys_released(&mut self) {
+        if let Some(p) = &mut self.prod_paste {
+            p.again.released();
+        }
+    }
+
     /// Runs before a paste chord goes to the remote. False: hold it back (PROD multi-line paste, first press).
     fn before_paste(&mut self, cx: &mut Context<Self>) -> bool {
         // Files copied in Finder / Explorer: pasting them is the explicit act that offers them (R1 B5).
@@ -1625,13 +1873,22 @@ impl RdpView {
         if self.prod && self.clip_ready {
             let text = cx.read_from_clipboard().and_then(|i| i.text());
             if let Some(t) = text.filter(|t| t.trim_end().contains('\n')) {
-                let h = text_hash(&t);
-                let confirmed = self
-                    .prod_paste
-                    .is_some_and(|(ph, at)| ph == h && at.elapsed() <= PROD_CONFIRM_WINDOW);
-                if !confirmed {
+                let text = text_hash(&t);
+                let now = Instant::now();
+                let asked = (self.prod_paste.as_mut())
+                    .filter(|p| p.text == text && p.at.elapsed() <= PROD_CONFIRM_WINDOW);
+                // The paste keys still down from the press that asked are no answer (BUG-241).
+                let answered = asked.map(|p| p.again.pressed(now));
+                if answered == Some(false) {
+                    return false;
+                }
+                if answered.is_none() {
                     let lines = t.trim_end().lines().count();
-                    self.prod_paste = Some((h, Instant::now()));
+                    self.prod_paste = Some(ProdPaste {
+                        text,
+                        at: now,
+                        again: crate::held_key::Again::new(now),
+                    });
                     self.notice = Some((
                         trn!(
                             safety,
@@ -2405,7 +2662,7 @@ impl RdpView {
         // A credential refused by a server in this run (maybe in another tab) is never released: type the new one.
         if self.use_credential && self.refused_credential().is_some() {
             self.use_credential = false;
-            self.update_saved = myxterm_vault::remember::update_ticked(self.prod);
+            self.offer_update();
             // The card now says it was refused and shows the password field.
             self.focus_field = true;
             cx.notify();
@@ -2459,7 +2716,8 @@ impl RdpView {
         self.sharp = sharp_for(self.sharp_own);
         self.requested = self.pane_desktop(myxterm_ui_scale::current(cx));
         let (width, height, scale) = self.requested;
-        self.sequence = Some(myxterm_rdp::Sequence::new(policy, pin));
+        self.sound = SoundState::Off;
+        self.mute_unsent = false;
         let legacy_graphics = self.legacy_graphics || std::mem::take(&mut self.legacy_once);
         let request = ConnectRequest {
             address_host: self.host.clone(),
@@ -2480,6 +2738,8 @@ impl RdpView {
             } else {
                 ClipboardMode::TextAndFiles
             },
+            sound: self.sound_mode(),
+            folders: Vec::new(),
         };
         self.clip_files = request.clipboard == ClipboardMode::TextAndFiles;
         self.remote_files = None;
@@ -2487,31 +2747,18 @@ impl RdpView {
         self.clip_ready = false;
         self.clip_offered = None;
         self.remote_held = None;
-        let wake = self.wake.clone();
-        match Client::spawn(
-            &engine,
-            request,
-            Box::new(move || {
-                let _ = wake.unbounded_send(());
-            }),
-        ) {
-            Ok(cl) => {
-                self.client = Some(cl);
-                self.phase = Phase::Connecting(Stage::Connecting);
-                self.resize_unavailable = false;
-                self.pointer = CursorStyle::Arrow;
-                self.remote = (0, 0);
-                window.focus(&self.focus, cx);
-            }
-            Err(e) => {
-                self.phase = Phase::Ended {
-                    text: tr!("Couldn't start the RDP engine: {e}", e = e),
-                    error: true,
-                    summary: None,
-                };
-            }
-        }
+        window.focus(&self.focus, cx);
+        self.open_folders(engine, request, cx);
         cx.notify();
+    }
+
+    /// What the helper is asked for: a reconnect keeps the tab's mute.
+    fn sound_mode(&self) -> SoundMode {
+        match (self.play_sound, self.muted) {
+            (false, _) => SoundMode::Off,
+            (true, false) => SoundMode::On,
+            (true, true) => SoundMode::Muted,
+        }
     }
 
     /// Whether the card offers "Remember this password": a saved session, NLA, typed password.
@@ -2597,6 +2844,11 @@ impl RdpView {
 
     /// Tests: the desktop as if connected at `w` x `h` (no helper: [`Self::send`] only records).
     #[cfg(test)]
+    pub(crate) fn take_sent_for_test(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.sent_for_test)
+    }
+
+    #[cfg(test)]
     pub(crate) fn connected_for_test(&mut self, w: u16, h: u16) {
         self.phase = Phase::Connected;
         self.remote = (w, h);
@@ -2654,49 +2906,6 @@ impl RdpView {
     /// since the tab was opened, and "Change password" keeps the credential's id (GHSA-46cm-f6wh-mw2h).
     fn login(&self) -> Option<&(String, String, Option<String>)> {
         self.credential.as_ref().filter(|_| self.still.holds())
-    }
-
-    /// The tab's saved session is `now`: another login may have been chosen for it. An attempt under way keeps the one it
-    /// started with, the next one takes this.
-    pub(crate) fn set_login(&mut self, now: Entry, cx: &mut Context<Self>) {
-        self.newer = Some(now);
-        if matches!(self.phase, Phase::Card | Phase::Ended { .. }) {
-            self.take_newer(cx);
-            cx.notify();
-        }
-    }
-
-    fn take_newer(&mut self, cx: &mut Context<Self>) {
-        // A password that is being saved for this tab becomes its login by itself.
-        if self.pending_remember.is_some() {
-            return;
-        }
-        let Some(now) = self.newer.take() else { return };
-        let same = self.credential.as_ref().map(|c| &c.0) == now.credential.as_ref();
-        if same || !self.leads_there(Some(&now)) {
-            return;
-        }
-        self.disarm();
-        let before = self.credential.take().and_then(|c| c.2);
-        self.credential = crate::ssh_tab::credential_label(&now);
-        // The field held the old login's user, not one that was typed or that the session names.
-        if self.entry.user.is_none() && before == Some(self.user.read(cx).text()) {
-            let user = (self.credential.as_ref())
-                .and_then(|c| c.2.clone())
-                .unwrap_or_default();
-            self.user.update(cx, |f, cx| f.set_text(&user, cx));
-        }
-        self.entry.credential = now.credential.clone();
-        let id = self.credential.as_ref().map(|c| c.0.clone());
-        let refused = id.as_deref().is_some_and(crate::ssh_tab::is_rejected);
-        self.still = (id.as_deref())
-            .map_or_else(Default::default, |id| crate::place::still(&self.entry, id));
-        self.credential_unproven = id
-            .as_deref()
-            .is_some_and(crate::credentials_view::is_unproven);
-        self.credential_users = id.as_deref().map_or(0, crate::vault_io::sessions_using);
-        self.use_credential = id.is_some() && !refused;
-        self.update_saved = refused && myxterm_vault::remember::update_ticked(self.prod);
     }
 
     /// The login the next Connect uses.
@@ -2963,11 +3172,11 @@ impl RdpView {
         {
             crate::ssh_tab::mark_rejected(&id);
             self.use_credential = false;
-            self.update_saved = myxterm_vault::remember::update_ticked(self.prod);
             let note = tr!(
                 "The server rejected the saved credential “{label}”: it won't be used again until it is updated. Reconnect and type the new password: the card offers to update the saved one.",
                 label = label
             );
+            self.offer_update();
             // Guidance stays visible: with the plain line, outside the collapsed details.
             match &mut summary {
                 Some(s) => {
@@ -3043,9 +3252,9 @@ impl RdpView {
     fn back_to_card(&mut self, error: Option<String>, cx: &mut Context<Self>) {
         self.end_attempt();
         self.phase = Phase::Card;
-        self.take_newer(cx);
         self.card_error = error;
         self.focus_field = true;
+        self.settle_edit(cx);
         cx.notify();
     }
 
@@ -3055,6 +3264,8 @@ impl RdpView {
         }
         self.outbox.clear();
         self.vault_task = None;
+        self.folders_task = None;
+        self.shares.end();
         self.sequence = None;
         self.gate = PasswordGate::new(self.gate.source());
     }
@@ -3071,6 +3282,8 @@ impl RdpView {
         let updating = p.update.is_some();
         let still = self.still.clone();
         let own = self.entry.user.clone();
+        // The tab may follow an edited session to another computer before the password is stored.
+        let made_for = crate::place::of(&self.entry);
         let write = cx.background_executor().spawn(async move {
             // Off the UI thread, serialized with every other credential write (BUG-019).
             let _one_at_a_time = crate::vault_io::write_lock();
@@ -3104,7 +3317,8 @@ impl RdpView {
                         &saved,
                         crate::credentials_view::store_name(),
                     ));
-                    if saved.is_ok() {
+                    let id = saved.as_ref().ok().map(|s| &s.0);
+                    if id.is_some() && id == v.credential.as_ref().map(|c| &c.0) {
                         // Same credential, now usable again: the next connect releases it.
                         v.use_credential = true;
                         v.update_saved = false;
@@ -3116,14 +3330,16 @@ impl RdpView {
                 v.notice = Some(remember_notice(&saved, connected));
                 // Never retried by itself: a failure is shown and the password is already wiped.
                 if let Ok((id, label)) = saved {
-                    v.credential = Some((id.clone(), label.clone(), Some(username)));
-                    v.still = crate::place::still(&v.entry, &id);
-                    v.credential_unproven = false;
-                    v.use_credential = true;
-                    v.remember = false;
+                    if crate::place::of(&v.entry) == made_for {
+                        v.credential = Some((id.clone(), label.clone(), Some(username)));
+                        v.still = still_of(&v.entry, &v.credential);
+                        v.credential_unproven = false;
+                        v.use_credential = true;
+                        v.remember = false;
+                    }
                     cx.emit(RdpEvent::AssignCredential {
                         session: v.entry.id.clone(),
-                        made_for: crate::place::of(&v.entry),
+                        made_for,
                         credential: id,
                         label,
                     });
@@ -3137,7 +3353,7 @@ impl RdpView {
         self.pending_remember = None;
         self.end_attempt();
         self.phase = Phase::Card;
-        self.take_newer(cx);
+        self.settle_edit(cx);
         cx.notify();
     }
 
@@ -3168,7 +3384,8 @@ impl RdpView {
         self.release_keyboard(cx);
         match hangup_for(
             matches!(self.phase, Phase::Connected),
-            self.client.is_some(),
+            // Without a helper while the shared folders are opened.
+            self.client.is_some() || matches!(self.phase, Phase::Connecting(_)),
             waiting,
         ) {
             Hangup::Nothing => {}
@@ -3183,6 +3400,7 @@ impl RdpView {
                     error: false,
                     summary: None,
                 };
+                self.settle_edit(cx);
                 cx.notify();
             }
             Hangup::Kill => {
@@ -3218,13 +3436,14 @@ impl RdpView {
                     .map_err(|e| e.to_string())
             });
         self.phase = Phase::Card;
-        self.take_newer(cx);
+        let address = self.address();
+        self.settle_edit(cx);
         match saved {
             Ok(false) => {
                 self.card_error = Some(tr!(
                     safety,
                     "A certificate is already trusted for {address}. MyXterm doesn't replace it from here: connect again, and if the certificate changed, follow the changed-certificate card.",
-                    address = self.address()
+                    address = address
                 ));
             }
             Ok(true) => {
@@ -3328,6 +3547,7 @@ impl RdpView {
                     self.nla = nla;
                     self.start_keep_alive(cx);
                     self.handovers = 0;
+                    self.remember_agreement(cx);
                     if !self.visible {
                         self.send(&[Command::Visible(false)]);
                     }
@@ -3358,6 +3578,8 @@ impl RdpView {
                     }
                 }
                 Update::Event(Event::ResizeUnavailable) => self.resize_unavailable = true,
+                Update::Event(Event::Sound(s)) => self.sound = s,
+                Update::Event(Event::Folders(s)) => self.folders_event(s),
                 Update::Event(Event::Pointer(shape)) => self.pointer = cursor_for(shape),
                 Update::Event(Event::ClipboardReady) => {
                     self.clip_ready = true;
@@ -3429,6 +3651,7 @@ impl RdpView {
                         };
                     }
                     self.client = None;
+                    self.shares.end();
                     self.captured = false;
                     self.win_grab = None;
                     self.keyboard = Keyboard::new();
@@ -3442,6 +3665,7 @@ impl RdpView {
                 }
             }
         }
+        self.settle_edit(cx);
         cx.notify();
     }
 
@@ -3603,12 +3827,13 @@ impl RdpView {
         match &self.phase {
             Phase::Connected if !self.captured && key == "enter" => {
                 self.capture(window, cx);
+                self.captured_by = Some(crate::held_key::Again::new(Instant::now()));
                 cx.stop_propagation();
             }
             // Enter connects from the fields and checkboxes; a focused button presses itself on Enter (one press:
             // on a PROD host Connect needs two, never one Enter seen twice).
             // An Enter still held from opening the session is no answer to the card.
-            Phase::Card if key == "enter" && ev.is_held => cx.stop_propagation(),
+            Phase::Card if key == "enter" && crate::held_key::held(ev, cx) => cx.stop_propagation(),
             Phase::Card
                 if key == "enter"
                     && !matches!(
@@ -3619,7 +3844,7 @@ impl RdpView {
                 self.connect(window, cx);
                 cx.stop_propagation();
             }
-            Phase::Connecting(_) if key == "escape" => {
+            Phase::Connecting(_) | Phase::Share(_) if key == "escape" => {
                 self.cancel(cx);
                 cx.stop_propagation();
             }
@@ -3628,6 +3853,8 @@ impl RdpView {
     }
 
     fn key_up(&mut self, ev: &KeyUpEvent, window: &mut Window, _: &mut Context<Self>) {
+        self.paste_keys_released();
+        self.captured_by = None;
         self.send_win_keys();
         if !self.captured
             || self.marked.is_some()
@@ -3643,6 +3870,21 @@ impl RdpView {
     }
 
     /// Whether committed text goes to the remote now.
+    /// "Type the clipboard" may send keys here now.
+    pub(crate) fn can_type(&self) -> bool {
+        matches!(self.phase, Phase::Connected)
+    }
+
+    /// One character as key presses, whoever has the keyboard. False: not sent.
+    pub(crate) fn type_char(&mut self, ch: char) -> bool {
+        let ok = self.can_type();
+        if ok {
+            let out = self.keyboard.typed(ch);
+            self.send(&out);
+        }
+        ok
+    }
+
     fn takes_text(&self) -> bool {
         self.captured && matches!(self.phase, Phase::Connected)
     }
@@ -3653,6 +3895,7 @@ impl RdpView {
         _: &mut Window,
         _: &mut Context<Self>,
     ) {
+        self.paste_keys_released();
         self.send_win_keys();
         if self.captured && matches!(self.phase, Phase::Connected) {
             let out = self.keyboard.modifiers_changed(mods(&ev.modifiers));
@@ -3769,6 +4012,35 @@ impl RdpView {
                             )),
                         )
                     })
+                    // PROTO-107: a redirect that is on is always shown.
+                    .when_some(self.sound_mark(), |d, mark| {
+                        let (label, why) = match mark {
+                            SoundMark::None(why) => {
+                                return d.child(
+                                    crate::workspace::plate(
+                                        tr!("No sound").into(),
+                                        color::TEXT_TERTIARY,
+                                        false,
+                                    )
+                                    .id("rdp-no-sound")
+                                    .debug_selector(|| "rdp-no-sound".into())
+                                    .tooltip(crate::files_panel::tip(why, &[])),
+                                );
+                            }
+                            SoundMark::On(why) => (tr!("Sound on · Mute"), why),
+                            SoundMark::Muted => (
+                                tr!("Muted · Unmute"),
+                                tr!("Sound from the remote computer is muted in this tab."),
+                            ),
+                        };
+                        d.child(
+                            strip_button("rdp-mute", label)
+                                .debug_selector(|| "rdp-mute".into())
+                                .tooltip(crate::files_panel::tip(why, &[]))
+                                .on_click(cx.listener(|this, _, _, cx| this.toggle_mute(cx))),
+                        )
+                    })
+                    .children(self.shares_mark(cx))
                     .when(self.resize_unavailable && connected, |d| {
                         d.child(
                             div()
@@ -4660,6 +4932,7 @@ impl Render for RdpView {
             Phase::Connected => None,
             Phase::Card => Some(self.sign_in_card(cx)),
             Phase::Connecting(s) => Some(self.connecting_card(*s, cx)),
+            Phase::Share(dial) => Some(self.share_card(dial, cx)),
             Phase::Trust(info) => Some(self.trust_card(info, cx)),
             Phase::TlsConsent {
                 source, downgrade, ..
@@ -5031,7 +5304,13 @@ mod tests {
             .expect("connect()");
         let pin = body.find("stored_pin(&self.host, self.port)").unwrap();
         assert!(pin < body.find("myxterm_rdp::engine_path()").unwrap());
-        assert!(pin < body.find("Client::spawn(").unwrap());
+        assert!(pin < body.find("self.open_folders(").unwrap());
+        // The helper is started in one place, which reads the pin again (a question may have stood there).
+        let dial = include_str!("rdp_view/folders.rs");
+        let dial = &dial[dial.find("    fn dial(").unwrap()..];
+        let pin = dial.find("stored_pin(&self.host, self.port)").unwrap();
+        assert!(pin < dial.find("Client::spawn_beside(").unwrap());
+        assert!(pin < dial.find("Client::spawn(").unwrap());
     }
 
     fn rdp(id: &str, host: &str, port: Option<u16>, user: Option<&str>) -> myxterm_sessions::Entry {
@@ -6324,7 +6603,7 @@ mod pane_ui_tests {
     }
 
     /// A connected 1280x720 desktop in a 1280x720 window, focused, not captured.
-    fn connected(
+    pub(super) fn connected(
         cx: &mut TestAppContext,
     ) -> (Entity<RdpView>, FocusHandle, &mut VisualTestContext) {
         cx.update(|cx| {
@@ -6353,7 +6632,7 @@ mod pane_ui_tests {
         (rdp, other, cx)
     }
 
-    fn sent(rdp: &Entity<RdpView>, cx: &mut VisualTestContext) -> Vec<String> {
+    pub(super) fn sent(rdp: &Entity<RdpView>, cx: &mut VisualTestContext) -> Vec<String> {
         cx.update(|_, cx| rdp.update(cx, |v, _| std::mem::take(&mut v.sent_for_test)))
     }
 
@@ -6367,6 +6646,86 @@ mod pane_ui_tests {
         cx.simulate_mouse_down(at, MouseButton::Left, gpui::Modifiers::none());
         cx.simulate_mouse_up(at, MouseButton::Left, gpui::Modifiers::none());
         cx.run_until_parked();
+    }
+
+    /// PROTO-107: the strip's mark follows what the helper says; a click mutes this tab at once, without waking the
+    /// keep-alive or taking the keyboard; a session without sound shows and sends nothing.
+    #[gpui::test]
+    fn sound_has_a_mark_and_a_mute_button(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let redraw = |f: fn(&mut RdpView), cx: &mut VisualTestContext| {
+            cx.update(|_, cx| {
+                rdp.update(cx, |v, cx| {
+                    f(v);
+                    cx.notify();
+                })
+            });
+            cx.run_until_parked();
+        };
+        let mark = |cx: &mut VisualTestContext| cx.update(|_, cx| rdp.read(cx).sound_mark());
+        assert_eq!(mark(cx), None);
+        assert!(cx.debug_bounds("rdp-mute").is_none());
+        cx.update(|_, cx| rdp.update(cx, |v, cx| v.toggle_mute(cx)));
+        assert!(sent(&rdp, cx).is_empty(), "no sound, nothing to mute");
+        assert_eq!(cx.update(|_, cx| rdp.read(cx).sound_mode()), SoundMode::Off);
+
+        redraw(
+            |v| {
+                v.play_sound = true;
+                v.last_sent = None;
+            },
+            cx,
+        );
+        assert!(matches!(mark(cx), Some(SoundMark::On(_))));
+        redraw(|v| v.sound = SoundState::Ready, cx);
+        assert!(matches!(mark(cx), Some(SoundMark::On(_))));
+        let click = |cx: &mut VisualTestContext| {
+            let at = cx.debug_bounds("rdp-mute").expect("the button").center();
+            cx.simulate_click(at, gpui::Modifiers::none());
+            cx.run_until_parked();
+        };
+        click(cx);
+        assert_eq!(sent(&rdp, cx), ["Mute(true)"]);
+        assert_eq!(mark(cx), Some(SoundMark::Muted));
+        assert!(!captured(&rdp, cx));
+        cx.update(|_, cx| {
+            let v = rdp.read(cx);
+            assert_eq!(v.muted(), Some(true));
+            assert_eq!(v.last_sent, None, "mute is no input");
+            assert_eq!(v.sound_mode(), SoundMode::Muted, "the next connection too");
+        });
+        // A handover, a reconnect: the mute stays; the ended or connecting tab has no mark.
+        redraw(|v| v.phase = Phase::Connecting(Stage::Redirecting), cx);
+        assert_eq!(mark(cx), None);
+        redraw(|v| v.phase = Phase::Connected, cx);
+        assert_eq!(mark(cx), Some(SoundMark::Muted));
+        cx.update(|_, cx| rdp.update(cx, |v, cx| v.reconnect(cx)));
+        assert_eq!(
+            cx.update(|_, cx| rdp.read(cx).sound_mode()),
+            SoundMode::Muted
+        );
+        redraw(|v| v.connected_for_test(1280, 720), cx);
+        sent(&rdp, cx);
+        click(cx);
+        assert_eq!(sent(&rdp, cx), ["Mute(false)"]);
+
+        // No format, no device, an error: a quiet plate, never a card; the tab menu can still mute.
+        for s in [
+            SoundState::NoFormat,
+            SoundState::NoDevice,
+            SoundState::Stopped,
+        ] {
+            cx.update(|_, cx| rdp.update(cx, |v, _| v.sound = s));
+            redraw(|_| {}, cx);
+            assert!(matches!(mark(cx), Some(SoundMark::None(_))), "{s:?}");
+            assert!(cx.debug_bounds("rdp-no-sound").is_some());
+            assert!(cx.debug_bounds("rdp-mute").is_none());
+            cx.update(|_, cx| {
+                let v = rdp.read(cx);
+                assert!(matches!(v.phase, Phase::Connected) && v.notice.is_none());
+                assert_eq!(v.muted(), Some(false));
+            });
+        }
     }
 
     /// UI_SPEC §5: after a confirmed paste into a PROD desktop the remote may ask again (a Paste from its own menu):
@@ -6400,6 +6759,13 @@ mod pane_ui_tests {
         );
         assert!(!cx.update(|_, cx| rdp.update(cx, |v, cx| v.before_paste(cx))));
         assert!(ask(cx).contains("text: None"), "the first press only asks");
+        // BUG-241: the paste keys still down are no answer; after a release they are.
+        for _ in 0..3 {
+            assert!(!cx.update(|_, cx| rdp.update(cx, |v, cx| v.before_paste(cx))));
+        }
+        cx.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("ctrl-v").expect("a key"),
+        });
         assert!(cx.update(|_, cx| rdp.update(cx, |v, cx| v.before_paste(cx))));
         assert!(ask(cx).contains("text: Some"), "confirmed");
         // Elsewhere the clipboard follows, as before.
@@ -6441,6 +6807,11 @@ mod pane_ui_tests {
         sent(&rdp, cx);
         cx.simulate_keystrokes("v");
         assert!(sent(&rdp, cx).is_empty(), "asks first");
+        cx.simulate_keystrokes("v");
+        assert!(sent(&rdp, cx).is_empty(), "the same press, held (BUG-241)");
+        cx.simulate_event(KeyUpEvent {
+            keystroke: Keystroke::parse("v").expect("a key"),
+        });
         cx.simulate_keystrokes("v");
         let out = sent(&rdp, cx).join(" ");
         assert!(out.contains("scancode: 47"), "confirmed: {out}");
@@ -6550,6 +6921,42 @@ mod pane_ui_tests {
         assert!(sent(&rdp, cx).is_empty());
     }
 
+    /// Dot, WIN-8E79FC2A A2: an edited session reached an open tab only as its name and environment, so Reconnect
+    /// dialled the old settings. A running connection keeps what it was made with.
+    #[gpui::test]
+    fn reconnect_uses_the_edited_session(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        let mut e = cx.update(|_, cx| rdp.read(cx).entry.clone());
+        let was = cx.update(|_, cx| rdp.read(cx).address());
+        e.name = "renamed".into();
+        e.host = "192.0.2.99".into();
+        e.user = Some("other".into());
+        e.desktop.play_sound = !e.desktop.play_sound;
+        cx.update(|_, cx| {
+            rdp.update(cx, |v, cx| {
+                v.password.update(cx, |p, cx| p.set_for_test("typed", cx));
+                v.set_entry(&e, cx);
+                assert_eq!(v.title(), "renamed");
+                assert_eq!(v.address(), was, "the live connection keeps its identity");
+                assert_ne!(v.play_sound, e.desktop.play_sound);
+                v.reconnect(cx);
+                assert_eq!(v.address(), "192.0.2.99:3389");
+                assert_eq!(v.play_sound, e.desktop.play_sound);
+                assert_eq!(v.user.read(cx).text(), "other");
+                assert!(
+                    v.password.read(cx).is_empty(),
+                    "typed for the other computer"
+                );
+                assert_eq!(*v.endpoint(), Endpoint::of(&e));
+                // On the card an edit counts at once; an option alone keeps what was typed.
+                v.password.update(cx, |p, cx| p.set_for_test("typed", cx));
+                e.desktop.legacy_graphics = true;
+                v.set_entry(&e, cx);
+                assert!(v.legacy_graphics && !v.password.read(cx).is_empty());
+            });
+        });
+    }
+
     /// Issue #354: the session's own answer wins over the app setting.
     #[test]
     fn a_session_decides_its_own_sharpness() {
@@ -6620,6 +7027,28 @@ mod pane_ui_tests {
                 .any(|c| c.contains("MouseButton") && c.contains("down: false")),
             "{s:?}"
         );
+    }
+
+    /// BUG-241: the Enter that gives the desktop the keyboard, held a moment longer, isn't typed there.
+    #[gpui::test]
+    fn the_held_enter_that_captures_types_nothing(cx: &mut TestAppContext) {
+        let (rdp, _, cx) = connected(cx);
+        for marked in [true, false] {
+            cx.update(|_, cx| rdp.update(cx, |v, cx| v.release_keyboard(cx)));
+            sent(&rdp, cx);
+            crate::held_key::hold("enter", marked, cx);
+            assert!(cx.update(|_, cx| rdp.read(cx).captured));
+            let s = sent(&rdp, cx);
+            assert!(
+                !s.iter().any(|c| c.contains("scancode: 28")),
+                "{marked} {s:?}"
+            );
+            cx.simulate_keystrokes("enter");
+            assert!(!sent(&rdp, cx).is_empty(), "a new press");
+            cx.simulate_event(KeyUpEvent {
+                keystroke: Keystroke::parse("enter").expect("key"),
+            });
+        }
     }
 
     #[gpui::test]

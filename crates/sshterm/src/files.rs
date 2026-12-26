@@ -11,11 +11,14 @@
 //! failing SFTP channel closes only itself: the shell channel and the transport keep running (the pump design of
 //! `myxterm_ssh::channel`).
 
+use crate::broker::UiBroker;
 use crate::replaced::Withheld;
+use myxterm_files::root::{AskSudo, Press, RootLogin, SudoQuestion};
 use myxterm_files::{BoxFuture, Channels, CommandOutput, OpenError, SftpIo};
+use myxterm_ssh::timeline::Recorder;
 use myxterm_ssh::{ChannelEvent, Connection, Error};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use tokio::runtime::Handle;
 use tokio::sync::watch;
 
@@ -33,6 +36,10 @@ enum State {
         ///
         /// [`UiBroker::withholds_acts`]: crate::UiBroker
         withheld: Withheld,
+        /// Whom sudo's questions go to ([`EngineLink::root_login`]): this tab's pane, also when the connection is shared.
+        broker: Option<Arc<UiBroker>>,
+        /// This tab's record of its connection (SSH-002): the Files panel's SFTP is a step in it.
+        timeline: Recorder,
     },
     /// Will never be up again (sign-in failed or cancelled, shell ended, tab closed).
     Ended(String),
@@ -43,12 +50,24 @@ enum State {
 #[derive(Clone)]
 pub struct EngineLink {
     state: Arc<watch::Sender<State>>,
+    own_x: Arc<Mutex<OwnXSeat>>,
+}
+
+/// MyXterm's own X server of this connection, started without the PROD question and with windows that don't say PROD.
+#[derive(Default)]
+enum OwnXSeat {
+    #[default]
+    None,
+    Has(Weak<myxterm_x_server::Own>),
+    /// The tab is PROD since; also when that came before the X server was set up.
+    NowProd,
 }
 
 impl Default for EngineLink {
     fn default() -> Self {
         EngineLink {
             state: Arc::new(watch::channel(State::Connecting).0),
+            own_x: Arc::default(),
         }
     }
 }
@@ -88,24 +107,82 @@ impl EngineLink {
     }
 
     pub(crate) fn set_up(&self, conn: &Arc<Connection>, rt: Handle) {
-        self.set_up_counted(conn, rt, Arc::default(), Withheld::No);
+        self.set_up_counted(
+            conn,
+            rt,
+            Arc::default(),
+            Withheld::No,
+            None,
+            Recorder::off(),
+        );
     }
 
     /// [`EngineLink::set_up`] with the connection's shell count (shared by every tab on the connection) and whether the
-    /// session's own acts were withheld on it.
+    /// session's own acts were withheld on it. `timeline` is this tab's record.
     pub(crate) fn set_up_counted(
         &self,
         conn: &Arc<Connection>,
         rt: Handle,
         shells: Arc<AtomicUsize>,
         withheld: Withheld,
+        broker: Option<Arc<UiBroker>>,
+        timeline: Recorder,
     ) {
         self.state.send_replace(State::Up {
             conn: Arc::downgrade(conn),
             rt,
             shells,
             withheld,
+            broker,
+            timeline,
         });
+    }
+
+    /// Files as root on this tab's connection (SFTP-101): sudo asks in this tab's pane. `press`: a person asked for it,
+    /// here and now. With it, whose files these are ([`EngineLink::deploy_target`]). Both are of the connection as it is
+    /// now, not of what a reconnect puts here later (R2 S2). Refused right after a replaced host key, like everything
+    /// else the server would get out of it, and in a tab that reconnected with nobody at it.
+    pub fn root_login(&self, press: Press) -> Result<(RootLogin, String), NoRoot> {
+        let now = self.state.borrow().clone();
+        let State::Up {
+            broker, withheld, ..
+        } = &now
+        else {
+            return Err(NoRoot::NotUp);
+        };
+        match withheld {
+            Withheld::No => {}
+            // Whoever comes to the tab now can't look at the key any more either: reconnecting by hand shows it.
+            Withheld::UntilReconnect | Withheld::NobodyHere => return Err(NoRoot::KeyReplaced),
+        }
+        let broker = broker.clone().ok_or(NoRoot::NotUp)?;
+        if !broker.somebody_is_here() {
+            return Err(NoRoot::NobodyHere);
+        }
+        let pinned = EngineLink {
+            state: Arc::new(watch::channel(now).0),
+            own_x: Arc::default(),
+        };
+        let (conn, _) = pinned.conn().map_err(|_| NoRoot::NotUp)?;
+        let hop = conn.hops().last().ok_or(NoRoot::NotUp)?.label.clone();
+        let target = Self::account(&conn).map_err(|_| NoRoot::NotUp)?;
+        let ask = Arc::new(PaneAsk { broker, hop });
+        let channels = Arc::new(Pinned {
+            to: pinned,
+            tab: self.clone(),
+        });
+        Ok((RootLogin::new(channels, ask, press), target))
+    }
+
+    /// A person took the tab back that reconnected by itself: Files as root may be asked for on this connection
+    /// (check P2). Nothing else changes: what the sign-in withheld stays withheld.
+    pub fn taken_back(&self) {
+        if let State::Up {
+            broker: Some(b), ..
+        } = &*self.state.borrow()
+        {
+            b.somebody_came();
+        }
     }
 
     /// This tab's connection, for a new shell on it (SESS-106): only while the link is up and the transport alive.
@@ -118,6 +195,7 @@ impl EngineLink {
                 rt,
                 shells,
                 withheld,
+                ..
             } => {
                 let conn = conn.upgrade().filter(|c| !c.is_closed())?;
                 Some(SharedConnection {
@@ -137,6 +215,27 @@ impl EngineLink {
         let mut rx = self.state.subscribe();
         async move {
             let _ = rx.wait_for(|s| matches!(s, State::Ended(_))).await;
+        }
+    }
+
+    /// `own` belongs to this tab, which wasn't PROD when it was opened.
+    pub(crate) fn has_own_x(&self, own: &Arc<myxterm_x_server::Own>) {
+        let mut seat = self.own_x.lock().unwrap_or_else(PoisonError::into_inner);
+        if matches!(*seat, OwnXSeat::NowProd) {
+            own.fail(crate::own_x::NOW_PROD);
+        } else {
+            *seat = OwnXSeat::Has(Arc::downgrade(own));
+        }
+    }
+
+    /// The tab was marked PROD while it was open: its X server ends, with a line in the pane, and doesn't start again on
+    /// this connection. The next connection asks (SSH-018, gate R2 SHOULD 4).
+    pub fn became_prod(&self) {
+        let mut seat = self.own_x.lock().unwrap_or_else(PoisonError::into_inner);
+        if let OwnXSeat::Has(own) = std::mem::replace(&mut *seat, OwnXSeat::NowProd)
+            && let Some(own) = own.upgrade()
+        {
+            own.fail(crate::own_x::NOW_PROD);
         }
     }
 
@@ -247,6 +346,112 @@ impl EngineLink {
     }
 }
 
+/// Why Files as root can't start here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoRoot {
+    /// The terminal isn't signed in, or has ended.
+    NotUp,
+    /// The host's key was replaced just before this connection: not before the next one.
+    KeyReplaced,
+    /// The tab reconnected by itself and nobody has taken it back yet.
+    NobodyHere,
+}
+
+/// One connection of a tab and no later one: gone when the tab ends or stands on another.
+struct Pinned {
+    to: EngineLink,
+    tab: EngineLink,
+}
+
+impl Pinned {
+    fn stands(&self) -> Result<(), String> {
+        match (&*self.to.state.borrow(), &*self.tab.state.borrow()) {
+            (State::Up { conn: a, .. }, State::Up { conn: b, .. }) if a.ptr_eq(b) => Ok(()),
+            (_, State::Ended(why)) => Err(why.clone()),
+            _ => Err("the terminal's connection has ended".into()),
+        }
+    }
+}
+
+impl Channels for Pinned {
+    fn is_ready(&self) -> bool {
+        self.stands().is_ok() && self.to.is_ready()
+    }
+
+    fn ready(&self) -> BoxFuture<'_, Result<(), String>> {
+        Box::pin(async move { self.stands() })
+    }
+
+    fn open_sftp(&self) -> BoxFuture<'_, Result<Box<dyn SftpIo>, OpenError>> {
+        Box::pin(async move {
+            self.stands().map_err(OpenError::Failed)?;
+            self.to.open_sftp().await
+        })
+    }
+
+    fn exec(
+        &self,
+        argv: Vec<String>,
+        stdin: Vec<u8>,
+        max_stdout: usize,
+    ) -> BoxFuture<'_, Result<CommandOutput, String>> {
+        Box::pin(async move {
+            self.stands()?;
+            self.to.exec(argv, stdin, max_stdout).await
+        })
+    }
+
+    fn server_software(&self) -> Option<String> {
+        self.to.server_software()
+    }
+
+    fn open_exec_with_errors(
+        &self,
+        command: String,
+    ) -> BoxFuture<'_, Result<myxterm_files::root::Command, String>> {
+        Box::pin(async move {
+            self.stands()?;
+            self.to.open_exec_with_errors(command).await
+        })
+    }
+
+    fn closed(&self) -> BoxFuture<'static, String> {
+        let gone = self.to.closed();
+        let mut tab = self.tab.state.subscribe();
+        let mine = match &*self.to.state.borrow() {
+            State::Up { conn, .. } => conn.clone(),
+            _ => Weak::new(),
+        };
+        // `gone` alone would not see the tab end while other tabs keep the connection open.
+        Box::pin(async move {
+            let left = async move {
+                let other = |s: &State| !matches!(s, State::Up { conn, .. } if conn.ptr_eq(&mine));
+                match tab.wait_for(other).await.map(|s| s.clone()) {
+                    Ok(State::Ended(why)) => why,
+                    Ok(_) => "the terminal's connection has ended".to_string(),
+                    Err(_) => "the tab was closed".to_string(),
+                }
+            };
+            tokio::select! {
+                why = gone => why,
+                why = left => why,
+            }
+        })
+    }
+}
+
+/// The tab's pane, asked in sudo's name.
+struct PaneAsk {
+    broker: Arc<UiBroker>,
+    hop: myxterm_ssh::HopLabel,
+}
+
+impl AskSudo for PaneAsk {
+    fn ask(&self, q: SudoQuestion) -> BoxFuture<'_, Option<zeroize::Zeroizing<String>>> {
+        Box::pin(self.broker.ask_sudo(self.hop.clone(), q))
+    }
+}
+
 /// Aborts a task on the connection's runtime when the waiting future is dropped (a cancelled checksum closes its
 /// channel at once).
 struct AbortOnDrop<T>(tokio::task::JoinHandle<T>);
@@ -290,10 +495,14 @@ impl Channels for EngineLink {
     fn open_sftp(&self) -> BoxFuture<'_, Result<Box<dyn SftpIo>, OpenError>> {
         Box::pin(async move {
             let (conn, rt) = self.conn().map_err(OpenError::Failed)?;
+            let timeline = match &*self.state.borrow() {
+                State::Up { timeline, .. } => timeline.clone(),
+                _ => Recorder::off(),
+            };
             // Opened on the connection's runtime (its timers and channel pumps live there); the stream itself is
             // runtime-agnostic and is driven by the Files thread.
             let opened = AbortOnDrop(rt.spawn(async move {
-                let r = conn.open_sftp_stream().await;
+                let r = conn.open_sftp_stream_recorded(&timeline).await;
                 drop(conn);
                 r
             }))
@@ -364,6 +573,25 @@ impl Channels for EngineLink {
             .map_err(|e| e.to_string())?;
             opened
                 .map(|s| Box::new(s) as Box<dyn SftpIo>)
+                .map_err(|e| e.to_string())
+        })
+    }
+
+    fn open_exec_with_errors(
+        &self,
+        command: String,
+    ) -> BoxFuture<'_, Result<myxterm_files::root::Command, String>> {
+        Box::pin(async move {
+            let (conn, rt) = self.conn()?;
+            let opened = AbortOnDrop(rt.spawn(async move {
+                let r = conn.open_exec_stream_with_errors(&command).await;
+                drop(conn);
+                r
+            }))
+            .await
+            .map_err(|e| e.to_string())?;
+            opened
+                .map(|(s, errors)| (Box::new(s) as Box<dyn SftpIo>, errors))
                 .map_err(|e| e.to_string())
         })
     }
