@@ -188,8 +188,9 @@ impl SshTarget {
     }
 
     /// Switched off by name for a session of a team, unless the person has switched it on in this session: `Host *` in the
-    /// ssh config may forward the agent, X11 or ports to every host (review M5). `ClearAllForwardings` would also clear the
-    /// session's own forwards, so with some the config's come along.
+    /// ssh config may forward the agent, X11, ports or a Kerberos ticket to every host (review M5). `ClearAllForwardings`
+    /// would also clear the session's own forwards, so with some the config's come along: [`Self::allowed`] stops it then
+    /// (review R2 N1).
     fn team_options(&self) -> Vec<String> {
         if !self.team {
             return Vec::new();
@@ -203,9 +204,26 @@ impl SshTarget {
             out.push("ForwardX11=no".to_string());
         }
         if o.forwards.is_empty() {
-            out.push("ClearAllForwardings=yes".to_string());
+            out.push(CLEAR_FORWARDS.to_string());
         }
+        out.extend(["GSSAPIDelegateCredentials=no", "Tunnel=no"].map(str::to_string));
         out
+    }
+
+    /// What ssh may do for this session besides signing in, when a team chose the host and the system's ssh, which reads the
+    /// person's config, connects: `myxterm_tunnels::config_check` refuses the rest. `None`: nothing to look at.
+    pub(crate) fn allowed(&self) -> Option<myxterm_tunnels::config_check::Allowed> {
+        (self.team && !self.is_builtin()).then(|| myxterm_tunnels::config_check::Allowed {
+            agent: self.options.agent_forwarding,
+            x11: self.options.x11_mode() != X11Forward::Off,
+            forwards: self.forward_args(),
+        })
+    }
+
+    /// For the connections beside a team session's tab (Files, a terminal in a folder, mosh): they carry none of its
+    /// forwards, so the config's are cleared with them.
+    fn clear_forwards(&self) -> Option<&'static str> {
+        (self.team && !self.options.forwards.is_empty()).then_some(CLEAR_FORWARDS)
     }
 
     /// `-L spec`, `-R spec`, `-D spec` for this tab's forwards (issue #335), as separate argv elements.
@@ -434,6 +452,9 @@ impl SshTarget {
             }
             if a == "--" {
                 args.extend(["-o".to_string(), "RemoteCommand=none".to_string()]);
+                if let Some(c) = self.clear_forwards() {
+                    args.extend(["-o".to_string(), c.to_string()]);
+                }
                 args.push("-t".to_string());
                 args.push(a);
                 args.extend(it.by_ref());
@@ -471,8 +492,12 @@ impl SshTarget {
 
     pub fn files_remote(&self) -> Option<myxterm_files::Remote> {
         control_dir()?;
+        let mut options = self.shared_options();
+        if let Some(c) = self.clear_forwards() {
+            options.extend(["-o".to_string(), c.to_string()]);
+        }
         Some(myxterm_files::Remote {
-            options: self.shared_options(),
+            options,
             destination: self.destination(),
             label: self.label(),
         })
@@ -617,6 +642,8 @@ pub fn join_args(argv: &[String]) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+
+const CLEAR_FORWARDS: &str = "ClearAllForwardings=yes"; // l10n: not-ui ssh option
 
 /// A ProxyCommand that fails without connecting (backstop for a proxy that can't be expressed; see `proxy_option`).
 const FAIL_CLOSED: &str = if cfg!(windows) {
@@ -1179,7 +1206,8 @@ pub fn mosh_command(
         words.extend(["-i".to_string(), i.clone()]);
     }
     // TEAM-001: mosh signs in with an ssh of its own, which reads the same config. One word each: mosh splits them.
-    words.extend(t.team_options().into_iter().map(|o| format!("-o{o}")));
+    let clear = t.clear_forwards().map(str::to_string);
+    words.extend((t.team_options().into_iter().chain(clear)).map(|o| format!("-o{o}")));
     let mut env = Vec::new();
     if let Some(dir) = mosh.parent().filter(|d| !d.as_os_str().is_empty()) {
         let sep = if cfg!(windows) { ";" } else { ":" };

@@ -90,6 +90,17 @@ fn ssh(name: &str, host: &str) -> Entry {
     }
 }
 
+fn forward() -> myxterm_sessions::SessionForward {
+    myxterm_sessions::SessionForward {
+        kind: myxterm_sessions::ForwardKind::Dynamic,
+        bind: "127.0.0.1".into(),
+        port: 1081,
+        to_host: String::new(),
+        to_port: 0,
+        network: false,
+    }
+}
+
 /// Joins Anna's team and takes what is there.
 fn join(ws: &Entity<Workspace>, anna: &Anna, line: bool, cx: &mut VisualTestContext) {
     let invite = line.then(|| anna.line());
@@ -356,7 +367,7 @@ fn the_ssh_config_forwards_nothing_to_a_teams_host() {
     let dir = std::env::temp_dir().join(format!("myxterm-team-fwd-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("config");
-    let text = "Host *\n  ForwardAgent yes\n  ForwardX11 yes\n  RemoteForward 2222 localhost:22\n  LocalForward 8080 localhost:80\n";
+    let text = "Host *\n  ForwardAgent yes\n  ForwardX11 yes\n  RemoteForward 2222 localhost:22\n  LocalForward 8080 localhost:80\n  GSSAPIDelegateCredentials yes\n  Tunnel yes\n";
     std::fs::write(&file, text).unwrap();
     let resolved = |e: &Entry| {
         let args = connect::from_entry(e).unwrap().command().args;
@@ -383,18 +394,44 @@ fn the_ssh_config_forwards_nothing_to_a_teams_host() {
         "forwardagent no",
         "forwardx11 no",
         "clearallforwardings yes",
+        "tunnel false",
     ] {
         assert!(out.contains(line), "{line}: {out}");
     }
+    assert!(!out.contains("gssapidelegatecredentials yes"), "{out}");
     // What the person switched on in this session stays on.
     e.ssh.agent_forwarding = true;
     assert!(resolved(&e).contains("forwardagent yes"));
+    // Review R2 N1: with a forward of the session's own nothing can be cleared, so the connection is refused by name.
+    e.ssh.forwards = vec![forward()];
+    let target = connect::from_entry(&e).unwrap();
+    let ask = |t: &connect::SshTarget| {
+        let mut args = vec!["-F".to_owned(), file.to_string_lossy().into_owned()];
+        args.extend(t.command().args);
+        myxterm_tunnels::config_check::check(ssh_program, &args, &[], &t.allowed().unwrap())
+    };
+    let said = crate::teams_gate::refused(&ask(&target).unwrap_err());
+    assert!(
+        said.contains("RemoteForward 2222") || said.contains("LocalForward 8080"),
+        "{said}"
+    );
+    assert!(said.contains("built-in engine"), "{said}");
+    // The terminal in a folder and Files carry no forwards, so nothing comes along with them.
+    let clear = |args: &[String]| args.iter().any(|a| a == "ClearAllForwardings=yes");
+    assert!(!clear(&target.command().args));
+    assert!(clear(&target.command_in_dir("/srv").unwrap().args));
+    if let Some(files) = target.files_remote() {
+        assert!(clear(&files.options));
+    }
+    std::fs::write(&file, "Host *\n  ForwardX11 yes\n  Tunnel yes\n").unwrap();
+    assert_eq!(ask(&target), Ok(()), "switched off by name");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// REG-296: mosh starts an ssh of its own, with the same config.
 #[test]
 fn mosh_forwards_nothing_to_a_teams_host_either() {
+    let all = "--ssh=ssh -oForwardAgent=no -oForwardX11=no -oClearAllForwardings=yes -oGSSAPIDelegateCredentials=no -oTunnel=no";
     let mut e = ssh("db", "192.0.2.1");
     e.kind = Kind::Mosh;
     let ssh_of = |e: &Entry| {
@@ -408,10 +445,10 @@ fn mosh_forwards_nothing_to_a_teams_host_either() {
         id: "i".into(),
         ask: Ask::No,
     });
-    assert_eq!(
-        ssh_of(&e),
-        "--ssh=ssh -oForwardAgent=no -oForwardX11=no -oClearAllForwardings=yes"
-    );
+    assert_eq!(ssh_of(&e), all);
+    // Forwards that the session kept from when it was an SSH session: mosh has none, so the config's are still cleared.
+    e.ssh.forwards = vec![forward()];
+    assert!(ssh_of(&e).contains(" -oClearAllForwardings=yes"));
 }
 
 /// REG-296: taking a new place switches off what this computer has added, for good and in every store.

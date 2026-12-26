@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 
 mod args;
+pub mod config_check;
 mod runner;
 pub mod stdio;
 mod store;
@@ -85,6 +86,10 @@ pub struct SshVia {
     /// User certificate for the key (OpenSSH `CertificateFile`, SSH-006).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub certificate_file: Option<String>,
+    /// The host was chosen by a team (TEAM-001), so nothing of the person's ssh config may reach it unasked: see
+    /// [`config_check`]. Never saved: it is the saved session that says so.
+    #[serde(skip)]
+    pub team: bool,
 }
 
 /// The `-o CertificateFile=` value: quoted (a path with spaces is one file) and with `%` doubled (ssh expands `%`
@@ -144,6 +149,7 @@ impl SshVia {
                 .map(|j| j.split(',').map(str::trim).collect::<Vec<_>>().join(",")),
             identity_file: e.identity_file.clone(),
             certificate_file: e.ssh.certificate_file.clone(),
+            team: e.team.is_some(),
         }
     }
 
@@ -832,6 +838,7 @@ mod tests {
             jump: Some("j1@a.example, j2@b.example:2206".into()),
             identity_file: Some("~/.ssh/id_ed25519".into()),
             certificate_file: None,
+            team: false,
         });
         assert!(t.validate().is_ok());
         t.via = Via::Ssh(SshVia {
@@ -839,6 +846,7 @@ mod tests {
             jump: Some("ok@host,-bad".into()),
             identity_file: None,
             certificate_file: None,
+            team: false,
         });
         assert!(t.validate().is_err());
         t.via = Via::Ssh(SshVia {
@@ -846,6 +854,7 @@ mod tests {
             jump: None,
             identity_file: Some("key\nfile".into()),
             certificate_file: None,
+            team: false,
         });
         assert!(t.validate().is_err());
     }
@@ -931,7 +940,7 @@ mod tests {
             .expect("resolves");
         assert_eq!(c.ssh.destination, "ops@[2001:db8::7]:2222");
         assert_eq!(c.ssh.jump.as_deref(), Some("j1@a.example,j2@b.example"));
-        assert!(c.is_prod());
+        assert!(c.is_prod() && !c.ssh.team);
         assert_eq!(c.ssh.parts().expect("valid").1, "2001:db8::7");
         assert!(Via::Session("gone".into()).resolve(&[e.clone()]).is_err());
         // Nobody is there to say who signs in (issue #465): both runners refuse.
@@ -956,6 +965,8 @@ mod tests {
             let via = Via::Session("s-1".into());
             assert_eq!(via.session(&of_team).is_ok(), ok, "{ask:?}");
             assert_eq!(via.resolve(&of_team).is_ok(), ok, "{ask:?}");
+            // REG-296: whoever runs the carrier knows that a team chose its host (review R2 N1).
+            assert!(via.resolve(&of_team).map_or(true, |c| c.ssh.team));
         }
         // A carrier with a proxy is refused, never reached directly (SSH_PROXIES_R1 B4).
         let mut p = e.clone();

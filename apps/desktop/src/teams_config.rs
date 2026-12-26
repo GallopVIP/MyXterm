@@ -4,16 +4,12 @@
 
 use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind};
-use myxterm_spawn_lock::SpawnAlone as _;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// For all names of one session together.
 const LIMIT: Duration = Duration::from_secs(5);
 /// Hosts on the way that are asked about.
 const MAX_NAMES: usize = 6;
-/// `ssh -G` prints far less, and a pipe holds as much without anybody reading.
-const MAX_ANSWER: usize = 60 << 10;
 
 /// What the config says about one name.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -41,37 +37,17 @@ fn parse(text: &str) -> Option<Resolved> {
 
 /// `None`: ssh didn't answer. `config`: `-F` with this file.
 fn ask(ssh: &str, host: &str, config: Option<&str>, until: Instant) -> Option<Resolved> {
-    let mut cmd = Command::new(ssh);
+    let mut args = Vec::new();
     if let Some(f) = config {
-        cmd.args(["-F", f]);
+        args.extend(["-F", f]);
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt as _;
-        cmd.creation_flags(0x0800_0000); // no console window
-    }
-    let mut child = (cmd.args(["-G", "--", host]))
-        .env_remove("BW_SESSION")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn_alone()
-        .ok()?;
-    loop {
-        match child.try_wait() {
-            Ok(Some(s)) => {
-                let out = child.wait_with_output().ok()?.stdout;
-                return (s.success() && out.len() <= MAX_ANSWER)
-                    .then(|| parse(&String::from_utf8_lossy(&out)))?;
-            }
-            Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(15)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    }
+    args.extend(["-G", "--", host]);
+    parse(&myxterm_tunnels::config_check::answer(
+        ssh,
+        args,
+        &[],
+        until,
+    )?)
 }
 
 /// The host names a session connects to, in the order of the way, each once.
