@@ -556,7 +556,7 @@ impl Workspace {
                 Identity::Ssh(target) => Some(target.host.clone()),
                 Identity::Telnet { host, .. } => Some(host.clone()),
                 Identity::Mosh { label, .. } => Some(tab_menu::host_only(label)),
-                Identity::Local { .. } | Identity::Serial { .. } => None,
+                Identity::Local { .. } | Identity::Pod { .. } | Identity::Serial { .. } => None,
             },
             Tab::Rdp(v) => Some(v.read(cx).host().to_string()),
             _ => None,
@@ -1144,18 +1144,20 @@ impl Workspace {
     }
 
     /// The live remote panes of tab `i` (what a Disconnect ends): views, for the terminal; the RDP view otherwise.
+    /// The windows of a tmux session shown as tabs have one connection and end together (TERM-113).
     pub(super) fn disconnect_targets(&self, i: usize, cx: &App) -> Vec<&Pane> {
-        match self.tabs.get(i) {
-            Some(Tab::Terminal(t)) => t
-                .panes
-                .iter()
-                .filter(|p| {
-                    let v = p.view.read(cx);
-                    !v.exited() && !matches!(v.identity(), Identity::Local { .. })
-                })
-                .collect(),
-            _ => Vec::new(),
-        }
+        self.tmux_siblings(i)
+            .into_iter()
+            .filter_map(|i| match self.tabs.get(i) {
+                Some(Tab::Terminal(t)) => Some(&t.panes),
+                _ => None,
+            })
+            .flatten()
+            .filter(|p| {
+                let v = p.view.read(cx);
+                !v.exited() && !matches!(v.identity(), Identity::Local { .. })
+            })
+            .collect()
     }
 
     /// What else rides on the sessions a Disconnect of tab `i` ends: the panes' Files panels, Commander tabs over
@@ -1298,6 +1300,7 @@ impl Workspace {
             ended.push(key);
             end_control_master(args);
         }
+        self.tmux_detach(i);
         if let Some(Tab::Rdp(v)) = self.tabs.get(i) {
             v.clone().update(cx, |v, cx| v.disconnect(cx));
         }
@@ -1316,6 +1319,13 @@ impl Workspace {
         self.pending_close = None;
         self.pending_window = None;
         let again = self.reconnect_after.take();
+        if std::mem::take(&mut self.pending_tmux_kill) {
+            if let Some(&i) = tabs.first() {
+                self.tmux_kill(i, cx);
+            }
+            self.activate(self.active_in(window), window, cx);
+            return;
+        }
         if std::mem::take(&mut self.pending_disconnect) {
             if let Some(&i) = tabs.first() {
                 self.disconnect_now(i, cx);
@@ -1476,8 +1486,12 @@ impl Workspace {
         };
         if commit && let Some(i) = self.tab_index(r.key) {
             let auto = self.shown_title(&self.tabs[i], cx);
-            match tab_menu::custom_title(&r.input.read(cx).text()) {
-                Some(t) if t != auto => {
+            let name = tab_menu::custom_title(&r.input.read(cx).text()).filter(|n| *n != auto);
+            // The name of a tmux window is tmux's.
+            let there = self.tmux_rename(i, name.as_deref(), cx);
+            match name {
+                _ if there => {}
+                Some(t) => {
                     self.tab_names.insert(r.key, t);
                 }
                 _ => {

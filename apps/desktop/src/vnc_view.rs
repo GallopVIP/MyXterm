@@ -53,6 +53,11 @@ use std::time::{Duration, Instant};
 
 pub use crate::remote_view::capture::RELEASE_CHORD;
 
+/// The line with a certificate that was trusted before.
+pub(crate) fn trusted(fingerprint: &str) -> String {
+    tr!("Trusted: {fingerprint}", fingerprint = fingerprint)
+}
+
 /// How long the first press of a PROD confirmation stays armed.
 const ARM: Duration = Duration::from_secs(5);
 /// The slot in `VncView::stops` of the first-unencrypted card's tick (the buttons use the slots from 0).
@@ -507,6 +512,12 @@ impl Focusable for VncView {
     fn focus_handle(&self, _: &App) -> FocusHandle {
         self.focus.clone()
     }
+}
+
+/// Whether an open tab's session is the one to open. Addresses that aren't saved have no id: two of them are two hosts,
+/// and showing one in place of the other would lead to the wrong computer (BUG-285).
+pub fn same_session(open: Option<&String>, id: &str) -> bool {
+    !id.is_empty() && open.is_some_and(|o| o == id)
 }
 
 impl VncView {
@@ -1032,6 +1043,12 @@ impl VncView {
     #[cfg(all(test, unix))]
     pub(crate) fn set_ssh_for_test(&mut self, program: PathBuf, limits: Limits) {
         self.ssh_for_test = Some((program, limits));
+    }
+
+    /// Tests: shown to the user and past "Connect to …?".
+    #[cfg(test)]
+    pub(crate) fn shown_and_dialled(&self) -> bool {
+        self.visible && !matches!(self.phase, Phase::Start)
     }
 
     /// Tests: whether this install counts as portable.
@@ -2556,7 +2573,7 @@ fn engine_missing_card() -> Card {
 /// §5).
 const VIA_PLATE_CHARS: usize = 24;
 
-fn cut(s: &str, n: usize) -> String {
+pub(crate) fn cut(s: &str, n: usize) -> String {
     if s.chars().count() > n {
         s.chars().take(n - 1).collect::<String>() + "\u{2026}"
     } else {
@@ -3158,13 +3175,9 @@ impl VncView {
                 color::ERROR,
             ))
             .child(
-                chrome::note(
-                    tr!(
-                        "Trusted: {fingerprint}",
-                        fingerprint = myxterm_tlstrust::fingerprint_hex(pinned)
-                    ),
-                    color::TEXT_TERTIARY,
-                )
+                chrome::note("", color::TEXT_TERTIARY).child(crate::rdp_view::fingerprint_text(
+                    &trusted(&myxterm_tlstrust::fingerprint_hex(pinned)),
+                ))
                 .font_family(theme::MONO_FONT),
             )
             .child(crate::rdp_view::RdpView::cert_lines(presented))
@@ -3845,6 +3858,14 @@ impl EntityInputHandler for VncView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bug_285_unsaved_addresses_are_told_apart() {
+        let open = |id: &str| Some(id.to_string());
+        assert!(!same_session(open("").as_ref(), ""));
+        assert!(same_session(open("a").as_ref(), "a"));
+        assert!(!same_session(open("b").as_ref(), "a") && !same_session(None, "a"));
+    }
     use gpui::{Entity, TestAppContext, VisualTestContext};
     use myxterm_remote_display::supervisor::{Frame, TrySend};
     use myxterm_vnc::proto::{Command, FailPhase, Offered, allowed, connected_frame, failed_frame};

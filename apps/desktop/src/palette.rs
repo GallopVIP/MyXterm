@@ -143,6 +143,15 @@ fn search_words(id: &str) -> Option<&'static str> {
             "sftp scp ftp upload download transfer browser"
         ),
         "a-creds" => tr!(ctx = "palette search words", "password login secret vault"),
+        "a-kube" => tr!(
+            ctx = "palette search words",
+            "k8s kubectl cluster containers"
+        ),
+        "a-virt" => tr!(
+            ctx = "palette search words",
+            "pve hypervisor vm lxc start stop"
+        ),
+        "a-tailnet" => tr!(ctx = "palette search words", "tailnet vpn network machines"),
         "a-keys" => tr!(
             ctx = "palette search words",
             "fingerprint host key private key ssh-agent"
@@ -171,7 +180,7 @@ fn search_words(id: &str) -> Option<&'static str> {
         "a-monitor-panel" => tr!(ctx = "palette search words", "cpu memory disk load top"),
         "a-nettools" => tr!(
             ctx = "palette search words",
-            "ping port scan traceroute dns"
+            "ping port scan network scanner traceroute dns packet capture tcpdump wireshark pcap sniffer tftp http file server firmware"
         ),
         "a-connect" => tr!(ctx = "palette search words", "quick connect ssh telnet"),
         "a-new" => tr!(
@@ -989,12 +998,49 @@ pub fn commands() -> Vec<Cmd> {
             tr!("Containers of this host\u{2026}"),
             HostContainers
         ),
+        // Palette only: the Tools menu is full.
+        p!(
+            "a-kube",
+            TOOLS,
+            "dev-container",
+            tr!("Kubernetes pods\u{2026}"),
+            KubePods
+        ),
+        p!(
+            "a-virt",
+            TOOLS,
+            "server",
+            tr!("Proxmox virtual machines\u{2026}"),
+            VirtualMachines
+        ),
+        p!(
+            "a-tailnet",
+            TOOLS,
+            "globe",
+            tr!("Tailscale devices\u{2026}"),
+            TailnetDevices
+        ),
         p!(
             "a-tmux",
             TOOLS,
             "terminal",
             tr!("tmux sessions of this host\u{2026}"),
             TmuxSessions
+        ),
+        // TERM-113: for a tab that shows a tmux window; anywhere else they say so.
+        p!(
+            "a-tmux-zoom",
+            TOOLS,
+            "terminal",
+            tr!("tmux: zoom pane on or off"),
+            TmuxZoom
+        ),
+        p!(
+            "a-tmux-end",
+            TOOLS,
+            "terminal",
+            tr!("tmux: end this window\u{2026}"),
+            TmuxEndWindow
         ),
         // SSH-002: palette only, for the same reason.
         p!(
@@ -1269,13 +1315,14 @@ pub struct Sources<'a> {
 const MAX_SETTINGS: usize = 6;
 
 /// The settings whose name matches `lowered`, or that have a search word starting with it. Their long help is not
-/// searched here: Settings' own search does that.
+/// searched here: Settings' own search does that. Only those that Settings shows on this computer (BUG-304).
 fn setting_rows(
     lowered: &str,
     all: &[crate::workspace::settings_page::SettingDef],
 ) -> Vec<(i32, Item)> {
     let word = lowered.trim();
     let mut out: Vec<(i32, Item)> = (all.iter().enumerate())
+        .filter(|(_, d)| crate::workspace::settings_page::shown_here(d))
         .filter_map(|(i, d)| {
             let (label, en) = (d.label.t(), d.label.en());
             let named = fuzzy_lowered(lowered, &label);
@@ -1739,6 +1786,34 @@ mod tests {
         assert!(found("no such command").is_empty());
     }
 
+    /// BUG-304: a setting that Settings doesn't show on this computer (Ctrl+PgUp on a Mac, the Windows key in RDP tabs
+    /// where MyXterm can't take it) is not offered: Enter would open Settings without its row.
+    #[test]
+    fn a_setting_that_is_not_shown_here_is_not_offered() {
+        use crate::workspace::settings_page::{SETTINGS, shown_here};
+        let mut offered = 0;
+        for d in &SETTINGS {
+            let words = d.synonyms.en();
+            for q in [
+                d.label.t(),
+                d.label.en(),
+                words.split(',').next().unwrap_or("").into(),
+            ] {
+                for (_, item) in setting_rows(&q.to_lowercase(), &SETTINGS) {
+                    let Item::Setting(i) = item else {
+                        panic!("not a setting");
+                    };
+                    assert!(shown_here(&SETTINGS[i]), "{q}: {}", SETTINGS[i].id);
+                    offered += usize::from(SETTINGS[i].id == d.id);
+                }
+            }
+        }
+        assert!(
+            offered > SETTINGS.len(),
+            "the shown ones are found: {offered}"
+        );
+    }
+
     /// UI_SPEC §3.2: settings are found by their name and by the words people type, after the commands and hosts, and
     /// never keep Enter from the one host that matches.
     #[test]
@@ -1812,6 +1887,8 @@ mod tests {
             ("preferences", "a-settings"),
             ("detach", "a-tab-new-window"),
             ("quake", "a-drop-terminal"),
+            ("packet capture", "a-nettools"),
+            ("scanner", "a-nettools"),
         ] {
             assert!(find(q).contains(&id.to_string()), "{q}: {:?}", find(q));
         }
