@@ -4406,6 +4406,10 @@ impl TerminalView {
         if let Some(t) = self.trust_for_test {
             return t;
         }
+        // tmux hasn't said yet which session and pane this is: nothing typed goes anywhere (TERM-113).
+        if !self.exited && self.tmux().is_some_and(|t| t.pane.is_none()) {
+            return crate::strip_trust::Trust::Connecting;
+        }
         use crate::strip_trust::Link;
         let link = match &self.identity {
             Identity::Ssh(t) if t.is_builtin() => {

@@ -50,7 +50,8 @@ happened meanwhile. If tmux was started anew on the host, the tabs follow the ne
 If your session ended meanwhile and another one with its name is there, the tabs show that one.
 
 If tmux gives you a session with another name, the tabs stop and say so: your session ended and tmux went over to another one, or
-tmux was started anew and gives your session's number to another. Choose a session again in *tmux sessions of this host…*.
+tmux was started anew and gives your session's number to another. The other session's screen may show for a moment before that; nothing you type
+gets there. Choose a session again in *tmux sessions of this host…*.
 
 **Disconnect** in one of the tabs disconnects all tabs of that session. The session goes on.
 
@@ -77,8 +78,9 @@ It doesn't reconnect by itself.
 - A session log of such a pane holds screens more than once: MyXterm gets the whole screen again after a new size or a pause.
 - At most 40 windows open as tabs, and a window with more than 32 panes can't be shown: a tab that has 32 keeps them, further
   ones stay hidden.
-- What you type before tmux has answered is dropped. A host that asks something first (a second sign-in in a start script)
-  can't be answered there: open the session in one terminal.
+- What you type before tmux has answered, and MyXterm has seen that it is the session you chose, is dropped, not kept for
+  later; the bar says "connecting" until then. A host that asks something first (a second sign-in in a start script) can't
+  be answered there: open the session in one terminal.
 - ZMODEM transfers don't work inside tmux.
 
 The connection to tmux was tried against tmux 3.2a and 3.8 on Linux hosts.

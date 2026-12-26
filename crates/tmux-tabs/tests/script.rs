@@ -171,6 +171,22 @@ fn until(what: &str, f: impl Fn() -> bool) {
 fn ready(c: &Client) {
     until("ready", || c.model().ready || c.model().end.is_some());
     assert_eq!(c.model().end, None);
+    c.accept();
+}
+
+/// tmux may have given another session than the one that was meant.
+#[test]
+fn nothing_typed_goes_anywhere_before_the_session_is_accepted() {
+    let (c, fake, first) = open(ONE, |_, _| None);
+    until("ready", || c.model().ready);
+    first.write(&b"rm"[..]);
+    assert!(!c.paste(c.model().first.unwrap(), "rm"));
+    pause(200);
+    assert_eq!(fake.told("send-keys") + fake.told("paste-buffer"), 0);
+    c.accept();
+    first.write(&b"x"[..]);
+    until("typed", || fake.told("-H 78") == 1);
+    assert_eq!(fake.told("-H 72"), 0);
 }
 
 fn end(c: &Client) -> String {
