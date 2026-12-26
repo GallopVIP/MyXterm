@@ -146,6 +146,8 @@ mod port_lines;
 mod saved_search;
 #[path = "teams_ask.rs"]
 mod teams_ask;
+#[path = "teams_page.rs"]
+mod teams_page;
 #[path = "teams_run.rs"]
 mod teams_run;
 #[path = "teams_words.rs"]
@@ -916,6 +918,7 @@ pub struct Workspace {
     /// Sync through a folder (SYNC-001).
     pub(super) syncs: sync_run::SyncState,
     pub(super) teams: teams_run::Teams,
+    pub(super) teams_page: teams_page::Page,
     pub(super) reach: reach_view::Reach,
     pub(super) last: last_view::LastUse,
     pub(super) removed: removed_page::Removed,
@@ -1491,6 +1494,7 @@ impl Workspace {
             backups: backup_page::Backups::default(),
             syncs: sync_run::SyncState::default(),
             teams: teams_run::Teams::default(),
+            teams_page: teams_page::Page::default(),
             reach: reach_view::Reach::default(),
             last: last_view::LastUse::new(),
             removed: removed_page::Removed::default(),
@@ -7713,6 +7717,7 @@ impl Workspace {
             // Figures take what is left over themselves.
             .when(!figures, |d| d.child(div().flex_1()))
             .children(self.sync_indicator(cx))
+            .children(self.teams_indicator(cx))
             .children(update)
             .children(self.notices_button(cx))
             .when(self.main_width(window, cx) >= 760.0, |d| {

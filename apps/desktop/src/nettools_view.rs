@@ -959,7 +959,11 @@ impl NettoolsView {
 }
 
 /// A check box with its label to come.
-fn check_box(id: &'static str, on: bool, label: &'static str) -> gpui::Stateful<gpui::Div> {
+pub(crate) fn check_box(
+    id: impl Into<gpui::ElementId>,
+    on: bool,
+    label: &'static str,
+) -> gpui::Stateful<gpui::Div> {
     crate::workspace::focusable_flat(div().id(id))
         .flex()
         .items_center()
