@@ -480,6 +480,7 @@ impl Workspace {
             || (self.pending_close.is_some() && self.sheet_win == win)
             || self.edits_guard.as_ref().is_some_and(|g| g.win == win)
             || self.tmux_pick.as_ref().is_some_and(|p| p.win == win)
+            || self.teams.ask.as_ref().is_some_and(|p| p.win == win)
             || self.paste_pick.as_ref().is_some_and(|p| p.win == win)
             || self.containers.as_ref().is_some_and(|p| p.win == win)
             || self.conn_details.as_ref().is_some_and(|p| p.win == win)
@@ -516,6 +517,8 @@ impl Workspace {
         } else if let Some((s, back)) = (self.snip.sheet.as_mut()).filter(|_| self.snip.win == win)
         {
             (s.focus_handle(cx), back)
+        } else if let Some(o) = self.teams.ask.as_mut().filter(|o| o.win == win) {
+            (o.sheet.focus_handle(cx), &mut o.back)
         } else if let Some((s, back)) = self.pw_sheet.as_mut().filter(|_| main) {
             (s.focus_handle(cx), back)
         } else if let Some((s, back)) = self.moba_sheet.as_mut().filter(|_| main) {

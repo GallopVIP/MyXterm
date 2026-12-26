@@ -68,6 +68,7 @@ pub const PLACES: &[Place] = &[
         &["agent_clients.toml", "agent_grants.toml"],
     ),
     place("sync", Root::Config, &["sync-state.json", "sync.lock"]),
+    place("teams", Root::Config, &["teams.json", "teams.lock"]),
     place("backups", Root::Config, &["history"]),
     place("fonts", Root::Config, &["fonts"]),
     place("updates", Root::Config, &["updates"]),
@@ -177,6 +178,7 @@ mod tests {
             ),
             ("chain-head.json", "inside the agents log"),
             ("edit.json", "inside the edited files' folder"),
+            ("team.toml", "in the team's own folder, wherever that is"),
         ];
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut unknown = Vec::new();

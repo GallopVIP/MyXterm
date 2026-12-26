@@ -708,6 +708,14 @@ pub struct TerminalView {
     /// System OpenSSH: stops the pane's askpass thread when the pane, or this `ssh`, goes away.
     #[cfg(unix)]
     _system: Option<myxterm_sshterm::system::SystemGuard>,
+    /// TEAM-001: ssh is still asked what it would do; it starts after that.
+    waiting: Option<crate::teams_gate::Waiting>,
+    /// Logging that was asked for meanwhile.
+    log_later: Option<(
+        crate::app_settings::LogSettings,
+        myxterm_sessionlog::Names,
+        bool,
+    )>,
     _io: Task<()>,
     /// Last OSC 7 report (TERM-011).
     cwd: Option<myxterm_terminal::WorkingDir>,
@@ -1355,6 +1363,14 @@ impl TerminalView {
             cell_height: 16,
         };
         let prelude = local_notice(&identity);
+        if let Some(q) = crate::teams_gate::question(&cmd, &identity) {
+            let session = Session::spawn_stream_seeded(q.spec, initial, &prelude, notify)?;
+            return Ok(cx.new(|cx| {
+                let mut view = TerminalView::from_parts(session, inbox, identity, cx);
+                view.wait_for_config(Launch::Pty(cmd), prelude, q.fine, q.hold, cx);
+                view
+            }));
+        }
         let session = Session::spawn_seeded(&cmd, initial, &prelude, notify)?;
         Ok(cx.new(|cx| {
             let mut view = TerminalView::from_parts(session, inbox, identity, cx);
@@ -1524,6 +1540,8 @@ impl TerminalView {
             _saved_task: None,
             #[cfg(unix)]
             _system: None,
+            waiting: None,
+            log_later: None,
             zm: None,
             upload: None,
             upload_field: None,
@@ -1575,6 +1593,16 @@ impl TerminalView {
         plan: crate::ssh_tab::SystemPlan,
         cx: &mut Context<Self>,
     ) {
+        // TEAM-001: ssh starts once it has said what it would do; the plan goes with it.
+        if let Some(w) = &mut self.waiting {
+            if let Launch::Pty(cmd) = &w.launch {
+                w.launch = Launch::SystemSsh {
+                    cmd: cmd.clone(),
+                    plan: Box::new(plan),
+                };
+            }
+            return;
+        }
         let Some(pid) = self.session.child_pid() else {
             return;
         };
@@ -2311,6 +2339,59 @@ impl TerminalView {
         identity: Identity,
         cx: &mut Context<Self>,
     ) -> std::io::Result<()> {
+        self.start_next(launch, identity, None, cx)
+    }
+
+    /// TEAM-001: the pane's session only asks ssh what it would do ([`crate::teams_gate`]); `launch` follows when nothing
+    /// speaks against it.
+    fn wait_for_config(
+        &mut self,
+        launch: Launch,
+        prelude: Vec<u8>,
+        fine: futures::channel::oneshot::Receiver<()>,
+        hold: crate::teams_gate::Hold,
+        cx: &mut Context<Self>,
+    ) {
+        let id = self.sessions;
+        self.waiting = Some(crate::teams_gate::Waiting {
+            id,
+            launch,
+            prelude,
+            hold,
+        });
+        cx.spawn(async move |this, cx| {
+            if fine.await.is_ok() {
+                let _ = this.update(cx, |v, cx| v.config_is_fine(id, cx));
+            }
+        })
+        .detach();
+    }
+
+    /// The session that waited gives its place to ssh. Nothing of it is kept, and nobody hears of a second start.
+    fn config_is_fine(&mut self, id: u64, cx: &mut Context<Self>) {
+        let Some(w) = self.waiting.take_if(|w| w.id == id) else {
+            return; // Disconnected or started anew meanwhile.
+        };
+        let started = self.start_next(w.launch, self.identity.clone(), Some(w.prelude), cx);
+        drop(w.hold);
+        if let Err(e) = started {
+            self.exited = true;
+            self.link.dropped(Some(e.to_string()));
+            cx.emit(TerminalEvent::Exited);
+            cx.notify();
+        }
+    }
+
+    /// [`Self::restart`]. `asked`: ssh has said what it would do, and this is what the pane showed above the question.
+    fn start_next(
+        &mut self,
+        launch: Launch,
+        identity: Identity,
+        asked: Option<Vec<u8>>,
+        cx: &mut Context<Self>,
+    ) -> std::io::Result<()> {
+        self.waiting = None;
+        let first = asked.is_none();
         let hhmm = crate::reconnect::clock_hhmm();
         let automatic = matches!(self.auto, crate::auto_reconnect::Auto::Trying { .. });
         self.unattended = automatic;
@@ -2324,7 +2405,22 @@ impl TerminalView {
             self.auto_base = None;
             self.session.transcript()
         };
-        let prelude = myxterm_terminal::reconnect_prelude(&transcript, &marker);
+        let prelude =
+            asked.unwrap_or_else(|| myxterm_terminal::reconnect_prelude(&transcript, &marker));
+        let question = match &launch {
+            Launch::Pty(cmd) if first => crate::teams_gate::question(cmd, &identity),
+            #[cfg(unix)]
+            Launch::SystemSsh { cmd, .. } if first => crate::teams_gate::question(cmd, &identity),
+            _ => None,
+        };
+        let (launch, wait) = match question {
+            Some(q) => (
+                Launch::Stream(q.spec),
+                Some((launch, prelude.clone(), q.fine, q.hold)),
+            ),
+            None => (launch, None),
+        };
+        let waits = wait.is_some();
         let size = self.session.size();
         let (inbox, notify) = notice_inbox();
         #[cfg(unix)]
@@ -2410,7 +2506,13 @@ impl TerminalView {
         self.link.started();
         // A running log continues on the new session: in a new file, or for an appending log in the same file
         // (SESSION_LOGGING_R1 M2: "if the file exists" applies once per pane, never to its own earlier file).
-        if let Some(old) = self.log.take() {
+        // A session that only waits for ssh's answer (TEAM-001) has nothing to log: the next one goes on with it.
+        let (old, later) = if waits {
+            (None, None)
+        } else {
+            (self.log.take(), self.log_later.take())
+        };
+        if let Some(old) = old {
             let (mut settings, names, forced) =
                 (old.settings.clone(), old.names.clone(), old.forced);
             if settings.if_exists == myxterm_sessions::LogIfExists::Append {
@@ -2420,9 +2522,16 @@ impl TerminalView {
             if let Err(e) = self.start_logging(&settings, names, forced, cx) {
                 cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(e)));
             }
+        } else if let Some((settings, names, forced)) = later
+            && let Err(e) = self.start_logging(&settings, names, forced, cx)
+        {
+            cx.emit(TerminalEvent::Log(crate::session_log::Tell::Warn(e)));
+        }
+        if let Some((launch, prelude, fine, hold)) = wait {
+            self.wait_for_config(launch, prelude, fine, hold, cx);
         }
         // A try with nobody there doesn't mark the tab each time (S13); coming back does (`auto_came_up`).
-        if !automatic {
+        if !automatic && first {
             cx.emit(TerminalEvent::TitleChanged);
             cx.emit(TerminalEvent::Attention);
         }
@@ -2441,6 +2550,10 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         crate::app_settings::logging_allowed().map_err(str::to_string)?;
+        if self.waiting.is_some() {
+            self.log_later = Some((settings.clone(), names, forced));
+            return Ok(());
+        }
         if !self.session.can_observe_output() {
             return Err(myxterm_l10n::tr!(
                 "Can't log this pane: output of local shells can't be logged on this platform yet."
@@ -2543,6 +2656,8 @@ impl TerminalView {
         if self.exited {
             return;
         }
+        // TEAM-001: nor does the ssh start that was still asked about.
+        self.waiting = None;
         self.session.shut_down();
         self.drop_type_ahead(cx);
         self.auth = None;
@@ -3270,6 +3385,7 @@ impl TerminalView {
         }
         if got.contains(Notice::Exited) {
             self.exited = true;
+            self.waiting = None;
             self.stop_slow(cx);
             self.stop_quiet_watch();
             self.auto_session_ended(cx);
