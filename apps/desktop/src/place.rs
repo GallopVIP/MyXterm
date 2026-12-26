@@ -122,7 +122,7 @@ pub(crate) fn of(e: &Entry) -> String {
             &e.desktop.tunnel_via,
             e.serial.port.trim(),
             // How it connects, not which folder it shows first.
-            (e.kind == Kind::Ftp).then(|| (e.ftp.mode, e.ftp.anonymous)),
+            (e.kind == Kind::Ftp).then_some((e.ftp.mode, e.ftp.anonymous)),
             (e.kind == Kind::S3).then(|| {
                 let s = &e.s3;
                 (s.service, &s.region, s.security, s.addressing, &s.bucket)
