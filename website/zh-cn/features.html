@@ -90,6 +90,7 @@
             <tr><th scope="row">服务器</th><td>Linux 主机监视器、docker 和 podman 容器、tmux 会话、隧道、一条命令在多台主机上运行</td></tr>
             <tr><th scope="row">文件服务器</th><td>通过 TFTP 或 HTTP 向网络设备提供一个文件夹</td></tr>
             <tr><th scope="row">Proxmox</th><td>一台服务器上的虚拟机和容器：状态、启动、关机、打开会话</td></tr>
+            <tr><th scope="row">Kubernetes</th><td>Pod 的 Shell 和日志，使用 SSH 主机或你的电脑上的 kubectl</td></tr>
             <tr><th scope="row">可从以下导入</th><td>MobaXterm、PuTTY、KiTTY、SuperPuTTY、SecureCRT、Xshell、WindTerm、mRemoteNG、Remmina、Tabby、electerm、Remote Desktop Connection Manager、.rdp 文件、CSV 表格、<code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">系统</th><td>macOS（Apple 芯片和 Intel）、Windows 10 和 11（x64）、Linux（x64 和 64 位 ARM）</td></tr>
           </tbody>
@@ -194,7 +195,8 @@
       <dl data-i18n="fact" class="facts tour">
         <dt>主机监视器 <span class="plate plate-muted">内置 SSH 引擎</span></dt><dd>Linux 主机的 CPU、负载、内存、网络、运行时间、磁盘和最繁忙的进程，显示在会话列表下方的面板中。它会自动开始；每个会话都有对应的开关。</dd>
         <dt>状态栏中的服务器负载</dt><dd>登录后，窗口底部即显示最前面主机的 CPU、内存、最满的磁盘和网络。点击可打开面板。可以为单个会话或所有会话关闭。</dd>
-        <dt>容器</dt><dd>搜索框中的“此主机的容器…”列出主机上的 docker 和 podman 容器。可在标签页中打开 Shell 或日志，启动、停止或重启某个容器。暂不支持 Kubernetes。</dd>
+        <dt>容器</dt><dd>搜索框中的“此主机的容器…”列出主机上的 docker 和 podman 容器。可在标签页中打开 Shell 或日志，启动、停止或重启某个容器。</dd>
+        <dt>Kubernetes Pod <span class="plate plate-muted">内置 SSH 引擎</span></dt><dd>“Kubernetes Pod…”通过主机上的 kubectl 列出集群中的 Pod，所以你的电脑上不需要 kubectl；用你自己的 kubectl 也可以。你可以在标签页里打开容器的 Shell 或日志，重启或删除 Pod。在标记为 PROD 的集群里，删除 Pod 前需要输入它的名称。<a href="/zh-cn/articles/kubernetes-pod-shell-without-kubectl">分步说明</a>。</dd>
         <dt>tmux 会话 <span class="plate plate-muted">内置 SSH 引擎</span></dt><dd>“此主机的 tmux 会话…”列出它们并在标签页中打开一个。连接断开后，标签页可以再次打开同一个会话。</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-monitor-dark.png" aria-label="查看完整窗口：终端旁的 MyXterm 监视器：一台 Linux 主机的处理器、负载、内存、网络和磁盘。"><picture><source type="image/webp" srcset="/assets/shots1120/v1-monitor-dark.webp"><img src="/assets/shots1120/v1-monitor-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="终端旁的 MyXterm 监视器：一台 Linux 主机的处理器、负载、内存、网络和磁盘。"></picture></a><figcaption>Linux 主机的监视器。<span class="view-hint">查看完整窗口</span></figcaption></figure>

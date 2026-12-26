@@ -90,6 +90,7 @@
             <tr><th scope="row">Серверы</th><td>Монитор хоста для Linux, контейнеры docker и podman, сессии tmux, туннели, одна команда на многих хостах</td></tr>
             <tr><th scope="row">Файловый сервер</th><td>Одна папка для сетевых устройств, по TFTP или HTTP</td></tr>
             <tr><th scope="row">Proxmox</th><td>Виртуальные машины и контейнеры сервера: состояние, запуск, выключение, открытие сессии</td></tr>
+            <tr><th scope="row">Kubernetes</th><td>Оболочки и логи подов, через kubectl на SSH-хосте или на вашем компьютере</td></tr>
             <tr><th scope="row">Импорт из</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, файлы .rdp, таблицы CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Системы</th><td>macOS (Apple silicon и Intel), Windows 10 и 11 (x64), Linux (x64 и 64-битный ARM)</td></tr>
           </tbody>
@@ -194,7 +195,8 @@
       <dl data-i18n="fact" class="facts tour">
         <dt>Монитор хоста <span class="plate plate-muted">встроенный SSH-движок</span></dt><dd>CPU, load, память, сеть, uptime, диски и самые загруженные процессы Linux-хоста в панели под списком сессий. Запускается сам, у каждой сессии есть для него галочка.</dd>
         <dt>Нагрузка сервера в строке состояния</dt><dd>CPU, память, самый заполненный диск и сеть хоста, открытого впереди, внизу окна сразу после входа. Щелчок открывает панель. Это можно отключить для одной сессии или для всех.</dd>
-        <dt>Контейнеры</dt><dd>«Containers of this host…» в поле поиска показывает контейнеры docker и podman на хосте. Откройте оболочку или журналы во вкладке, запустите, остановите или перезапустите контейнер. Kubernetes пока не поддерживается.</dd>
+        <dt>Контейнеры</dt><dd>«Containers of this host…» в поле поиска показывает контейнеры docker и podman на хосте. Откройте оболочку или журналы во вкладке, запустите, остановите или перезапустите контейнер.</dd>
+        <dt>Поды Kubernetes <span class="plate plate-muted">встроенный SSH-движок</span></dt><dd>«Поды Kubernetes…» показывает поды кластера через kubectl хоста, поэтому на вашем компьютере он не нужен; ваш собственный kubectl тоже подойдёт. Откройте оболочку или лог контейнера во вкладке, перезапустите или удалите под. В кластере с пометкой PROD перед удалением нужно ввести имя пода. <a href="/ru/articles/kubernetes-pod-shell-without-kubectl">По шагам</a>.</dd>
         <dt>Сессии tmux <span class="plate plate-muted">встроенный SSH-движок</span></dt><dd>«tmux sessions of this host…» показывает их список и открывает одну во вкладке. После обрыва связи вкладка может снова открыть ту же сессию.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-monitor-dark.png" aria-label="Открыть окно целиком: Монитор MyXterm рядом с терминалом: процессор, load, память, сеть и диски Linux-хоста."><picture><source type="image/webp" srcset="/assets/shots1120/v1-monitor-dark.webp"><img src="/assets/shots1120/v1-monitor-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="Монитор MyXterm рядом с терминалом: процессор, load, память, сеть и диски Linux-хоста."></picture></a><figcaption>Монитор Linux-хоста. <span class="view-hint">Открыть окно целиком</span></figcaption></figure>

@@ -48,6 +48,14 @@
     <summary>See the virtual machines and containers of a Proxmox server beside your SSH tabs: an API token with few rights, the certificate, start, stop and connect.</summary>
   </entry>
   <entry>
+    <title>Open a shell in a Kubernetes pod without kubectl on your computer</title>
+    <id>tag:myxterm.org,2026-12-27:articles/kubernetes-pod-shell-without-kubectl</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Open a shell or the log of a Kubernetes pod through a host that already has kubectl, over SSH: the commands, the traps, and the same with a click.</summary>
+  </entry>
+  <entry>
     <title>How to find the devices and open ports in your network</title>
     <id>tag:myxterm.org,2026-12-27:articles/find-devices-open-ports-network</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/find-devices-open-ports-network"/>

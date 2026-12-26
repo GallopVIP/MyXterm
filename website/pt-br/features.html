@@ -90,6 +90,7 @@
             <tr><th scope="row">Servidores</th><td>Monitor de host para Linux, contêineres docker e podman, sessões tmux, túneis, um comando em muitos hosts</td></tr>
             <tr><th scope="row">Servidor de arquivos</th><td>Uma pasta para equipamentos de rede, por TFTP ou HTTP</td></tr>
             <tr><th scope="row">Proxmox</th><td>Máquinas virtuais e contêineres de um servidor: estado, iniciar, desligar, abrir uma sessão</td></tr>
+            <tr><th scope="row">Kubernetes</th><td>Shells e logs de pods, pelo kubectl em um host SSH ou no seu computador</td></tr>
             <tr><th scope="row">Importa de</th><td>MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, arquivos .rdp, tabelas CSV, <code>~/.ssh/config</code></td></tr>
             <tr><th scope="row">Sistemas</th><td>macOS (Apple silicon e Intel), Windows 10 e 11 (x64), Linux (x64 e ARM de 64 bits)</td></tr>
           </tbody>
@@ -194,7 +195,8 @@
       <dl data-i18n="fact" class="facts tour">
         <dt>Monitor de hosts <span class="plate plate-muted">motor SSH integrado</span></dt><dd>CPU, carga, memória, rede, tempo ligado, discos e os processos mais ocupados de um host Linux, no painel abaixo da lista de sessões. Começa sozinho; cada sessão tem uma opção para isso.</dd>
         <dt>Carga do servidor na barra de status</dt><dd>CPU, memória, o disco mais cheio e a rede do host da frente, na parte de baixo da janela, assim que você entra. Um clique abre o painel. Pode ser desligado para uma sessão ou para todas.</dd>
-        <dt>Contêineres</dt><dd>“Containers of this host…”, na caixa de busca, lista os contêineres docker e podman do host. Abra um shell ou os logs em uma aba, inicie, pare ou reinicie um deles. Kubernetes ainda não é compatível.</dd>
+        <dt>Contêineres</dt><dd>“Containers of this host…”, na caixa de busca, lista os contêineres docker e podman do host. Abra um shell ou os logs em uma aba, inicie, pare ou reinicie um deles.</dd>
+        <dt>Pods do Kubernetes <span class="plate plate-muted">motor SSH integrado</span></dt><dd>“Pods do Kubernetes…” lista os pods de um cluster pelo kubectl do host, então você não precisa dele no seu computador; o seu próprio kubectl também serve. Abra um shell ou o log de um contêiner em uma aba, reinicie ou exclua um pod. Em um cluster marcado como PROD, você digita o nome do pod antes da exclusão. <a href="/pt-br/articles/kubernetes-pod-shell-without-kubectl">Passo a passo</a>.</dd>
         <dt>Sessões tmux <span class="plate plate-muted">motor SSH integrado</span></dt><dd>“tmux sessions of this host…” lista as sessões e abre uma em uma aba. Depois de uma conexão que caiu, a aba pode abrir a mesma sessão de novo.</dd>
       </dl>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-monitor-dark.png" aria-label="Ver a janela completa: O monitor do MyXterm ao lado de um terminal: processador, carga, memória, rede e discos de um host Linux."><picture><source type="image/webp" srcset="/assets/shots1120/v1-monitor-dark.webp"><img src="/assets/shots1120/v1-monitor-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="O monitor do MyXterm ao lado de um terminal: processador, carga, memória, rede e discos de um host Linux."></picture></a><figcaption>O monitor de um host Linux. <span class="view-hint">Ver janela inteira</span></figcaption></figure>

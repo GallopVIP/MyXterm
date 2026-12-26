@@ -25,6 +25,7 @@ MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, 
 - [Snippets](https://myxterm.org/features#many) commands you keep, with fields that are asked for each time
 - [File server](https://myxterm.org/articles/tftp-server-router-switch-firmware) firmware for switches and routers, over TFTP or HTTP
 - [Proxmox](https://myxterm.org/articles/proxmox-client-mac-windows-linux) virtual machines and containers: start, shut down, open a session
+- [Kubernetes](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl) shells and logs of pods, through a host over SSH
 - [Nine more imports](https://myxterm.org/features#sessions) among them Xshell, WindTerm, mRemoteNG, Remmina and Tabby
 
 Also new: transfers that pause and resume, comparison of two folders, a background picture, your own keyboard shortcuts, backups. [MyXterm 1.0 in detail](https://myxterm.org/news/myxterm-1-0-0), with what isn't tested.
@@ -216,6 +217,7 @@ v1.0.0 is the current stable release, published on 27 December 2026. macOS build
 | Servers | Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts |
 | File server | One folder for network devices, over TFTP or HTTP |
 | Proxmox | Virtual machines and containers of a server: state, start, shut down, open a session |
+| Kubernetes | Shells and logs of pods, through kubectl on an SSH host or on your computer |
 | Imports from | MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config` |
 | Systems | macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM) |
 
@@ -310,7 +312,8 @@ These functions use the connection of the SSH tab in front. Nothing is installed
 
 - **Host monitor built-in SSH engine**: CPU, load, memory, network, uptime, disks and the busiest processes of a Linux host, in the panel under the session list. It starts by itself; each session has a switch for it.
 - **Server load in the status bar**: CPU, memory, the fullest disk and network of the host in front, at the bottom of the window as soon as you are signed in. A click opens the panel. It can be switched off, for one session or for all.
-- **Containers**: “Containers of this host…” in the search box lists the docker and podman containers of the host. Open a shell or the logs in a tab, start, stop or restart one. Kubernetes is not supported yet.
+- **Containers**: “Containers of this host…” in the search box lists the docker and podman containers of the host. Open a shell or the logs in a tab, start, stop or restart one.
+- **Kubernetes pods built-in SSH engine**: “Kubernetes pods…” lists the pods of a cluster through the kubectl of the host, so you need none on your computer; your own kubectl works too. Open a shell or the log of a container in a tab, restart or delete a pod. In a cluster marked PROD you type the name of the pod before it is deleted. [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 - **tmux sessions built-in SSH engine**: “tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again.
 
 ### Tunnels and network tools
@@ -488,6 +491,12 @@ Yes. A host in your Tailscale network opens like any other host. “Tailscale de
 Yes. With an API token it lists the virtual machines and containers of a Proxmox VE server with their state and address, starts, shuts down or stops one after a question, and opens an SSH, RDP or VNC session to it. Creating machines, snapshots and backups stay in the web page of Proxmox.
 
 [Step by step](https://myxterm.org/articles/proxmox-client-mac-windows-linux).
+
+#### Can I open a shell in a Kubernetes pod?
+
+Yes. “Kubernetes pods…” in the search box lists the pods of a cluster through kubectl on the SSH host in front or on your computer. A shell or the log of a container opens in a tab. You choose the cluster yourself, and in one marked PROD you type the name of a pod before it is deleted.
+
+[Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 
 ### Moving from other tools
 
@@ -4497,6 +4506,98 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 3. Proxmox VE documentation, certificate management: [pve.proxmox.com, chapter-sysadmin](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html)
 4. Proxmox VE wiki, QEMU guest agent: [pve.proxmox.com/wiki/Qemu-guest-agent](https://pve.proxmox.com/wiki/Qemu-guest-agent)
 5. MyXterm user guide, Proxmox: [docs/user/PROXMOX.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/PROXMOX.md)
+
+## A shell in a Kubernetes pod without kubectl on your computer: through a host over SSH: Open a shell in a Kubernetes pod without kubectl on your computer
+
+URL: https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Run `kubectl exec` on a host that can already reach the cluster, over SSH. Your computer then needs no kubectl, no kubeconfig and no route to the cluster. In a terminal that is one command; in MyXterm 1.0.0 it is a list of pods with a button for the shell and one for the log.
+
+### Why go through a host
+
+A kubeconfig file holds the address of a cluster and the way to sign in to it [1]. A copy on every laptop is one more place it can leak from. Many teams keep it on a jump host or on a control node, and the API of the cluster is often reachable only from there.
+
+### With one SSH command
+
+First see which clusters the host knows and which pods run, then open the shell [2]. The option `-t` gives you a real terminal:
+
+```
+ssh admin@jump.example.com kubectl config get-contexts
+ssh admin@jump.example.com kubectl --context lab -n shop get pods
+
+# a shell in one container of the pod
+ssh -t admin@jump.example.com kubectl --context lab -n shop exec -it web-7d4b9 -c app -- sh
+
+# the last 500 lines of its log, and what comes next
+ssh -t admin@jump.example.com kubectl --context lab -n shop logs web-7d4b9 -c app --tail=500 -f
+```
+
+Always write `--context`. Without it kubectl takes the current one [1], and a colleague on the same account may have changed that a minute ago.
+
+### With MyXterm, step by step
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for macOS, Windows and Linux. The list of pods is part of version 1.0.0 [5].
+
+1. Open an SSH tab to the host that has kubectl.
+2. Type “Kubernetes” in the search box and choose **Kubernetes pods…**. MyXterm asks the kubectl of that host, over the connection of the tab. A button switches to the kubectl of your own computer, if you have one.
+3. Choose the cluster. MyXterm marks the current one and never takes it by itself.
+4. Type to find the pod. Each container has a row with its state, node and age.
+5. **Open a shell** starts bash, or sh if there is no bash, in a new tab. **Show logs** opens the last 500 lines and follows the log.
+6. **Restart…** deletes a pod that a controller, such as a Deployment, creates again. **Delete…** is for the others. Both ask first.
+
+MyXterm reads no passwords of the cluster and changes nothing in the settings of kubectl.
+
+### Know which cluster you are in
+
+- The bar over the terminal names cluster, namespace, pod and container, and has a K8S mark.
+- A cluster with `prod` or `production` in its name is marked PROD. You can mark any other one too. There you type the name of a pod before it is deleted.
+- If a pod was replaced by a new one with the same name, MyXterm says so and neither opens nor deletes it.
+
+### When it fails
+
+- **The host is not asked.** The list needs a tab with MyXterm's own SSH engine. macOS and Linux start with the system's OpenSSH: change it under Edit session, Advanced SSH.
+- **There is no shell.** Small images often have none. `kubectl debug` can add a container with tools to the running pod [3].
+- **The log is empty or from after the crash.** `kubectl logs --previous` shows the log of the container before the restart [4].
+- **The cluster wants a sign-in in the browser.** Run a kubectl command once in a terminal and sign in there, then refresh the list.
+- **Your own clusters are missing.** A program started from the Dock or a menu doesn't see a `KUBECONFIG` from your shell profile. Put the clusters into `~/.kube/config`.
+
+### Limits
+
+- Not in MyXterm: port forwarding, copying files of a pod, init and debug containers, metrics, and objects other than pods.
+- It was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested.
+- If you run clusters all day, a program made for Kubernetes shows you more. MyXterm is for people who work on hosts and need a pod now and then.
+
+Related: [SSH jump hosts explained](https://myxterm.org/articles/ssh-jump-host-proxyjump), [how not to run a command on the wrong server](https://myxterm.org/articles/wrong-production-server-ssh) and [the load of a Linux server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh).
+
+### FAQ
+
+#### Do I need kubectl on my computer?
+
+No, if a host you reach by SSH has it. The command runs there, and only the terminal is on your computer. With MyXterm you can also use the kubectl of your own computer.
+
+#### Is that the same as SSH into a pod?
+
+No. A pod usually has no SSH server. kubectl exec starts a process in the container through the API of the cluster, and SSH only brings you to the host where kubectl runs.
+
+#### Can I see the logs of a pod without kubectl?
+
+Yes, in the same way: kubectl logs runs on the host, and its output comes over SSH. In MyXterm press Show logs in the list of pods.
+
+#### Does it work with a managed cluster in a cloud?
+
+The commands work wherever kubectl on the host works. MyXterm itself was tried against k3s only, so please tell us how it goes with yours.
+
+### Sources
+
+All read on 26 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. Kubernetes documentation, access to several clusters: [kubernetes.io, configure-access-multiple-clusters](https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)
+2. Kubernetes documentation, a shell in a running container: [kubernetes.io, get-shell-running-container](https://kubernetes.io/docs/tasks/debug/debug-application/get-shell-running-container/)
+3. Kubernetes documentation, debug running pods: [kubernetes.io, debug-running-pod](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
+4. Kubernetes reference, kubectl logs: [kubernetes.io, kubectl_logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
+5. MyXterm user guide, Kubernetes pods: [docs/user/KUBERNETES.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/KUBERNETES.md)
 
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 
