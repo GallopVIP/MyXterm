@@ -6728,7 +6728,7 @@ severity = "medium"
 status = "fixed"
 # Root cause: the clicked button had the keyboard and was replaced by the other one. A key then goes to the top of the window,
 # above everything that listens. The same family as BUG-277.
-notes = "The window now gives the keyboard to the page when what had it goes away, on every page (network tools, credentials, tunnels, keys, help, run on hosts, workspaces). Terminals are left out on purpose. Test: a_button_that_goes_away_leaves_the_keyboard_to_the_page."
+notes = "The window now gives the keyboard to the page when what had it goes away, on every page (network tools, credentials, tunnels, keys, help, run on hosts, workspaces). Terminals are left out on purpose. rc.21 still lost the keyboard when the page itself, not one of its fields, had it before a click quicker than a frame; the page takes it back itself now. Test, with a quick click too: a_button_that_goes_away_leaves_the_keyboard_to_the_page."
 
 [[bug]]
 id = "BUG-283"
