@@ -226,11 +226,13 @@ pub fn prepare(id: &str, pairs: &[(PathBuf, PathBuf)]) -> Result<Plan, SwapError
         let area = sibling_area(install, id);
         let new = area.join("new").join(name);
         let backup = area.join("old").join(name);
-        if !emptied.contains(&area) {
+        // Compared as the system resolves them: one folder can be spelled in two ways.
+        let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        if !emptied.contains(&real(&area)) {
             swap::fresh_area(&area, staged).map_err(|e| SwapError::NotReady(e.to_string()))?;
             std::fs::create_dir_all(area.join("old"))
                 .map_err(|e| SwapError::NotReady(e.to_string()))?;
-            emptied.push(area);
+            emptied.push(real(&area));
         }
         swap::move_path(staged, &new).map_err(|e| SwapError::NotReady(e.to_string()))?;
         items.push(Item {
@@ -379,6 +381,9 @@ pub enum Start {
     },
     /// Two failed starts: roll back now.
     Rollback(Installed),
+    /// This process is the version whose interrupted swap was just undone: the files in place are the other
+    /// version's, so start that one instead and end before the session store is opened.
+    Restart,
 }
 
 /// This process's claim on the updates folder (an OS file lock, released when the process ends, crash included).
@@ -418,10 +423,13 @@ fn lock_instance(l: &Layout) -> Option<std::fs::File> {
 /// Run first thing at start, before the session store is read. Keep the returned [`Running`] for the life of the
 /// process (dropping it without [`Running::clean_exit`] is what a crash looks like).
 pub fn on_start(l: &Layout, my_version: &str) -> (Start, Option<Running>) {
-    let going_back = swap::read_journal(&l.journal())
+    let id = swap::read_journal(&l.journal())
         .ok()
         .flatten()
-        .is_some_and(|p| p.id.starts_with("back-"));
+        .map(|p| p.id)
+        .unwrap_or_default();
+    let going_back = id.starts_with("back-");
+    let undone_is_me = id.strip_prefix("back-").unwrap_or(&id) == my_version;
     match swap::recover(&l.journal()) {
         Ok(Recovery::RolledBack) if going_back => {
             // An interrupted return to the previous version: the new version stays, so do its records (and the
@@ -435,6 +443,9 @@ pub fn on_start(l: &Layout, my_version: &str) -> (Start, Option<Running>) {
                 },
             );
             let _ = std::fs::remove_file(l.journal());
+            if undone_is_me {
+                return (Start::Restart, None);
+            }
         }
         Ok(Recovery::RolledBack) => {
             set_notice(
@@ -446,6 +457,9 @@ pub fn on_start(l: &Layout, my_version: &str) -> (Start, Option<Running>) {
             let _ = std::fs::remove_file(l.journal());
             let _ = std::fs::remove_file(l.pending());
             let _ = std::fs::remove_file(l.installed());
+            if undone_is_me {
+                return (Start::Restart, None);
+            }
         }
         Ok(Recovery::Nothing) => {
             if let Ok(Some(plan)) = swap::read_journal(&l.journal())
@@ -455,7 +469,15 @@ pub fn on_start(l: &Layout, my_version: &str) -> (Start, Option<Running>) {
                 let _ = std::fs::remove_file(l.journal());
             }
         }
-        Err(_) => {}
+        // Tried again at every start until it works; said, because program files of two versions may be mixed.
+        Err(e) => set_notice(
+            l,
+            &Notice::SwapFailed {
+                reason: format!(
+                    "it was interrupted and could not be undone yet ({e}); close every MyXterm window and start it again"
+                ),
+            },
+        ),
     }
     let Some(mut p) = read_pending(l) else {
         return (Start::Normal, None);
@@ -1009,6 +1031,28 @@ mod tests {
         std::fs::remove_dir(e.layout.journal()).expect("unblock");
         go_back(&e.layout, &e.data, &rec, Back::Revert, T0 + 60).expect("retry");
         assert_eq!(version_of(&e.app).as_deref(), Some("1.2.4"));
+    }
+
+    /// An update stopped after the program itself was replaced: the new program starts, undoes it, and hands over to
+    /// the old one that is in place again (Fable review S1). The old program just goes on.
+    #[test]
+    fn the_version_whose_update_was_undone_starts_the_one_in_place() {
+        for (me, want) in [("1.3.0", Start::Restart), ("1.2.4", Start::Normal)] {
+            let e = env();
+            let staged = fake_install(&e.layout.staging("1.3.0").join("x"), "1.3.0");
+            let plan = prepare("1.3.0", &[(e.app.clone(), staged)]).expect("prepare");
+            let r = apply(&e.layout, &e.data, "1.2.4", "1.3.0", plan, T0, &mut |s| {
+                s == swap::Step::Commit
+            });
+            assert_eq!(r, Err(SwapError::Killed));
+            assert_eq!(start(&e.layout, me), want);
+            assert_eq!(version_of(&e.app).as_deref(), Some("1.2.4"));
+            assert!(matches!(
+                take_notice(&e.layout),
+                Some(Notice::SwapFailed { .. })
+            ));
+            assert_eq!(start(&e.layout, "1.2.4"), Start::Normal, "no loop");
+        }
     }
 
     /// M5: what a rollback replaces is kept, and named in the notice.
