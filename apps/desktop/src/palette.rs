@@ -147,10 +147,6 @@ fn search_words(id: &str) -> Option<&'static str> {
             ctx = "palette search words",
             "k8s kubectl cluster containers"
         ),
-        "a-virt" => tr!(
-            ctx = "palette search words",
-            "pve hypervisor vm lxc start stop"
-        ),
         "a-tailnet" => tr!(ctx = "palette search words", "tailnet vpn network machines"),
         "a-keys" => tr!(
             ctx = "palette search words",
@@ -1005,13 +1001,6 @@ pub fn commands() -> Vec<Cmd> {
             "dev-container",
             tr!("Kubernetes pods\u{2026}"),
             KubePods
-        ),
-        p!(
-            "a-virt",
-            TOOLS,
-            "server",
-            tr!("Proxmox virtual machines\u{2026}"),
-            VirtualMachines
         ),
         p!(
             "a-tailnet",

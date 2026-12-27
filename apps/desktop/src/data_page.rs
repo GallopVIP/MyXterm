@@ -69,7 +69,11 @@ pub(super) fn items() -> Vec<Item> {
     let mut out = Vec::new();
     for p in myxterm_paths::places::PLACES {
         for path in l.paths_of(p) {
-            out.push(item(what(p.id).to_owned(), path));
+            let i = item(what(p.id).to_owned(), path);
+            // The Proxmox list isn't offered in this version, so its files are named only if a test build made them.
+            if i.there || p.id != "virtual-hosts" {
+                out.push(i);
+            }
         }
     }
     let logs = crate::app_settings::load().0.logging.root();
