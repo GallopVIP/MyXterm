@@ -21643,11 +21643,11 @@ fact = true
 src = "<strong>Proxmox</strong> was tried against Proxmox VE 9.3 with one node. Clusters of several nodes are not tested."
 tgt = "<strong>O Proxmox</strong> foi experimentado com o Proxmox VE 9.3 e um único nó. Clusters de vários nós não foram testados."
 
-[segments.d86da8fb6f9b]
+[segments.940ad02bfb67]
 pages = ["docs/changelog"]
 fact = true
-src = "<strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested."
-tgt = "<strong>Console de uma máquina do Proxmox:</strong> um teste automático experimentou a imagem e a digitação com uma máquina em modo texto. Uma área de trabalho gráfica, o mouse, a área de transferência e as teclas especiais não foram testados."
+src = "<strong>Console of a Proxmox machine:</strong> tried with a machine in text mode. Switch your keyboard to a Latin layout before you type into it: Russian letters, for example, don't arrive. A graphical desktop, the mouse and the clipboard are not tested."
+tgt = "<strong>Console de uma máquina do Proxmox:</strong> experimentado com uma máquina em modo texto. Mude o teclado para um layout latino antes de digitar nele: letras russas, por exemplo, não chegam. Uma área de trabalho gráfica, o mouse e a área de transferência não foram testados."
 
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]

@@ -21644,11 +21644,11 @@ fact = true
 src = "<strong>Proxmox</strong> was tried against Proxmox VE 9.3 with one node. Clusters of several nodes are not tested."
 tgt = "<strong>Proxmox</strong> נוסה מול Proxmox VE 9.3 עם צומת אחד. אשכולות של כמה צמתים לא נבדקו."
 
-[segments.d86da8fb6f9b]
+[segments.940ad02bfb67]
 pages = ["docs/changelog"]
 fact = true
-src = "<strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested."
-tgt = "<strong>קונסולה של מכונת Proxmox:</strong> בדיקה אוטומטית ניסתה את התמונה ואת ההקלדה במכונה במצב טקסט. שולחן עבודה גרפי, העכבר, לוח ההעתקה ומקשים מיוחדים לא נבדקו."
+src = "<strong>Console of a Proxmox machine:</strong> tried with a machine in text mode. Switch your keyboard to a Latin layout before you type into it: Russian letters, for example, don't arrive. A graphical desktop, the mouse and the clipboard are not tested."
+tgt = "<strong>קונסולה של מכונת Proxmox:</strong> נוסתה עם מכונה במצב טקסט. לפני ההקלדה העבירו את המקלדת לפריסה לטינית: אותיות רוסיות, למשל, לא מגיעות. שולחן עבודה גרפי, העכבר ולוח ההעתקה לא נבדקו."
 
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]

@@ -21598,11 +21598,11 @@ fact = true
 src = "<strong>Proxmox</strong> was tried against Proxmox VE 9.3 with one node. Clusters of several nodes are not tested."
 tgt = "<strong>Proxmox</strong> 在单节点的 Proxmox VE 9.3 上试过。多节点集群没有测试。"
 
-[segments.d86da8fb6f9b]
+[segments.940ad02bfb67]
 pages = ["docs/changelog"]
 fact = true
-src = "<strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested."
-tgt = "<strong>Proxmox 虚拟机的控制台：</strong>自动化测试在文本模式的虚拟机上试过画面和键入。图形桌面、鼠标、剪贴板和特殊按键没有测试。"
+src = "<strong>Console of a Proxmox machine:</strong> tried with a machine in text mode. Switch your keyboard to a Latin layout before you type into it: Russian letters, for example, don't arrive. A graphical desktop, the mouse and the clipboard are not tested."
+tgt = "<strong>Proxmox 虚拟机的控制台：</strong>已在文本模式的虚拟机上试过。键入之前请把键盘切换到拉丁字母布局：例如俄文字母无法传到虚拟机。图形桌面、鼠标和剪贴板没有测试。"
 
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
