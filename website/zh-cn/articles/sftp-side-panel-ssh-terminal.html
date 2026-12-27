@@ -141,7 +141,7 @@ lftp -e 'get -c /srv/images/disk.img; quit' sftp://admin@backup.example.com</cod
       <p>许多交换机、路由器和专用设备拒绝 SFTP 子系统，但仍接受用 SCP 传输单个文件，固件和配置通常就是这样复制的。能够回退到 SCP 的客户端可以让你在无法浏览目录的情况下传输这个文件，并且在 SFTP 被拒绝时也不会丢掉终端。</p>
 
       <h2 id="myxterm">MyXterm 的做法</h2>
-      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong><data class="rel" value="v1.0.0">v1.0.0</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></p>
+      <p data-i18n="fact">MyXterm 是适用于 macOS、Linux 和 Windows 的免费开源（Apache-2.0）连接管理器和终端。<strong><data class="rel" value="v1.0.1">v1.0.1</data> 是当前稳定版。macOS 版本已签名并经 Apple 公证；Windows 和 Linux 版本尚未代码签名。</strong></p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-workstation-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-workstation-dark.webp"><img src="/assets/shots1120/v1-workstation-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm：左侧是会话树，中间是 SSH 终端，右侧是“文件”面板（SFTP）。"></picture></a><figcaption>“文件”面板旁的 SSH 会话。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
       <ul data-i18n="fact">
         <li><strong>“文件”面板使用标签页自己的连接。</strong>无需再次登录；标题栏会写明它绑定的主机和登录账号。<q>跟随终端所在文件夹</q>默认关闭，并且只有在主机一致时才使用 OSC 7。</li>
