@@ -6718,6 +6718,31 @@ status = "fixed"
 notes = "The rest is dropped too until typing pauses for half a second, or a click. Tests: a_reconnecting_prod_pane_keeps_no_keys, the_rest_of_a_line_that_was_dropped_is_dropped_too. Seen by hand in a tmux tab; for the other two found in the code. A pane that gets its keys from another one (multi-input) isn't covered."
 
 [[bug]]
+id = "BUG-282"
+title = "After a click on Run, Start or Stop in the network tools the keyboard is dead, and Esc doesn't stop a ping"
+source = "Hand test on Linux with 1.0.0-rc.17 (2026-12-27)"
+report_date = "2026-12-27"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: the clicked button had the keyboard and was replaced by the other one. A key then goes to the top of the window,
+# above everything that listens. The same family as BUG-277.
+notes = "The window now gives the keyboard to the page when what had it goes away, on every page (network tools, credentials, tunnels, keys, help, run on hosts, workspaces). Terminals are left out on purpose. Test: a_button_that_goes_away_leaves_the_keyboard_to_the_page."
+
+[[bug]]
+id = "BUG-283"
+title = "Menu bar: Esc doesn't close a menu that was opened with a click"
+source = "Hand test on Linux with 1.0.0-rc.18 (2026-12-27)"
+report_date = "2026-12-27"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "low"
+status = "fixed"
+# Root cause: the menu listens for Esc on its own rows, and after a click none of them has the keyboard.
+notes = "The window takes Esc first while such a menu is open. Test: escape_closes_a_menu_that_was_clicked. The arrow keys still need Tab first."
+
+[[bug]]
 id = "BUG-290"
 title = "tmux windows as tabs: a live pane opened as disconnected, 'closed in tmux'; the panes of the other windows said 'connecting' for good"
 source = "Hand tests of 1.0.0-rc.14 on Linux and Windows (2026-12-26)"
