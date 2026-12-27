@@ -122,7 +122,7 @@
         <li><strong>Varredura de rede:</strong> só IPv4, no máximo 4.096 endereços e 32 portas por vez. Experimentada no Linux, no macOS e no Windows.</li>
         <li><strong>Dispositivos do Tailscale:</strong> a lista foi experimentada com o Tailscale no macOS.</li>
         <li><strong>O Kubernetes</strong> foi experimentado com o k3s 1.37 no Linux. Clusters em nuvem e seus programas de login não foram testados.</li>
-        <li><strong>As janelas do tmux como abas</strong> foram experimentadas com o tmux 3.2a e 3.8 em hosts Linux.</li>
+        <li><strong>As janelas do tmux como abas</strong> foram testadas à mão no macOS e no Windows 11 com o tmux 3.2a, e no Linux com o 3.2a e o 3.8. Uma linha lenta não foi testada.</li>
         <li><strong>Captura de pacotes:</strong> experimentada no Linux e com um host Linux por SSH. O MyXterm não instala nada nem muda permissões: o tcpdump ou o dumpcap precisa existir e ter permissão para capturar.</li>
         <li><strong>Pastas de equipe:</strong> testadas com pastas comuns, não com um compartilhamento de rede, um servidor git ou um programa de nuvem. As cópias portáteis não as têm.</li>
         <li><strong>O Proxmox</strong> foi experimentado com o Proxmox VE 9.3 e um único nó. Clusters de vários nós não foram testados.</li>
@@ -157,7 +157,7 @@
         <li><strong>Varredura de rede:</strong> os hosts e as portas TCP abertas de uma rede IPv4, com nomes, endereços de hardware e um arquivo CSV (TOOL-101).</li>
         <li><strong>Dispositivos do Tailscale</strong> em uma lista: conecte por SSH ou salve um como sessão (SESS-110).</li>
         <li><strong>Pods do Kubernetes:</strong> um shell ou o log de um contêiner em uma aba, reiniciar e excluir, pelo kubectl em um host SSH ou no seu computador (CONT-001, PROTO-104).</li>
-        <li><strong>Janelas do tmux como abas,</strong> com os painéis em tela dividida (TERM-113).</li>
+        <li><strong>Janelas do tmux como abas,</strong> com os painéis em tela dividida; as mudanças valem nos dois sentidos, fechar uma aba não encerra nada, e Reconectar traz todas de volta (TERM-113). <a href="/pt-br/articles/tmux-windows-as-tabs">Como funciona</a>.</li>
         <li><strong>Captura de pacotes</strong> com tcpdump ou dumpcap, neste computador ou em um host pela aba SSH dele, em um arquivo .pcap (TOOL-102).</li>
         <li><strong>Pastas de equipe,</strong> desativadas por padrão: sessões compartilhadas por uma pasta que a equipe já tem, sem senhas, chaves ou comandos (TEAM-001).</li>
         <li><strong>Proxmox VE:</strong> as máquinas virtuais e os contêineres de um servidor com estado e endereço; inicie, desligue ou pare um deles e abra uma sessão nele (VIRT-001).</li>

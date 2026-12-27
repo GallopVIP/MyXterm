@@ -87,9 +87,9 @@
 
       <p>مضيف القفز، ويسمى أيضًا <bdi dir="ltr">bastion</bdi>، هو خادم <bdi dir="ltr">SSH</bdi> الوحيد المسموح لك بالوصول إليه من خارج شبكة خاصة. وكل ما عداه يقع خلفه. كانت الطريقة القديمة للعبور تسجيلَي دخول: <bdi dir="ltr">SSH</bdi> إلى مضيف <bdi dir="ltr">bastion</bdi>، ثم <bdi dir="ltr">SSH</bdi> مرة أخرى من صدفته. وهذا يعمل، لكنه يتطلب وجود مفتاحك أو وكيلك على مضيف <bdi dir="ltr">bastion</bdi>، وتثق قفزتك الثانية بأي <code>known_hosts</code> موجود عليه. تعرض هذه المقالة الطريقة الحديثة باستخدام <code>ProxyJump</code> في <bdi dir="ltr">OpenSSH</bdi>، وكيفية حفظها، وكيفية نسخ الملفات عبرها، ورسائل الخطأ التي يبحث عنها الناس، وكيف يتعامل <bdi dir="ltr">MyXterm</bdi> مع مضيفات القفز.</p>
 
-      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#j"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi></a></li><li><a href="#config"><bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#agent">لماذا لا نستخدم تمرير الوكيل</a></li><li><a href="#files"><bdi dir="ltr">scp</bdi> و<bdi dir="ltr">sftp</bdi> و<bdi dir="ltr">rsync</bdi></a></li><li><a href="#errors">الأخطاء وحلولها</a></li><li><a href="#bastion">جانب مضيف <bdi dir="ltr">bastion</bdi></a></li><li><a href="#myxterm">مضيفات القفز في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">القيود</a></li><li><a href="#telnet"><bdi dir="ltr">Telnet</bdi> عبر مضيف وسيط</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#j"><bdi dir="ltr">ssh -J</bdi></a></li><li><a href="#config"><bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#agent">لماذا لا نستخدم تمرير الوكيل</a></li><li><a href="#files"><bdi dir="ltr">scp</bdi> و<bdi dir="ltr">sftp</bdi> و<bdi dir="ltr">rsync</bdi></a></li><li><a href="#errors">الأخطاء وحلولها</a></li><li><a href="#bastion">جانب مضيف <bdi dir="ltr">bastion</bdi></a></li><li><a href="#myxterm">مضيفات القفز في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">القيود</a></li><li><a href="#telnet"><bdi dir="ltr">Telnet</bdi> عبر مضيف وسيط</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
 
-      <h2 id="j">أمر واحد: <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi></h2>
+      <h2 id="j">أمر واحد: <bdi dir="ltr">ssh -J</bdi></h2>
       <p>أضاف <bdi dir="ltr">OpenSSH 7.3</bdi> الخيار <code>-J</code> <a class="src" href="#s-73">[1]</a>. يتصل هذا الخيار بمضيف القفز أولًا ثم يطلب منه فتح اتصال <bdi dir="ltr">TCP</bdi> إلى الهدف، وهو النوع نفسه من التمرير الذي يوفره <code>-W</code>. وتعمل جلسة <bdi dir="ltr">SSH</bdi> الخاصة بك مع الهدف داخل ذلك الاتصال، من طرف إلى طرف <a class="src" href="#s-ssh">[2]</a>:</p>
       <pre data-i18n="skip"><code>ssh -J admin@bastion.example.com ops@10.20.0.15</code></pre>
       <p>تُفصل مضيفات القفز المتعددة بفواصل وتُزار بالترتيب. ويمكن أن يكون لكل منها مستخدمه ومنفذه:</p>
@@ -179,7 +179,7 @@ ssh -t admin@jump.example.com telnet sw-old.example.com</code></pre>
       <h2 id="faq">الأسئلة الشائعة</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-1">
         <h3 id="faq-jh-1">ما الفرق بين <bdi dir="ltr">ProxyJump</bdi> و<bdi dir="ltr">ProxyCommand</bdi>؟</h3>
-        <p>كلاهما يمرّر اتصال <bdi dir="ltr">SSH</bdi> عبر مضيف آخر. يقبل <bdi dir="ltr">ProxyJump</bdi>، المتوفر منذ <bdi dir="ltr">OpenSSH 7.3</bdi>، قائمة بمضيفات القفز وينفّذ التمرير نيابةً عنك. أما <bdi dir="ltr">ProxyCommand</bdi> فيشغّل أي أمر تعطيه إياه، مثل <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">W</bdi> %<bdi dir="ltr">h:%p bastion</bdi>، ولذلك يعمل أيضًا مع الإصدارات الأقدم ومع وكلاء ليسوا من نوع <bdi dir="ltr">SSH</bdi>.</p>
+        <p>كلاهما يمرّر اتصال <bdi dir="ltr">SSH</bdi> عبر مضيف آخر. يقبل <bdi dir="ltr">ProxyJump</bdi>، المتوفر منذ <bdi dir="ltr">OpenSSH 7.3</bdi>، قائمة بمضيفات القفز وينفّذ التمرير نيابةً عنك. أما <bdi dir="ltr">ProxyCommand</bdi> فيشغّل أي أمر تعطيه إياه، مثل <bdi dir="ltr">ssh -W</bdi> %<bdi dir="ltr">h:%p bastion</bdi>، ولذلك يعمل أيضًا مع الإصدارات الأقدم ومع وكلاء ليسوا من نوع <bdi dir="ltr">SSH</bdi>.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-2">
         <h3 id="faq-jh-2">هل يجب أن يكون مفتاحي الخاص على مضيف القفز؟</h3>
@@ -191,7 +191,7 @@ ssh -t admin@jump.example.com telnet sw-old.example.com</code></pre>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-4">
         <h3 id="faq-jh-4">كيف أنسخ الملفات عبر مضيف قفز؟</h3>
-        <p>يقبل <bdi dir="ltr">scp</bdi> و<bdi dir="ltr">sftp</bdi> الخيار -<bdi dir="ltr">J</bdi> مثل <bdi dir="ltr">ssh</bdi>، ويستطيع <bdi dir="ltr">rsync</bdi> استخدام <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi> بوصفه الصدفة البعيدة. ومع سطر <bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi> تستخدم كل أداة تشغّل <bdi dir="ltr">ssh</bdi> مضيف القفز دون خيارات إضافية.</p>
+        <p>يقبل <bdi dir="ltr">scp</bdi> و<bdi dir="ltr">sftp</bdi> الخيار -<bdi dir="ltr">J</bdi> مثل <bdi dir="ltr">ssh</bdi>، ويستطيع <bdi dir="ltr">rsync</bdi> استخدام <bdi dir="ltr">ssh -J</bdi> بوصفه الصدفة البعيدة. ومع سطر <bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi> تستخدم كل أداة تشغّل <bdi dir="ltr">ssh</bdi> مضيف القفز دون خيارات إضافية.</p>
       </section>
 
       <h2 id="sources">المصادر</h2>

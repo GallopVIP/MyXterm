@@ -46,10 +46,10 @@
 &lt;h3 id=&quot;vigilar-los-servidores&quot;&gt;Vigilar los servidores&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Monitor de host&lt;/strong&gt;: CPU, memoria, disco y red de un servidor Linux en la parte inferior de la ventana mientras se trabaja en su terminal. Un clic abre el panel con la carga, todos los discos y los procesos que más consumen. &lt;a href=&quot;https://myxterm.org/es/articles/monitor-linux-server-over-ssh&quot;&gt;No se instala nada en el servidor&lt;/a&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Contenedores y tmux&lt;/strong&gt;: shells y registros de contenedores docker y podman, y las sesiones de tmux de un host, cada uno en una pestaña.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Contenedores&lt;/strong&gt;: shells y registros de contenedores docker y podman, cada uno en una pestaña.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Escaneo de red&lt;/strong&gt;: qué hosts y puertos responden en la propia red. Un clic en un puerto abre una sesión (&lt;a href=&quot;https://myxterm.org/es/articles/find-devices-open-ports-network&quot;&gt;cómo se hace&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kubernetes&lt;/strong&gt;: shells y registros de pods a través de un host por SSH, sin kubectl en el equipo propio (&lt;a href=&quot;https://myxterm.org/es/articles/kubernetes-pod-shell-without-kubectl&quot;&gt;cómo se hace&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Ventanas de tmux como pestañas&lt;/strong&gt;: cada ventana de una sesión en su propia pestaña, con sus paneles como división.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Ventanas de tmux como pestañas&lt;/strong&gt;: cada ventana de una sesión en su propia pestaña, con sus paneles como división (&lt;a href=&quot;https://myxterm.org/es/articles/tmux-windows-as-tabs&quot;&gt;cómo se hace&lt;/a&gt;, &lt;a href=&quot;https://myxterm.org/es/news/tmux-windows-as-tabs&quot;&gt;noticia&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Captura de paquetes&lt;/strong&gt; en este equipo o en un host por SSH, guardada como archivo para Wireshark.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Proxmox&lt;/strong&gt;: las máquinas virtuales y los contenedores de un servidor. Iniciar uno, apagarlo o abrir una sesión en él (&lt;a href=&quot;https://myxterm.org/es/articles/proxmox-client-mac-windows-linux&quot;&gt;cómo se hace&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Consola de Proxmox&lt;/strong&gt;: la pantalla de una máquina virtual en una pestaña, también sin red.&lt;/li&gt;
@@ -123,6 +123,44 @@
 &lt;h3 id=&quot;es-seguro-instalar-myxterm&quot;&gt;¿Es seguro instalar MyXterm?&lt;/h3&gt;
 &lt;p&gt;Los archivos para macOS están firmados y notarizados por Apple. Los de Windows y Linux en GitHub todavía no tienen firma de código, así que Windows puede mostrar un aviso; la versión de Microsoft Store está firmada por Microsoft. Cada archivo tiene una suma SHA-256: &lt;a href=&quot;https://myxterm.org/es/articles/is-myxterm-safe-to-install&quot;&gt;cómo comprobarla&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;¿Algo está mal o falta algo? Se puede escribir en &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; o &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abrir una incidencia&lt;/a&gt;. Solemos corregir en cuestión de horas o días.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Ventanas de tmux como pestañas en MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:es/news/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/es/news/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 abre cada ventana de una sesión de tmux en su propia pestaña, con desplazamiento normal y sin tecla de prefijo, en macOS, Windows y Linux.</summary>
+    <content type="html">&lt;p&gt;tmux mantiene los programas en marcha en un servidor cuando se cae la conexión. En &lt;a href=&quot;https://myxterm.org/es/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;, cada ventana de una sesión de tmux puede abrirse como &lt;strong&gt;una pestaña propia&lt;/strong&gt;, y sus paneles son la división de esa pestaña. Desplazarse, buscar y copiar funciona como en cualquier otra pestaña, sin la tecla de prefijo. Funciona en macOS, Windows y Linux, y es gratis, como todo en MyXterm.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Las ventanas de una sesión de tmux en pestañas de MyXterm, con los paneles de la que está delante como división.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;abrir-una-sesión&quot;&gt;Abrir una sesión&lt;/h2&gt;
+&lt;p&gt;Con una pestaña SSH delante, escriba «tmux» en el cuadro de búsqueda y elija &lt;strong&gt;Sesiones de tmux de este host…&lt;/strong&gt;. Cada sesión está dos veces en la lista:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Su &lt;strong&gt;nombre&lt;/strong&gt; abre una pestaña con tmux tal como se conoce, con su línea de estado y sus propias teclas.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Cada ventana en una pestaña&lt;/strong&gt; abre una pestaña por ventana.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Las últimas filas inician una sesión nueva. Todo va por la conexión que ya existe.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Las sesiones de tmux de un host en MyXterm: cada una se abre en una pestaña, o con cada ventana como pestaña.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;los-cambios-van-en-ambos-sentidos&quot;&gt;Los cambios van en ambos sentidos&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Al dividir una pestaña, tmux divide el panel. Al duplicar una pestaña, tmux abre una ventana. Al cambiar el nombre de una pestaña, la ventana lleva el nombre nuevo.&lt;/li&gt;
+&lt;li&gt;Arrastre la línea entre dos paneles, o haga doble clic en ella para igualar los tamaños. &lt;strong&gt;Cambiar la disposición de la división&lt;/strong&gt; y la ampliación también funcionan.&lt;/li&gt;
+&lt;li&gt;Una ventana que abre un compañero o un programa pasa a ser una pestaña detrás de las demás. Nunca le quita el teclado.&lt;/li&gt;
+&lt;li&gt;Cada panel tiene una barra con el nombre del host. En un host marcado PROD, todos los paneles son PROD.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;nada-termina-por-accidente&quot;&gt;Nada termina por accidente&lt;/h2&gt;
+&lt;p&gt;Cerrar una pestaña solo la aparta: la ventana y sus programas siguen en el servidor. MyXterm pregunta antes de terminar un panel o una ventana. Cuando se cae la conexión, pulse &lt;strong&gt;Reconectar&lt;/strong&gt; en una pestaña, y vuelven todas las pestañas de la sesión, con lo que ocurrió entretanto.&lt;/p&gt;
+&lt;h2 id=&quot;la-parte-de-tmux-que-lo-hace-posible&quot;&gt;La parte de tmux que lo hace posible&lt;/h2&gt;
+&lt;p&gt;tmux tiene un modo de control, &lt;code&gt;tmux -CC&lt;/code&gt;, para programas que muestran sus ventanas a su manera. iTerm2 lo usa en macOS. MyXterm lo usa en macOS, Windows y Linux, y lo inicia por usted.&lt;/p&gt;
+&lt;h2 id=&quot;qué-necesita-y-sus-límites&quot;&gt;Qué necesita, y sus límites&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;tmux 3.2 o posterior en el host, y el motor SSH propio de MyXterm. macOS y Linux empiezan con el OpenSSH del sistema: cámbielo en Editar sesión, SSH avanzado.&lt;/li&gt;
+&lt;li&gt;Las teclas del propio tmux no hacen nada en estas pestañas, y no hay línea de estado. Si las quiere, abra la sesión por su nombre.&lt;/li&gt;
+&lt;li&gt;Se abren como pestañas 40 ventanas como máximo, con 32 paneles como máximo cada una. MyXterm no reconecta estas pestañas por sí solo.&lt;/li&gt;
+&lt;li&gt;Lo probamos a mano desde macOS y Windows 11 con tmux 3.2a, y desde Linux con 3.2a y 3.8, no en una línea lenta.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/es/articles/tmux-windows-as-tabs&quot;&gt;Paso a paso, con una tabla de qué hace qué en tmux&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;MyXterm 1.0.0 está en la &lt;a href=&quot;https://myxterm.org/es/download&quot;&gt;página de descargas&lt;/a&gt;. ¿Su tmux se comporta de otra forma? Escriba en &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; o &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abra un issue&lt;/a&gt; con la versión de tmux. Solemos corregir en horas o días.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>Puerta de enlace RD y varios monitores en MyXterm 1.0</title>

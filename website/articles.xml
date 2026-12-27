@@ -8,6 +8,14 @@
   <updated>2026-12-27T00:00:00Z</updated>
   <author><name>Pavel Stegnii</name></author>
   <entry>
+    <title>tmux windows as native tabs, on Windows, macOS and Linux</title>
+    <id>tag:myxterm.org,2026-12-27:articles/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Open every tmux window of a server in a tab of its own, with native scrolling and no prefix key: what tmux -CC does, the steps, and the limits.</summary>
+  </entry>
+  <entry>
     <title>How to load firmware into a router or switch with a TFTP server on your computer</title>
     <id>tag:myxterm.org,2026-12-27:articles/tftp-server-router-switch-firmware</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/tftp-server-router-switch-firmware"/>

@@ -46,10 +46,10 @@
 &lt;h3 id=&quot;surveiller-vos-serveurs&quot;&gt;Surveiller vos serveurs&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Moniteur d’hôte&lt;/strong&gt; : processeur, mémoire, disque et réseau d’un serveur Linux en bas de la fenêtre pendant que vous travaillez dans son terminal. Un clic ouvre le panneau avec la charge, tous les disques et les processus les plus gourmands. &lt;a href=&quot;https://myxterm.org/fr/articles/monitor-linux-server-over-ssh&quot;&gt;Rien n’est installé sur le serveur&lt;/a&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Conteneurs et tmux&lt;/strong&gt; : shells et journaux des conteneurs docker et podman, et sessions tmux d’un hôte, chacun dans un onglet.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Conteneurs&lt;/strong&gt; : shells et journaux des conteneurs docker et podman, chacun dans un onglet.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Scan du réseau&lt;/strong&gt; : quels hôtes et quels ports répondent dans votre propre réseau. Un clic sur un port ouvre une session (&lt;a href=&quot;https://myxterm.org/fr/articles/find-devices-open-ports-network&quot;&gt;mode d’emploi&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kubernetes&lt;/strong&gt; : shells et journaux des pods à travers un hôte en SSH, sans kubectl sur votre ordinateur (&lt;a href=&quot;https://myxterm.org/fr/articles/kubernetes-pod-shell-without-kubectl&quot;&gt;mode d’emploi&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Fenêtres tmux en onglets&lt;/strong&gt; : chaque fenêtre d’une session dans son propre onglet, ses volets en écran divisé.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Fenêtres tmux en onglets&lt;/strong&gt; : chaque fenêtre d’une session dans son propre onglet, ses volets en écran divisé (&lt;a href=&quot;https://myxterm.org/fr/articles/tmux-windows-as-tabs&quot;&gt;mode d’emploi&lt;/a&gt;, &lt;a href=&quot;https://myxterm.org/fr/news/tmux-windows-as-tabs&quot;&gt;actualité&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Capture de paquets&lt;/strong&gt; sur cet ordinateur ou sur un hôte en SSH, enregistrée dans un fichier pour Wireshark.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Proxmox&lt;/strong&gt; : les machines virtuelles et les conteneurs d’un serveur. Démarrez-en un, éteignez-le ou ouvrez une session vers lui (&lt;a href=&quot;https://myxterm.org/fr/articles/proxmox-client-mac-windows-linux&quot;&gt;mode d’emploi&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Console Proxmox&lt;/strong&gt; : l’écran d’une machine virtuelle dans un onglet, même sans réseau.&lt;/li&gt;
@@ -123,6 +123,44 @@
 &lt;h3 id=&quot;peut-on-installer-myxterm-sans-risque&quot;&gt;Peut-on installer MyXterm sans risque ?&lt;/h3&gt;
 &lt;p&gt;Les fichiers macOS sont signés et notarisés par Apple. Les fichiers Windows et Linux sur GitHub ne sont pas encore signés, Windows peut donc afficher un avertissement ; la version du Microsoft Store est signée par Microsoft. Chaque fichier a une somme SHA-256 : &lt;a href=&quot;https://myxterm.org/fr/articles/is-myxterm-safe-to-install&quot;&gt;comment la vérifier&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Une erreur ou un manque ? Écrivez dans &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;ouvrez un ticket&lt;/a&gt;. Nous corrigeons généralement en quelques heures à quelques jours.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Les fenêtres tmux en onglets dans MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:fr/news/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/fr/news/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 ouvre chaque fenêtre d’une session tmux dans son propre onglet, avec un défilement normal et sans touche préfixe, sous macOS, Windows et Linux.</summary>
+    <content type="html">&lt;p&gt;tmux garde vos programmes en marche sur un serveur quand la connexion tombe. Dans &lt;a href=&quot;https://myxterm.org/fr/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;, chaque fenêtre d’une session tmux peut s’ouvrir dans &lt;strong&gt;son propre onglet&lt;/strong&gt;, et ses volets divisent cet onglet. Vous défilez, cherchez et copiez comme dans tout autre onglet, sans la touche préfixe. Cela marche sous macOS, Windows et Linux, et c’est gratuit, comme tout dans MyXterm.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Les fenêtres d’une session tmux dans des onglets de MyXterm, les volets de celle au premier plan en écran divisé.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;ouvrir-une-session&quot;&gt;Ouvrir une session&lt;/h2&gt;
+&lt;p&gt;Avec un onglet SSH au premier plan, tapez « tmux » dans la zone de recherche et choisissez &lt;strong&gt;Sessions tmux de cet hôte…&lt;/strong&gt;. Chaque session figure deux fois dans la liste :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Son &lt;strong&gt;nom&lt;/strong&gt; ouvre un onglet avec tmux tel que vous le connaissez, avec sa ligne d’état et ses propres touches.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Une fenêtre par onglet&lt;/strong&gt; ouvre un onglet pour chaque fenêtre.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Les dernières lignes démarrent une nouvelle session. Tout passe par la connexion que vous avez déjà.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Les sessions tmux d’un hôte dans MyXterm : chacune s’ouvre dans un onglet, ou avec chaque fenêtre en onglet.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;les-changements-passent-dans-les-deux-sens&quot;&gt;Les changements passent dans les deux sens&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Divisez un onglet, et tmux divise le volet. Dupliquez un onglet, et tmux ouvre une fenêtre. Renommez un onglet, et la fenêtre porte le nouveau nom.&lt;/li&gt;
+&lt;li&gt;Faites glisser la ligne entre deux volets, ou double-cliquez dessus pour des tailles égales. &lt;strong&gt;Changer la disposition du fractionnement&lt;/strong&gt; et le zoom marchent aussi.&lt;/li&gt;
+&lt;li&gt;Une fenêtre qu’un collègue ou un programme ouvre devient un onglet derrière les autres. Elle ne vous prend jamais le clavier.&lt;/li&gt;
+&lt;li&gt;Chaque volet a une barre avec le nom de l’hôte. Sur un hôte marqué PROD, chaque volet est PROD.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;rien-ne-s-arrête-par-accident&quot;&gt;Rien ne s’arrête par accident&lt;/h2&gt;
+&lt;p&gt;Fermer un onglet ne fait que le ranger : la fenêtre et ses programmes continuent sur le serveur. MyXterm demande avant d’arrêter un volet ou une fenêtre. Quand la connexion tombe, appuyez sur &lt;strong&gt;Reconnecter&lt;/strong&gt; dans un onglet, et tous les onglets de la session reviennent, avec ce qui s’est passé entre-temps.&lt;/p&gt;
+&lt;h2 id=&quot;ce-qui-le-permet-dans-tmux&quot;&gt;Ce qui le permet dans tmux&lt;/h2&gt;
+&lt;p&gt;tmux a un mode contrôle, &lt;code&gt;tmux -CC&lt;/code&gt;, pour les programmes qui montrent ses fenêtres à leur façon. iTerm2 l’utilise sous macOS. MyXterm l’utilise sous macOS, Windows et Linux, et le lance pour vous.&lt;/p&gt;
+&lt;h2 id=&quot;ce-qu-il-faut-et-les-limites&quot;&gt;Ce qu’il faut, et les limites&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;tmux 3.2 ou plus récent sur l’hôte, et le moteur SSH propre à MyXterm. macOS et Linux commencent avec l’OpenSSH du système : changez cela dans Modifier la session, SSH avancé.&lt;/li&gt;
+&lt;li&gt;Les touches de tmux lui-même ne font rien dans ces onglets, et il n’y a pas de ligne d’état. Si vous les voulez, ouvrez la session par son nom.&lt;/li&gt;
+&lt;li&gt;Au plus 40 fenêtres s’ouvrent en onglets, avec au plus 32 volets chacune. MyXterm ne reconnecte pas ces onglets de lui-même.&lt;/li&gt;
+&lt;li&gt;Nous l’avons essayé à la main depuis macOS et Windows 11 avec tmux 3.2a, et depuis Linux avec 3.2a et 3.8, pas sur une ligne lente.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/fr/articles/tmux-windows-as-tabs&quot;&gt;Pas à pas, avec un tableau de qui fait quoi dans tmux&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;MyXterm 1.0.0 est sur la &lt;a href=&quot;https://myxterm.org/fr/download&quot;&gt;page de téléchargement&lt;/a&gt;. Votre tmux se comporte autrement ? Écrivez dans &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;ouvrez un ticket&lt;/a&gt; avec la version de tmux. Nous corrigeons généralement en quelques heures à quelques jours.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>Passerelle Bureau à distance et multi-écran dans MyXterm 1.0</title>

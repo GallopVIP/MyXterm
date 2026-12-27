@@ -271,11 +271,11 @@ Host ams1-*
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-3">
         <h3 id="faq-manage-3">كيف أتصل عبر مضيف وسيط؟</h3>
-        <p>استخدم <bdi dir="ltr">ProxyJump</bdi>: الأمر <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J user@bastion user@target</bdi> في سطر الأوامر، أو سطر <bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi>. عندها يفحص حاسوبك المحمول مفتاحي المضيف كليهما، ولا يحتاج مفتاحك الخاص إلى النسخ إلى البوابة.</p>
+        <p>استخدم <bdi dir="ltr">ProxyJump</bdi>: الأمر <bdi dir="ltr">ssh -J user@bastion user@target</bdi> في سطر الأوامر، أو سطر <bdi dir="ltr">ProxyJump</bdi> في <bdi dir="ltr">~/.ssh/config</bdi>. عندها يفحص حاسوبك المحمول مفتاحي المضيف كليهما، ولا يحتاج مفتاحك الخاص إلى النسخ إلى البوابة.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-4">
         <h3 id="faq-manage-4">ماذا أفعل عندما يقول <bdi dir="ltr">SSH</bdi> إن هوية المضيف البعيد قد تغيّرت؟</h3>
-        <p>توقف وتحقق من البصمة الجديدة بطريقة أخرى، مثلًا على وحدة التحكم أو مع الشخص الذي أعاد بناء المضيف. وعندها فقط أزل الإدخال القديم بـ <bdi dir="ltr">ssh-keygen</bdi> -<bdi dir="ltr">R</bdi> ثم اتصل مجددًا.</p>
+        <p>توقف وتحقق من البصمة الجديدة بطريقة أخرى، مثلًا على وحدة التحكم أو مع الشخص الذي أعاد بناء المضيف. وعندها فقط أزل الإدخال القديم بـ <bdi dir="ltr">ssh-keygen -R</bdi> ثم اتصل مجددًا.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-5">
         <h3 id="faq-manage-5">أين ينبغي تخزين كلمات مرور <bdi dir="ltr">SSH</bdi>؟</h3>

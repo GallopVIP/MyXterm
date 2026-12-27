@@ -88,7 +88,7 @@
 echo $DISPLAY        # on the server: something like localhost:10.0
 xclock               # or xeyes: a window should open on the Mac</code></pre>
 
-      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#setup">التشغيل خطوة بخطوة</a></li><li><a href="#xy"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> أو <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi></a></li><li><a href="#problems">المشكلات الشائعة وحلولها</a></li><li><a href="#tahoe">ما الذي تعطل في <bdi dir="ltr">Tahoe</bdi> ومتى أُصلح</a></li><li><a href="#myxterm">تمرير <bdi dir="ltr">X11</bdi> في <bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">macOS</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#setup">التشغيل خطوة بخطوة</a></li><li><a href="#xy"><bdi dir="ltr">ssh -X</bdi> أو <bdi dir="ltr">ssh -Y</bdi></a></li><li><a href="#problems">المشكلات الشائعة وحلولها</a></li><li><a href="#tahoe">ما الذي تعطل في <bdi dir="ltr">Tahoe</bdi> ومتى أُصلح</a></li><li><a href="#myxterm">تمرير <bdi dir="ltr">X11</bdi> في <bdi dir="ltr">MyXterm</bdi> على <bdi dir="ltr">macOS</bdi></a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
 
       <h2 id="setup">التشغيل خطوة بخطوة</h2>
       <ol data-i18n="fact">
@@ -100,7 +100,7 @@ xclock               # or xeyes: a window should open on the Mac</code></pre>
         <li><strong>اتصل باستخدام <code>ssh -X</code></strong> وشغّل برنامج <bdi dir="ltr">X</bdi> صغيرًا مثل <code>xclock</code>. إذا طبع <code>echo $DISPLAY</code> على الخادم لا شيء، فلم يُعدّ التمرير؛ راجع الجدول أدناه.</li>
       </ol>
 
-      <h2 id="xy"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> أو <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi></h2>
+      <h2 id="xy"><bdi dir="ltr">ssh -X</bdi> أو <bdi dir="ltr">ssh -Y</bdi></h2>
       <p data-i18n="fact">يطلب <code>ssh -X</code> تمريرًا <strong>غير موثوق</strong>. تُعامل البرامج البعيدة كعملاء <bdi dir="ltr">X</bdi> غير موثوقين وتُمنع من قراءة ما يخص نوافذك الأخرى أو العبث به، وتنتهي صلاحية رمز الوصول الخاص بها بعد 20 دقيقة؛ وبعد ذلك تُرفض النوافذ الجديدة إلى أن تعيد الاتصال <a class="src" href="#s-man">[4]</a>. أما <code>ssh -Y</code> فيطلب تمريرًا <strong>موثوقًا</strong>: تحصل البرامج البعيدة على وصول كامل إلى شاشتك، مثل البرامج المحلية تمامًا <a class="src" href="#s-man">[4]</a>.</p>
       <p>ابدأ باستخدام <code>-X</code>. بعض البرامج، وغالبًا تلك التي تستخدم <bdi dir="ltr">OpenGL</bdi> أو أطقم أدوات معينة، لا تعمل ضمن هذه القيود وتخرج بخطأ <bdi dir="ltr">X</bdi>؛ وللتعامل معها استخدم <code>-Y</code>، ومع الخوادم الموثوقة فقط، لأن البرنامج البعيد الموثوق قد يراقب المفاتيح التي تكتبها في نوافذ <bdi dir="ltr">X</bdi> الأخرى. وإذا كانت الدقائق العشرون تعيقك، فاضبط <code>ForwardX11Timeout</code> لذلك المضيف <a class="src" href="#s-man">[4]</a>:</p>
       <pre data-i18n="skip"><code>Host build-server.example.com
@@ -149,15 +149,15 @@ xclock               # or xeyes: a window should open on the Mac</code></pre>
       <h2 id="faq">الأسئلة الشائعة</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-1">
         <h3 id="faq-x11-1">هل ما زلت بحاجة إلى <bdi dir="ltr">XQuartz</bdi> على <bdi dir="ltr">macOS 26</bdi>؟</h3>
-        <p>نعم. لا يتضمن <bdi dir="ltr">macOS</bdi> خادم <bdi dir="ltr">X</bdi> خاصًا به، لذا تحتاج البرامج الممرَّرة عبر <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> أو <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi> إلى <bdi dir="ltr">XQuartz</bdi> لرسم نوافذها. صدر <bdi dir="ltr">XQuartz 2.8.7</bdi> في 7 ديسمبر 2026. وبعد التثبيت الأول، سجّل الخروج ثم الدخول ليُضبط <bdi dir="ltr">DISPLAY</bdi>.</p>
+        <p>نعم. لا يتضمن <bdi dir="ltr">macOS</bdi> خادم <bdi dir="ltr">X</bdi> خاصًا به، لذا تحتاج البرامج الممرَّرة عبر <bdi dir="ltr">ssh -X</bdi> أو <bdi dir="ltr">ssh -Y</bdi> إلى <bdi dir="ltr">XQuartz</bdi> لرسم نوافذها. صدر <bdi dir="ltr">XQuartz 2.8.7</bdi> في 7 ديسمبر 2026. وبعد التثبيت الأول، سجّل الخروج ثم الدخول ليُضبط <bdi dir="ltr">DISPLAY</bdi>.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-2">
         <h3 id="faq-x11-2">لماذا تظهر نوافذ <bdi dir="ltr">X11</bdi> سوداء على <bdi dir="ltr">macOS Tahoe</bdi>؟</h3>
         <p>كان في <bdi dir="ltr">macOS</bdi> من 26.0 إلى 26.4 خلل يترك نوافذ <bdi dir="ltr">X11</bdi> سوداء أو قديمة المحتوى بعد تغيير الحجم. أصلحته <bdi dir="ltr">Apple</bdi> في <bdi dir="ltr">macOS 26.5</bdi>. وأُصلح في <bdi dir="ltr">macOS 26.6</bdi> خطأ <bdi dir="ltr">OpenGL</bdi> منفصل صادر عن امتداد <bdi dir="ltr">Apple-DRI</bdi>. حدّث <bdi dir="ltr">macOS</bdi> أولًا؛ فإعداد <bdi dir="ltr">SSH</bdi> لن يفيد.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-3">
-        <h3 id="faq-x11-3">هل أستخدم <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> أم <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi>؟</h3>
-        <p>ابدأ بـ <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi>، وهو تمرير غير موثوق: البرامج البعيدة مقيّدة وينتهي الوصول بعد 20 دقيقة ما لم تغيّر <bdi dir="ltr">ForwardX11Timeout</bdi>. استخدم <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi>، وهو التمرير الموثوق، فقط للبرامج التي تفشل تحت هذه القيود ومع الخوادم الموثوقة فقط.</p>
+        <h3 id="faq-x11-3">هل أستخدم <bdi dir="ltr">ssh -X</bdi> أم <bdi dir="ltr">ssh -Y</bdi>؟</h3>
+        <p>ابدأ بـ <bdi dir="ltr">ssh -X</bdi>، وهو تمرير غير موثوق: البرامج البعيدة مقيّدة وينتهي الوصول بعد 20 دقيقة ما لم تغيّر <bdi dir="ltr">ForwardX11Timeout</bdi>. استخدم <bdi dir="ltr">ssh -Y</bdi>، وهو التمرير الموثوق، فقط للبرامج التي تفشل تحت هذه القيود ومع الخوادم الموثوقة فقط.</p>
       </section>
 
       <h2 id="sources">المصادر</h2>

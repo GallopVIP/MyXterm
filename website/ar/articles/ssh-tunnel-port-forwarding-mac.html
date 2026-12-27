@@ -87,7 +87,7 @@
 
       <p>نفق <bdi dir="ltr">SSH</bdi> على <bdi dir="ltr">Mac</bdi> سطر واحد في <bdi dir="ltr">Terminal</bdi>، إلى أن تحتاج إلى خمسة منها، وإلى تذكّر أيها يعمل، وإلى العثور على عملية <code>ssh</code> شاردة ما زالت تحتجز المنفذ 8080. يشرح هذا المقال الأنواع الثلاثة للتمرير بأمثلة بسيطة، وطريقة حفظها، والأخطاء التي تكشف أكثر مما قصدت، وكيف تتعامل معها علامة التبويب <bdi dir="ltr">Tunnels</bdi> في <bdi dir="ltr">MyXterm</bdi> دون سطر أوامر.</p>
 
-      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#local">محلي: -<bdi dir="ltr">L</bdi></a></li><li><a href="#remote">بعيد: -<bdi dir="ltr">R</bdi></a></li><li><a href="#dynamic"><bdi dir="ltr">SOCKS</bdi>: -<bdi dir="ltr">D</bdi></a></li><li><a href="#config">احفظه في <bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#pitfalls">المزالق</a></li><li><a href="#myxterm"><bdi dir="ltr">Tunnels</bdi> في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">القيود</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="في هذه الصفحة"><strong>في هذه الصفحة</strong><ul><li><a href="#local">محلي: -<bdi dir="ltr">L</bdi></a></li><li><a href="#remote">بعيد: -<bdi dir="ltr">R</bdi></a></li><li><a href="#dynamic"><bdi dir="ltr">SOCKS: -D</bdi></a></li><li><a href="#config">احفظه في <bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#pitfalls">المزالق</a></li><li><a href="#myxterm"><bdi dir="ltr">Tunnels</bdi> في <bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">القيود</a></li><li><a href="#faq">الأسئلة الشائعة</a></li><li><a href="#sources">المصادر</a></li></ul></nav>
 
       <h2 id="local">التمرير المحلي (-<bdi dir="ltr">L</bdi>): منفذ بعيد على جهاز <bdi dir="ltr">Mac</bdi></h2>
       <p>يمكنك الوصول إلى مضيف <bdi dir="ltr">bastion</bdi> عبر <bdi dir="ltr">SSH</bdi>، وخلفه وحدة تحكم ويب لا تصل إليها مباشرة. يجعل التمرير المحلي هذه الوحدة تظهر على جهازك <a class="src" href="#s-ssh">[1]</a>:</p>
@@ -181,7 +181,7 @@
         <p>لا يوفّرها <bdi dir="ltr">macOS</bdi> نفسه: الطريقة المدمجة هي الأمر <bdi dir="ltr">ssh</bdi> أو <bdi dir="ltr">~/.ssh/config</bdi>. أما <bdi dir="ltr">MyXterm</bdi>، وهو مجاني ومفتوح المصدر، ففيه علامة تبويب <bdi dir="ltr">Tunnels</bdi> تحفظ التمريرات المحلية والبعيدة و<bdi dir="ltr">SOCKS</bdi> وتبدؤها وتوقفها بزر.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-st-2">
-        <h3 id="faq-st-2">ما الفرق بين <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">L</bdi> و-<bdi dir="ltr">R</bdi> و-<bdi dir="ltr">D</bdi>؟</h3>
+        <h3 id="faq-st-2">ما الفرق بين <bdi dir="ltr">ssh -L</bdi> و-<bdi dir="ltr">R</bdi> و-<bdi dir="ltr">D</bdi>؟</h3>
         <p>يستمع -<bdi dir="ltr">L</bdi> على حاسوبك ويرسل الاتصالات إلى هدف يستطيع خادم <bdi dir="ltr">SSH</bdi> الوصول إليه. ويستمع -<bdi dir="ltr">R</bdi> على خادم <bdi dir="ltr">SSH</bdi> ويعيد الاتصالات إلى هدف يستطيع حاسوبك الوصول إليه. ويستمع -<bdi dir="ltr">D</bdi> على حاسوبك كوكيل <bdi dir="ltr">SOCKS</bdi>، فيختار كل برنامج هدفه بنفسه.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-st-3">

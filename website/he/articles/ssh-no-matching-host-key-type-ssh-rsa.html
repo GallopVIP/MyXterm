@@ -157,7 +157,7 @@ ssh -G old-switch | grep -i -E 'kexalgorithms|hostkeyalgorithms|ciphers'</code><
       <h2 id="faq">שאלות נפוצות</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-1">
         <h3 id="faq-hk-1">איך מתקנים "<bdi dir="ltr">no matching host key type found. Their offer: ssh-rsa</bdi>"?</h3>
-        <p>הוסיפו <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi> עבור ה־<bdi dir="ltr">host</bdi> הזה בלבד, בבלוק <bdi dir="ltr">Host</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi> או עם <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">o</bdi>. אם מתחברים עם מפתח <bdi dir="ltr">RSA</bdi>, הוסיפו גם <bdi dir="ltr">PubkeyAcceptedAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi>. סימן הפלוס שומר על ברירות המחדל המודרניות בראש הרשימה. אל תשימו את השורות האלה תחת <bdi dir="ltr">Host</bdi> *.</p>
+        <p>הוסיפו <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi> עבור ה־<bdi dir="ltr">host</bdi> הזה בלבד, בבלוק <bdi dir="ltr">Host</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi> או עם <bdi dir="ltr">ssh -o</bdi>. אם מתחברים עם מפתח <bdi dir="ltr">RSA</bdi>, הוסיפו גם <bdi dir="ltr">PubkeyAcceptedAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi>. סימן הפלוס שומר על ברירות המחדל המודרניות בראש הרשימה. אל תשימו את השורות האלה תחת <bdi dir="ltr">Host</bdi> *.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-2">
         <h3 id="faq-hk-2">אפשר להפעיל מחדש את <bdi dir="ltr">ssh-dss</bdi> ב־<bdi dir="ltr">macOS 26</bdi>?</h3>

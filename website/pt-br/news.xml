@@ -46,10 +46,10 @@
 &lt;h3 id=&quot;acompanhar-seus-servidores&quot;&gt;Acompanhar seus servidores&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Monitor de host&lt;/strong&gt;: CPU, memória, disco e rede de um servidor Linux na parte de baixo da janela enquanto você trabalha no terminal dele. Um clique abre o painel com a carga, todos os discos e os processos que mais consomem. &lt;a href=&quot;https://myxterm.org/pt-br/articles/monitor-linux-server-over-ssh&quot;&gt;Nada é instalado no servidor&lt;/a&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Contêineres e tmux&lt;/strong&gt;: shells e logs de contêineres docker e podman, e as sessões tmux de um host, cada um em uma aba.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Contêineres&lt;/strong&gt;: shells e logs de contêineres docker e podman, cada um em uma aba.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Varredura de rede&lt;/strong&gt;: quais hosts e portas respondem na sua própria rede. Um clique em uma porta abre uma sessão (&lt;a href=&quot;https://myxterm.org/pt-br/articles/find-devices-open-ports-network&quot;&gt;como fazer&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kubernetes&lt;/strong&gt;: shells e logs de pods através de um host por SSH, sem kubectl no seu computador (&lt;a href=&quot;https://myxterm.org/pt-br/articles/kubernetes-pod-shell-without-kubectl&quot;&gt;como fazer&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Janelas do tmux como abas&lt;/strong&gt;: cada janela de uma sessão em uma aba própria, com os painéis em tela dividida.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Janelas do tmux como abas&lt;/strong&gt;: cada janela de uma sessão em uma aba própria, com os painéis em tela dividida (&lt;a href=&quot;https://myxterm.org/pt-br/articles/tmux-windows-as-tabs&quot;&gt;como fazer&lt;/a&gt;, &lt;a href=&quot;https://myxterm.org/pt-br/news/tmux-windows-as-tabs&quot;&gt;notícia&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Captura de pacotes&lt;/strong&gt; neste computador ou em um host por SSH, salva como arquivo para o Wireshark.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Proxmox&lt;/strong&gt;: as máquinas virtuais e os contêineres de um servidor. Inicie um, desligue-o ou abra uma sessão nele (&lt;a href=&quot;https://myxterm.org/pt-br/articles/proxmox-client-mac-windows-linux&quot;&gt;como fazer&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Console do Proxmox&lt;/strong&gt;: a tela de uma máquina virtual em uma aba, mesmo sem rede.&lt;/li&gt;
@@ -123,6 +123,44 @@
 &lt;h3 id=&quot;é-seguro-instalar-o-myxterm&quot;&gt;É seguro instalar o MyXterm?&lt;/h3&gt;
 &lt;p&gt;Os arquivos para macOS são assinados e notarizados pela Apple. Os arquivos para Windows e Linux no GitHub ainda não têm assinatura de código, por isso o Windows pode mostrar um aviso; a versão da Microsoft Store é assinada pela Microsoft. Todo arquivo tem uma soma SHA-256: &lt;a href=&quot;https://myxterm.org/pt-br/articles/is-myxterm-safe-to-install&quot;&gt;como conferir&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Algo errado ou faltando? Escreva no &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abra uma issue&lt;/a&gt;. Em geral corrigimos em horas ou dias.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Janelas do tmux como abas no MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:pt-br/news/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/pt-br/news/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>O MyXterm 1.0 abre cada janela de uma sessão do tmux em uma aba própria, com rolagem normal e sem tecla de prefixo, no macOS, Windows e Linux.</summary>
+    <content type="html">&lt;p&gt;O tmux mantém seus programas rodando em um servidor quando a conexão cai. No &lt;a href=&quot;https://myxterm.org/pt-br/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt;, cada janela de uma sessão do tmux pode abrir como &lt;strong&gt;uma aba própria&lt;/strong&gt;, e os painéis dela são a divisão dessa aba. Você rola, busca e copia como em qualquer outra aba, sem a tecla de prefixo. Funciona no macOS, Windows e Linux, e é grátis, como tudo no MyXterm.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;As janelas de uma sessão do tmux em abas do MyXterm, com os painéis da que está na frente em tela dividida.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;abrir-uma-sessão&quot;&gt;Abrir uma sessão&lt;/h2&gt;
+&lt;p&gt;Com uma aba SSH na frente, digite “tmux” na caixa de busca e escolha &lt;strong&gt;Sessões do tmux deste host…&lt;/strong&gt;. Cada sessão aparece duas vezes na lista:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;O &lt;strong&gt;nome&lt;/strong&gt; dela abre uma aba com o tmux como você o conhece, com a linha de status e as teclas dele.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Cada janela em uma aba&lt;/strong&gt; abre uma aba para cada janela.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;As últimas linhas iniciam uma nova sessão. Tudo passa pela conexão que você já tem.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;As sessões do tmux de um host no MyXterm: cada uma abre em uma aba, ou com cada janela como aba.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;as-mudanças-valem-nos-dois-sentidos&quot;&gt;As mudanças valem nos dois sentidos&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Divida uma aba, e o tmux divide o painel. Duplique uma aba, e o tmux abre uma janela. Renomeie uma aba, e a janela ganha o novo nome.&lt;/li&gt;
+&lt;li&gt;Arraste a linha entre dois painéis, ou clique duas vezes nela para tamanhos iguais. &lt;strong&gt;Alterar layout da divisão&lt;/strong&gt; e a ampliação também funcionam.&lt;/li&gt;
+&lt;li&gt;Uma janela que um colega ou um programa abre vira uma aba atrás das outras. Ela nunca tira o teclado de você.&lt;/li&gt;
+&lt;li&gt;Cada painel tem uma barra com o nome do host. Em um host marcado como PROD, todos os painéis são PROD.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;nada-termina-por-acidente&quot;&gt;Nada termina por acidente&lt;/h2&gt;
+&lt;p&gt;Fechar uma aba só a guarda: a janela e seus programas continuam no servidor. O MyXterm pergunta antes de encerrar um painel ou uma janela. Quando a conexão cair, clique em &lt;strong&gt;Reconectar&lt;/strong&gt; em uma aba, e todas as abas da sessão voltam, com o que aconteceu nesse meio-tempo.&lt;/p&gt;
+&lt;h2 id=&quot;a-parte-do-tmux-por-trás-disso&quot;&gt;A parte do tmux por trás disso&lt;/h2&gt;
+&lt;p&gt;O tmux tem um control mode, &lt;code&gt;tmux -CC&lt;/code&gt;, para programas que mostram as janelas dele do seu jeito. O iTerm2 o usa no macOS. O MyXterm o usa no macOS, Windows e Linux, e o inicia para você.&lt;/p&gt;
+&lt;h2 id=&quot;o-que-é-preciso-e-os-limites&quot;&gt;O que é preciso, e os limites&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;tmux 3.2 ou mais recente no host, e o motor SSH do próprio MyXterm. macOS e Linux começam com o OpenSSH do sistema: mude isso em Editar sessão, SSH avançado.&lt;/li&gt;
+&lt;li&gt;As teclas do próprio tmux não fazem nada nessas abas, e não há linha de status. Se quiser isso, abra a sessão pelo nome.&lt;/li&gt;
+&lt;li&gt;No máximo 40 janelas abrem como abas, com no máximo 32 painéis cada. O MyXterm não reconecta essas abas sozinho.&lt;/li&gt;
+&lt;li&gt;Testamos à mão no macOS e no Windows 11 com o tmux 3.2a, e no Linux com o 3.2a e o 3.8, não em uma linha lenta.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/pt-br/articles/tmux-windows-as-tabs&quot;&gt;Passo a passo, com uma tabela do que faz o quê no tmux&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;O MyXterm 1.0.0 está na &lt;a href=&quot;https://myxterm.org/pt-br/download&quot;&gt;página de download&lt;/a&gt;. O seu tmux se comporta de outro jeito? Escreva em &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; ou &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;abra uma issue&lt;/a&gt; com a versão do tmux. Normalmente corrigimos em horas ou dias.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>RD Gateway e vários monitores no MyXterm 1.0</title>

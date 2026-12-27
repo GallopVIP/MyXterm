@@ -271,11 +271,11 @@ Host ams1-*
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-3">
         <h3 id="faq-manage-3">איך מתחברים דרך <bdi dir="ltr">jump host</bdi>?</h3>
-        <p>השתמשו ב־<bdi dir="ltr">ProxyJump: ssh</bdi> -<bdi dir="ltr">J user@bastion user@target</bdi> בשורת הפקודה, או שורת <bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi>. המחשב הנייד שלכם בודק אז את שני ה־<bdi dir="ltr">host keys</bdi>, והמפתח הפרטי לא צריך להיות מועתק ל־<bdi dir="ltr">bastion</bdi>.</p>
+        <p>השתמשו ב־<bdi dir="ltr">ProxyJump: ssh -J user@bastion user@target</bdi> בשורת הפקודה, או שורת <bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi>. המחשב הנייד שלכם בודק אז את שני ה־<bdi dir="ltr">host keys</bdi>, והמפתח הפרטי לא צריך להיות מועתק ל־<bdi dir="ltr">bastion</bdi>.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-4">
         <h3 id="faq-manage-4">מה עושים כש־<bdi dir="ltr">SSH</bdi> אומר שזיהוי ה־<bdi dir="ltr">host</bdi> המרוחק השתנה?</h3>
-        <p>עצרו ובדקו את ה־<bdi dir="ltr">fingerprint</bdi> החדש בדרך אחרת, למשל בקונסולה או אצל מי שבנה את ה־<bdi dir="ltr">host</bdi> מחדש. רק אז הסירו את הרשומה הישנה עם <bdi dir="ltr">ssh-keygen</bdi> -<bdi dir="ltr">R</bdi> והתחברו שוב.</p>
+        <p>עצרו ובדקו את ה־<bdi dir="ltr">fingerprint</bdi> החדש בדרך אחרת, למשל בקונסולה או אצל מי שבנה את ה־<bdi dir="ltr">host</bdi> מחדש. רק אז הסירו את הרשומה הישנה עם <bdi dir="ltr">ssh-keygen -R</bdi> והתחברו שוב.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-manage-5">
         <h3 id="faq-manage-5">איפה לשמור סיסמאות <bdi dir="ltr">SSH</bdi>?</h3>
