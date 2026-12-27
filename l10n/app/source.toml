@@ -89,7 +89,7 @@ files = ["apps/desktop/src/tunnels_view.rs"]
 [msg.00f972bbcec95bce]
 kind = "plain"
 src = "Signed by somebody who isn't in the team, key {code}."
-files = ["apps/desktop/src/teams_page.rs"]
+files = ["apps/desktop/src/teams_ask.rs", "apps/desktop/src/teams_page.rs"]
 
 [msg.01033134bf649995]
 kind = "plain"
@@ -5233,6 +5233,11 @@ kind = "plain"
 ctx = "host monitor"
 src = "Show in the status bar"
 files = ["apps/desktop/src/sidebar_monitor.rs"]
+
+[msg.2b32e9a3aa94c11e]
+kind = "plain"
+src = "What you typed while tmux was connecting was not sent. Stop for a moment, then type it again."
+files = ["apps/desktop/src/terminal_view.rs"]
 
 [msg.2b36498da341a17a]
 kind = "plain"

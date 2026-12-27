@@ -79,7 +79,8 @@ It doesn't reconnect by itself.
 - At most 40 windows open as tabs, and a window with more than 32 panes can't be shown: a tab that has 32 keeps them, further
   ones stay hidden.
 - What you type before tmux has answered, and MyXterm has seen that it is the session you chose, is dropped, not kept for
-  later; the bar says "connecting" until then. A host that asks something first (a second sign-in in a start script) can't
+  later; the bar says "connecting" until then. The rest of a line that began before that is dropped too, until you stop
+  typing for half a second or click: otherwise "echo rm x" could run as "rm x". A host that asks something first (a second sign-in in a start script) can't
   be answered there: open the session in one terminal.
 - ZMODEM transfers don't work inside tmux.
 

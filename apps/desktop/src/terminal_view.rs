@@ -833,6 +833,8 @@ pub struct TerminalView {
     /// Enter acknowledges only after a second of quiet, so an Enter typed into the old shell doesn't).
     held_since: Option<std::time::Instant>,
     dropped_at: Option<std::time::Instant>,
+    /// When a key was last dropped whose line began before the connection took any ([`Self::rest_of_a_cut_line`]).
+    cut: Option<std::time::Instant>,
     /// Keeps typed text away from the reconnect bar.
     bar_guard: crate::reconnect::KeyGuard,
     /// The transcript before the first automatic try of this run (Fable code review S13): every try starts from it,
@@ -904,6 +906,13 @@ fn chars(bytes: &[u8]) -> usize {
 fn remote_command_type_ahead() -> &'static str {
     myxterm_l10n::tr!(
         "Keys typed while connecting were not sent: this session runs its remote command instead of the login shell, and it may ask for a password first."
+    )
+}
+
+/// The pane's note for keys typed before the tmux session is there.
+fn tmux_type_ahead() -> &'static str {
+    myxterm_l10n::tr!(
+        "What you typed while tmux was connecting was not sent. Stop for a moment, then type it again."
     )
 }
 
@@ -1609,6 +1618,7 @@ impl TerminalView {
             auto_aborted: false,
             held_since: None,
             dropped_at: None,
+            cut: None,
             bar_guard: Default::default(),
             auto_base: None,
             #[cfg(test)]
@@ -2807,6 +2817,7 @@ impl TerminalView {
             && (remote_command(&self.identity).is_some() || self.identity.container().is_some())
         {
             self.drop_type_ahead(cx);
+            self.cut = Some(std::time::Instant::now());
             self.add_note(NoteLevel::Info, remote_command_type_ahead().into(), cx);
             return false;
         }
@@ -2817,6 +2828,7 @@ impl TerminalView {
         // The rest of a line typed at the old shell never runs in a new PROD one (Fable FEWER_STEPS_R1, P3 M2).
         if self.link.prod() && self.link.attempts() > 0 {
             self.drop_type_ahead(cx);
+            self.cut = Some(std::time::Instant::now());
             self.add_note(NoteLevel::Info, prod_reconnect_type_ahead().into(), cx);
             return false;
         }
@@ -3305,6 +3317,21 @@ impl TerminalView {
         cx.notify();
     }
 
+    /// The beginning of this line was dropped while the pane connected, so its rest is dropped too, until typing has
+    /// paused: "echo rm x" must not run as "rm x".
+    fn rest_of_a_cut_line(&mut self, cx: &mut Context<Self>) -> bool {
+        let now = std::time::Instant::now();
+        if !self.exited && self.tmux().is_some_and(|s| !s.client.accepted()) {
+            self.cut = Some(now);
+            self.add_note(NoteLevel::Info, tmux_type_ahead().into(), cx);
+            return true;
+        }
+        self.cut = (self.cut)
+            .filter(|t| now.saturating_duration_since(*t) < crate::auth_card::TYPE_AHEAD_GRACE)
+            .map(|_| now);
+        self.cut.is_some()
+    }
+
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
         self.bar_guard.typed(std::time::Instant::now());
@@ -3347,6 +3374,9 @@ impl TerminalView {
             return;
         }
         if self.locked_out(cx) {
+            return;
+        }
+        if self.rest_of_a_cut_line(cx) {
             return;
         }
         if self.slow_keys(&bytes, cx) {
@@ -4011,6 +4041,7 @@ impl TerminalView {
         let was_focused = self.mouse_focused(window, cx);
         window.focus(&self.focus, cx);
         self.tmux_free();
+        self.cut = None;
         self.suggest_close_list();
         // A press always starts afresh: a thumb drag whose release was never seen ends here.
         self.sb.drag = None;
@@ -11433,6 +11464,16 @@ mod type_ahead_tests {
         tx.try_send(connected()).expect("queue");
         settle(cx);
         assert_eq!(wire.text(), "");
+        // The rest of that line is no command of its own; after a pause, or a click, typing goes on.
+        type_line(&term, cx, "rm x", true);
+        settle(cx);
+        assert_eq!(wire.text(), "");
+        term.update(cx, |t, _| {
+            t.cut = t.cut.map(|c| c - 2 * crate::auth_card::TYPE_AHEAD_GRACE);
+        });
+        type_line(&term, cx, "ls", true);
+        settle(cx);
+        assert_eq!(wire.text(), "ls\r");
     }
 
     /// The same through the pane's own typing path, with the whole line (QA's `echo qa157`).

@@ -5337,6 +5337,11 @@ src = "Show in the status bar"
 tgt = "Показывать в строке состояния"
 draft = "machine"
 
+[msg.2b32e9a3aa94c11e]
+src = "What you typed while tmux was connecting was not sent. Stop for a moment, then type it again."
+tgt = "То, что вы набрали, пока tmux подключался, не отправлено. Подождите секунду и наберите ещё раз."
+draft = "machine"
+
 [msg.2b36498da341a17a]
 ctx = "key size"
 src_one = "{n} bit"
