@@ -76,6 +76,7 @@
 &lt;li&gt;&lt;strong&gt;ייבוא מתשע תוכנות נוספות&lt;/strong&gt;: Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY ו־Remote Desktop Connection Manager. גם טבלאות CSV עובדות. סיסמאות מ־MobaXterm עוברות אם תבקשו.&lt;/li&gt;
 &lt;li&gt;גיבויים, sessions שנמחקו לאחרונה, וסנכרון דרך תיקייה שלכם, כבוי כברירת מחדל.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;מכשירי Tailscale&lt;/strong&gt; כרשימה: התחברו ב־SSH, או שמרו מכשיר כ־session (&lt;a href=&quot;https://myxterm.org/he/articles/tailscale-devices-ssh-client&quot;&gt;איך עושים&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;תיקיות צוות&lt;/strong&gt;: שתפו sessions דרך תיקייה שכבר יש לצוות. סיסמאות ומפתחות אף פעם לא משותפים.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;להתאים-לעצמכם&quot;&gt;להתאים לעצמכם&lt;/h3&gt;
 &lt;ul&gt;

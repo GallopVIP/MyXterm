@@ -2852,6 +2852,18 @@ fact = true
 src = "Keep sessions, folders, labels and snippets the same on your computers through a folder you choose, such as iCloud Drive, OneDrive, Dropbox, Syncthing or a network share. The files are encrypted, and there is no account and no server of ours. It was tried with ordinary folders, not yet with the real cloud programs."
 tgt = "שמרו sessions, תיקיות, תוויות ו־snippets זהים במחשבים שלכם דרך תיקייה שתבחרו, כמו iCloud Drive, OneDrive, Dropbox, Syncthing או שיתוף רשת. הקבצים מוצפנים, ואין חשבון ואין שרת שלנו. זה נוסה עם תיקיות רגילות, עדיין לא עם תוכנות הענן האמיתיות."
 
+[segments.cf3b89ab6c19]
+pages = ["features"]
+fact = true
+src = '''Team folders <span class="plate plate-muted">off by default</span>'''
+tgt = '''תיקיות צוות <span class="plate plate-muted">כבוי כברירת מחדל</span>'''
+
+[segments.9cc2731a9d4e]
+pages = ["features"]
+fact = true
+src = "Settings, Teams: share sessions through a folder the team already has. There is no account and no server. Passwords, keys and commands are never shared, and a new or moved session asks before its first connection."
+tgt = "Settings, Teams: שתפו sessions דרך תיקייה שכבר יש לצוות. אין חשבון ואין שרת. סיסמאות, מפתחות ופקודות לעולם לא משותפים, ו־session חדש או כזה שהועבר שואל לפני החיבור הראשון."
+
 [segments.3664895579f0]
 pages = ["features"]
 fact = true
@@ -2863,6 +2875,16 @@ pages = ["features"]
 fact = true
 src = "One file with everything, or a CSV table of your sessions. Neither is encrypted."
 tgt = "קובץ אחד עם הכול, או טבלת CSV של ה־sessions שלכם. אף אחד מהם לא מוצפן."
+
+[segments.b9d17a6368ce]
+pages = ["features"]
+src = "Settings, Teams in MyXterm: a team folder and the sessions that come from it."
+tgt = "Settings, Teams ב־MyXterm: תיקיית צוות וה־sessions שמגיעים ממנה."
+
+[segments.e83bcec6cb6f]
+pages = ["features"]
+src = '''A team folder. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''תיקיית צוות. נתוני הדגמה. <span class="view-hint">הצגת החלון המלא</span>'''
 
 [segments.2958e58d0ca0]
 pages = ["features"]
@@ -2998,12 +3020,6 @@ pages = ["features"]
 fact = true
 src = "A lock for the program after some idle time"
 tgt = "נעילה של התוכנית אחרי זמן ללא פעילות"
-
-[segments.75214065ea74]
-pages = ["features"]
-fact = true
-src = "Shared sessions for a team"
-tgt = "sessions משותפים לצוות"
 
 [segments.11b08c76ee65]
 pages = ["features"]
@@ -6645,11 +6661,11 @@ fact = true
 src = "Does MyXterm replace Royal TS or Remote Desktop Manager?"
 tgt = "האם MyXterm מחליף את Royal TS או את Remote Desktop Manager?"
 
-[segments.fd8e94168415]
+[segments.ae003610711f]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works."
-tgt = "למסופים ולקבצים, כן. לשולחנות עבודה מרוחקים יש לו Remote Desktop Gateway, וב־Mac או ב־PC עם Windows גם כמה מסכים ל־session אחד. אין לו שיתוף לצוות. פורמט הייצוא של אף אחת משתי התוכנות לא מפורסם; טבלת CSV עובדת."
+src = "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. A team can share sessions through a folder, but no passwords. Neither program's export format is published; a CSV table works."
+tgt = "למסופים ולקבצים, כן. לשולחנות עבודה מרוחקים יש לו Remote Desktop Gateway, וב־Mac או ב־PC עם Windows גם כמה מסכים ל־session אחד. צוות יכול לשתף sessions דרך תיקייה, אבל לא סיסמאות. פורמט הייצוא של אף אחת משתי התוכנות לא מפורסם; טבלת CSV עובדת."
 
 [segments.caf85b0888d7]
 pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/terminal-background-image-ssh", "articles/monitor-linux-server-over-ssh", "articles/x-server-windows-x11-forwarding", "articles/move-mremoteng-rdcman-remmina-sessions", "articles/vnc-client-mac-windows-linux", "articles/ai-coding-agent-ssh-access-mcp", "articles/ftp-s3-client-with-ssh", "articles/free-rdp-client-mac", "articles/tftp-server-router-switch-firmware", "articles/find-devices-open-ports-network", "articles/tailscale-devices-ssh-client", "articles/proxmox-client-mac-windows-linux", "articles/kubernetes-pod-shell-without-kubectl", "articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain", "articles/sftp-side-panel-ssh-terminal", "articles/move-securecrt-sessions", "articles/ssh-clients-compared"]
@@ -7058,6 +7074,11 @@ pages = ["faq"]
 src = '''<a href="#packet-capture">Can I capture packets on a remote server?</a>'''
 tgt = '''<a href="#packet-capture">אפשר ללכוד מנות בשרת מרוחק?</a>'''
 
+[segments.09b5c9aac9da]
+pages = ["faq"]
+src = '''<a href="#team">Can a team share sessions?</a>'''
+tgt = '''<a href="#team">האם צוות יכול לשתף sessions?</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7341,6 +7362,18 @@ pages = ["faq"]
 fact = true
 src = "Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture."
 tgt = "כן. Network tools, Packet capture מפעיל tcpdump או dumpcap על host עם Linux, BSD או macOS דרך לשונית ה־SSH שלו, ושומר במחשב שלכם קובץ ‎.pcap עבור Wireshark. חיבור ה־SSH שלכם עצמו נשאר מחוץ ללכידה. התוכנה צריכה להיות כבר ב־host, ולחשבון צריכה להיות הרשאה ללכוד."
+
+[segments.c38d0d4762df]
+pages = ["faq"]
+fact = true
+src = "Can a team share sessions?"
+tgt = "האם צוות יכול לשתף sessions?"
+
+[segments.69ff3b76feb0]
+pages = ["faq"]
+fact = true
+src = "Yes, through a folder the team already has, without an account or a server. You set it up in Settings, Teams; until then it is off. Passwords, keys and commands are never shared, so everybody signs in with their own. A new session, and one that now leads elsewhere, asks before it connects."
+tgt = "כן, דרך תיקייה שכבר יש לצוות, בלי חשבון ובלי שרת. מגדירים את זה ב־Settings, Teams; עד אז זה כבוי. סיסמאות, מפתחות ופקודות לעולם לא משותפים, כך שכל אחד נכנס עם שלו. session חדש, או כזה שמוביל עכשיו למקום אחר, שואל לפני החיבור."
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7883,12 +7916,6 @@ fact = true
 src = '''Direct device-to-device transfer <span class="st st-planned">planned</span> <span class="id">XFER-104</span>'''
 tgt = '''העברה ישירה בין מכשירים <span class="st st-planned">מתוכנן</span> <span class="id">XFER-104</span>'''
 
-[segments.9b894d4fa3ac]
-pages = ["roadmap"]
-fact = true
-src = '''Team connection sharing, without sharing secrets <span class="st st-planned">planned</span> <span class="id">TEAM-001</span>'''
-tgt = '''שיתוף חיבורים בצוות, בלי לשתף סודות <span class="st st-planned">מתוכנן</span> <span class="id">TEAM-001</span>'''
-
 [segments.4c79561d667d]
 pages = ["roadmap"]
 fact = true
@@ -8020,6 +8047,12 @@ pages = ["roadmap"]
 fact = true
 src = "<strong>Packet capture:</strong> on this computer or on a host over SSH, as a file for Wireshark"
 tgt = "<strong>לכידת מנות:</strong> במחשב הזה או ב־host דרך SSH, כקובץ עבור Wireshark"
+
+[segments.569f8bef8ad7]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Team folders:</strong> sessions shared through a folder the team already has, never passwords"
+tgt = "<strong>תיקיות צוות:</strong> sessions משותפים דרך תיקייה שכבר יש לצוות, אף פעם לא סיסמאות"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -11282,11 +11315,11 @@ fact = true
 src = '''Share connection lists without personal credentials; sync through a network share or cloud storage; Royal Server can host documents <a href="#s-royal" class="src">[1]</a>'''
 tgt = '''שיתוף רשימות חיבורים בלי פרטי הזדהות אישיים; סנכרון דרך שיתוף רשת או אחסון בענן; Royal Server יכול לארח מסמכים <a href="#s-royal" class="src">[1]</a>'''
 
-[segments.4ae1ba9413ab]
+[segments.5ea7ea8afd85]
 pages = ["royal-ts-alternative"]
 fact = true
-src = "No sharing. You can keep your own computers the same through a folder of your choice"
-tgt = "אין שיתוף. אפשר לשמור את המחשבים שלכם זהים דרך תיקייה שתבחרו"
+src = "Sessions through a folder the team already has, without passwords"
+tgt = "sessions דרך תיקייה שכבר יש לצוות, בלי סיסמאות"
 
 [segments.4f3b220bb3c9]
 pages = ["royal-ts-alternative"]
@@ -11394,11 +11427,11 @@ fact = true
 src = "Does MyXterm replace Royal TS?"
 tgt = "האם MyXterm מחליף את Royal TS?"
 
-[segments.e78187d5e411]
+[segments.8bc94a01a98b]
 pages = ["royal-ts-alternative"]
 fact = true
-src = "For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types and no team sharing. For SSH, SFTP, Telnet and serial it is a free option."
-tgt = "למסופים ולקבצים, ול־RDP ו־VNC בלשוניות בתוך המגבלות שלמעלה. אין לו סוגי חיבור לניהול Windows ואין שיתוף לצוות. ל־SSH, SFTP, Telnet ופורט טורי הוא אפשרות חינמית."
+src = "For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types, and it shares sessions with a team but no passwords. For SSH, SFTP, Telnet and serial it is a free option."
+tgt = "למסופים ולקבצים, ול־RDP ו־VNC בלשוניות בתוך המגבלות שלמעלה. אין לו סוגי חיבור לניהול Windows, והוא משתף עם צוות sessions אבל לא סיסמאות. ל־SSH, SFTP, Telnet ופורט טורי הוא אפשרות חינמית."
 
 [segments.968c9f915174]
 pages = ["royal-ts-alternative", "royal-ts-license-key"]
@@ -11622,11 +11655,11 @@ fact = true
 src = '''Shared connections, credentials and access controls for teams <a href="#s-rdm" class="src">[1]</a>'''
 tgt = '''חיבורים, פרטי הזדהות ובקרות גישה משותפים לצוותים <a href="#s-rdm" class="src">[1]</a>'''
 
-[segments.19035ce25a1d]
+[segments.17230ded4ac9]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "None. You can keep your own computers the same through a folder of your choice"
-tgt = "אין. אפשר לשמור את המחשבים שלכם זהים דרך תיקייה שתבחרו"
+src = "Sessions through a folder the team already has, without passwords. No shared vault and no server"
+tgt = "sessions דרך תיקייה שכבר יש לצוות, בלי סיסמאות. אין כספת משותפת ואין שרת"
 
 [segments.30b0db167b46]
 pages = ["remote-desktop-manager-alternative", "remmina-alternative"]
@@ -11734,11 +11767,11 @@ fact = true
 src = "Is MyXterm a free alternative to Remote Desktop Manager?"
 tgt = "האם MyXterm הוא חלופה חינמית ל־Remote Desktop Manager?"
 
-[segments.ef7777de9084]
+[segments.71936eaf31ad]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It has no team sharing and far fewer protocols, and no human or third-party security audit."
-tgt = "לעבודה של אדם אחד, הוא יכול להיות: SSH, SFTP, Telnet ופורט טורי, ו־RDP ו־VNC בלשוניות. MyXterm חינמי ובקוד פתוח בלי מהדורות. אין בו שיתוף לצוות ויש בו הרבה פחות פרוטוקולים, ולא נעשתה לו ביקורת אבטחה של אדם או של צד שלישי."
+src = "For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It shares sessions with a team but no passwords, and it has far fewer protocols and no human or third-party security audit."
+tgt = "לעבודה של אדם אחד, הוא יכול להיות: SSH, SFTP, Telnet ופורט טורי, ו־RDP ו־VNC בלשוניות. MyXterm חינמי ובקוד פתוח בלי מהדורות. הוא משתף עם צוות sessions אבל לא סיסמאות, יש בו הרבה פחות פרוטוקולים, ולא נעשתה לו ביקורת אבטחה של אדם או של צד שלישי."
 
 [segments.1409b418f7ed]
 pages = ["remote-desktop-manager-alternative"]
@@ -11758,11 +11791,11 @@ fact = true
 src = "Does MyXterm share connections with a team?"
 tgt = "האם MyXterm משתף חיבורים עם צוות?"
 
-[segments.f37a57bd10ef]
+[segments.4886f9e24ef0]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "No. MyXterm has no shared vault and no server."
-tgt = "לא. ל־MyXterm אין כספת משותפת ואין שרת."
+src = "Yes, through a folder the team already has, but without passwords. MyXterm has no shared vault and no server."
+tgt = "כן, דרך תיקייה שכבר יש לצוות, אבל בלי סיסמאות. ל־MyXterm אין כספת משותפת ואין שרת."
 
 [segments.bdc39681d181]
 pages = ["remote-desktop-manager-alternative"]
@@ -15215,11 +15248,11 @@ fact = true
 src = '''Share connection lists without personal credentials; sync documents through a network share or cloud storage; Royal Server can host documents <a href="#s-royal" class="src">[1]</a>'''
 tgt = '''שיתוף רשימות חיבורים ללא פרטי הזדהות אישיים; סנכרון מסמכים דרך שיתוף רשת או אחסון בענן; Royal Server יכול לאחסן מסמכים <a href="#s-royal" class="src">[1]</a>'''
 
-[segments.4f1d24321251]
+[segments.89764878ea89]
 pages = ["royal-ts-license-key"]
 fact = true
-src = "None: no shared documents and no mobile apps. Your own computers can share sessions through a folder you choose"
-tgt = "אין: בלי מסמכים משותפים ובלי אפליקציות לנייד. המחשבים שלכם יכולים לשתף sessions דרך תיקייה שתבחרו"
+src = "Sessions through a folder the team already has, without passwords. No mobile apps"
+tgt = "sessions דרך תיקייה שכבר יש לצוות, בלי סיסמאות. אין אפליקציות לנייד"
 
 [segments.7b9708da633c]
 pages = ["royal-ts-license-key"]
@@ -15453,22 +15486,22 @@ fact = true
 src = '''Shared vaults and access control in the Team edition <a href="#s-rdm" class="src">[1]</a>'''
 tgt = '''כספות משותפות ובקרת גישה במהדורת Team <a href="#s-rdm" class="src">[1]</a>'''
 
-[segments.e8d87e30892c]
+[segments.2c9e6cc7e5c6]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "None: no shared vault, no permissions, no server"
-tgt = "אין: ללא כספת משותפת, ללא הרשאות וללא שרת"
+src = "Sessions through a folder the team already has; no shared vault and no server"
+tgt = "sessions דרך תיקייה שכבר יש לצוות; אין כספת משותפת ואין שרת"
 
 [segments.09bce3cfb814]
 pages = ["remote-desktop-manager-license-key"]
 src = "When is Remote Desktop Manager the better choice?"
 tgt = "מתי Remote Desktop Manager היא הבחירה הטובה יותר?"
 
-[segments.27398d37ee9c]
+[segments.3ffcb61d8575]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm has no sharing."
-tgt = "<strong>אתם משתפים בצוות חיבורים וסיסמאות מורשות</strong>, עם בקרות גישה. ל־MyXterm אין שיתוף."
+src = "<strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm shares sessions, never passwords."
+tgt = "<strong>אתם משתפים בצוות חיבורים וסיסמאות מורשות</strong>, עם בקרות גישה. MyXterm משתף sessions, אף פעם לא סיסמאות."
 
 [segments.3cf0d54bc658]
 pages = ["remote-desktop-manager-license-key"]
@@ -15511,11 +15544,11 @@ fact = true
 src = "Can MyXterm share connections with a team?"
 tgt = "האם MyXterm יכולה לשתף חיבורים עם צוות?"
 
-[segments.9e431edea382]
+[segments.932205b4f039]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "No. MyXterm has no shared vault, no permissions and no server. For team sharing, RDM's Team edition does that."
-tgt = "לא. ל־MyXterm אין כספת משותפת, אין הרשאות ואין שרת. לשיתוף בצוות, מהדורת Team של RDM עושה זאת."
+src = "Connections, yes, through a folder the team already has. Passwords, no: there is no shared vault and no server. For those, RDM's Team edition does it."
+tgt = "חיבורים כן, דרך תיקייה שכבר יש לצוות. סיסמאות לא: אין כספת משותפת ואין שרת. בשביל זה יש מהדורת Team של RDM."
 
 [segments.6543541063cd]
 pages = ["remote-desktop-manager-license-key"]
@@ -19421,11 +19454,11 @@ fact = true
 src = "Optional end-to-end encrypted sync of sessions and settings on storage the user chooses (never an account of ours)"
 tgt = "סנכרון אופציונלי, מוצפן מקצה לקצה, של sessions והגדרות באחסון לבחירת המשתמש (אף פעם לא חשבון שלנו)"
 
-[segments.4010e6ba8281]
+[segments.30bd1acd76f5]
 pages = ["docs/features"]
 fact = true
-src = '''teams <span class="muted small">(1: 1 planned)</span>'''
-tgt = '''teams <span class="muted small">(1: 1 מתוכננת)</span>'''
+src = '''teams <span class="muted small">(1: 1 partial)</span>'''
+tgt = '''teams <span class="muted small">(1: 1 חלקית)</span>'''
 
 [segments.78262363fd74]
 pages = ["docs/features"]
@@ -21593,6 +21626,12 @@ fact = true
 src = "<strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture."
 tgt = "<strong>לכידת מנות:</strong> נוסתה ב־Linux ועם host של Linux דרך SSH. MyXterm לא מתקין דבר ולא משנה הרשאות: tcpdump או dumpcap צריכים להיות קיימים ובעלי הרשאה ללכוד."
 
+[segments.8fb3168227a7]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them."
+tgt = "<strong>תיקיות צוות:</strong> נבדקו עם תיקיות רגילות, לא עם שיתוף רשת, שרת git או תוכנת ענן. בעותקים ניידים הן לא קיימות."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21778,6 +21817,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102)."
 tgt = "<strong>לכידת מנות</strong> עם tcpdump או dumpcap, במחשב הזה או ב־host דרך לשונית ה־SSH שלו, כקובץ ‎.pcap (TOOL-102)."
+
+[segments.e9b7bbe11a99]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001)."
+tgt = "<strong>תיקיות צוות,</strong> כבויות כברירת מחדל: sessions משותפים דרך תיקייה שכבר יש לצוות, בלי סיסמאות, מפתחות או פקודות (TEAM-001)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -28948,11 +28993,11 @@ fact = true
 src = "RDP opens in a built-in tab by default; VNC opens in a tab too."
 tgt = "RDP נפתח כברירת מחדל בלשונית מובנית; גם VNC נפתח בלשונית."
 
-[segments.81d4482972e2]
+[segments.efd4db35ee2d]
 pages = ["articles/terminals-and-ssh-clients-2026"]
 fact = true
-src = '''Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app, no team sharing and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
-tgt = '''איפה הוא מפגר: ה־renderer על ה־GPU עם damage tracking עדיין לא גמור, ולכן המסופים המהירים שלמעלה מקדימים אותו בציור הגולמי. אין אפליקציה לנייד, אין שיתוף בצוות ואין מערכת plugins. גרסה 1.0.0 מוסיפה גיבוי של sessions והגדרות, וייצוא CSV של sessions בלי סיסמאות. עוזר AI מקומי אופציונלי, כבוי כברירת מחדל, הוא <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
+src = '''Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
+tgt = '''איפה הוא מפגר: ה־renderer על ה־GPU עם damage tracking עדיין לא גמור, ולכן המסופים המהירים שלמעלה מקדימים אותו בציור הגולמי. אין אפליקציה לנייד ואין מערכת plugins. גרסה 1.0.0 מוסיפה גיבוי של sessions והגדרות, וייצוא CSV של sessions בלי סיסמאות. עוזר AI מקומי אופציונלי, כבוי כברירת מחדל, הוא <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
 
 [segments.538aa7e248f1]
 pages = ["articles/terminals-and-ssh-clients-2026"]

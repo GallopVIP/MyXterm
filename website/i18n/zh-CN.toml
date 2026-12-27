@@ -2806,6 +2806,18 @@ fact = true
 src = "Keep sessions, folders, labels and snippets the same on your computers through a folder you choose, such as iCloud Drive, OneDrive, Dropbox, Syncthing or a network share. The files are encrypted, and there is no account and no server of ours. It was tried with ordinary folders, not yet with the real cloud programs."
 tgt = "通过你选择的文件夹（如 iCloud Drive、OneDrive、Dropbox、Syncthing 或网络共享）让各台电脑上的会话、文件夹、标签和片段保持一致。文件经过加密，没有账户，也没有我们的服务器。已用普通文件夹试过，尚未用真实的云程序试过。"
 
+[segments.cf3b89ab6c19]
+pages = ["features"]
+fact = true
+src = '''Team folders <span class="plate plate-muted">off by default</span>'''
+tgt = '''团队文件夹 <span class="plate plate-muted">默认关闭</span>'''
+
+[segments.9cc2731a9d4e]
+pages = ["features"]
+fact = true
+src = "Settings, Teams: share sessions through a folder the team already has. There is no account and no server. Passwords, keys and commands are never shared, and a new or moved session asks before its first connection."
+tgt = "“设置”中的“团队”：通过团队已有的文件夹共享会话。不需要账号，也没有服务器。密码、密钥和命令从不共享，新的或被移动的会话在第一次连接前会询问。"
+
 [segments.3664895579f0]
 pages = ["features"]
 fact = true
@@ -2817,6 +2829,16 @@ pages = ["features"]
 fact = true
 src = "One file with everything, or a CSV table of your sessions. Neither is encrypted."
 tgt = "一个包含全部内容的文件，或会话的 CSV 表格。两者都不加密。"
+
+[segments.b9d17a6368ce]
+pages = ["features"]
+src = "Settings, Teams in MyXterm: a team folder and the sessions that come from it."
+tgt = "MyXterm 的“设置”>“团队”：一个团队文件夹，以及来自它的会话。"
+
+[segments.e83bcec6cb6f]
+pages = ["features"]
+src = '''A team folder. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''团队文件夹。演示数据。<span class="view-hint">查看完整窗口</span>'''
 
 [segments.2958e58d0ca0]
 pages = ["features"]
@@ -2952,12 +2974,6 @@ pages = ["features"]
 fact = true
 src = "A lock for the program after some idle time"
 tgt = "闲置一段时间后锁定程序"
-
-[segments.75214065ea74]
-pages = ["features"]
-fact = true
-src = "Shared sessions for a team"
-tgt = "团队共享会话"
 
 [segments.11b08c76ee65]
 pages = ["features"]
@@ -6599,11 +6615,11 @@ fact = true
 src = "Does MyXterm replace Royal TS or Remote Desktop Manager?"
 tgt = "MyXterm 能取代 Royal TS 或 Remote Desktop Manager 吗？"
 
-[segments.fd8e94168415]
+[segments.ae003610711f]
 pages = ["termius-securecrt-alternative"]
 fact = true
-src = "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works."
-tgt = "对终端和文件工作可以。对远程桌面，它支持远程桌面网关，在 Mac 或 Windows 电脑上一个会话还能使用多显示器。它没有团队共享。两款程序的导出格式都未公开；可以用 CSV 表格。"
+src = "For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. A team can share sessions through a folder, but no passwords. Neither program's export format is published; a CSV table works."
+tgt = "对终端和文件工作可以。对远程桌面，它支持远程桌面网关，在 Mac 或 Windows 电脑上一个会话还能使用多显示器。团队可以通过文件夹共享会话，但不共享密码。两款程序的导出格式都未公开；可以用 CSV 表格。"
 
 [segments.caf85b0888d7]
 pages = ["termius-securecrt-alternative", "alternatives", "putty-alternative", "termius-alternative", "securecrt-alternative", "xshell-alternative", "royal-ts-alternative", "remote-desktop-manager-alternative", "tabby-alternative", "mremoteng-alternative", "remmina-alternative", "windterm-alternative", "electerm-alternative", "mobaxterm-license-key", "securecrt-license-key", "xshell-license-key", "termius-pro-free", "royal-ts-license-key", "remote-desktop-manager-license-key", "docs/guides/manage-many-ssh-sessions", "docs/guides/network-engineer-ssh-serial-telnet", "articles/macos-app-is-damaged", "articles/windows-build-did-not-start", "articles/what-is-a-connection-manager", "articles/terminals-and-ssh-clients-2026", "articles/free-ssh-connection-manager", "articles/is-myxterm-safe-to-install", "articles/ssh-flow-control", "articles/free-ssh-client-windows", "articles/is-mobaxterm-free-for-work", "articles/mobaxterm-for-mac", "articles/move-mobaxterm-sessions-to-mac-linux", "articles/termius-without-account-or-subscription", "articles/terminal-background-image-ssh", "articles/monitor-linux-server-over-ssh", "articles/x-server-windows-x11-forwarding", "articles/move-mremoteng-rdcman-remmina-sessions", "articles/vnc-client-mac-windows-linux", "articles/ai-coding-agent-ssh-access-mcp", "articles/ftp-s3-client-with-ssh", "articles/free-rdp-client-mac", "articles/tftp-server-router-switch-firmware", "articles/find-devices-open-ports-network", "articles/tailscale-devices-ssh-client", "articles/proxmox-client-mac-windows-linux", "articles/kubernetes-pod-shell-without-kubectl", "articles/rd-gateway-client-mac-windows-linux", "articles/rdp-multiple-monitors-mac-windows", "articles/securecrt-alternatives-network-engineers", "articles/cisco-console-mac-usb-serial", "articles/run-command-on-multiple-servers", "articles/move-putty-sessions-to-mac-linux", "articles/ssh-tunnel-port-forwarding-mac", "articles/ssh-no-matching-host-key-type-ssh-rsa", "articles/openssh-post-quantum-key-exchange-warning", "articles/putty-alternatives-fake-putty-downloads", "articles/x11-forwarding-macos-26-xquartz", "articles/myxterm-on-windows", "articles/myxterm-on-linux", "articles/myxterm-on-macos", "articles/ssh-jump-host-proxyjump", "articles/wrong-production-server-ssh", "articles/mobaxterm-alternative-windows", "articles/mobaxterm-professional-license-key", "articles/securecrt-free-license", "articles/store-ssh-passwords-os-keychain", "articles/sftp-side-panel-ssh-terminal", "articles/move-securecrt-sessions", "articles/ssh-clients-compared"]
@@ -7012,6 +7028,11 @@ pages = ["faq"]
 src = '''<a href="#packet-capture">Can I capture packets on a remote server?</a>'''
 tgt = '''<a href="#packet-capture">可以在远程服务器上抓包吗？</a>'''
 
+[segments.09b5c9aac9da]
+pages = ["faq"]
+src = '''<a href="#team">Can a team share sessions?</a>'''
+tgt = '''<a href="#team">团队可以共享会话吗？</a>'''
+
 [segments.7357ced599b7]
 pages = ["faq"]
 src = '''<a href="#passwords">Where are my passwords and keys stored?</a>'''
@@ -7295,6 +7316,18 @@ pages = ["faq"]
 fact = true
 src = "Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture."
 tgt = "可以。网络工具中的“抓包”通过 SSH 标签页在 Linux、BSD 或 macOS 主机上启动 tcpdump 或 dumpcap，并在你的电脑上保存供 Wireshark 使用的 .pcap 文件。你自己的 SSH 连接不会被记录。主机上必须已有该程序，账号也必须有抓包权限。"
+
+[segments.c38d0d4762df]
+pages = ["faq"]
+fact = true
+src = "Can a team share sessions?"
+tgt = "团队可以共享会话吗？"
+
+[segments.69ff3b76feb0]
+pages = ["faq"]
+fact = true
+src = "Yes, through a folder the team already has, without an account or a server. You set it up in Settings, Teams; until then it is off. Passwords, keys and commands are never shared, so everybody signs in with their own. A new session, and one that now leads elsewhere, asks before it connects."
+tgt = "可以，通过团队已有的文件夹共享，不需要账号，也没有服务器。在“设置”的“团队”中配置；在此之前它是关闭的。密码、密钥和命令从不共享，所以每个人都用自己的凭据登录。新的会话，或者现在指向其他地方的会话，在连接前会询问。"
 
 [segments.f1bb05a24863]
 pages = ["faq"]
@@ -7837,12 +7870,6 @@ fact = true
 src = '''Direct device-to-device transfer <span class="st st-planned">planned</span> <span class="id">XFER-104</span>'''
 tgt = '''设备间直接传输 <span class="st st-planned">计划中</span> <span class="id">XFER-104</span>'''
 
-[segments.9b894d4fa3ac]
-pages = ["roadmap"]
-fact = true
-src = '''Team connection sharing, without sharing secrets <span class="st st-planned">planned</span> <span class="id">TEAM-001</span>'''
-tgt = '''团队连接共享，不共享机密 <span class="st st-planned">计划中</span> <span class="id">TEAM-001</span>'''
-
 [segments.4c79561d667d]
 pages = ["roadmap"]
 fact = true
@@ -7974,6 +8001,12 @@ pages = ["roadmap"]
 fact = true
 src = "<strong>Packet capture:</strong> on this computer or on a host over SSH, as a file for Wireshark"
 tgt = "<strong>抓包：</strong>在这台电脑上或通过 SSH 在主机上进行，保存为供 Wireshark 使用的文件"
+
+[segments.569f8bef8ad7]
+pages = ["roadmap"]
+fact = true
+src = "<strong>Team folders:</strong> sessions shared through a folder the team already has, never passwords"
+tgt = "<strong>团队文件夹：</strong>通过团队已有的文件夹共享会话，从不共享密码"
 
 [segments.c2cfc23ecb90]
 pages = ["roadmap"]
@@ -11236,11 +11269,11 @@ fact = true
 src = '''Share connection lists without personal credentials; sync through a network share or cloud storage; Royal Server can host documents <a href="#s-royal" class="src">[1]</a>'''
 tgt = '''共享不含个人凭据的连接列表；通过网络共享或云存储同步；Royal Server 可托管文档 <a href="#s-royal" class="src">[1]</a>'''
 
-[segments.4ae1ba9413ab]
+[segments.5ea7ea8afd85]
 pages = ["royal-ts-alternative"]
 fact = true
-src = "No sharing. You can keep your own computers the same through a folder of your choice"
-tgt = "无共享功能。可以通过你选择的文件夹让自己的各台电脑保持一致"
+src = "Sessions through a folder the team already has, without passwords"
+tgt = "通过团队已有的文件夹共享会话，不含密码"
 
 [segments.4f3b220bb3c9]
 pages = ["royal-ts-alternative"]
@@ -11348,11 +11381,11 @@ fact = true
 src = "Does MyXterm replace Royal TS?"
 tgt = "MyXterm 能取代 Royal TS 吗？"
 
-[segments.e78187d5e411]
+[segments.8bc94a01a98b]
 pages = ["royal-ts-alternative"]
 fact = true
-src = "For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types and no team sharing. For SSH, SFTP, Telnet and serial it is a free option."
-tgt = "对于终端和文件，以及在上述限制内的标签页 RDP 和 VNC，可以。它没有 Windows 管理类连接类型，也没有团队共享。对于 SSH、SFTP、Telnet 和串口，它是一个免费的选择。"
+src = "For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types, and it shares sessions with a team but no passwords. For SSH, SFTP, Telnet and serial it is a free option."
+tgt = "对于终端和文件，以及在上述限制内的标签页 RDP 和 VNC，可以。它没有 Windows 管理类连接类型；它可以与团队共享会话，但不共享密码。对于 SSH、SFTP、Telnet 和串口，它是一个免费的选择。"
 
 [segments.968c9f915174]
 pages = ["royal-ts-alternative", "royal-ts-license-key"]
@@ -11576,11 +11609,11 @@ fact = true
 src = '''Shared connections, credentials and access controls for teams <a href="#s-rdm" class="src">[1]</a>'''
 tgt = '''面向团队的共享连接、凭据和访问控制 <a href="#s-rdm" class="src">[1]</a>'''
 
-[segments.19035ce25a1d]
+[segments.17230ded4ac9]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "None. You can keep your own computers the same through a folder of your choice"
-tgt = "无。可以通过你选择的文件夹让自己的各台电脑保持一致"
+src = "Sessions through a folder the team already has, without passwords. No shared vault and no server"
+tgt = "通过团队已有的文件夹共享会话，不含密码。没有共享保管库，也没有服务器"
 
 [segments.30b0db167b46]
 pages = ["remote-desktop-manager-alternative", "remmina-alternative"]
@@ -11688,11 +11721,11 @@ fact = true
 src = "Is MyXterm a free alternative to Remote Desktop Manager?"
 tgt = "MyXterm 是 Remote Desktop Manager 的免费替代品吗？"
 
-[segments.ef7777de9084]
+[segments.71936eaf31ad]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It has no team sharing and far fewer protocols, and no human or third-party security audit."
-tgt = "对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它没有团队共享，协议少得多，也没有经过人工或第三方安全审计。"
+src = "For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It shares sessions with a team but no passwords, and it has far fewer protocols and no human or third-party security audit."
+tgt = "对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它可以与团队共享会话，但不共享密码；协议少得多，也没有经过人工或第三方安全审计。"
 
 [segments.1409b418f7ed]
 pages = ["remote-desktop-manager-alternative"]
@@ -11712,11 +11745,11 @@ fact = true
 src = "Does MyXterm share connections with a team?"
 tgt = "MyXterm 能和团队共享连接吗？"
 
-[segments.f37a57bd10ef]
+[segments.4886f9e24ef0]
 pages = ["remote-desktop-manager-alternative"]
 fact = true
-src = "No. MyXterm has no shared vault and no server."
-tgt = "不能。MyXterm 没有共享密码库，也没有服务器。"
+src = "Yes, through a folder the team already has, but without passwords. MyXterm has no shared vault and no server."
+tgt = "可以，通过团队已有的文件夹，但不含密码。MyXterm 没有共享保管库，也没有服务器。"
 
 [segments.bdc39681d181]
 pages = ["remote-desktop-manager-alternative"]
@@ -15169,11 +15202,11 @@ fact = true
 src = '''Share connection lists without personal credentials; sync documents through a network share or cloud storage; Royal Server can host documents <a href="#s-royal" class="src">[1]</a>'''
 tgt = '''共享不含个人凭据的连接列表；通过网络共享或云存储同步文档；Royal Server 可托管文档 <a href="#s-royal" class="src">[1]</a>'''
 
-[segments.4f1d24321251]
+[segments.89764878ea89]
 pages = ["royal-ts-license-key"]
 fact = true
-src = "None: no shared documents and no mobile apps. Your own computers can share sessions through a folder you choose"
-tgt = "没有：没有共享文档，也没有移动应用。你自己的电脑可以通过你选择的文件夹共享会话"
+src = "Sessions through a folder the team already has, without passwords. No mobile apps"
+tgt = "通过团队已有的文件夹共享会话，不含密码。没有移动应用"
 
 [segments.7b9708da633c]
 pages = ["royal-ts-license-key"]
@@ -15407,22 +15440,22 @@ fact = true
 src = '''Shared vaults and access control in the Team edition <a href="#s-rdm" class="src">[1]</a>'''
 tgt = '''共享密码库和访问控制见 Team 版 <a href="#s-rdm" class="src">[1]</a>'''
 
-[segments.e8d87e30892c]
+[segments.2c9e6cc7e5c6]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "None: no shared vault, no permissions, no server"
-tgt = "无：没有共享密码库、权限或服务器"
+src = "Sessions through a folder the team already has; no shared vault and no server"
+tgt = "通过团队已有的文件夹共享会话；没有共享保管库，也没有服务器"
 
 [segments.09bce3cfb814]
 pages = ["remote-desktop-manager-license-key"]
 src = "When is Remote Desktop Manager the better choice?"
 tgt = "什么时候 Remote Desktop Manager 是更好的选择？"
 
-[segments.27398d37ee9c]
+[segments.3ffcb61d8575]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "<strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm has no sharing."
-tgt = "<strong>你要在团队内共享连接和特权密码</strong>，并带访问控制。MyXterm 不支持共享。"
+src = "<strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm shares sessions, never passwords."
+tgt = "<strong>你要在团队内共享连接和特权密码</strong>，并带访问控制。MyXterm 共享会话，从不共享密码。"
 
 [segments.3cf0d54bc658]
 pages = ["remote-desktop-manager-license-key"]
@@ -15465,11 +15498,11 @@ fact = true
 src = "Can MyXterm share connections with a team?"
 tgt = "MyXterm 能和团队共享连接吗？"
 
-[segments.9e431edea382]
+[segments.932205b4f039]
 pages = ["remote-desktop-manager-license-key"]
 fact = true
-src = "No. MyXterm has no shared vault, no permissions and no server. For team sharing, RDM's Team edition does that."
-tgt = "不能。MyXterm 没有共享密码库、权限和服务器。需要团队共享时，RDM 的 Team 版可以做到。"
+src = "Connections, yes, through a folder the team already has. Passwords, no: there is no shared vault and no server. For those, RDM's Team edition does it."
+tgt = "连接可以，通过团队已有的文件夹。密码不行：没有共享保管库，也没有服务器。这方面有 RDM 的 Team 版。"
 
 [segments.6543541063cd]
 pages = ["remote-desktop-manager-license-key"]
@@ -19375,11 +19408,11 @@ fact = true
 src = "Optional end-to-end encrypted sync of sessions and settings on storage the user chooses (never an account of ours)"
 tgt = "在用户自选的存储上对会话和设置进行可选的端到端加密同步（绝不使用我们的账户）"
 
-[segments.4010e6ba8281]
+[segments.30bd1acd76f5]
 pages = ["docs/features"]
 fact = true
-src = '''teams <span class="muted small">(1: 1 planned)</span>'''
-tgt = '''teams <span class="muted small">（1 项：1 项计划中）</span>'''
+src = '''teams <span class="muted small">(1: 1 partial)</span>'''
+tgt = '''teams <span class="muted small">（1 项：1 项部分完成）</span>'''
 
 [segments.78262363fd74]
 pages = ["docs/features"]
@@ -21547,6 +21580,12 @@ fact = true
 src = "<strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture."
 tgt = "<strong>抓包：</strong>在 Linux 上以及通过 SSH 在 Linux 主机上试过。MyXterm 不安装任何东西，也不更改权限：必须已有 tcpdump 或 dumpcap，并且有权抓包。"
 
+[segments.8fb3168227a7]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them."
+tgt = "<strong>团队文件夹：</strong>用普通文件夹测试过，没有用网络共享、git 服务器或云盘程序测试。便携版没有此功能。"
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21732,6 +21771,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102)."
 tgt = "<strong>抓包：</strong>使用 tcpdump 或 dumpcap，在这台电脑上或通过 SSH 标签页在主机上进行，保存为 .pcap 文件（TOOL-102）。"
+
+[segments.e9b7bbe11a99]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001)."
+tgt = "<strong>团队文件夹，</strong>默认关闭：通过团队已有的文件夹共享会话，不含密码、密钥或命令（TEAM-001）。"
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -28902,11 +28947,11 @@ fact = true
 src = "RDP opens in a built-in tab by default; VNC opens in a tab too."
 tgt = "RDP 默认在内置标签页中打开；VNC 也在标签页中打开。"
 
-[segments.81d4482972e2]
+[segments.efd4db35ee2d]
 pages = ["articles/terminals-and-ssh-clients-2026"]
 fact = true
-src = '''Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app, no team sharing and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
-tgt = '''落后之处：带脏区跟踪的 GPU 渲染器尚未完成，所以上面的高速终端在纯绘制性能上领先。没有手机应用、没有团队共享、没有插件系统。1.0.0 版新增了会话和设置的备份，以及不含密码的会话 CSV 导出。可选的本地 AI 助手（默认关闭）<span class="st st-planned">计划中</span> <span class="id">AI-001</span>。'''
+src = '''Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is <span class="st st-planned">planned</span> <span class="id">AI-001</span>.'''
+tgt = '''落后之处：带脏区跟踪的 GPU 渲染器尚未完成，所以上面的高速终端在纯绘制性能上领先。没有手机应用，也没有插件系统。1.0.0 版新增了会话和设置的备份，以及不含密码的会话 CSV 导出。可选的本地 AI 助手（默认关闭）<span class="st st-planned">计划中</span> <span class="id">AI-001</span>。'''
 
 [segments.538aa7e248f1]
 pages = ["articles/terminals-and-ssh-clients-2026"]

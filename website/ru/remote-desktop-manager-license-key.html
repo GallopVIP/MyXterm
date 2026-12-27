@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://myxterm.org/ru/"}, {"@type": "ListItem", "position": 2, "name": "Бесплатно навсегда", "item": "https://myxterm.org/ru/free"}, {"@type": "ListItem", "position": 3, "name": "Цена Remote Desktop Manager", "item": "https://myxterm.org/ru/remote-desktop-manager-license-key"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Remote Desktop Manager бесплатен?", "acceptedAnswer": {"@type": "Answer", "text": "Devolutions предлагает редакцию RDM Free, в том числе для коммерческого использования, тем, кто не делится подключениями и учётными данными с командой. Редакция Team стоит $400 на пользователя в год, по данным на 6 декабря 2026 г."}}, {"@type": "Question", "name": "Может ли MyXterm делиться подключениями с командой?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. В MyXterm нет общего хранилища, прав доступа и сервера. Для совместной работы команды это умеет редакция Team в RDM."}}, {"@type": "Question", "name": "Может ли MyXterm импортировать записи из Remote Desktop Manager?", "acceptedAnswer": {"@type": "Answer", "text": "Не напрямую: формат экспорта RDM не опубликован. Подходит таблица CSV из ваших записей, а mRemoteNG, RDCMan, SuperPuTTY, файлы .rdp и ~/.ssh/config можно импортировать."}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Remote Desktop Manager бесплатен?", "acceptedAnswer": {"@type": "Answer", "text": "Devolutions предлагает редакцию RDM Free, в том числе для коммерческого использования, тем, кто не делится подключениями и учётными данными с командой. Редакция Team стоит $400 на пользователя в год, по данным на 6 декабря 2026 г."}}, {"@type": "Question", "name": "Может ли MyXterm делиться подключениями с командой?", "acceptedAnswer": {"@type": "Answer", "text": "Подключения да, через папку, которая у команды уже есть. Пароли нет: нет ни общего хранилища, ни сервера. Для этого есть редакция Team у RDM."}}, {"@type": "Question", "name": "Может ли MyXterm импортировать записи из Remote Desktop Manager?", "acceptedAnswer": {"@type": "Answer", "text": "Не напрямую: формат экспорта RDM не опубликован. Подходит таблица CSV из ваших записей, а mRemoteNG, RDCMan, SuperPuTTY, файлы .rdp и ~/.ssh/config можно импортировать."}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "Google Analytics включён в этом браузере.", "analytics_off": "Вы отказались: Google Analytics в этом браузере выключен.", "analytics_gpc": "Ваш браузер отправляет сигнал Global Privacy Control, поэтому Google Analytics выключен.", "analytics_opt_out": "Отказаться от аналитики", "analytics_opt_in": "Снова включить аналитику"}</script>
 </head>
 <body>
@@ -109,7 +109,7 @@
             <tr><th scope="row">Охват</th><td data-label="RDM (по данным Devolutions)">150+ протоколов, включая RDP, SSH, VNC и ARD; 200+ интеграций <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm сегодня">SSH (встроенный движок или системный OpenSSH), Telnet, serial с BREAK и пресетами производителей, mosh; вкладки, разделение на панели и вкладки в отдельных окнах</td></tr>
             <tr><th scope="row">Удалённый рабочий стол</th><td data-label="RDM (по данным Devolutions)">RDP, VNC и ARD среди поддерживаемых протоколов <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm сегодня">RDP и VNC во вкладке или в программе вашей системы. RDP работает через шлюз удалённых рабочих столов, а на macOS и Windows и на нескольких мониторах; у него есть буфер обмена, а звук и общие папки, когда вы их включаете; у VNC пока нет ни буфера обмена, ни передачи файлов</td></tr>
             <tr><th scope="row">Пароли</th><td data-label="RDM (по данным Devolutions)">Встроенное управление паролями; KeePass, Bitwarden, 1Password, Keeper и другие <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm сегодня">Только в хранилище ключей ОС: Связка ключей macOS, Диспетчер учётных данных Windows, Secret Service в Linux</td></tr>
-            <tr><th scope="row">Совместный доступ</th><td data-label="RDM (по данным Devolutions)">Общие хранилища и управление доступом в редакции Team <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm сегодня">Нет: ни общего хранилища, ни прав доступа, ни сервера</td></tr>
+            <tr><th scope="row">Совместный доступ</th><td data-label="RDM (по данным Devolutions)">Общие хранилища и управление доступом в редакции Team <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm сегодня">Сессии через папку, которая у команды уже есть; нет ни общего хранилища, ни сервера</td></tr>
             <tr><th scope="row">SFTP</th><td data-label="RDM (по данным Devolutions)">Здесь не сравнивается</td><td data-label="MyXterm сегодня">Панель SFTP на собственном подключении SSH-вкладки и Commander с двумя панелями, с паузой, продолжением и предпросмотром; FTP, FTPS и S3</td></tr>
           </tbody>
         </table>
@@ -118,7 +118,7 @@
 
       <h2 id="stay">Когда Remote Desktop Manager подойдёт лучше?</h2>
       <ul data-i18n="fact">
-        <li><strong>Вы делите подключения и привилегированные пароли в команде</strong> с управлением доступом. В MyXterm совместного доступа нет.</li>
+        <li><strong>Вы делите подключения и привилегированные пароли в команде</strong> с управлением доступом. MyXterm делится сессиями, но никогда не паролями.</li>
         <li><strong>Вам нужна широта</strong>: много протоколов, интеграции с системами заявок или провайдерами удостоверений, функции привилегированного доступа.</li>
         <li><strong>Удалённый рабочий стол для вас главное.</strong> MyXterm открывает RDP и VNC во вкладках, но у VNC нет буфера обмена, а шлюз удалённых рабочих столов должен принимать имя пользователя и пароль.</li>
         <li><strong>Вы пользуетесь мобильными приложениями.</strong> MyXterm&nbsp;— только для настольных систем.</li>
@@ -145,7 +145,7 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdmkey-3">
         <h3 id="faq-rdmkey-3">Может ли MyXterm делиться подключениями с командой?</h3>
-        <p>Нет. В MyXterm нет общего хранилища, прав доступа и сервера. Для совместной работы команды это умеет редакция Team в RDM.</p>
+        <p>Подключения да, через папку, которая у команды уже есть. Пароли нет: нет ни общего хранилища, ни сервера. Для этого есть редакция Team у RDM.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdmkey-4">
         <h3 id="faq-rdmkey-4">Может ли MyXterm импортировать записи из Remote Desktop Manager?</h3>

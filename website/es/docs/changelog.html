@@ -125,6 +125,7 @@
         <li><strong>Kubernetes</strong> se probó con k3s 1.37 en Linux. Los clústeres en una nube y sus programas de inicio de sesión no están probados.</li>
         <li><strong>Las ventanas de tmux como pestañas</strong> se probaron con tmux 3.2a y 3.8 en hosts Linux.</li>
         <li><strong>Captura de paquetes:</strong> probada en Linux y con un host Linux por SSH. MyXterm no instala nada ni cambia permisos: tcpdump o dumpcap debe estar instalado y tener permiso para capturar.</li>
+        <li><strong>Carpetas de equipo:</strong> probadas con carpetas normales, no con un recurso compartido de red, un servidor git ni un programa de nube. Las copias portátiles no las tienen.</li>
         <li><strong>Los puertos serie</strong> no se probaron con un adaptador real.</li>
         <li><strong>Los métodos de entrada de chino, japonés y coreano</strong> no se han probado en los terminales de Windows y Linux.</li>
         <li>Todavía no hay grabación de sesiones, bloqueo de la aplicación ni portapapeles VNC. <a href="/es/features#missing">La lista completa</a>.</li>
@@ -158,6 +159,7 @@
         <li><strong>Pods de Kubernetes:</strong> un shell o el registro de un contenedor en una pestaña, reiniciar y eliminar, mediante kubectl en un host SSH o en el propio equipo (CONT-001, PROTO-104).</li>
         <li><strong>Ventanas de tmux como pestañas,</strong> con sus paneles como división (TERM-113).</li>
         <li><strong>Captura de paquetes</strong> con tcpdump o dumpcap, en este equipo o en un host a través de su pestaña SSH, como archivo .pcap (TOOL-102).</li>
+        <li><strong>Carpetas de equipo,</strong> desactivadas de forma predeterminada: sesiones compartidas mediante una carpeta que el equipo ya tiene, sin contraseñas, claves ni comandos (TEAM-001).</li>
         <li><strong>Páginas de ayuda</strong> dentro del programa, con búsqueda (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Cambiado</h3>

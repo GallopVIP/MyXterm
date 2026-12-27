@@ -363,6 +363,7 @@ Neither one ever contains a password.
 
 - **Backups**: MyXterm keeps the 20 newest copies of your sessions and settings and one a day for 30 more days. Restore one under Settings, Backups. Deleted sessions can be brought back there for 30 days.
 - **Sync through a folder off by default**: Keep sessions, folders, labels and snippets the same on your computers through a folder you choose, such as iCloud Drive, OneDrive, Dropbox, Syncthing or a network share. The files are encrypted, and there is no account and no server of ours. It was tried with ordinary folders, not yet with the real cloud programs.
+- **Team folders off by default**: Settings, Teams: share sessions through a folder the team already has. There is no account and no server. Passwords, keys and commands are never shared, and a new or moved session asks before its first connection.
 - **Export**: One file with everything, or a CSV table of your sessions. Neither is encrypted.
 
 ### Let an AI agent run a command
@@ -393,7 +394,6 @@ These are not in the program today. The order says nothing about dates.
 - A text editor inside the program
 - Session recording and replay
 - A lock for the program after some idle time
-- Shared sessions for a team
 - Built-in FTP and NFS servers
 - Apps for iOS and Android
 
@@ -508,6 +508,10 @@ Yes. “tmux sessions of this host…” in the search box opens every window of
 
 Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
 
+#### Can a team share sessions?
+
+Yes, through a folder the team already has, without an account or a server. You set it up in Settings, Teams; until then it is off. Passwords, keys and commands are never shared, so everybody signs in with their own. A new session, and one that now leads elsewhere, asks before it connects.
+
 ### Moving from other tools
 
 #### Can it import my MobaXterm sessions?
@@ -550,8 +554,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 29 | 5 | 46 | 27 | 0 |
-| P2 | 65 | 35 | 5 | 17 | 8 | 0 |
-| All | 270 | 78 | 13 | 139 | 40 | 0 |
+| P2 | 65 | 34 | 5 | 18 | 8 | 0 |
+| All | 270 | 77 | 13 | 140 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 
@@ -905,7 +909,7 @@ Yes. It imports SecureCRT sessions from an XML export or the Config folder, and 
 
 #### Does MyXterm replace Royal TS or Remote Desktop Manager?
 
-For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. It has no team sharing. Neither program's export format is published; a CSV table works.
+For terminals and files it can. For remote desktops it has a Remote Desktop Gateway and, on a Mac or a Windows PC, several monitors for one session. A team can share sessions through a folder, but no passwords. Neither program's export format is published; a CSV table works.
 
 ### Sources
 
@@ -1443,7 +1447,7 @@ Royal TS column: Royal Apps' feature pages for Windows and macOS, read on 28 Nov
 | Connection types | RDP, SSH and Telnet, VNC, web, FTP/SFTP/SCP, TeamViewer, VMware, Hyper-V, Windows events, services and processes, Terminal Services, PowerShell [1]; on macOS, Performance View and External Apps are Windows-only for now [2] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3; web pages in a tab on macOS only. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Terminal engine | Royal TSX: SSH and Telnet based on iTerm2; RDP based on FreeRDP [2] | Its own terminal, SSH engine and SFTP client, the same on every system |
 | Credentials | Built-in credential management, inherited from folders; LastPass and KeePass integration [1] | Named sign-ins in the OS keychain that many sessions share; folders do not pass a sign-in on to their sessions |
-| Teams | Share connection lists without personal credentials; sync through a network share or cloud storage; Royal Server can host documents [1] | No sharing. You can keep your own computers the same through a folder of your choice |
+| Teams | Share connection lists without personal credentials; sync through a network share or cloud storage; Royal Server can host documents [1] | Sessions through a folder the team already has, without passwords |
 
 ### What MyXterm gives you
 
@@ -1475,7 +1479,7 @@ There is no importer for Royal TS documents: their format is not published. A ta
 
 #### Does MyXterm replace Royal TS?
 
-For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types and no team sharing. For SSH, SFTP, Telnet and serial it is a free option.
+For terminals and files, and for RDP and VNC in tabs within the limits above. It has no Windows-management connection types, and it shares sessions with a team but no passwords. For SSH, SFTP, Telnet and serial it is a free option.
 
 #### Can MyXterm import Royal TS documents?
 
@@ -1524,7 +1528,7 @@ RDM column: Devolutions' product and pricing pages, read on 28 November 2026.
 | Editions | Free edition for people who don't share connections and privileged passwords with others, free also for commercial use; Team edition for sharing [1]. Paid packages priced per user per year [2] | One free edition, Apache-2.0 |
 | Scope | 150+ protocols; integrations with password managers, identity providers, ticketing and monitoring tools [1] | SSH, SFTP, Telnet, serial, mosh, local shells, FTP, FTPS and S3. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Passwords | Built-in password management; private entries; KeePass, Bitwarden, 1Password, Keeper and more [1] | In the OS keychain only |
-| Sharing | Shared connections, credentials and access controls for teams [1] | None. You can keep your own computers the same through a folder of your choice |
+| Sharing | Shared connections, credentials and access controls for teams [1] | Sessions through a folder the team already has, without passwords. No shared vault and no server |
 | Terminal work | SSH listed among its protocols [1]; not compared further here | Tabs and split panes, SFTP on the tab's connection, serial with vendor presets, highlighting with your own words, session logs, a monitor of the host, containers and tmux sessions |
 
 ### What MyXterm gives you
@@ -1556,7 +1560,7 @@ There is no importer for RDM: its export format is not published. A table works:
 
 #### Is MyXterm a free alternative to Remote Desktop Manager?
 
-For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It has no team sharing and far fewer protocols, and no human or third-party security audit.
+For the work of one person, it can be: SSH, SFTP, Telnet and serial, and RDP and VNC in tabs. MyXterm is free and open source with no editions. It shares sessions with a team but no passwords, and it has far fewer protocols and no human or third-party security audit.
 
 #### Can MyXterm import from Remote Desktop Manager?
 
@@ -1564,7 +1568,7 @@ Not directly: RDM's export format is not published. A CSV table of your entries 
 
 #### Does MyXterm share connections with a team?
 
-No. MyXterm has no shared vault and no server.
+Yes, through a folder the team already has, but without passwords. MyXterm has no shared vault and no server.
 
 #### Where does MyXterm keep passwords?
 
@@ -2462,7 +2466,7 @@ Royal TS column: Royal Apps' feature pages [1] [2].
 | Connection types | Remote Desktop, Terminal (SSH and Telnet), VNC, web, file transfer, TeamViewer, VMware, Hyper-V, Windows events, services and processes, PowerShell and more [1] | SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own |
 | Remote desktop | Remote Desktop and VNC connection types [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Credentials | Credential objects linked to connections and folders and inherited from folders; LastPass and KeePass credentials [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
-| Teams | Share connection lists without personal credentials; sync documents through a network share or cloud storage; Royal Server can host documents [1] | None: no shared documents and no mobile apps. Your own computers can share sessions through a folder you choose |
+| Teams | Share connection lists without personal credentials; sync documents through a network share or cloud storage; Royal Server can host documents [1] | Sessions through a folder the team already has, without passwords. No mobile apps |
 | SFTP | File transfer connections [1] | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
@@ -2543,14 +2547,14 @@ RDM column: Devolutions' product and pricing pages [1] [2].
 | Scope | 150+ protocols including RDP, SSH, VNC and ARD; 200+ integrations [1] | SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own |
 | Remote desktop | RDP, VNC and ARD among its protocols [1] | RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Passwords | Built-in password management; KeePass, Bitwarden, 1Password, Keeper and more [1] | Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service |
-| Sharing | Shared vaults and access control in the Team edition [1] | None: no shared vault, no permissions, no server |
+| Sharing | Shared vaults and access control in the Team edition [1] | Sessions through a folder the team already has; no shared vault and no server |
 | SFTP | Not compared here | SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3 |
 
 MyXterm column: version 1.0.0, 27 December 2026. [Feature status by ID](https://myxterm.org/docs/features) says how far each function is.
 
 ### When is Remote Desktop Manager the better choice?
 
-- **You share connections and privileged passwords across a team**, with access controls. MyXterm has no sharing.
+- **You share connections and privileged passwords across a team**, with access controls. MyXterm shares sessions, never passwords.
 - **You need breadth**: many protocols, ticketing or identity-provider integrations, privileged-access features.
 - **Remote desktop is central.** MyXterm opens RDP and VNC in tabs, but VNC has no clipboard, and a Remote Desktop Gateway has to accept a user name and a password.
 - **You use the mobile apps.** MyXterm is desktop-only.
@@ -2576,7 +2580,7 @@ Devolutions offers a Free edition of RDM, also for commercial use, for people wh
 
 #### Can MyXterm share connections with a team?
 
-No. MyXterm has no shared vault, no permissions and no server. For team sharing, RDM's Team edition does that.
+Connections, yes, through a folder the team already has. Passwords, no: there is no shared vault and no server. For those, RDM's Team edition does it.
 
 #### Can MyXterm import Remote Desktop Manager entries?
 
@@ -5596,7 +5600,7 @@ It sits in the workstation corner, aimed at people with hundreds or thousands of
 - SFTP beside the terminal; serial, Telnet and mosh; typing into many sessions at once.
 - RDP opens in a built-in tab by default; VNC opens in a tab too.
 
-Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app, no team sharing and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is [planned] `AI-001`.
+Where it's behind: the GPU renderer with damage tracking is not finished, so the fast terminals above are ahead on raw drawing. There is no mobile app and no plugin system. Version 1.0.0 adds a backup of sessions and settings, and a CSV export of sessions without passwords. An optional local AI assistant, off by default, is [planned] `AI-001`.
 
 If you want to try MyXterm, [download it](https://myxterm.org/download), read [how to manage hundreds of SSH sessions](https://myxterm.org/docs/guides/manage-many-ssh-sessions), or see how it compares with [MobaXterm](https://myxterm.org/mobaxterm-alternative), [Termius](https://myxterm.org/termius-alternative), [SecureCRT](https://myxterm.org/securecrt-alternative) and [Tabby](https://myxterm.org/tabby-alternative).
 

@@ -76,6 +76,7 @@
 &lt;li&gt;&lt;strong&gt;Импорт ещё из девяти программ&lt;/strong&gt;: Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY и Remote Desktop Connection Manager. Таблицы CSV тоже подходят. Пароли из MobaXterm переносятся, если вы об этом попросите.&lt;/li&gt;
 &lt;li&gt;Резервные копии, недавно удалённые сессии и синхронизация через вашу папку, по умолчанию выключенная.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Устройства Tailscale&lt;/strong&gt; списком: подключитесь по SSH или сохраните устройство как сессию (&lt;a href=&quot;https://myxterm.org/ru/articles/tailscale-devices-ssh-client&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Папки команды&lt;/strong&gt;: делитесь сессиями через папку, которая у команды уже есть. Пароли и ключи не передаются никогда.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;настройте-под-себя&quot;&gt;Настройте под себя&lt;/h3&gt;
 &lt;ul&gt;

@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://myxterm.org/zh-cn/"}, {"@type": "ListItem", "position": 2, "name": "替代品", "item": "https://myxterm.org/zh-cn/alternatives"}, {"@type": "ListItem", "position": 3, "name": "Remote Desktop Manager 替代品", "item": "https://myxterm.org/zh-cn/remote-desktop-manager-alternative"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "MyXterm 是 Remote Desktop Manager 的免费替代品吗？", "acceptedAnswer": {"@type": "Answer", "text": "对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它没有团队共享，协议少得多，也没有经过人工或第三方安全审计。"}}, {"@type": "Question", "name": "MyXterm 能从 Remote Desktop Manager 导入吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能直接迁移：RDM 的导出格式未公开。可以用你条目的 CSV 表格，mRemoteNG、RDCMan、SuperPuTTY、.rdp 文件和 ~/.ssh/config 也可导入。"}}, {"@type": "Question", "name": "MyXterm 能和团队共享连接吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能。MyXterm 没有共享密码库，也没有服务器。"}}, {"@type": "Question", "name": "MyXterm 把密码保存在哪里？", "acceptedAnswer": {"@type": "Answer", "text": "仅在系统钥匙串中：macOS 钥匙串、Windows 凭据管理器或 Linux 的 Secret Service。"}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "MyXterm 是 Remote Desktop Manager 的免费替代品吗？", "acceptedAnswer": {"@type": "Answer", "text": "对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它可以与团队共享会话，但不共享密码；协议少得多，也没有经过人工或第三方安全审计。"}}, {"@type": "Question", "name": "MyXterm 能从 Remote Desktop Manager 导入吗？", "acceptedAnswer": {"@type": "Answer", "text": "不能直接迁移：RDM 的导出格式未公开。可以用你条目的 CSV 表格，mRemoteNG、RDCMan、SuperPuTTY、.rdp 文件和 ~/.ssh/config 也可导入。"}}, {"@type": "Question", "name": "MyXterm 能和团队共享连接吗？", "acceptedAnswer": {"@type": "Answer", "text": "可以，通过团队已有的文件夹，但不含密码。MyXterm 没有共享保管库，也没有服务器。"}}, {"@type": "Question", "name": "MyXterm 把密码保存在哪里？", "acceptedAnswer": {"@type": "Answer", "text": "仅在系统钥匙串中：macOS 钥匙串、Windows 凭据管理器或 Linux 的 Secret Service。"}}]}</script>
   <script type="application/json" id="ui-strings">{"analytics_on": "此浏览器中已开启 Google Analytics。", "analytics_off": "你已选择退出：此浏览器中的 Google Analytics 已关闭。", "analytics_gpc": "你的浏览器发送了 Global Privacy Control，因此 Google Analytics 已关闭。", "analytics_opt_out": "退出分析统计", "analytics_opt_in": "重新开启分析统计"}</script>
 </head>
 <body>
@@ -93,7 +93,7 @@
             <tr><th scope="row">版本</th><td data-label="RDM">免费版面向不与他人共享连接和特权密码的用户，商用也免费；团队版用于共享 <a class="src" href="#s-rdm">[1]</a>。付费套餐按每用户每年计价 <a class="src" href="#s-rdm-pricing">[2]</a></td><td data-label="MyXterm">只有一个免费版本，Apache-2.0</td></tr>
             <tr><th scope="row">范围</th><td data-label="RDM">150 多种协议；集成密码管理器、身份提供商、工单和监控工具 <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm">SSH、SFTP、Telnet、串口、mosh、本地 Shell、FTP、FTPS 和 S3。RDP 和 VNC 可在标签页中打开，或在系统的程序中打开。RDP 可以通过远程桌面网关连接，在 macOS 和 Windows 上还能使用多显示器；支持剪贴板，声音和共享文件夹在你打开后可用；VNC 目前还没有剪贴板和文件传输</td></tr>
             <tr><th scope="row">密码</th><td data-label="RDM">内置密码管理；私有条目；KeePass、Bitwarden、1Password、Keeper 等 <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm">仅在系统钥匙串中</td></tr>
-            <tr><th scope="row">共享</th><td data-label="RDM">面向团队的共享连接、凭据和访问控制 <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm">无。可以通过你选择的文件夹让自己的各台电脑保持一致</td></tr>
+            <tr><th scope="row">共享</th><td data-label="RDM">面向团队的共享连接、凭据和访问控制 <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm">通过团队已有的文件夹共享会话，不含密码。没有共享保管库，也没有服务器</td></tr>
             <tr><th scope="row">终端工作</th><td data-label="RDM">协议列表中包含 SSH <a class="src" href="#s-rdm">[1]</a>；这里不做进一步比较</td><td data-label="MyXterm">标签页和拆分窗格、使用标签页连接的 SFTP、带厂商预设的串口、按自定义词语高亮、会话日志、主机监视器、容器和 tmux 会话</td></tr>
           </tbody>
         </table>
@@ -129,7 +129,7 @@
       <h2 id="faq">常见问题</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdm-1">
         <h3 id="faq-rdm-1">MyXterm 是 Remote Desktop Manager 的免费替代品吗？</h3>
-        <p>对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它没有团队共享，协议少得多，也没有经过人工或第三方安全审计。</p>
+        <p>对个人的工作来说可以：SSH、SFTP、Telnet 和串口，以及标签页中的 RDP 和 VNC。MyXterm 免费开源，不分版本。它可以与团队共享会话，但不共享密码；协议少得多，也没有经过人工或第三方安全审计。</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdm-2">
         <h3 id="faq-rdm-2">MyXterm 能从 Remote Desktop Manager 导入吗？</h3>
@@ -137,7 +137,7 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdm-3">
         <h3 id="faq-rdm-3">MyXterm 能和团队共享连接吗？</h3>
-        <p>不能。MyXterm 没有共享密码库，也没有服务器。</p>
+        <p>可以，通过团队已有的文件夹，但不含密码。MyXterm 没有共享保管库，也没有服务器。</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdm-4">
         <h3 id="faq-rdm-4">MyXterm 把密码保存在哪里？</h3>

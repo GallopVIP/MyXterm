@@ -76,6 +76,7 @@
 &lt;li&gt;&lt;strong&gt;Nine more programs to import from&lt;/strong&gt;: Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY and Remote Desktop Connection Manager. CSV tables work too. Passwords from MobaXterm come over if you ask for them.&lt;/li&gt;
 &lt;li&gt;Backups, recently deleted sessions, and sync through a folder of yours, off by default.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Tailscale devices&lt;/strong&gt; as a list: connect by SSH or save one (&lt;a href=&quot;https://myxterm.org/articles/tailscale-devices-ssh-client&quot;&gt;how to&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Team folders&lt;/strong&gt;: share sessions through a common folder, never passwords or keys.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h3 id=&quot;make-it-yours&quot;&gt;Make it yours&lt;/h3&gt;
 &lt;ul&gt;

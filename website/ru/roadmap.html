@@ -90,9 +90,9 @@
         <dl class="facts">
           <dt>Всего функций в учёте</dt><dd><data class="fcount" value="total">270</data></dd>
           <dt>Реализовано</dt><dd><data class="fcount" value="implemented">40</data></dd>
-          <dt>Частично</dt><dd><data class="fcount" value="partial">139</data> (работают, но пока не всё из спецификации готово)</dd>
+          <dt>Частично</dt><dd><data class="fcount" value="partial">140</data> (работают, но пока не всё из спецификации готово)</dd>
           <dt>В работе</dt><dd><data class="fcount" value="in_progress">13</data></dd>
-          <dt>В планах</dt><dd><data class="fcount" value="planned">78</data></dd>
+          <dt>В планах</dt><dd><data class="fcount" value="planned">77</data></dd>
           <dt>Проверено</dt><dd><data class="fcount" value="verified">0</data> (реализовано, и тесты проходят на всех системах, к которым относится функция)</dd>
         </dl>
         <p><a href="/ru/docs/features">Состояние функций по ID</a></p>
@@ -172,7 +172,6 @@
           <li>Синхронизация через WebDAV или git, а также настроек и рабочих пространств (синхронизация сессий через папку есть в 1.0.0) <span class="st st-partial">частично</span> <span class="id">SYNC-001</span></li>
           <li>Списки сессий, подключаемые из общей папки или по веб-адресу <span class="st st-planned">в планах</span> <span class="id">SESS-003</span> <span class="id">SESS-108</span></li>
           <li>Прямая передача с устройства на устройство <span class="st st-planned">в планах</span> <span class="id">XFER-104</span></li>
-          <li>Общий доступ к подключениям в команде без передачи секретов <span class="st st-planned">в планах</span> <span class="id">TEAM-001</span></li>
           <li>Единый вход (SAML и OIDC) через ваш собственный провайдер идентификации <span class="st st-planned">в планах</span> <span class="id">ENT-103</span></li>
           <li>Запись и выгрузка аудита для привилегированного доступа <span class="st st-planned">в планах</span> <span class="id">ENT-104</span></li>
           <li>Переводы интерфейса, проверенные носителями языка <span class="st st-partial">частично</span> <span class="id">APP-111</span></li>
@@ -200,6 +199,7 @@
           <li><strong>Kubernetes:</strong> <a href="/ru/articles/kubernetes-pod-shell-without-kubectl">оболочки и логи подов</a> через хост по SSH, перезапуск и удаление</li>
           <li><strong>tmux:</strong> каждое окно сессии в своей вкладке, а его панели разделяют экран</li>
           <li><strong>Захват пакетов:</strong> на этом компьютере или на хосте по SSH, в файл для Wireshark</li>
+          <li><strong>Папки команды:</strong> общие сессии через папку, которая у команды уже есть, но никогда не пароли</li>
           <li><strong>Исправления:</strong> обновление портативных копий в Windows (<a href="https://github.com/adramelech/MyXterm/issues/435">#435</a>), сочетания с Alt в nano и emacs (<a href="https://github.com/adramelech/MyXterm/issues/463">#463</a>), jump-хосты со своим ключом для входа (<a href="https://github.com/adramelech/MyXterm/issues/460">#460</a>), закрытие панели в плотном разделении (<a href="https://github.com/adramelech/MyXterm/issues/457">#457</a>), кириллические имена из MobaXterm (<a href="https://github.com/adramelech/MyXterm/issues/431">#431</a>), серверы TurboVNC без сертификата (<a href="https://github.com/adramelech/MyXterm/issues/445">#445</a>)</li>
         </ul>
       </section>
@@ -386,7 +386,7 @@
       <p>© 2026 Pavel Stegnii и участники проекта MyXterm · Лицензия <a href="https://github.com/adramelech/MyXterm/blob/main/LICENSE">Apache-2.0</a> · Разработчик Pavel Stegnii, <a href="mailto:p.s.adramelech@gmail.com">p.s.adramelech@gmail.com</a></p>
       <p data-i18n="fact">MyXterm&nbsp;— независимый проект, не связанный с Mobatek или MobaXterm. MobaXterm&nbsp;— товарный знак Mobatek. Этот сайт использует Google Analytics, который ставит cookie, для подсчёта посещений (<a href="/ru/privacy#analytics">конфиденциальность и отказ</a>); страницы загрузки и релизов также запрашивают список релизов у открытого API GitHub.</p>
       <p>Apple и macOS&nbsp;— товарные знаки Apple Inc. Windows&nbsp;— товарный знак Microsoft Corporation. Linux&nbsp;— зарегистрированный товарный знак Линуса Торвальдса. Значки Apple и Linux&nbsp;— из <a href="https://simpleicons.org/">Simple Icons</a> (CC0); значок Windows&nbsp;— обычное окно, нарисованное для этого сайта.</p>
-      <p class="updated footer-updated" data-content="2d0f0685545f">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
+      <p class="updated footer-updated" data-content="54f689322d60">Обновлено <time datetime="2026-12-27">27.12.2026</time></p>
     </div>
   </footer>
 </body>

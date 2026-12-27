@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <script src="/assets/analytics.js" defer></script>
   <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://myxterm.org/"}, {"@type": "ListItem", "position": 2, "name": "Free forever", "item": "https://myxterm.org/free"}, {"@type": "ListItem", "position": 3, "name": "Remote Desktop Manager price", "item": "https://myxterm.org/remote-desktop-manager-license-key"}]}</script>
-  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Remote Desktop Manager free?", "acceptedAnswer": {"@type": "Answer", "text": "Devolutions offers a Free edition of RDM, also for commercial use, for people who don't share connections or credentials with a team. The Team edition is $400 per user per year, as checked on 6 December 2026."}}, {"@type": "Question", "name": "Can MyXterm share connections with a team?", "acceptedAnswer": {"@type": "Answer", "text": "No. MyXterm has no shared vault, no permissions and no server. For team sharing, RDM's Team edition does that."}}, {"@type": "Question", "name": "Can MyXterm import Remote Desktop Manager entries?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly: RDM's export format is not published. A CSV table of your entries works, and mRemoteNG, RDCMan, SuperPuTTY, .rdp files and ~/.ssh/config can be imported."}}]}</script>
+  <script type="application/ld+json" data-i18n="fact">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Remote Desktop Manager free?", "acceptedAnswer": {"@type": "Answer", "text": "Devolutions offers a Free edition of RDM, also for commercial use, for people who don't share connections or credentials with a team. The Team edition is $400 per user per year, as checked on 6 December 2026."}}, {"@type": "Question", "name": "Can MyXterm share connections with a team?", "acceptedAnswer": {"@type": "Answer", "text": "Connections, yes, through a folder the team already has. Passwords, no: there is no shared vault and no server. For those, RDM's Team edition does it."}}, {"@type": "Question", "name": "Can MyXterm import Remote Desktop Manager entries?", "acceptedAnswer": {"@type": "Answer", "text": "Not directly: RDM's export format is not published. A CSV table of your entries works, and mRemoteNG, RDCMan, SuperPuTTY, .rdp files and ~/.ssh/config can be imported."}}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -105,7 +105,7 @@
             <tr><th scope="row">Scope</th><td data-label="RDM (per Devolutions)">150+ protocols including RDP, SSH, VNC and ARD; 200+ integrations <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm today">SSH (built-in engine or the system OpenSSH), Telnet, serial with BREAK and vendor presets, mosh; tabs, split panes and tabs in windows of their own</td></tr>
             <tr><th scope="row">Remote desktop</th><td data-label="RDM (per Devolutions)">RDP, VNC and ARD among its protocols <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm today">RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet</td></tr>
             <tr><th scope="row">Passwords</th><td data-label="RDM (per Devolutions)">Built-in password management; KeePass, Bitwarden, 1Password, Keeper and more <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm today">Only in the OS keychain: macOS Keychain, Windows Credential Manager, Linux Secret Service</td></tr>
-            <tr><th scope="row">Sharing</th><td data-label="RDM (per Devolutions)">Shared vaults and access control in the Team edition <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm today">None: no shared vault, no permissions, no server</td></tr>
+            <tr><th scope="row">Sharing</th><td data-label="RDM (per Devolutions)">Shared vaults and access control in the Team edition <a class="src" href="#s-rdm">[1]</a></td><td data-label="MyXterm today">Sessions through a folder the team already has; no shared vault and no server</td></tr>
             <tr><th scope="row">SFTP</th><td data-label="RDM (per Devolutions)">Not compared here</td><td data-label="MyXterm today">SFTP panel on the SSH tab's own connection and a Commander with two panels, with pause, resume and preview; FTP, FTPS and S3</td></tr>
           </tbody>
         </table>
@@ -114,7 +114,7 @@
 
       <h2 id="stay">When is Remote Desktop Manager the better choice?</h2>
       <ul data-i18n="fact">
-        <li><strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm has no sharing.</li>
+        <li><strong>You share connections and privileged passwords across a team</strong>, with access controls. MyXterm shares sessions, never passwords.</li>
         <li><strong>You need breadth</strong>: many protocols, ticketing or identity-provider integrations, privileged-access features.</li>
         <li><strong>Remote desktop is central.</strong> MyXterm opens RDP and VNC in tabs, but VNC has no clipboard, and a Remote Desktop Gateway has to accept a user name and a password.</li>
         <li><strong>You use the mobile apps.</strong> MyXterm is desktop-only.</li>
@@ -141,7 +141,7 @@
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdmkey-3">
         <h3 id="faq-rdmkey-3">Can MyXterm share connections with a team?</h3>
-        <p>No. MyXterm has no shared vault, no permissions and no server. For team sharing, RDM's Team edition does that.</p>
+        <p>Connections, yes, through a folder the team already has. Passwords, no: there is no shared vault and no server. For those, RDM's Team edition does it.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-rdmkey-4">
         <h3 id="faq-rdmkey-4">Can MyXterm import Remote Desktop Manager entries?</h3>
