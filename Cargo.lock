@@ -4153,6 +4153,7 @@ dependencies = [
  "getrandom 0.3.4",
  "gpui",
  "gpui_apple",
+ "gpui_macos",
  "gpui_platform",
  "image",
  "jiff",
@@ -4175,6 +4176,7 @@ dependencies = [
  "myxterm-l10n",
  "myxterm-local-endpoint",
  "myxterm-local-tool",
+ "myxterm-mac-sandbox",
  "myxterm-mcp",
  "myxterm-moba-secrets",
  "myxterm-monitor",
@@ -4303,6 +4305,7 @@ dependencies = [
  "md-5",
  "myxterm-drives",
  "myxterm-ftp",
+ "myxterm-mac-sandbox",
  "myxterm-paths",
  "myxterm-s3",
  "myxterm-spawn-lock",
@@ -4402,6 +4405,17 @@ name = "myxterm-local-volume"
 version = "0.1.0"
 dependencies = [
  "tempfile",
+]
+
+[[package]]
+name = "myxterm-mac-sandbox"
+version = "0.1.0"
+dependencies = [
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-uniform-type-identifiers",
 ]
 
 [[package]]
@@ -4668,6 +4682,7 @@ dependencies = [
  "memchr",
  "myxterm-alloc-count",
  "myxterm-local-volume",
+ "myxterm-mac-sandbox",
  "rustix",
  "tempfile",
  "unicode-width",
@@ -4902,6 +4917,7 @@ dependencies = [
  "jiff",
  "minisign",
  "minisign-verify",
+ "myxterm-spawn-lock",
  "rcgen",
  "rustix",
  "rustls",
@@ -5061,6 +5077,7 @@ dependencies = [
  "getrandom 0.3.4",
  "memchr",
  "myxterm-alloc-count",
+ "myxterm-spawn-lock",
  "myxterm-terminal",
  "sha2 0.10.9",
  "zmodem2",

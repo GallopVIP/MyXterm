@@ -7,8 +7,8 @@ use myxterm_sshterm::tunnel::MakeAttempt;
 use myxterm_tunnels::stdio::StdioChild;
 use myxterm_tunnels::{Kind, Tunnel, Via};
 
-/// Off: the system's ssh carries these streams, as before.
-const BUILT_IN: bool = false;
+/// The Mac App Store edition starts no ssh; elsewhere the system's carries these streams.
+const BUILT_IN: bool = crate::edition::STORE;
 
 /// How to sign in to one SSH session, read when the session was: a retry keeps it.
 #[derive(Clone)]
@@ -76,7 +76,7 @@ mod tests {
             ..Entry::default()
         };
         // Whatever the session asks for: there is one engine here.
-        v.ssh.engine = myxterm_sessions::Engine::System;
+        v.ssh.engine = Some(myxterm_sessions::Engine::System);
         let way = made(&v, &[]).expect("a way");
         let mut child = open(&way, "[::1]", 5900).expect("started");
         let mut said = String::new();
