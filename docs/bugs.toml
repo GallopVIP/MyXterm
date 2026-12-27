@@ -6726,7 +6726,7 @@ verification = "confirmed"
 severity = "high"
 status = "fixed"
 # Root cause: another session number counted as somebody else's session, and a terminal without a pane was not drawn.
-notes = "A session with the same name is followed. A terminal that connects or failed keeps its place. Test: a_session_made_anew_with_its_name_is_followed."
+notes = "A session with the same name is followed. A terminal that connects or failed keeps its place. A tmux started anew gives out the same pane numbers: a second terminal for one of them stayed, ended (seen in rc.16); now each pane has one, and the pane where Reconnect was pressed stays in its place. Tests: a_session_made_anew_with_its_name_is_followed, a_new_tmux_that_gives_out_the_same_numbers_gets_one_terminal_a_pane."
 
 [[bug]]
 id = "BUG-293"
