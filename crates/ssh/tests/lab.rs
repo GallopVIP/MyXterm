@@ -94,11 +94,20 @@ async fn lab_old_openssh_takes_the_rsa_key_only_with_the_switch() {
         let r = connect(c, ScriptBroker::new(vec![accept_host()])).await;
         if on {
             let conn = r.expect("connect");
-            assert_eq!(conn.hops()[0].legacy_used.len(), 1);
+            let used = &conn.hops()[0].legacy_used;
+            assert!(
+                used.iter()
+                    .any(|u| u.starts_with("SHA-1 RSA signature (key ")
+                        && u.contains("doesn't say which signatures")),
+                "{used:?}"
+            );
             conn.disconnect().await;
         } else {
             let e = r.expect_err("refused").to_string();
-            assert!(e.contains("legacy opt-in needed"), "{e}");
+            assert!(
+                e.contains("SHA-1 signatures with my RSA key (ssh-rsa)"),
+                "{e}"
+            );
         }
     }
 }

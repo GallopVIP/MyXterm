@@ -516,7 +516,7 @@ pub fn method_when(m: Method, elevated: bool) -> Method {
 pub fn offers_browser(kind: &InstallKind, method: &Method, elevated: bool) -> bool {
     match method {
         Method::NotifyOnly { .. } => target::offers_browser_download(kind),
-        m => elevated && m.downloads(),
+        m => elevated && m.downloads() && target::offers_browser_download(kind),
     }
 }
 
@@ -2950,8 +2950,6 @@ mod tests {
         );
     }
 
-    /// M2: an elevated MyXterm hands nothing to the helper at quit: a staged update and an armed revert are dropped
-    /// with the notice and a log line, no helper folder is made, and the Updates page says why it doesn't install.
     /// BUG-311: with UAC off MyXterm always runs elevated. The page shows the reason and the file, not a button that
     /// does nothing.
     #[test]
@@ -2971,6 +2969,8 @@ mod tests {
         }
     }
 
+    /// M2: an elevated MyXterm hands nothing to the helper at quit: a staged update and an armed revert are dropped
+    /// with the notice and a log line, no helper folder is made, and the Updates page says why it doesn't install.
     #[test]
     fn an_elevated_myxterm_starts_no_helper_at_quit_and_says_why() {
         let m = Machine::new("elevated-quit");
