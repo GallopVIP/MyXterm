@@ -6,6 +6,10 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Security
+
+- Linux: the D-Bus library behind the keychain access is updated to zbus 6.9.0 (RUSTSEC-2026-0724: a local program could cut a program off from D-Bus). GPUI still brings zbus 5.x, for which there is no fix yet (issue #500).
+
 ## [1.0.1] - 2026-12-27
 
 ### Highlights
