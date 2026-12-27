@@ -41,7 +41,7 @@ MyXterm is an alternative to these programs on macOS, Windows and Linux. Each li
 
 The full text of the main pages, as one Markdown file: https://myxterm.org/llms-full.txt
 
-Language: these files are in English and cover the English pages only. Translated pages: العربية (https://myxterm.org/ar/), Deutsch (https://myxterm.org/de/), Español (https://myxterm.org/es/), Français (https://myxterm.org/fr/), עברית (https://myxterm.org/he/), Português (Brasil) (https://myxterm.org/pt-br/), Русский (https://myxterm.org/ru/), Українська (https://myxterm.org/uk/), 简体中文 (https://myxterm.org/zh-cn/).
+Language: these files are in English and cover the English pages only. Translated pages: العربية (https://myxterm.org/ar/), Deutsch (https://myxterm.org/de/), Español (https://myxterm.org/es/), Français (https://myxterm.org/fr/), עברית (https://myxterm.org/he/), 日本語 (https://myxterm.org/ja/), Português (Brasil) (https://myxterm.org/pt-br/), Русский (https://myxterm.org/ru/), ไทย (https://myxterm.org/th/), Українська (https://myxterm.org/uk/), Tiếng Việt (https://myxterm.org/vi/), 简体中文 (https://myxterm.org/zh-cn/).
 
 ## Questions and answers
 
