@@ -11767,7 +11767,8 @@ mod type_ahead_tests {
             1,
             "said once: {n:?}"
         );
-        // Once open, typing goes to the command as usual.
+        // Once open, and after a pause (BUG-279), typing goes to the command as usual.
+        std::thread::sleep(crate::auth_card::TYPE_AHEAD_GRACE);
         type_line(&term, cx, "x", false);
         settle(cx);
         assert_eq!(wire.text(), "x");

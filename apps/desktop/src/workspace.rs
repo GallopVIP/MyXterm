@@ -1921,6 +1921,8 @@ impl Workspace {
             }
         });
         ws._subs.push(sub);
+        let sub = cx.on_focus_lost(window, Workspace::keep_on_page);
+        ws._subs.push(sub);
         let sub = cx.observe_window_activation(window, |ws, window, cx| {
             let active = window.is_window_active();
             ws.toast_window_active(active, cx);
@@ -5237,6 +5239,29 @@ impl Workspace {
         }
     }
 
+    /// BUG-282: a pressed button that goes away, such as Run when it becomes Stop, had the keyboard, and then no key
+    /// reached anything. The page it was on takes it. Only pages: a terminal never gets the keyboard by itself.
+    fn keep_on_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(near) = window.focus_lost_restore_target(cx) else {
+            return;
+        };
+        let page = matches!(
+            self.tabs.get(self.active_in(window)),
+            Some(
+                Tab::Credentials(_)
+                    | Tab::Tunnels(_)
+                    | Tab::NetTools(_)
+                    | Tab::Help(_)
+                    | Tab::Keys(_)
+                    | Tab::RunOn(_)
+                    | Tab::Workspaces
+            )
+        );
+        if page && near != self.root_focus(window) && !self.asks_in(window) {
+            window.focus(&near, cx);
+        }
+    }
+
     /// Where `window`'s keyboard rests when no tab content has it: the main window's root, or a detached window's.
     fn root_focus(&self, window: &Window) -> FocusHandle {
         let s = self.strip_in(window);
@@ -8252,6 +8277,21 @@ impl Workspace {
                     ws.disarm(cx);
                 }
                 if ev.keystroke.key == "escape" && ws.cancel_tree_drag(window, cx) {
+                    cx.stop_propagation();
+                }
+                // BUG-283: a menu opened with a click has no row with the keyboard yet, so its own Esc never came.
+                let m = ev.keystroke.modifiers;
+                if ev.keystroke.key == "escape"
+                    && !(m.control || m.alt || m.platform || m.shift)
+                    && matches!(
+                        ws.menu.as_ref().map(|m| &m.target),
+                        Some(MenuTarget::Menu(_) | MenuTarget::Menus)
+                    )
+                {
+                    ws.menu = None;
+                    ws.bar_peek = false;
+                    ws.refocus_active(window, cx);
+                    cx.notify();
                     cx.stop_propagation();
                 }
             }))
