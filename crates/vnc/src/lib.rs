@@ -15,6 +15,7 @@
 #![forbid(unsafe_code)]
 
 pub mod input;
+mod keysyms;
 pub mod policy;
 pub mod proto;
 pub mod records;
@@ -206,7 +207,7 @@ mod tests {
     #[test]
     fn wire_frames_go_to_the_relay_and_never_to_the_ui() {
         use myxterm_remote_display::relay::Relay;
-        use myxterm_remote_display::supervisor::reader_wired;
+        use myxterm_remote_display::supervisor::reader_beside;
         let hello = Event::HelloAck {
             version: proto::VERSION,
         }
@@ -222,7 +223,7 @@ mod tests {
         );
         let s = Mutex::new(Shared::<Event>::default());
         let relay = Relay::new(proto::WIRE);
-        reader_wired::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).unwrap();
+        reader_beside::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).unwrap();
         let events: Vec<Update<Event>> = s.lock().unwrap().events.drain(..).collect();
         assert_eq!(events, vec![Update::Event(Event::Bell)]);
         relay.wire().helper_gone();
@@ -236,12 +237,12 @@ mod tests {
         }
         let s = Mutex::new(Shared::<Event>::default());
         let relay = Relay::new(proto::WIRE);
-        assert!(reader_wired::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).is_err());
+        assert!(reader_beside::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).is_err());
         // An ack for bytes never sent.
         let mut bytes = hello;
         bytes.extend_from_slice(&Event::WireAck { bytes: 1 }.encode());
         let relay = Relay::new(proto::WIRE);
-        assert!(reader_wired::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).is_err());
+        assert!(reader_beside::<Vnc>(&bytes[..], &s, &|| {}, Some(relay.wire())).is_err());
     }
 
     #[test]

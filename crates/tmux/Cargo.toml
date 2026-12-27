@@ -1,0 +1,12 @@
+[package]
+name = "myxterm-tmux"
+version = "0.1.0"
+publish = false
+description = "tmux on a host: its sessions (SSH-108) and its control mode (TERM-113): the commands, and the parsers of what the host answers (untrusted, bounded)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# Finds line ends and escapes in output. Already in the graph.
+memchr = "2.8"

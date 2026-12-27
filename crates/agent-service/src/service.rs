@@ -1048,6 +1048,22 @@ impl Service {
         }
     }
 
+    /// The saved session leads elsewhere from now on, because the user said so (TEAM-001): what waits for it or runs at the
+    /// old place ends at once.
+    pub fn end_profile(&self, profile_id: &str) {
+        let ids: Vec<String> = {
+            let mut st = lock(&self.inner.state);
+            end_profile_windows(&mut st, profile_id);
+            (st.requests.values())
+                .filter(|r| r.profile.profile_id == profile_id)
+                .map(|r| r.id.clone())
+                .collect()
+        };
+        for id in ids {
+            (self.inner).withdraw(&id, Status::Cancelled, Some(ErrorCode::NotGrantable), true);
+        }
+    }
+
     /// The grants as they are now (for saving and for the Agents page).
     pub fn grants(&self) -> Grants {
         lock(&self.inner.state).grants.clone()
@@ -2182,22 +2198,32 @@ impl Inner {
         });
     }
 
-    fn release_hook(this: &Arc<Inner>, request_id: &str) -> ReleaseHook {
+    fn release_hook(this: &Arc<Inner>, request_id: &str, pin: &ProfilePin) -> ReleaseHook {
         let weak = Arc::downgrade(this);
         let rid = request_id.to_string();
+        let pin = Arc::new(pin.clone());
         Arc::new(move |rel: Release| {
-            let (weak, rid) = (weak.clone(), rid.clone());
+            let (weak, rid, pin) = (weak.clone(), rid.clone(), pin.clone());
             Box::pin(async move {
                 let Some(inner) = weak.upgrade() else {
                     return false;
                 };
+                // The session may have been edited, and its login given a new password, since the connection started: a
+                // secret read just now goes only where the session still leads (GHSA-46cm-f6wh-mw2h).
+                let same = !rel.released
+                    || (inner.profiles.live(&pin.profile_id)).is_some_and(|live| {
+                        matches!(
+                            check_pin(&pin, &live.pin, live.class),
+                            PinCheck::Unchanged | PinCheck::Stricter(_)
+                        )
+                    });
                 let used = match rel.used_for {
                     SecretUse::SshHop(i) => format!("hop {i}"),
                     SecretUse::Proxy => "proxy".to_string(),
                 };
                 inner
                     .record(
-                        if rel.released {
+                        if rel.released && same {
                             "secret_released"
                         } else {
                             "secret_refused"
@@ -2209,6 +2235,7 @@ impl Inner {
                         ]),
                     )
                     .await
+                    && same
             })
         })
     }
@@ -2233,7 +2260,7 @@ impl Inner {
             .collect();
         let rel = Releaser {
             secrets: this.secrets.clone(),
-            hook: Inner::release_hook(this, request_id),
+            hook: Inner::release_hook(this, request_id, pin),
             needles: this.needles.clone(),
         };
         Ok(SignIn { cfg, hops, rel })
@@ -2554,8 +2581,17 @@ impl Inner {
         None
     }
 
-    /// The command was sent: Connecting → Running, and the window the human asked for opens, bound to the file read
-    /// in this run.
+    /// The command goes out now: Connecting → Running. Before the server's word for it, or a question in between would
+    /// be answered with "didn't run" (BUG-260).
+    fn sending(&self, request_id: &str) {
+        let mut st = lock(&self.state);
+        if let Some(r) = (st.requests.get_mut(request_id)).filter(|r| r.phase == Phase::Connecting)
+        {
+            r.phase = Phase::Running;
+        }
+    }
+
+    /// The server took the command: the window the human asked for opens, bound to the file read in this run.
     fn running(&self, request_id: &str) {
         let mut st = lock(&self.state);
         let st = &mut *st;
@@ -2566,11 +2602,10 @@ impl Inner {
         let Some(r) = st
             .requests
             .get_mut(request_id)
-            .filter(|r| r.phase == Phase::Connecting)
+            .filter(|r| r.phase == Phase::Running)
         else {
             return;
         };
-        r.phase = Phase::Running;
         let Some(len) = r.repeat.take().filter(|_| allowed) else {
             return;
         };
@@ -2652,11 +2687,13 @@ impl Inner {
         let this2 = this.clone();
         let rid = request_id.to_string();
         let p2 = progress.clone();
-        let outcome = exec::run(with, req, file, approval, cancel, move || {
-            this2.running(&rid);
+        let sending = move || {
+            this2.sending(&rid);
             p2(Status::Running);
-        })
-        .await;
+        };
+        let (this2, rid) = (this.clone(), request_id.to_string());
+        let running = move || this2.running(&rid);
+        let outcome = exec::run(with, req, file, approval, cancel, sending, running).await;
         let owner = lock(&this.state)
             .requests
             .get(request_id)

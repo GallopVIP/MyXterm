@@ -14,7 +14,7 @@ the file browser showing the wrong host, duplicate prompts, frozen sessions, tab
 model for production. It also has to be visibly faster at everything. Breadth comes in tiers; the design language is proven on P0 first.
 
 ## 2. Layout: one skeleton, a chrome dial (R1 §1.3)
-Regions (**one command bar row**, amended by DES-006 / MENUBAR_R1: 36 px (DES-007), menu titles on Windows/Linux, ten labelled buttons in four groups, command search, pin; pinned by default on every OS; unpinned it takes no space and shows as an overlay only on an explicit act (☰ in the tab bar, palette, View menu), never on hover; narrow windows drop the search text, then labels group by group, then fold the menus into ☰, then move buttons into »: never wrap or clip. Contextual actions still live at the right end of each identity strip, in tool-tab headers and in sidebar headers; DES-003 C2): **title row** (workspace switcher · the box · indicators: alerts / transfers / tunnels / broadcast / offline / policy) ·
+Regions (**one command bar row**, amended by DES-006 / MENUBAR_R1: 36 px (DES-007), menu titles on Windows/Linux, ten labelled buttons in four groups, command search, pin; pinned by default on every OS; unpinned it takes no space and shows as an overlay only on an explicit act (☰ in the tab bar, palette, View menu), never on hover; narrow windows drop the labels group by group, then the search text, then fold the menus into ☰, then move buttons into »: never wrap or clip. Contextual actions still live at the right end of each identity strip, in tool-tab headers and in sidebar headers; DES-003 C2): **title row** (workspace switcher · the box · indicators: alerts / transfers / tunnels / broadcast / offline / policy) ·
 **rail** 40 px (Sessions, Open, Files, Tunnels, Snippets, Tools, Incident · Settings at the bottom) · **sidebar** (one view, default 260 px; amended 2026-12-25, issue #448: its inner edge is dragged from 180 to 720 px and at most 60 % of the window, because long device names need the room and small screens the space; Settings puts it on the right; a folder may have a heading row above it, which is no drop target for sessions; names that don't fit scroll sideways while the marks at the right edge stay) ·
 **work area** (tab bar → split tree of panes; each pane has an identity strip) · **docks** (right: Files; bottom: Transfers/Diagnostics/Search; closed by default) ·
 **status bar** 22 px.
@@ -68,9 +68,21 @@ terminal resize (one row, single frame). **If detection misses a listed case on 
 Always on for a PROD pane: `PROD` text tag in strip, tab, tree, status bar, Go-to rows and every confirmation; 3 px solid band
 (staging hatch, lab dotted: environments differ without colour). Defaults, each configurable and lockable:
 multi-line paste always confirmed · right-click paste off · excluded from broadcast unless ticked · no auto-reconnect · no auto-connect on restore ·
-close confirms with host name · save/delete/overwrite/chmod confirms host+path · snippets go through preview · monitoring/AI off unless opted in per folder ·
-host-key first use has no default button. Optional **input lock / observe mode** (`Cmd+Shift+R` / `Ctrl+Shift+R`). No pattern-matching "dangerous command"
+close confirms with host name · save/delete/overwrite/chmod confirms host+path · snippets go through preview · AI off unless opted in per folder ·
+host-key first use has no default button. Optional **input lock / observe mode**, "Watch only" (`Cmd+Option+L` / `Ctrl+Shift+R`; amendment 2026-12-26: `Cmd+Shift+R` is Rename tab on macOS; unlocking PROD or ADMIN takes two presses). No pattern-matching "dangerous command"
 interceptor by default (false confidence).
+Host monitor (amendment 2026-12-26 by the owner, MON-001; `apps/desktop/src/sidebar_monitor.rs`): the Linux host in front is watched by itself, PROD too,
+with one read-only command. It ends with Stop, which is written into the session ("Show the host's load" in the editor); for an unsaved connection it holds
+until that ends. "Host monitor on PROD hosts" (Settings > Security, on by default) off, or locked by a policy, means never on PROD, and a session that becomes
+PROD while it is watched is stopped. Tabs on one shared connection share its monitor. A host that didn't answer as Linux isn't asked again by itself. A tab in
+the background or a window that can't be seen asks nothing. The panel names its host in the identity strip's words, with the PROD tag, and shows only the
+front tab's figures.
+Snippets (amendment 2026-12-25, AUTO-001; `apps/desktop/src/sidebar_snippets.rs`): a snippet is a paste: the paste guard and the PROD paste rules apply,
+no Enter is added and there is no "run" button. The sheet that asks for variables names its terminal with the PROD tag and writes only into that one,
+whatever tab is in front by then. In the command box a snippet is never preselected. For hosts it only fills in the command of "Run command on hosts".
+Command suggestions (amendment 2026-12-25, TERM-147; `apps/desktop/src/suggest_view.rs`): off by default, a policy lock means off. A PROD or ADMIN pane
+never shows a suggestion as grey text, because one stray arrow key would take it; the list opens only on its key and only types the chosen command,
+through the paste guard, without Enter. Commands never cross from one host to another, and nothing is offered where the shell may be on another host.
 Right-click paste (amendment 2026-12-25, issue #467): "Allow right-click paste in PROD tabs", off by default; turning it on is a second, separate
 press ("Allow", never where the switch was, not within 0.5 s, gone after 30 s). On, a right click in a PROD pane follows "Paste with the mouse"; the
 strict paste rule stays, the click that brings the pane or its window forward only focuses it, a double click pastes once, and a middle click never
@@ -80,18 +92,24 @@ travels in a session file, an import or a settings sync.
 **Settings lock state ships in v1.0**: a top "Policy" scope exists and every setting row can render "locked by policy" (padlock, origin, reason).
 A loaded policy is always visible (path, hash, load time, locked list); a policy may tighten or disable, never silently enable. Policy *file* = P1.
 Until then, docs state that safety defaults are per-user.
+**First host key** (amendment 2026-12-25; `auth_card.rs`): the card has no default button and no letter keys. Enter is "Trust and save", drawn and
+named as the default, only when all of this holds: the host is not PROD by the rule below and "Always type the fingerprint" is off; no key at all
+was pressed in the pane since this connection attempt began; the card has been on screen for 1 s in the focused window with the keyboard on the
+card itself (it starts again when either is lost); it didn't come within 1 s of another card's answer. Only a fresh press of Enter alone counts.
+Any other key takes the default away for the rest of the attempt. The Tunnels page never has it.
 **Changed host key** (amendment 2026-12-24, SSH-004; `apps/desktop/src/auth_card/replace.rs`, `host_key_rule.rs`): the hard stop's default stays
 Disconnect. For a changed key the engine received itself, never a pinned, revoked, unreadable or unsupported one, the card also has a plain
 "Replace key…". Three acts, none by a key pressed out of habit: (1) "Replace key…"; (2) the confirm step: type the last 6 characters of the
 presented fingerprint (exact) when the host is PROD, tick "I know why this host's key changed" when it isn't; (3) the danger button "Replace key
-and connect", which is also the consent to reconnect. Not before 5 s from the moment the step is first visible in a focused window; the 5 s
-then keep running while the card's tab is in the background or the window loses focus. Enter and Space do nothing unless Tab put focus on the
+and connect", which is also the consent to reconnect. Not before 5 s (amendment 2026-12-25): where the characters are typed, from the moment the
+step is first visible in a focused window; on every other host from the moment the stop itself is, and 1 s of the step in any case. The time
+then keeps running while the card's tab is in the background or the window loses focus. Enter and Space do nothing unless Tab put focus on the
 button; Enter in the field never submits; key repeat and the second click of a double-click are ignored; so is a mouse click in a step's first
 0.5 s, except on Disconnect and Back, which always act. Esc goes back; Disconnect stays visible. **PROD is per host here**: the tab's session is PROD, or any saved session with this host and port as its
 target or jump is; the card's plate and band follow that. "Always type the fingerprint" (Settings > Security, off by default, lockable; a lock
 turns it on) asks for typing on every host. The card names the hop, both fingerprints with their key types, and every known_hosts line that
 goes, is rewritten or stays. Certificate-authority and pattern lines, a read-only file and a file that changed meanwhile are refused on the card with the reason.
-Another failure under the open step discards it. After a replace the host counts as just trusted until a person's answer was sent to that hop
+Another failure under the open step discards it, with its time. After a replace the host counts as just trusted until a person's answer was sent to that hop
 (a password, keyboard-interactive answers, "send the stored password: yes"; a key file's passphrase stays local and doesn't count) on a connection that
 got through (memory only: at most until the app exits): no saved password goes to it by itself, whatever connects (a tab of either engine, a tunnel, a run-on job, an AI agent). The first
 attended connection to it runs no remote command, sets up no X11 and starts no remote forward, unless such an answer was sent to it; a note says

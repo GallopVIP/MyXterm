@@ -23,6 +23,7 @@
 //! other question came after it (the server may have refused it and moved to another method).
 
 use crate::broker::{Ask, Card, Note, NoteLevel, RememberOffer, Reply, Request, SignIn, Vault};
+use myxterm_spawn_lock::SpawnAlone as _;
 use myxterm_ssh::{Answer, HopLabel, Secret};
 use myxterm_vault::Destination;
 use myxterm_vault::askpass::{self, Accepted, Canceller, Expected, Incoming, Listener};
@@ -108,7 +109,7 @@ fn run_bounded(cmd: &mut std::process::Command, limit: Duration) -> Option<std::
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn()
+        .spawn_alone()
         .ok()?;
     let end = Instant::now() + limit;
     loop {
@@ -294,7 +295,7 @@ enum Keep {
     /// "Remember this password": a new credential for the saved session.
     New(Held),
     /// "Update the saved password": the new secret of the session's own credential.
-    Update(HeldUpdate),
+    Update(HeldUpdate, crate::broker::Still),
 }
 
 /// The pane's answers and what is pending, for one `ssh` process.
@@ -474,7 +475,10 @@ impl Core {
         if self.attempts > 1 {
             // The same prompt again: the server refused the previous answer.
             if let Some((id, label)) = self.released.take() {
-                if let Some(v) = &self.vault {
+                let still = |p: &crate::CredentialPlan| p.still.holds();
+                if let Some(v) = &self.vault
+                    && self.plan.target.as_ref().is_none_or(still)
+                {
                     v.mark_rejected(&id);
                 }
                 self.refused = true;
@@ -514,6 +518,7 @@ impl Core {
             ask: Ask::SystemPassword { hop: hop.clone() },
             note,
             remember: offer.clone(),
+            code: None,
             reply,
         };
         let (secret, remember) = match ask(card) {
@@ -545,14 +550,11 @@ impl Core {
             // Only the session's own credential is ever updated.
             RememberOffer::Update {
                 credential, label, ..
-            } if remember
-                && self
-                    .plan
-                    .target
-                    .as_ref()
-                    .is_some_and(|p| p.id == *credential) =>
-            {
-                self.held = Some(Keep::Update(HeldUpdate::new(credential, label, typed())));
+            } if remember => {
+                if let Some(plan) = self.plan.target.as_ref().filter(|p| p.id == *credential) {
+                    let held = HeldUpdate::new(credential, label, Some(&hop.user), typed());
+                    self.held = Some(Keep::Update(held, plan.still.clone()));
+                }
             }
             _ => {}
         }
@@ -600,13 +602,7 @@ impl Core {
         if let Some(u) = &plan.username
             && *u != hop.user
         {
-            return refuse(
-                self,
-                format!(
-                    "\"{label}\" is for user {u}; this sign-in is for {}.",
-                    hop.user
-                ),
-            );
+            return refuse(self, crate::broker::other_user_text(&label, u, &hop.user));
         }
         let Some(vault) = self.vault.clone() else {
             return Err(Some(format!(
@@ -614,18 +610,21 @@ impl Core {
             )));
         };
         let unfinished = incomplete().contains(&plan.id);
-        if plan.require_presence || unfinished {
+        let asked = plan.require_presence || unfinished;
+        if asked {
             let (reply, rx) = oneshot::channel();
             drop(rx);
             let card = Card {
                 ask: Ask::ConfirmRelease {
                     hop: hop.clone(),
                     credential: label.clone(),
+                    unproven: plan.unproven,
                 },
                 note: unfinished.then(|| {
                     "The last sign-in with it didn't finish (ssh ended before signing in), so it may be wrong.".to_string()
                 }),
                 remember: RememberOffer::None,
+                code: None,
                 reply,
             };
             if !matches!(ask(card), Reply::Confirm(true)) {
@@ -635,13 +634,22 @@ impl Core {
         let res = vault.release_to(
             &plan.id,
             &Destination {
+                user: Some(&hop.user),
                 host: &hop.host,
                 encrypted: true,
                 prod: self.plan.prod,
                 exact_scope: false,
+                // Only reached after a Yes on the card when it was shown.
+                confirmed: asked,
             },
         );
+        if !plan.still.holds() {
+            return Err(Some(crate::broker::stale_text(&label)));
+        }
         match res {
+            Err(myxterm_vault::Error::OtherUser { of, .. }) => {
+                refuse(self, crate::broker::other_user_text(&label, &of, &hop.user))
+            }
             Ok(rel) => {
                 let ok = std::str::from_utf8(rel.secret.expose())
                     .ok()
@@ -701,9 +709,7 @@ impl Core {
             };
         }
         if self.plan.remember.is_empty() {
-            return RememberOffer::Unavailable(
-                "Save this connection as a session to remember its password.".into(),
-            );
+            return RememberOffer::Unavailable(self.plan.not_remembered());
         }
         // A session with a usable credential keeps it; one that couldn't be used may get a new one.
         if self.plan.target.is_some() && !self.refused {
@@ -732,6 +738,12 @@ impl Core {
         }
         if let Some((id, _)) = self.released.take() {
             incomplete().remove(&id);
+            // The pane's own sign-in thread: it may write a file.
+            if let (Some(vault), Some(plan)) = (&self.vault, &self.plan.target)
+                && plan.require_presence
+            {
+                vault.accepted(&id);
+            }
         }
         self.answered_at = None;
         let Some(keep) = self.held.take() else {
@@ -739,7 +751,14 @@ impl Core {
         };
         let held = match keep {
             Keep::New(held) => held,
-            Keep::Update(held) => {
+            Keep::Update(held, still) if !still.holds() => {
+                self.note(
+                    NoteLevel::Warn,
+                    crate::broker::stale_update_text(held.label()),
+                );
+                return;
+            }
+            Keep::Update(held, _) => {
                 // Same credential, new secret: every session using it already points at it.
                 let Some(vault) = self.vault.clone() else {
                     return;
@@ -784,6 +803,7 @@ impl Core {
             let _ = self.tx.blocking_send(Request::Remembered {
                 hop,
                 session: slot.session.clone(),
+                made_for: slot.made_for.clone(),
                 credential,
                 label,
             });
@@ -967,10 +987,12 @@ mod tests {
 
     fn plan(id: &str) -> CredentialPlan {
         CredentialPlan {
+            still: Default::default(),
             id: id.into(),
             label: "db1-ops".into(),
             username: None,
             require_presence: false,
+            unproven: false,
             external: None,
         }
     }
@@ -990,10 +1012,13 @@ mod tests {
 
     fn slot() -> RememberSlot {
         RememberSlot {
+            hop: 0,
             host: "db1.lab".into(),
             port: 22,
             user: "ops".into(),
             session: "sess-1".into(),
+            made_for: "there".into(),
+            target: true,
         }
     }
 
@@ -1297,6 +1322,36 @@ mod tests {
             assert_eq!(s.expose() == CANARY, released);
             assert_eq!(pane.seen[0].0, "confirm");
         }
+    }
+
+    /// VAULT-103: signed in with an imported password, so it is one like any other; not before.
+    #[test]
+    fn an_imported_password_is_accepted_when_ssh_is_signed_in() {
+        let (store, _) = store(&["other.lab"]);
+        let mut c = myxterm_vault::Credential::new("imported", myxterm_vault::Kind::Password);
+        c.hosts = vec!["db1.lab".into()];
+        let list = [(c, myxterm_vault::Secret::from_slice(CANARY.as_bytes()))];
+        let id = store.lock().unwrap().add_import("i-1", &list).unwrap().0[0].clone();
+        let waits = || store.lock().unwrap().get(&id).unwrap().imported.is_some();
+        let mut p = plan(&id);
+        p.require_presence = true;
+        for signed_in in [false, true] {
+            let sign_in = SignIn {
+                target: Some(p.clone()),
+                ..SignIn::default()
+            };
+            let (mut c, _rx) = core(sign_in, Some(store.clone()), resolved(true));
+            let mut pane = Pane::new(vec![Reply::Confirm(true)]);
+            let s = c.on_prompt(PROMPT, true, &mut pane.ask()).unwrap();
+            assert_eq!(s.expose(), CANARY);
+            if signed_in {
+                c.signed_in();
+            } else {
+                c.give_up();
+            }
+            assert_eq!(waits(), !signed_in);
+        }
+        incomplete().remove(&id);
     }
 
     #[test]

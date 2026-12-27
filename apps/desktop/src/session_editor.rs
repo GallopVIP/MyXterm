@@ -3,8 +3,14 @@
 //! (DES-004). It adds a live, copyable preview of the equivalent OpenSSH command and field-level validation.
 //! Nothing here stores a secret: credentials come from the vault (VAULT-001), never from this form.
 
+mod code;
+mod gateway;
+mod monitors;
+mod shares;
+
 use crate::assets::icon;
 use crate::connect;
+use crate::file_conn::own::{problem_text, s3_problem_text};
 use crate::secure_input::SecureInput;
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme::{self, c, color, size};
@@ -13,7 +19,12 @@ use gpui::{
     App, ClipboardItem, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight,
     KeyDownEvent, SharedString, Subscription, Task, Window, div, prelude::*, px,
 };
+use myxterm_file_login::{Problem, Target, typed_server};
 use myxterm_l10n::tr;
+use myxterm_sessions::s3::{S3Addressing, S3Options, S3Problem, S3Security, S3Service};
+use myxterm_sessions::terminal::{
+    BellMode, PASTE_BLOCK_MAX, PASTE_PAUSE_MAX, PasteWait, Picture, TerminalOptions,
+};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -64,7 +75,7 @@ enum Page {
     Network,
     /// Serial sessions: BREAK length and vendor presets.
     Serial,
-    /// Terminal sessions: the terminal type (TERM-126).
+    /// Terminal sessions: the terminal type (TERM-126), colours, the bell.
     Terminal,
     /// Terminal sessions: this session's log (TERM-014).
     Logging,
@@ -73,12 +84,20 @@ enum Page {
 
 /// Session types whose terminal type can be set: what SSH and mosh send as TERM, telnet answers to TTYPE, and local
 /// shells get as TERM (not on Windows, where ConPTY programs don't read TERM).
-fn has_terminal_page(k: Kind) -> bool {
+fn has_term_type(k: Kind) -> bool {
     match k {
         Kind::Ssh | Kind::Mosh | Kind::Telnet => true,
         Kind::Local => !cfg!(windows),
-        Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => false,
+        Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web | Kind::Ftp | Kind::S3 => false,
     }
+}
+
+/// Session types with a terminal: they can log, and have the Terminal page.
+fn has_terminal_page(k: Kind) -> bool {
+    matches!(
+        k,
+        Kind::Ssh | Kind::Mosh | Kind::Telnet | Kind::Serial | Kind::Local
+    )
 }
 
 /// The Terminal page's choice: one of [`myxterm_sessions::TERM_CHOICES`] or a typed name.
@@ -93,6 +112,14 @@ enum TermPick {
 enum TintPick {
     Environment,
     Plain,
+    Own,
+}
+
+/// "Background image" on the Terminal page (APP-123).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum PicturePick {
+    Settings,
+    Nothing,
     Own,
 }
 
@@ -145,14 +172,6 @@ fn term_of_pick(pick: TermPick, typed: &str) -> Result<Option<String>, String> {
     Ok((t != DEFAULT_TERM).then_some(t))
 }
 
-/// Session types with a terminal, which can log.
-fn logs(k: Kind) -> bool {
-    matches!(
-        k,
-        Kind::Ssh | Kind::Mosh | Kind::Telnet | Kind::Serial | Kind::Local
-    )
-}
-
 /// The editor's text fields, as Tab stops.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Field {
@@ -163,7 +182,19 @@ enum Field {
     Port,
     TelnetPort,
     RdpPort,
+    /// RDP: its Remote Desktop Gateway (PROTO-106).
+    GatewayHost,
+    GatewayPort,
+    GatewayUser,
     VncPort,
+    FtpPort,
+    /// FTP sessions: the folder shown first.
+    FtpFolder,
+    S3Port,
+    S3Region,
+    S3Bucket,
+    /// S3 sessions: the folder shown first, inside the bucket.
+    S3Folder,
     Workdir,
     /// Local shell: the path typed for "Another shell" (issue #456).
     ShellPath,
@@ -172,11 +203,16 @@ enum Field {
     ViaQuery,
     PwSecret,
     PwAgain,
+    /// The setup key of a one-time code (OTP-001).
+    CodeKey,
     Name,
     /// The custom environment's name (shown after "Custom…" is picked).
     EnvCustom,
     Key,
+    Certificate,
     RemoteCmd,
+    /// SSH-103: variables sent to the server.
+    SendEnv,
     Keepalive,
     /// Issue #335: the session's port forwards, `;`-separated rules.
     Forwards,
@@ -187,6 +223,9 @@ enum Field {
     ProxyPort,
     ProxyUser,
     BreakMs,
+    PasteLine,
+    PasteBlock,
+    PastePause,
     TermOther,
     TintColour,
     CursorColour,
@@ -212,6 +251,8 @@ enum Group {
     Become,
     KeepAlive,
     Sharp,
+    /// RDP: which monitors show the desktop (PROTO-105).
+    Monitors,
     SignIn,
     Env,
     Pages,
@@ -226,6 +267,19 @@ enum Group {
     Folders,
     FilesAuto,
     Tint,
+    Picture,
+    PictureFit,
+    PictureStrength,
+    Bell,
+    PasteWait,
+    /// FTP sessions: FTPS or plain FTP.
+    FtpMode,
+    /// S3 sessions: Amazon's or another server.
+    S3Service,
+    /// S3 sessions: https or http.
+    S3Security,
+    /// S3 sessions: where the bucket's name goes.
+    S3Addressing,
 }
 
 impl Group {
@@ -244,6 +298,7 @@ impl Group {
             Group::FilesAuto => "g-files-auto",
             Group::KeepAlive => "g-keep-alive",
             Group::Sharp => "g-sharp",
+            Group::Monitors => "g-monitors",
             Group::SignIn => "g-sign-in",
             Group::Env => "g-env",
             Group::Pages => "g-pages",
@@ -257,6 +312,15 @@ impl Group {
             Group::LogStamps => "g-log-stamps",
             Group::Folders => "g-folders",
             Group::Tint => "g-tint",
+            Group::Picture => "g-picture",
+            Group::PictureFit => "g-picture-fit",
+            Group::PictureStrength => "g-picture-strength",
+            Group::Bell => "g-bell",
+            Group::PasteWait => "g-paste-wait",
+            Group::FtpMode => "g-ftp-mode",
+            Group::S3Service => "g-s3-service",
+            Group::S3Security => "g-s3-security",
+            Group::S3Addressing => "g-s3-addressing",
         }
     }
 }
@@ -265,6 +329,9 @@ impl Group {
 enum Check {
     Fullscreen,
     Tofu,
+    /// RDP: "Through a Remote Desktop Gateway", and its "same user" (PROTO-106).
+    Gateway,
+    GatewaySame,
     RequireNla,
     LegacyGraphics,
     RequireTls,
@@ -272,6 +339,10 @@ enum Check {
     X11,
     Agent,
     X11Trusted,
+    /// MyXterm's own X server, and its Full mode (Windows).
+    X11Own,
+    X11Full,
+    LinesOff,
     Engine,
     Favorite,
     LegacyKex,
@@ -282,8 +353,18 @@ enum Check {
     LegacyRsaSig,
     NoAutoReconnect,
     AskSignIn,
+    /// "Show the host's load" (MON-001).
+    Monitor,
     /// RDP: "This account has no password" (issue #471).
     Blank,
+    /// RDP: "Play sound from the remote computer" (PROTO-107).
+    Sound,
+    /// FTP: the public login, without a user name or a password.
+    Anonymous,
+    /// RDP: "Allow changes" of a shared folder, by its place in the list (PROTO-107).
+    ShareChanges(u8),
+    /// RDP: a monitor of this computer, by its place in the list (PROTO-105).
+    Screen(u8),
 }
 
 impl Check {
@@ -291,13 +372,21 @@ impl Check {
         match self {
             Check::Fullscreen => "o-fullscreen",
             Check::Tofu => "o-tofu",
+            Check::Gateway => "o-gateway",
+            Check::GatewaySame => "o-gateway-same",
             Check::RequireNla => "o-require-nla",
             Check::LegacyGraphics => "o-legacy-graphics",
+            Check::Sound => "o-sound",
+            Check::ShareChanges(i) => shares::changes_id(i),
+            Check::Screen(i) => monitors::screen_id(i),
             Check::RequireTls => "o-require-tls",
             Check::Compress => "o-compress",
             Check::X11 => "o-x11",
             Check::Agent => "o-agent",
             Check::X11Trusted => "o-x11-trusted",
+            Check::X11Own => "o-x11-own",
+            Check::X11Full => "o-x11-full",
+            Check::LinesOff => "o-lines-off",
             Check::Engine => "o-engine",
             Check::Favorite => "o-fav",
             Check::LegacyKex => "o-legacy-kex",
@@ -308,7 +397,9 @@ impl Check {
             Check::LegacyRsaSig => "o-legacy-rsa-sig",
             Check::NoAutoReconnect => "o-no-auto-reconnect",
             Check::AskSignIn => "o-ask-sign-in",
+            Check::Monitor => "o-monitor",
             Check::Blank => "o-blank-password",
+            Check::Anonymous => "o-ftp-anonymous",
         }
     }
 }
@@ -321,15 +412,28 @@ enum Button {
     PwForget,
     PwSave,
     PwCancel,
+    CodeSet,
+    CodeRemove,
+    CodeSave,
+    CodeCancel,
     TlsForget,
     EngineHint,
     PickKey,
+    PickCertificate,
+    /// The question before Full mode of MyXterm's own X server.
+    X11FullYes,
+    X11FullNo,
     /// Bookmark page: the session's icon (issue #343).
     Icon,
     /// Local shell: the drop-down list of shells (issue #456).
     Shell,
     PickLogFolder,
+    /// Terminal page: the session's own background image.
+    PickPicture,
     LogPutty,
+    /// RDP: "Add folder…", and "Remove" of a shared folder by its place in the list (PROTO-107).
+    ShareAdd,
+    ShareRemove(u8),
     CopyCmd,
     Cancel,
     Save,
@@ -367,6 +471,17 @@ impl From<Button> for Stop {
     }
 }
 
+/// MyXterm's own X server on the form, with X11 forwarding on.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum OwnXShape {
+    /// Not on this system, or the session uses the system's ssh.
+    NotOffered,
+    Off,
+    On,
+    /// On, and the question before Full mode shows.
+    Asking,
+}
+
 /// What the visible form holds beyond its type and page: everything [`tab_order`] needs, nothing else.
 #[derive(Clone, Copy, Debug)]
 struct Shape {
@@ -382,7 +497,10 @@ struct Shape {
     pw_fields: bool,
     /// Windows: the "stored passwords need the built-in engine" link shows.
     engine_hint: bool,
+    /// The one-time code row (OTP-001).
+    code: code::CodeShape,
     x11: bool,
+    own_x: OwnXShape,
     builtin: bool,
     proxy: ProxyMode,
     folders: bool,
@@ -402,8 +520,22 @@ struct Shape {
     term_other: bool,
     /// Terminal page: the tint is the session's own colour, so its field shows.
     tint_own: bool,
+    /// Terminal page: the session has its own background image, so its file, size and strength show.
+    picture_own: bool,
     /// SSH, with AI agents on: "Notes for AI agents" shows (MCP-001).
     agent_notes: bool,
+    /// FTP: anonymous, so no user name and no "Sign in with".
+    anonymous: bool,
+    /// S3: a server of the user's choice, so its name, port, protection and addressing show.
+    s3_server: bool,
+    /// RDP: the shared folders, one bit each: listed, and with a usable "Allow changes" (PROTO-107). `None`:
+    /// they can't be shared on this system.
+    shares: Option<(u8, u8)>,
+    /// RDP: a gateway is on, and with the computer's own user.
+    gateway: (bool, bool),
+    /// RDP: how many monitors are listed to choose from (0 while the choice is another one). `None`: several monitors
+    /// don't work on this system (PROTO-105).
+    monitors: Option<u8>,
 }
 
 /// The editor's Tab order: every control of the visible form in visual order (header, type row, basic settings,
@@ -420,6 +552,15 @@ fn become_note() -> &'static str {
     )
 }
 
+/// Session types with a "Sign in with" choice (an anonymous FTP login has none).
+fn signs_in(kind: Kind, anonymous: bool) -> bool {
+    match kind {
+        Kind::Ssh | Kind::Rdp | Kind::Telnet | Kind::Serial | Kind::S3 => true,
+        Kind::Ftp => !anonymous,
+        Kind::Mosh | Kind::Vnc | Kind::Local | Kind::Web => false,
+    }
+}
+
 fn tab_order(s: &Shape) -> Vec<Stop> {
     use Button as B;
     use Check as C;
@@ -428,7 +569,13 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
     let mut o: Vec<Stop> = vec![B::Close.into(), G::Kind.into()];
     match s.kind {
         Kind::Ssh | Kind::Mosh => o.extend([Stop::from(F::Host), F::User.into(), F::Port.into()]),
-        Kind::Telnet => o.extend([Stop::from(F::Host), F::TelnetPort.into()]),
+        Kind::Telnet => {
+            o.extend([Stop::from(F::Host), F::TelnetPort.into()]);
+            if s.via_search {
+                o.push(F::ViaQuery.into());
+            }
+            o.push(G::Via.into());
+        }
         Kind::Rdp | Kind::Vnc => {
             let rdp = s.kind == Kind::Rdp;
             o.push(F::Host.into());
@@ -441,15 +588,41 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
             o.push(G::Via.into());
             if rdp {
+                o.push(C::Gateway.into());
+                if s.gateway.0 {
+                    o.extend([
+                        Stop::from(F::GatewayHost),
+                        F::GatewayPort.into(),
+                        C::GatewaySame.into(),
+                    ]);
+                    if !s.gateway.1 {
+                        o.push(F::GatewayUser.into());
+                    }
+                }
                 o.extend([
                     Stop::from(C::Fullscreen),
                     C::Tofu.into(),
                     G::OpenIn.into(),
                     C::RequireNla.into(),
                     C::LegacyGraphics.into(),
-                    G::Sharp.into(),
-                    G::KeepAlive.into(),
+                    C::Sound.into(),
                 ]);
+                if let Some(listed) = s.monitors {
+                    o.push(G::Monitors.into());
+                    o.extend((0..listed).map(|i| Stop::from(C::Screen(i))));
+                }
+                o.extend([Stop::from(G::Sharp), G::KeepAlive.into()]);
+                if let Some((listed, tick)) = s.shares {
+                    for i in (0..8u8).filter(|i| listed & (1 << i) != 0) {
+                        if tick & (1 << i) != 0 {
+                            o.push(C::ShareChanges(i).into());
+                        }
+                        o.push(B::ShareRemove(i).into());
+                    }
+                    if listed != u8::MAX {
+                        o.push(B::ShareAdd.into());
+                    }
+                }
             } else {
                 o.push(G::OpenIn.into());
                 if s.vnc_tls {
@@ -467,6 +640,35 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
         }
         Kind::Web => o.extend([Stop::from(F::Url), F::User.into()]),
+        Kind::Ftp => {
+            o.push(F::Host.into());
+            if !s.anonymous {
+                o.push(F::User.into());
+            }
+            o.extend([
+                Stop::from(F::FtpPort),
+                G::FtpMode.into(),
+                C::Anonymous.into(),
+                F::FtpFolder.into(),
+            ]);
+        }
+        Kind::S3 => {
+            o.push(G::S3Service.into());
+            if s.s3_server {
+                o.extend([
+                    Stop::from(F::Host),
+                    F::S3Port.into(),
+                    G::S3Security.into(),
+                    G::S3Addressing.into(),
+                ]);
+            }
+            o.extend([
+                Stop::from(F::S3Region),
+                F::User.into(),
+                F::S3Bucket.into(),
+                F::S3Folder.into(),
+            ]);
+        }
         Kind::Serial => {
             o.extend([Stop::from(F::SerialPort), B::PortsRefresh.into()]);
             if s.ports_listed {
@@ -482,10 +684,11 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             ]);
         }
     }
-    if matches!(s.kind, Kind::Ssh | Kind::Rdp | Kind::Telnet | Kind::Serial) {
+    if signs_in(s.kind, s.anonymous) {
         o.push(G::SignIn.into());
         if s.kind == Kind::Ssh {
-            o.push(C::AskSignIn.into());
+            o.extend([Stop::from(F::Key), B::PickKey.into()]);
+            o.extend([C::AskSignIn, C::Monitor].map(Stop::Check));
         }
         if s.kind == Kind::Rdp {
             o.push(C::Blank.into());
@@ -507,19 +710,43 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
         if s.engine_hint {
             o.push(B::EngineHint.into());
         }
+        let (set_up, remove, fields) = s.code;
+        if set_up {
+            o.push(B::CodeSet.into());
+        }
+        if remove {
+            o.push(B::CodeRemove.into());
+        }
+        if fields {
+            o.extend([
+                Stop::from(F::CodeKey),
+                B::CodeSave.into(),
+                B::CodeCancel.into(),
+            ]);
+        }
     }
     o.extend([Stop::from(F::Name), G::Env.into()]);
     if s.env_custom {
         o.push(F::EnvCustom.into());
     }
+    o.push(F::Folder.into());
+    if s.folders {
+        o.push(G::Folders.into());
+    }
     o.push(G::Pages.into());
     match s.page {
         Page::Advanced => {
-            o.extend([Stop::from(F::Key), B::PickKey.into()]);
+            // SSH has its key on the first page, with "Sign in with".
+            if s.kind == Kind::Mosh {
+                o.extend([Stop::from(F::Key), B::PickKey.into()]);
+            }
             if s.kind == Kind::Ssh {
                 o.extend([
-                    Stop::from(F::RemoteCmd),
+                    Stop::from(F::Certificate),
+                    B::PickCertificate.into(),
+                    F::RemoteCmd.into(),
                     G::Become.into(),
+                    F::SendEnv.into(),
                     F::Keepalive.into(),
                     C::Compress.into(),
                     C::X11.into(),
@@ -527,7 +754,18 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                 ]);
                 o.push(C::NoAutoReconnect.into());
                 if s.x11 {
-                    o.push(C::X11Trusted.into());
+                    if s.own_x != OwnXShape::NotOffered {
+                        o.push(C::X11Own.into());
+                    }
+                    match s.own_x {
+                        OwnXShape::NotOffered | OwnXShape::Off => o.push(C::X11Trusted.into()),
+                        OwnXShape::On => o.push(C::X11Full.into()),
+                        OwnXShape::Asking => o.extend([
+                            Stop::from(C::X11Full),
+                            B::X11FullYes.into(),
+                            B::X11FullNo.into(),
+                        ]),
+                    }
                 }
                 o.extend([
                     Stop::from(C::Engine),
@@ -562,17 +800,37 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
                 }
             }
         }
-        Page::Serial => o.extend([Stop::from(G::Presets), F::BreakMs.into()]),
+        Page::Serial => o.extend([
+            Stop::from(G::Presets),
+            F::BreakMs.into(),
+            C::LinesOff.into(),
+        ]),
         Page::Terminal => {
-            o.push(G::TermType.into());
-            if s.term_other {
-                o.push(F::TermOther.into());
+            if has_term_type(s.kind) {
+                o.push(G::TermType.into());
+                if s.term_other {
+                    o.push(F::TermOther.into());
+                }
             }
             o.push(G::Tint.into());
             if s.tint_own {
                 o.push(F::TintColour.into());
             }
-            o.push(F::CursorColour.into());
+            o.extend([Stop::from(F::CursorColour), G::Picture.into()]);
+            if s.picture_own {
+                o.extend([
+                    Stop::from(B::PickPicture),
+                    G::PictureFit.into(),
+                    G::PictureStrength.into(),
+                ]);
+            }
+            o.extend([
+                Stop::from(G::Bell),
+                F::PasteLine.into(),
+                F::PasteBlock.into(),
+                F::PastePause.into(),
+                G::PasteWait.into(),
+            ]);
         }
         Page::Logging => {
             o.extend([
@@ -590,10 +848,6 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
             }
         }
         Page::Bookmark => {
-            o.push(F::Folder.into());
-            if s.folders {
-                o.push(G::Folders.into());
-            }
             o.extend([Stop::from(B::Icon), F::Notes.into()]);
             if s.agent_notes {
                 o.push(F::AgentNotes.into());
@@ -618,12 +872,10 @@ fn pages_for(kind: Kind) -> Vec<(Page, &'static str)> {
         ]),
         Kind::Mosh => v.push((Page::Advanced, tr!("SSH login"))),
         Kind::Serial => v.push((Page::Serial, tr!("Serial settings"))),
-        Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local | Kind::Web => {}
+        Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local | Kind::Web | Kind::Ftp | Kind::S3 => {}
     }
     if has_terminal_page(kind) {
         v.push((Page::Terminal, tr!("Terminal")));
-    }
-    if logs(kind) {
         v.push((Page::Logging, tr!("Logging")));
     }
     v.push((Page::Bookmark, tr!("Bookmark")));
@@ -690,13 +942,24 @@ const SHEET_PAD: f32 = 40.0;
 const LOG_NAME_TOKENS: &str =
     "{folder} {session} {host} {user} {port} {date} {time} {year} {month} {day} {pid}";
 
-/// The type row with every name shown: seven equal tiles wide enough for the longest name ("Telnet": 6 + icon 14 + 6
-/// + ~44 + 6 px), 2 px apart, in a 2 px frame.
-const TYPE_ROW_NAMED_W: f32 = 7.0 * 76.0 + 6.0 * 2.0 + 4.0;
-/// The type row with only the selected type named: six icon tiles (6 + 14 + 6 px) and the named one (checked by the
-/// tests against the smallest window).
+/// A type tile's side padding, and the gap between its icon and its name.
+const TYPE_PAD: f32 = 4.0;
+/// The selected tile: wide enough for the longest name ("Telnet", ~42 px, beside the 14 px icon).
 #[cfg(test)]
-const TYPE_ROW_COMPACT_W: f32 = 6.0 * 26.0 + 76.0 + 6.0 * 2.0 + 4.0;
+const TYPE_W: f32 = 14.0 + 3.0 * TYPE_PAD + 42.0;
+/// All ten names together: most are three letters (~26 px), "Telnet" ~42, "Serial" and "Local" ~36.
+const TYPE_NAMES_W: f32 = 6.0 * 26.0 + 42.0 + 3.0 * 36.0;
+/// The type row with every name shown: each tile as wide as its name needs (the rest is shared out), 2 px apart, in a
+/// 2 px frame.
+const TYPE_ROW_NAMED_W: f32 = KINDS.len() as f32 * (14.0 + 3.0 * TYPE_PAD)
+    + TYPE_NAMES_W
+    + (KINDS.len() - 1) as f32 * 2.0
+    + 4.0;
+/// The type row with only the selected type named: the others are icon tiles (checked by the tests against the
+/// smallest window).
+#[cfg(test)]
+const TYPE_ROW_COMPACT_W: f32 =
+    (KINDS.len() - 1) as f32 * (14.0 + 2.0 * TYPE_PAD + 2.0) + TYPE_W + 4.0;
 /// Cancel, Save and Save & connect with their gaps: they never shrink.
 const FOOTER_BUTTONS_W: f32 = 300.0;
 /// The three keyboard hints (⌘↩ save · ⇧⌘↩ connect · tab next) with their gaps.
@@ -732,11 +995,13 @@ fn kind_blurb(k: Kind) -> &'static str {
                 "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in \u{201c}Open in\u{201d} below."
             )
         }
-        Kind::Vnc => tr!("Remote screen, opened in the system VNC viewer."),
+        Kind::Vnc => tr!("Remote screen, in a MyXterm tab or the system VNC viewer."),
         Kind::Local => tr!("A shell on this computer."),
         Kind::Web => tr!(
             "A device's web page, opened in a MyXterm tab. MyXterm keeps the address and the login name, never a password."
         ),
+        Kind::Ftp => tr!("Files on an FTP server, in the Commander. No terminal."),
+        Kind::S3 => tr!("Files in S3 buckets, in the Commander. No terminal."),
     }
 }
 
@@ -745,13 +1010,15 @@ fn kind_name(k: Kind) -> &'static str {
 }
 
 /// The type tiles, in display order.
-const KINDS: [Kind; 8] = [
+const KINDS: [Kind; 10] = [
     Kind::Ssh,
     Kind::Mosh,
     Kind::Telnet,
     Kind::Serial,
     Kind::Rdp,
     Kind::Vnc,
+    Kind::Ftp,
+    Kind::S3,
     Kind::Web,
     Kind::Local,
 ];
@@ -772,6 +1039,9 @@ fn same_env(a: &str, b: &str) -> bool {
     }
     canon(a) == canon(b)
 }
+
+/// What S3-compatible servers mostly call their region; a new session has it unless something else is typed.
+const S3_USUAL_REGION: &str = "us-east-1";
 
 /// The longest custom environment name, in characters: it is a tag on the identity strip and in the tree.
 pub(crate) const ENV_CUSTOM_MAX: usize = 12;
@@ -812,6 +1082,17 @@ fn check_custom_env(name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The fields only S3 sessions have (PROTO-007); the server is the host field, the access key ID the user field.
+struct S3Form {
+    service: S3Service,
+    security: S3Security,
+    addressing: S3Addressing,
+    port: Entity<TextInput>,
+    region: Entity<TextInput>,
+    bucket: Entity<TextInput>,
+    folder: Entity<TextInput>,
+}
+
 pub struct SessionEditor {
     base: Entry,
     is_new: bool,
@@ -823,7 +1104,10 @@ pub struct SessionEditor {
     /// Web sessions (PROTO-008): the address as typed.
     url: Entity<TextInput>,
     key: Entity<TextInput>,
+    /// SSH: the user certificate (SSH-006).
+    certificate: Entity<TextInput>,
     remote_cmd: Entity<TextInput>,
+    send_env: Entity<TextInput>,
     keepalive: Entity<TextInput>,
     /// Issue #335: the session's forwards (see `myxterm_sessions::parse_forward_lines`).
     forwards: Entity<TextInput>,
@@ -846,6 +1130,10 @@ pub struct SessionEditor {
     agent_notes: Entity<TextInput>,
     /// See [`Self::set_agent_notes_allowed`].
     agent_notes_allowed: bool,
+    /// The notes are a team's (TEAM-001): who wrote them, and whether they are others than those that were seen last.
+    team_notes: Option<(String, bool)>,
+    /// The page with the notes was drawn.
+    notes_drawn: std::cell::Cell<bool>,
     workdir: Entity<TextInput>,
     shell_path: Entity<TextInput>,
     serial_port: Entity<TextInput>,
@@ -858,12 +1146,27 @@ pub struct SessionEditor {
     tint: TintPick,
     tint_text: Entity<TextInput>,
     cursor_text: Entity<TextInput>,
+    /// Terminal page (APP-123): the picture is kept while another choice is picked.
+    picture_pick: PicturePick,
+    picture: Picture,
+    /// Terminal page (TERM-109); `None`: as in Settings.
+    bell: Option<BellMode>,
+    /// A slow paste (TERM-104).
+    paste_line: Entity<TextInput>,
+    paste_block: Entity<TextInput>,
+    paste_pause: Entity<TextInput>,
+    paste_wait: PasteWait,
     /// Bookmark page (issue #343): the icon id as stored (one this build doesn't draw is kept as it is).
     icon: Option<String>,
     /// The icon picker, while open.
     icon_picker: Option<(Entity<crate::list_picker::ListPicker>, Subscription)>,
     telnet_port: Entity<TextInput>,
     rdp_port: Entity<TextInput>,
+    ftp_port: Entity<TextInput>,
+    ftp_folder: Entity<TextInput>,
+    ftp_mode: myxterm_sessions::ftp::FtpMode,
+    ftp_anonymous: bool,
+    s3: S3Form,
     vnc_port: Entity<TextInput>,
     /// RDP/VNC: full screen, FreeRDP trust-on-first-use, and the saved SSH session carrying a tunnel.
     fullscreen: bool,
@@ -876,10 +1179,17 @@ pub struct SessionEditor {
     blank_password: bool,
     /// RDP in a tab: no graphics pipeline (bitmap updates only).
     legacy_graphics: bool,
+    /// RDP in a tab: play the remote computer's sound (PROTO-107).
+    play_sound: bool,
+    /// RDP in a tab: folders of this computer the remote computer sees (PROTO-107).
+    shares: shares::Shares,
+    gateway: gateway::GatewayForm,
     /// RDP in a tab: keep-alive interval in minutes (issue #288), None = off.
     keep_alive: Option<u16>,
     /// RDP in a tab: sharp picture on a scaled display (issue #354), None = as in Settings.
     sharp_picture: Option<bool>,
+    /// RDP in a tab: the monitors that show the desktop (PROTO-105), None = its tab.
+    monitors: Option<myxterm_sessions::RdpMonitors>,
     /// VNC in a tab: TLS only (sessions.toml `require_tls`).
     require_tls: bool,
     /// VNC: what was recorded for (via, host, port) when the editor opened, when the tunnel hosts arrived or after
@@ -912,16 +1222,26 @@ pub struct SessionEditor {
     parity: Parity,
     stop_bits: u8,
     flow: Flow,
+    /// DTR and RTS stay off (SER-104).
+    lines_off: bool,
     ports: PortScan,
     _scan: Option<Task<()>>,
     compression: bool,
     x11: bool,
     /// Trusted X11 forwarding (only with `x11`).
     x11_trusted: bool,
+    /// MyXterm's own X server (only with `x11`, where [`Self::own_x_offered`]).
+    x11_own: Option<myxterm_sessions::OwnXServer>,
+    /// The question before Full mode is open.
+    x11_full_asked: bool,
+    own_x_offered: bool,
+    /// Update checks run by themselves: they bring the notice that switches a flawed X server off.
+    update_checks: bool,
     agent: bool,
     /// "Never reconnect automatically" (issue #327, Fable S2).
     no_auto_reconnect: bool,
     ask_sign_in: bool,
+    no_monitor: bool,
     /// Which SSH implementation opens the terminal (ADR-0004).
     engine: Engine,
     /// Legacy algorithms for old network equipment (#346): each switch separate, off by default.
@@ -936,6 +1256,8 @@ pub struct SessionEditor {
     folders: Vec<String>,
     /// Named credentials (id, label) for the picker; `credential` is the chosen id.
     credentials: Vec<(String, String)>,
+    /// Ids that name the passphrase of a key: no login, never sent to a host.
+    key_passphrases: Vec<String>,
     credential: Option<String>,
     /// "Change password" fields for the chosen credential, while open.
     pw_change: Option<PasswordChange>,
@@ -943,6 +1265,8 @@ pub struct SessionEditor {
     pw_forget_armed: bool,
     /// A Change / Forget running on the vault thread (BUG-019): what it is doing.
     pw_busy: Option<String>,
+    /// The one-time code of this destination (OTP-001).
+    code: code::CodeRow,
     /// The outcome of the last Change / Forget: text and whether it failed.
     pw_notice: Option<(String, bool)>,
     _pw_task: Option<gpui::Task<()>>,
@@ -961,7 +1285,7 @@ pub struct SessionEditor {
     copied: bool,
     focus: FocusHandle,
     /// The scrolling body between the header and the footer (Tab keeps the focused field in view).
-    body_scroll: gpui::ScrollHandle,
+    body_scroll: crate::page_scroll::PageScroll,
     /// Focus handles of the stops that aren't text fields (made on first use).
     handles: RefCell<HashMap<Stop, FocusHandle>>,
     /// The stops the last render drew, in paint order: Tab never moves to one that isn't on screen.
@@ -1053,9 +1377,13 @@ fn parse_num<T: std::str::FromStr>(what: &str, s: &str) -> Result<Option<T>, Str
     if s.is_empty() {
         return Ok(None);
     }
-    s.parse()
-        .map(Some)
-        .map_err(|_| tr!("{what}: `{s}` is not a number", what = what, s = s))
+    s.parse().map(Some).map_err(|_| {
+        if s.bytes().all(|b| b.is_ascii_digit()) {
+            tr!("{what}: {s} is too large", what = what, s = s)
+        } else {
+            tr!("{what}: `{s}` is not a number", what = what, s = s)
+        }
+    })
 }
 
 /// The Save and Save & connect labels. While risky PROD changes wait for their second Save, the buttons say that
@@ -1067,7 +1395,7 @@ pub(crate) fn save_labels(confirm_pending: bool) -> (&'static str, &'static str)
             tr!(button, "Confirm & connect"),
         )
     } else {
-        (tr!(button, "Save"), tr!(button, "Save & connect"))
+        (tr!("Save"), tr!("Save & connect"))
     }
 }
 
@@ -1152,9 +1480,20 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         new.identity_file.as_deref(),
     );
     diff(
+        "certificate file", // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+        old.ssh.certificate_file.as_deref(),
+        new.ssh.certificate_file.as_deref(),
+    );
+    diff(
         "remote command", // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
         old.ssh.remote_command.as_deref(),
         new.ssh.remote_command.as_deref(),
+    );
+    let env = |e: &Entry| (!e.ssh.env.is_empty()).then(|| connect::join_args(&e.ssh.env));
+    diff(
+        "environment variables", // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+        env(old).as_deref(),
+        env(new).as_deref(),
     );
     // Issue #335: a PROD session's forwards are part of what it reaches.
     let (of, nf) = (
@@ -1188,6 +1527,16 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
             new.environment.as_deref(),
         );
     }
+    // Plain FTP to a PROD host is what the unencrypted card asks about; the change itself is shown here too.
+    let ftp = |e: &Entry| {
+        (e.kind == Kind::Ftp).then(|| {
+            let anonymous = if e.ftp.anonymous { " anonymous" } else { "" };
+            format!("{}{anonymous}", e.ftp.mode.scheme())
+        })
+    };
+    diff("protocol", ftp(old).as_deref(), ftp(new).as_deref());
+    let s3 = |e: &Entry| (e.kind == Kind::S3).then(|| e.label());
+    diff("s3 server", s3(old).as_deref(), s3(new).as_deref()); // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
     diff(
         "serial port", // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
         Some(&old.serial.port),
@@ -1198,6 +1547,12 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         old.desktop.tunnel_via.as_deref(),
         new.desktop.tunnel_via.as_deref(),
     );
+    let gateway = |e: &Entry| {
+        let g = e.desktop.gateway.as_ref()?;
+        let same = if g.same_user { ", same password" } else { "" }; // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+        Some(format!("{}{same}", g.address()))
+    };
+    diff("gateway", gateway(old).as_deref(), gateway(new).as_deref());
     // A PROD web session's address is what it reaches; the list shows it without its query (a token stays unshown).
     if old.web.url != new.web.url {
         let shown = |u: &str| {
@@ -1235,6 +1590,15 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         myxterm_sessions::X11Forward::Untrusted => "untrusted",
         myxterm_sessions::X11Forward::Trusted => "trusted",
     };
+    let own = |e: &Entry| match e.ssh.x11_own.filter(|_| e.ssh.x11) {
+        None => "off",
+        Some(myxterm_sessions::OwnXServer::Limited) => "limited",
+        Some(myxterm_sessions::OwnXServer::Full) => "full",
+    };
+    if own(new) != "off" && own(old) != own(new) {
+        let (from, to) = (own(old), own(new));
+        out.push(format!("MyXterm's own X server: {from} → {to}")); // l10n: not-ui change list: an English diff, compared as text (see risky_changes)
+    }
     if new.ssh.x11_mode() == myxterm_sessions::X11Forward::Trusted
         && old.ssh.x11_mode() != new.ssh.x11_mode()
     {
@@ -1341,11 +1705,25 @@ impl SessionEditor {
             1024,
             cx,
         );
+        let certificate = field(
+            tr!("the key's own -cert.pub file, or a path"),
+            opt(&e.ssh.certificate_file),
+            true,
+            1024,
+            cx,
+        );
         let remote_cmd = field(
             tr!("e.g. sudo -i   (runs instead of the login shell)"),
             opt(&e.ssh.remote_command),
             true,
             1024,
+            cx,
+        );
+        let send_env = field(
+            "LANG=de_DE.UTF-8 EDITOR=vim", // l10n: not-ui example values
+            &connect::join_args(&e.ssh.env),
+            true,
+            4096,
             cx,
         );
         let keepalive = field(
@@ -1495,6 +1873,15 @@ impl SessionEditor {
             cx,
         );
         let break_ms = field("250", &num(e.serial.break_ms), true, 4, cx);
+        let paste_line = field("0", &num(e.terminal.paste_line_ms), true, 5, cx);
+        let paste_block = field(
+            tr!(ctx = "placeholder, slow paste", "whole line"),
+            &num(e.terminal.paste_block),
+            true,
+            4,
+            cx,
+        );
+        let paste_pause = field("0", &num(e.terminal.paste_block_ms), true, 5, cx);
         let (term_pick, typed_term) = term_pick_of(e.term.as_deref());
         let tint = if e.look.tint_off() {
             TintPick::Plain
@@ -1528,6 +1915,49 @@ impl SessionEditor {
         };
         let rdp_port = field("3389", &kind_port(Kind::Rdp), true, 5, cx);
         let vnc_port = field("5900", &kind_port(Kind::Vnc), true, 5, cx);
+        let gateway = gateway::GatewayForm::new(e.desktop.gateway.as_ref(), |ph, v, max| {
+            field(ph, v, true, max, cx)
+        });
+        let ftp_port = field("21", &kind_port(Kind::Ftp), true, 5, cx);
+        let ftp_folder = field(
+            tr!("the folder the server opens"),
+            opt(&e.ftp.folder),
+            true,
+            myxterm_sessions::ftp::MAX_FOLDER_LEN,
+            cx,
+        );
+        // A new session is for a server of one's own; Amazon's is a choice, never what an empty field means.
+        let s3 = S3Form {
+            service: if e.kind == Kind::S3 {
+                e.s3.service
+            } else {
+                S3Service::Custom
+            },
+            security: e.s3.security,
+            addressing: e.s3.addressing,
+            port: field(
+                tr!(ctx = "s3 port field", "usual"),
+                &kind_port(Kind::S3),
+                true,
+                5,
+                cx,
+            ),
+            region: field(S3_USUAL_REGION, &e.s3.region, true, 64, cx),
+            bucket: field(
+                tr!("empty: the buckets the key may list"),
+                opt(&e.s3.bucket),
+                true,
+                63,
+                cx,
+            ),
+            folder: field(
+                tr!("backups/2026 (optional)"),
+                opt(&e.s3.folder),
+                true,
+                myxterm_sessions::s3::MAX_FOLDER_LEN,
+                cx,
+            ),
+        };
         // While "Custom…" is the environment, the environment is what its field holds (`None` while empty).
         subs.push(
             cx.subscribe(&env_text, |this: &mut Self, input, _: &InputEvent, cx| {
@@ -1541,7 +1971,14 @@ impl SessionEditor {
             Kind::Local => &workdir,
             Kind::Serial => &serial_port,
             Kind::Web => &url,
-            Kind::Ssh | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Mosh => &host,
+            Kind::S3 if s3.service == S3Service::Aws => &s3.region,
+            Kind::Ssh
+            | Kind::Telnet
+            | Kind::Rdp
+            | Kind::Vnc
+            | Kind::Mosh
+            | Kind::Ftp
+            | Kind::S3 => &host,
         };
         window.focus(&first.focus_handle(cx), cx);
         let proxy_mode = match (&base.ssh.proxy, base.ssh.proxy_command.is_empty()) {
@@ -1558,7 +1995,13 @@ impl SessionEditor {
             page: match base.kind {
                 Kind::Ssh | Kind::Mosh => Page::Advanced,
                 Kind::Serial => Page::Serial,
-                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => Page::Bookmark,
+                Kind::Local
+                | Kind::Telnet
+                | Kind::Rdp
+                | Kind::Vnc
+                | Kind::Web
+                | Kind::Ftp
+                | Kind::S3 => Page::Bookmark,
             },
             serial_port,
             baud,
@@ -1568,19 +2011,39 @@ impl SessionEditor {
             tint,
             tint_text,
             cursor_text,
+            picture_pick: match &e.terminal.picture {
+                None => PicturePick::Settings,
+                Some(p) if p.file.is_empty() => PicturePick::Nothing,
+                Some(_) => PicturePick::Own,
+            },
+            picture: e.terminal.picture.clone().unwrap_or_default(),
+            bell: e.terminal.bell,
+            paste_line,
+            paste_block,
+            paste_pause,
+            paste_wait: e.terminal.paste_wait,
             icon: icon_id,
             icon_picker: None,
             telnet_port,
             rdp_port,
             vnc_port,
+            ftp_port,
+            ftp_folder,
+            ftp_mode: base.ftp.mode,
+            ftp_anonymous: base.ftp.anonymous,
+            s3,
             fullscreen: base.desktop.fullscreen,
             cert_tofu: base.desktop.cert_tofu,
             embed: base.desktop.embed,
             require_nla: base.desktop.nla == myxterm_sessions::RdpNla::Require,
             blank_password: base.has_no_password(),
             legacy_graphics: base.desktop.legacy_graphics,
+            play_sound: base.desktop.play_sound,
+            shares: shares::Shares::new(&base.desktop.shared_folders),
+            gateway,
             keep_alive: base.desktop.keep_alive(),
             sharp_picture: base.desktop.sharp_picture,
+            monitors: base.desktop.monitors.clone(),
             require_tls: base.desktop.require_tls,
             // A tunnelled identity needs the via session's host: read once the tunnel hosts arrive.
             vnc_tls_known: (base.kind == Kind::Vnc
@@ -1613,14 +2076,20 @@ impl SessionEditor {
             parity: base.serial.parity,
             stop_bits: base.serial.stop_bits,
             flow: base.serial.flow,
+            lines_off: base.serial.lines_off,
             ports: None,
             _scan: None,
             compression: base.ssh.compression,
             x11: base.ssh.x11,
             x11_trusted: base.ssh.x11_trusted,
+            x11_own: base.ssh.x11_own,
+            x11_full_asked: false,
+            update_checks: true,
+            own_x_offered: crate::own_x::offered(base.ssh.x11_own.is_some()),
             agent: base.ssh.agent_forwarding,
             no_auto_reconnect: base.ssh.no_auto_reconnect,
             ask_sign_in: base.ssh.ask_sign_in,
+            no_monitor: base.ssh.no_monitor,
             engine: base.ssh.engine,
             legacy: base.ssh.legacy,
             files_auto: base.files_auto,
@@ -1633,16 +2102,20 @@ impl SessionEditor {
             pw_change: None,
             pw_forget_armed: false,
             pw_busy: None,
+            code: code::CodeRow::load(),
             pw_notice: None,
             _pw_task: None,
             credentials,
+            key_passphrases: Vec::new(),
             base,
             host,
             user,
             port,
             url,
             key,
+            certificate,
             remote_cmd,
+            send_env,
             keepalive,
             forwards,
             forward_consent: Default::default(),
@@ -1659,6 +2132,8 @@ impl SessionEditor {
             notes,
             agent_notes,
             agent_notes_allowed: false,
+            team_notes: None,
+            notes_drawn: std::cell::Cell::new(false),
             workdir,
             shell_path,
             error: None,
@@ -1672,7 +2147,7 @@ impl SessionEditor {
             app_log: crate::app_settings::LogSettings::default(),
             copied: false,
             focus,
-            body_scroll: gpui::ScrollHandle::new(),
+            body_scroll: crate::page_scroll::PageScroll::new(),
             handles: RefCell::default(),
             rendered: RefCell::default(),
             stop_bounds: Rc::default(),
@@ -1687,6 +2162,15 @@ impl SessionEditor {
         editor
     }
 
+    /// The saved key passphrases ([`crate::credentials_view::key_passphrases`]).
+    pub fn set_key_passphrases(&mut self, ids: Vec<String>) {
+        self.key_passphrases = ids;
+    }
+
+    fn is_key_passphrase(&self, id: Option<&str>) -> bool {
+        id.is_some_and(|id| self.key_passphrases.iter().any(|k| k == id))
+    }
+
     /// Saved SSH sessions that can carry an RDP/VNC tunnel. A VNC session through one of them reads what is
     /// recorded for its identity now (the via is that session's host and port).
     pub fn set_tunnel_hosts(&mut self, hosts: Vec<TunnelHost>, cx: &App) {
@@ -1699,6 +2183,23 @@ impl SessionEditor {
         }
     }
 
+    /// The notes came from a team: said under them, a warning when they have changed.
+    pub fn set_team_notes(&mut self, text: String, changed: bool) {
+        self.team_notes = Some((text, changed));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn show_notes_for_test(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.page = if on { Page::Bookmark } else { Page::Terminal };
+        cx.notify();
+    }
+
+    /// The session whose changed notes of a team the person has had in front of them.
+    pub fn notes_of_whom(&self) -> Option<String> {
+        let changed = self.team_notes.as_ref().is_some_and(|(_, c)| *c);
+        (changed && self.notes_drawn.get()).then(|| self.base.id.clone())
+    }
+
     /// Settings > Remote desktop > VNC client is Built-in and the engine is installed: only then can a VNC session's
     /// "MyXterm tab" choice open a tab (review VNC-VIEW-R1 M5); otherwise the editor says so under Open in.
     /// MCP-001: the app serves AI agents (built with them, and switched on), so SSH sessions show "Notes for AI
@@ -1707,12 +2208,73 @@ impl SessionEditor {
         self.agent_notes_allowed = allowed;
     }
 
+    /// The FTP page filled in, and Save pressed.
+    #[cfg(test)]
+    pub(crate) fn save_ftp_for_test(
+        &mut self,
+        host: &str,
+        port: &str,
+        prod: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_kind(Kind::Ftp, cx);
+        self.ftp_mode = myxterm_sessions::ftp::FtpMode::Plain;
+        self.ftp_anonymous = true;
+        for (field, text) in [(&self.host, host), (&self.ftp_port, port)] {
+            field.update(cx, |f, cx| f.set_text(text, cx));
+        }
+        if prod {
+            self.env = Some("prod".into());
+        }
+        self.save(false, cx);
+    }
+
+    /// The S3 page filled in for a server over http, and Save pressed.
+    #[cfg(test)]
+    pub(crate) fn credential_for_test(&mut self, id: String, cx: &mut Context<Self>) {
+        self.credential = Some(id);
+        cx.notify();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn save_s3_for_test(
+        &mut self,
+        server: &str,
+        bucket: &str,
+        prod: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.set_kind(Kind::S3, cx);
+        self.s3.security = S3Security::Plain;
+        for (field, text) in [
+            (&self.host, server),
+            (&self.s3.port, ""),
+            (&self.s3.bucket, bucket),
+        ] {
+            field.update(cx, |f, cx| f.set_text(text, cx));
+        }
+        if prod {
+            self.env = Some("prod".into());
+        }
+        self.save(false, cx);
+    }
+
+    /// Only MyXterm's own SSH engine can reach it: it takes no connection from outside.
+    fn own_x_fits(&self) -> bool {
+        self.engine == Engine::Builtin
+    }
+
     fn agent_notes_shown(&self) -> bool {
         self.agent_notes_allowed && self.kind == Kind::Ssh
     }
 
     pub fn set_vnc_tab_possible(&mut self, possible: bool) {
         self.vnc_tab_possible = possible;
+    }
+
+    /// Whether update checks run by themselves (gate R2, SHOULD 3).
+    pub(crate) fn set_update_checks(&mut self, on: bool) {
+        self.update_checks = on;
     }
 
     /// Issue #335: the network listeners already allowed on this computer.
@@ -1726,6 +2288,40 @@ impl SessionEditor {
     }
 
     /// The Logging page's settings, validated (the template at Save, not at connect: R1 S4).
+    fn build_terminal(&self, cx: &App) -> Result<TerminalOptions, String> {
+        let number = |what: &str, input, max| match parse_num(what, &self.text(input, cx))? {
+            Some(0) | None => Ok(None),
+            Some(n) if n > max => Err(tr!("{what}: at most {max}", what = what, max = max)),
+            n => Ok(n),
+        };
+        let (line, pause) = (
+            tr!("Pause after each line (ms)"),
+            tr!("Pause after them (ms)"),
+        );
+        Ok(TerminalOptions {
+            bell: self.bell,
+            paste_line_ms: number(line, &self.paste_line, PASTE_PAUSE_MAX)?,
+            paste_block: number(
+                tr!("Characters at once"),
+                &self.paste_block,
+                PASTE_BLOCK_MAX,
+            )?,
+            paste_block_ms: number(pause, &self.paste_pause, PASTE_PAUSE_MAX)?,
+            paste_wait: self.paste_wait,
+            picture: match self.picture_pick {
+                PicturePick::Settings => None,
+                PicturePick::Nothing => Some(Picture::default()),
+                PicturePick::Own if self.picture.file.is_empty() => {
+                    return Err(tr!(
+                        "Choose the image file, or pick As in Settings for the background image."
+                    )
+                    .into());
+                }
+                PicturePick::Own => Some(self.picture.clone()),
+            },
+        })
+    }
+
     fn build_log(&self, cx: &App) -> Result<LogOptions, String> {
         let folder = none_if_empty(self.text(&self.log_folder, cx).trim().to_string());
         if let Some(f) = &folder
@@ -1776,10 +2372,11 @@ impl SessionEditor {
             Kind::Telnet => crate::terminal_view::Identity::Telnet {
                 host: e.host.clone(),
                 port: e.port.unwrap_or(myxterm_sessions::TELNET_PORT),
+                via: None,
             },
-            Kind::Ssh | Kind::Mosh => crate::terminal_view::Identity::Ssh(connect::from_entry(&e)?),
+            Kind::Ssh | Kind::Mosh => crate::terminal_view::Identity::Ssh(connect::checked(&e)?),
             // No terminal, so no log (the Logging page isn't offered for these).
-            Kind::Rdp | Kind::Vnc | Kind::Web => {
+            Kind::Rdp | Kind::Vnc | Kind::Web | Kind::Ftp | Kind::S3 => {
                 return Err(tr!("this session type has no terminal to log").into());
             }
         };
@@ -1890,6 +2487,12 @@ impl SessionEditor {
         )
     }
 
+    #[cfg(test)]
+    #[allow(dead_code)] // for the tests of the lists of machines
+    pub(crate) fn built(&self, cx: &App) -> Result<Entry, String> {
+        self.build(cx)
+    }
+
     /// Treat the loaded entry as a template for a new session (e.g. copying a read-only `~/.ssh/config` host).
     pub fn mark_new(&mut self) {
         self.is_new = true;
@@ -1903,6 +2506,10 @@ impl SessionEditor {
     /// The entry the form describes, validated. The error names the field.
     fn build(&self, cx: &App) -> Result<Entry, String> {
         let mut e = self.base.clone();
+        if self.kind != Kind::S3 {
+            // Nothing of another type may make the file need a newer version (`[session.s3]` does).
+            e.s3 = Default::default();
+        }
         e.kind = self.kind;
         if self.env_custom
             && let Some(env) = &self.env
@@ -1912,8 +2519,8 @@ impl SessionEditor {
         e.environment = self.env.clone();
         e.credential = self.credential.clone();
         e.favorite = self.favorite;
-        // A type without the Terminal page keeps nothing (a Windows local shell keeps what another computer set).
-        e.term = if has_terminal_page(self.kind) {
+        // A type without the choice keeps nothing (a Windows local shell keeps what another computer set).
+        e.term = if has_term_type(self.kind) {
             term_of_pick(self.term_pick, &self.text(&self.term_text, cx))?
         } else if self.kind == Kind::Local {
             e.term.take()
@@ -1932,6 +2539,11 @@ impl SessionEditor {
             e.look
                 .set_cursor(typed_colour(&self.text(&self.cursor_text, cx))?);
         }
+        e.terminal = if has_terminal_page(self.kind) {
+            self.build_terminal(cx)?
+        } else {
+            TerminalOptions::default()
+        };
         e.look.set_icon(self.icon.as_deref());
         e.notes = none_if_empty(self.text(&self.notes, cx));
         if self.agent_notes_shown() {
@@ -1944,7 +2556,7 @@ impl SessionEditor {
             .filter(|s| !s.is_empty())
             .map(str::to_string)
             .collect();
-        e.log = if logs(self.kind) {
+        e.log = if has_terminal_page(self.kind) {
             self.build_log(cx)?
         } else {
             LogOptions::default()
@@ -2022,16 +2634,22 @@ impl SessionEditor {
                         myxterm_sessions::RdpNla::Prefer
                     },
                     legacy_graphics: rdp && self.legacy_graphics,
+                    play_sound: rdp && self.play_sound,
+                    gateway: if rdp { self.build_gateway(cx)? } else { None },
+                    shared_folders: if rdp { self.shares.saved() } else { Vec::new() },
                     blank_password: rdp && self.blank_password && self.credential.is_none(),
                     keep_alive_mins: self.keep_alive.filter(|_| rdp),
                     sharp_picture: self.sharp_picture.filter(|_| rdp),
+                    monitors: self.monitors.clone().filter(|_| rdp),
                     // The user's own tick only: a lock derived from PROD or the TLS record is never written here.
                     require_tls: !rdp && self.require_tls,
                 };
-                let t = crate::remote_desktop::target(&e)?;
+                let t = crate::remote_desktop::checked(&e)?;
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("{} {}", kind_name(self.kind), t.host));
             }
+            Kind::Ftp => self.build_ftp(&mut e, cx)?,
+            Kind::S3 => self.build_s3(&mut e, cx)?,
             Kind::Web => {
                 let typed = self.text(&self.url, cx);
                 let u = myxterm_sessions::web::parse_url(&typed).map_err(|why| {
@@ -2066,8 +2684,7 @@ impl SessionEditor {
                 e.port = parse_num(
                     tr!(ctx = "field named in an error", "port"),
                     &self.text(&self.port, cx),
-                )?
-                .filter(|p| *p != 22);
+                )?;
                 e.identity_file = none_if_empty(self.text(&self.key, cx));
                 e.jump = None;
                 e.credential = None;
@@ -2080,7 +2697,7 @@ impl SessionEditor {
                     None,
                     &[("LANG", Some("C.UTF-8"))],
                 )?;
-                let t = connect::from_entry(&e)?;
+                let t = connect::checked(&e)?;
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("mosh {}", t.label()));
             }
@@ -2113,6 +2730,7 @@ impl SessionEditor {
                     stop_bits: self.stop_bits,
                     flow: self.flow,
                     break_ms,
+                    lines_off: self.lines_off,
                 };
                 crate::backends::line_settings(&e.serial).validate()?;
                 let short = e
@@ -2140,6 +2758,10 @@ impl SessionEditor {
                     &self.text(&self.telnet_port, cx),
                 )?
                 .filter(|p| *p != myxterm_sessions::TELNET_PORT);
+                e.desktop = myxterm_sessions::DesktopOptions {
+                    tunnel_via: self.tunnel_via.clone(),
+                    ..Default::default()
+                };
                 if e.port == Some(0) {
                     return Err(tr!("port must be 1–65535").into());
                 }
@@ -2152,20 +2774,30 @@ impl SessionEditor {
                 e.port = parse_num(
                     tr!(ctx = "field named in an error", "port"),
                     &self.text(&self.port, cx),
-                )?
-                .filter(|p| *p != 22);
+                )?;
                 e.identity_file = none_if_empty(self.text(&self.key, cx));
                 e.jump = none_if_empty(self.text(&self.jump, cx));
                 e.ssh.compression = self.compression;
                 e.ssh.x11 = self.x11;
+                if self.own_x_offered {
+                    e.ssh.x11_own = self.x11_own.filter(|_| self.x11 && self.own_x_fits());
+                } else if !self.x11 {
+                    e.ssh.x11_own = None;
+                }
+                // Kept while our own X server is on, which doesn't look at it: the session may be synced to a computer
+                // that uses another X server with this answer.
                 e.ssh.x11_trusted = self.x11 && self.x11_trusted;
                 e.ssh.agent_forwarding = self.agent;
                 e.ssh.no_auto_reconnect = self.no_auto_reconnect;
                 e.ssh.ask_sign_in = self.ask_sign_in;
+                e.ssh.no_monitor = self.no_monitor;
                 e.ssh.engine = self.engine;
                 e.ssh.legacy = self.legacy;
                 e.files_auto = self.files_auto;
+                e.ssh.certificate_file = none_if_empty(self.text(&self.certificate, cx));
                 e.ssh.remote_command = none_if_empty(self.text(&self.remote_cmd, cx));
+                e.ssh.env = connect::split_args(&self.text(&self.send_env, cx))
+                    .map_err(|_| tr!("environment variables: a quotation mark isn't closed"))?;
                 e.ssh.forwards =
                     myxterm_sessions::parse_forward_lines(&self.text(&self.forwards, cx))
                         .and_then(|f| myxterm_sessions::validate_forwards(&f).map(|_| f))
@@ -2179,7 +2811,7 @@ impl SessionEditor {
                     &self.text(&self.timeout, cx),
                 )?;
                 self.build_proxy(&mut e, cx)?;
-                let t = connect::from_entry(&e)?;
+                let t = connect::checked(&e)?;
                 if t.is_builtin()
                     && let Some(m) = connect::builtin_unsupported(&e.ssh)
                 {
@@ -2189,6 +2821,136 @@ impl SessionEditor {
             }
         }
         Ok(e)
+    }
+
+    /// The FTP form into `e`.
+    fn build_ftp(&self, e: &mut Entry, cx: &App) -> Result<(), String> {
+        use myxterm_sessions::ftp::{DEFAULT_PORT, FtpOptions, valid_folder};
+        e.host = self.text(&self.host, cx).trim().to_string();
+        // An anonymous login has a name of its own; what was typed before the tick isn't kept.
+        e.user = none_if_empty(self.text(&self.user, cx).trim().to_string())
+            .filter(|_| !self.ftp_anonymous);
+        if e.user
+            .as_deref()
+            .is_some_and(|u| u.chars().any(char::is_control))
+        {
+            return Err(tr!("user can't contain control characters").into());
+        }
+        e.port = parse_num::<u16>(
+            tr!(ctx = "field named in an error", "port"),
+            &self.text(&self.ftp_port, cx),
+        )?
+        .filter(|p| *p != DEFAULT_PORT);
+        if e.port == Some(0) {
+            return Err(tr!("port must be 1–65535").into());
+        }
+        let folder = none_if_empty(self.text(&self.ftp_folder, cx).trim().to_string());
+        if folder.as_deref().is_some_and(|f| !valid_folder(f)) {
+            return Err(tr!("start folder: a full path that starts with /").into());
+        }
+        e.ftp = FtpOptions {
+            mode: self.ftp_mode,
+            anonymous: self.ftp_anonymous,
+            folder,
+        };
+        if self.ftp_anonymous {
+            e.credential = None;
+        }
+        e.jump = None;
+        e.identity_file = None;
+        e.ssh = Default::default();
+        e.desktop = Default::default();
+        let t = Target::of(e).map_err(problem_text)?;
+        e.name = none_if_empty(self.text(&self.name, cx))
+            .unwrap_or_else(|| format!("{} {}", e.ftp.mode.scheme(), t.host_port().0));
+        Ok(())
+    }
+
+    /// The S3 form into `e`.
+    fn build_s3(&self, e: &mut Entry, cx: &App) -> Result<(), String> {
+        e.user = none_if_empty(self.text(&self.user, cx).trim().to_string());
+        if e.user
+            .as_deref()
+            .is_some_and(|u| u.chars().any(char::is_control))
+        {
+            return Err(tr!("user can't contain control characters").into());
+        }
+        (e.host, e.port, e.s3) = self.s3_parts(cx).map_err(|(_, why)| why)?;
+        e.jump = None;
+        e.identity_file = None;
+        e.ssh = Default::default();
+        e.desktop = Default::default();
+        e.ftp = Default::default();
+        e.name = none_if_empty(self.text(&self.name, cx)).unwrap_or_else(|| e.label());
+        Ok(())
+    }
+
+    /// Host, port and S3 settings as typed, or the control that is wrong and why.
+    fn s3_parts(&self, cx: &App) -> Result<(String, Option<u16>, S3Options), (Stop, String)> {
+        let f = &self.s3;
+        let text = |t: &Entity<TextInput>| self.text(t, cx).trim().to_string();
+        let aws = f.service == S3Service::Aws;
+        let mut o = S3Options {
+            service: f.service,
+            region: text(&f.region),
+            security: S3Security::default(),
+            addressing: S3Addressing::default(),
+            bucket: none_if_empty(text(&f.bucket)),
+            folder: none_if_empty(text(&f.folder).trim_end_matches('/').to_string()),
+        };
+        let (mut host, mut port) = (String::new(), None);
+        if !aws {
+            o.security = f.security;
+            o.addressing = f.addressing;
+            if o.region.is_empty() {
+                o.region = S3_USUAL_REGION.into();
+            }
+            let at = |why: &str| (Stop::from(Field::Host), why.to_string());
+            let typed = typed_server(&self.text(&self.host, cx))
+                .ok_or_else(|| at(s3_problem_text(S3Problem::Host)))?;
+            // What a pasted address says never overrules the choice below it, and is never dropped without a word.
+            if typed.security.is_some_and(|s| s != f.security) {
+                return Err(at(tr!(
+                    safety,
+                    "the address and the choice of HTTPS or http below don't agree"
+                )));
+            }
+            let own =
+                parse_num::<u16>(tr!(ctx = "field named in an error", "port"), &text(&f.port))
+                    .map_err(|why| (Stop::from(Field::S3Port), why))?;
+            if own.is_some() && typed.port.is_some() && own != typed.port {
+                return Err(at(tr!("the server's port is given twice")));
+            }
+            host = typed.host;
+            port = own
+                .or(typed.port)
+                .filter(|p| *p != o.security.default_port());
+        }
+        let entry = Entry {
+            kind: Kind::S3,
+            host,
+            port,
+            s3: o,
+            ..self.base.clone()
+        };
+        match Target::of(&entry) {
+            Ok(_) => Ok((entry.host, entry.port, entry.s3)),
+            Err(p) => {
+                let place = match p {
+                    Problem::S3(S3Problem::Region) => Stop::from(Field::S3Region),
+                    Problem::S3(S3Problem::Port) => Field::S3Port.into(),
+                    Problem::S3(S3Problem::Addressing) => Group::S3Addressing.into(),
+                    Problem::S3(S3Problem::Bucket) => Field::S3Bucket.into(),
+                    Problem::S3(S3Problem::Folder) => Field::S3Folder.into(),
+                    Problem::S3(S3Problem::Host)
+                    | Problem::Kind
+                    | Problem::NoHost
+                    | Problem::HostNotAscii
+                    | Problem::HostCharacters => Field::Host.into(),
+                };
+                Err((place, problem_text(p).to_string()))
+            }
+        }
     }
 
     /// The proxy fields into `e.ssh` (validated again by `connect::from_entry`).
@@ -2261,6 +3023,10 @@ impl SessionEditor {
         let k = &ev.keystroke;
         match k.key.as_str() {
             // The Change password fields take Enter and Escape while they are open.
+            "escape" if self.code.setup.is_some() => self.close_code_setup(window, cx),
+            "enter" if self.code.setup.is_some() && !k.modifiers.secondary(cx) => {
+                self.save_code(window, cx)
+            }
             "escape" if self.pw_change.is_some() => self.close_password_change(window, cx),
             "enter" if self.pw_change.is_some() && !k.modifiers.secondary(cx) => {
                 self.save_password(window, cx)
@@ -2299,7 +3065,14 @@ impl SessionEditor {
                 && self.kind == Kind::Ssh
                 && pw_listed
                 && self.engine == Engine::System,
+            code: self.code_shape(cx),
             x11: self.x11,
+            own_x: match self.x11_own {
+                _ if !self.own_x_offered || !self.own_x_fits() => OwnXShape::NotOffered,
+                None => OwnXShape::Off,
+                Some(_) if self.x11_full_asked => OwnXShape::Asking,
+                Some(_) => OwnXShape::On,
+            },
             builtin: self.engine == Engine::Builtin,
             proxy: self.proxy_mode,
             folders: !self.folders.is_empty(),
@@ -2312,7 +3085,13 @@ impl SessionEditor {
             tls_forget: self.tls_forget_shown(cx),
             term_other: self.term_pick == TermPick::Other,
             tint_own: self.tint == TintPick::Own,
+            picture_own: self.picture_pick == PicturePick::Own,
             agent_notes: self.agent_notes_shown(),
+            anonymous: self.ftp_anonymous,
+            s3_server: self.s3.service == S3Service::Custom,
+            shares: myxterm_rdp_folders::SUPPORTED.then(|| self.shares.shape()),
+            gateway: (self.gateway.on, self.gateway.same_user),
+            monitors: self.monitors_listed(cx),
         }
     }
 
@@ -2323,10 +3102,14 @@ impl SessionEditor {
         self.kind == Kind::Vnc && self.vnc_tab_possible && self.embed != Some(false)
     }
 
-    /// A tunnel in the VNC tab: what the via picker says about a session (review VNC-TUNNEL-R1 §6, VNC-TUNNEL-R2
+    /// A tunnel in the VNC tab or of a Telnet session: what the via picker says about a session (review VNC-TUNNEL-R1 §6, VNC-TUNNEL-R2
     /// S4), or nothing.
     fn via_mark(&self, h: &TunnelHost) -> Option<&'static str> {
-        if self.kind != Kind::Vnc {
+        if self.kind == Kind::Telnet && !h.proxied {
+            return Self::telnet_jump_refused(h)
+                .then(|| tr!("uses a jump host: not possible here yet"));
+        }
+        if !matches!(self.kind, Kind::Vnc | Kind::Telnet) {
             return None;
         }
         if h.proxied {
@@ -2531,18 +3314,29 @@ impl SessionEditor {
             Field::Port => &self.port,
             Field::TelnetPort => &self.telnet_port,
             Field::RdpPort => &self.rdp_port,
+            Field::GatewayHost => &self.gateway.host,
+            Field::GatewayPort => &self.gateway.port,
+            Field::GatewayUser => &self.gateway.user,
             Field::VncPort => &self.vnc_port,
+            Field::FtpPort => &self.ftp_port,
+            Field::FtpFolder => &self.ftp_folder,
+            Field::S3Port => &self.s3.port,
+            Field::S3Region => &self.s3.region,
+            Field::S3Bucket => &self.s3.bucket,
+            Field::S3Folder => &self.s3.folder,
             Field::Workdir => &self.workdir,
             Field::ShellPath => &self.shell_path,
             Field::SerialPort => &self.serial_port,
             Field::Baud => &self.baud,
             Field::ViaQuery => &self.via_query,
             // Secret fields are not text inputs: see `secret_entity`.
-            Field::PwSecret | Field::PwAgain => return None,
+            Field::PwSecret | Field::PwAgain | Field::CodeKey => return None,
             Field::Name => &self.name,
             Field::EnvCustom => &self.env_text,
             Field::Key => &self.key,
+            Field::Certificate => &self.certificate,
             Field::RemoteCmd => &self.remote_cmd,
+            Field::SendEnv => &self.send_env,
             Field::Keepalive => &self.keepalive,
             Field::Forwards => &self.forwards,
             Field::Jump => &self.jump,
@@ -2552,6 +3346,9 @@ impl SessionEditor {
             Field::ProxyPort => &self.proxy_port,
             Field::ProxyUser => &self.proxy_user,
             Field::BreakMs => &self.break_ms,
+            Field::PasteLine => &self.paste_line,
+            Field::PasteBlock => &self.paste_block,
+            Field::PastePause => &self.paste_pause,
             Field::TermOther => &self.term_text,
             Field::TintColour => &self.tint_text,
             Field::CursorColour => &self.cursor_text,
@@ -2565,6 +3362,9 @@ impl SessionEditor {
 
     /// The two Change password fields.
     fn secret_entity(&self, f: Field) -> Option<&Entity<SecureInput>> {
+        if f == Field::CodeKey {
+            return self.code.setup.as_ref().map(|s| &s.key);
+        }
         let p = self.pw_change.as_ref()?;
         match f {
             Field::PwSecret => Some(&p.secret),
@@ -2688,9 +3488,9 @@ impl SessionEditor {
         let Some(field) = bounds else {
             return;
         };
-        let view = self.body_scroll.bounds();
-        let offset = self.body_scroll.offset();
-        let max = self.body_scroll.max_offset().y;
+        let view = self.body_scroll.handle.bounds();
+        let offset = self.body_scroll.handle.offset();
+        let max = self.body_scroll.handle.max_offset().y;
         let y = crate::reveal::offset_for(
             f32::from(offset.y),
             f32::from(max),
@@ -2698,7 +3498,9 @@ impl SessionEditor {
             (f32::from(field.top()), f32::from(field.bottom())),
         );
         if y != f32::from(offset.y) {
-            self.body_scroll.set_offset(gpui::point(offset.x, px(y)));
+            self.body_scroll
+                .handle
+                .set_offset(gpui::point(offset.x, px(y)));
             cx.notify();
         }
     }
@@ -2896,7 +3698,9 @@ impl SessionEditor {
             .flex()
             .items_center()
             .gap_2()
-            .h(px(28.0))
+            // A long text wraps instead of running out of the form (Russian and German in a small window).
+            .max_w_full()
+            .min_h(px(28.0))
             .px_1()
             .rounded(px(size::R_SM))
             .cursor_pointer()
@@ -2924,24 +3728,35 @@ impl SessionEditor {
                     }),
             )
             .child(
+                // Side by side while both fit, else the remark under the text.
                 div()
-                    .text_size(px(size::UI_TEXT))
-                    .text_color(c(color::TEXT))
-                    .child(text),
+                    .min_w_0()
+                    .flex()
+                    .flex_wrap()
+                    .items_center()
+                    .gap_x_2()
+                    .child(
+                        div()
+                            .max_w_full()
+                            .text_size(px(size::UI_TEXT))
+                            .text_color(c(color::TEXT))
+                            .child(text),
+                    )
+                    .when_some(warn.filter(|_| on), |d, w| {
+                        d.child(
+                            div()
+                                .max_w_full()
+                                .text_size(px(size::UI_SECONDARY))
+                                .text_color(c(color::WARN))
+                                .child(w),
+                        )
+                    }),
             )
-            .when_some(warn.filter(|_| on), |d, w| {
-                d.child(
-                    div()
-                        .text_size(px(size::UI_SECONDARY))
-                        .text_color(c(color::WARN))
-                        .child(w),
-                )
-            })
             .into_any_element()
     }
 
     /// `compact` (a small window, [`editor_fit`]): only the selected type keeps its name; the others are icons with
-    /// the name as a tooltip, so all seven stay on screen.
+    /// the name as a tooltip, so all stay on screen.
     fn type_tile(
         &self,
         kind: Kind,
@@ -2970,6 +3785,8 @@ impl SessionEditor {
                 tr!(ctx = "session type", "Web"),
                 "in a tab", // l10n: not-ui unused
             ),
+            Kind::Ftp => ("kind-ftp", "FTP", "files only"), // l10n: not-ui protocol name
+            Kind::S3 => ("kind-s3", "S3", "files only"),    // l10n: not-ui protocol name
         };
         let icon_name = crate::workspace::kind_icon(kind);
         let on = self.kind == kind;
@@ -2978,16 +3795,16 @@ impl SessionEditor {
         // DES-007 §5.9: one segmented control (icon + name) instead of seven outlined two-line tiles.
         let tile = div()
             .id(id)
-            .when(named, |d| d.flex_1().min_w_0())
+            .when(named, |d| d.flex_auto().min_w_0())
             .when(!named, |d| {
                 d.flex_none().tooltip(crate::files_panel::tip(text, &[]))
             })
             .h(px(28.0))
-            .px(px(6.0))
+            .px(px(TYPE_PAD))
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(6.0))
+            .gap(px(TYPE_PAD))
             .rounded(px(size::R_MD))
             .cursor_pointer()
             .text_size(px(size::UI_SECONDARY))
@@ -3034,7 +3851,7 @@ impl SessionEditor {
         self.kind = kind;
         self.error = None;
         // Switching type while on the Logging page stays there when the new type logs too.
-        let keep = self.page == Page::Logging && logs(kind);
+        let keep = self.page == Page::Logging && has_terminal_page(kind);
         match kind {
             Kind::Local => {
                 if !keep {
@@ -3048,7 +3865,7 @@ impl SessionEditor {
                 }
                 self.scan_ports(cx);
             }
-            Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => {
+            Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web | Kind::Ftp | Kind::S3 => {
                 if !keep {
                     self.page = Page::Bookmark;
                 }
@@ -3066,11 +3883,7 @@ impl SessionEditor {
         }
         // The Terminal page stays only for types that have it.
         if self.page == Page::Terminal && !has_terminal_page(kind) {
-            self.page = if kind == Kind::Serial {
-                Page::Serial
-            } else {
-                Page::Bookmark
-            };
+            self.page = Page::Bookmark;
         }
     }
 
@@ -3080,7 +3893,14 @@ impl SessionEditor {
             Kind::Local => &self.workdir,
             Kind::Serial => &self.serial_port,
             Kind::Web => &self.url,
-            Kind::Ssh | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Mosh => &self.host,
+            Kind::S3 if self.s3.service == S3Service::Aws => &self.s3.region,
+            Kind::Ssh
+            | Kind::Telnet
+            | Kind::Rdp
+            | Kind::Vnc
+            | Kind::Mosh
+            | Kind::Ftp
+            | Kind::S3 => &self.host,
         };
         window.focus(&f.focus_handle(cx), cx);
     }
@@ -3113,12 +3933,19 @@ impl SessionEditor {
         (tab, on, pick(move |this, _, _| this.page = page))
     }
 
-    fn pick_key(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Chooses a file for `field` (the key or the certificate).
+    fn pick_file(
+        &mut self,
+        field: Entity<TextInput>,
+        prompt: std::borrow::Cow<'static, str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some(tr!("Use key").into()),
+            prompt: Some(prompt.into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -3134,8 +3961,8 @@ impl SessionEditor {
                 },
                 _ => path.to_string_lossy().into_owned(),
             };
-            let _ = this.update(cx, |this, cx| {
-                this.key.update(cx, |k, cx| k.set_text(&shown, cx))
+            let _ = this.update(cx, |_, cx| {
+                field.update(cx, |k, cx| k.set_text(&shown, cx));
             });
         })
         .detach();
@@ -3177,6 +4004,7 @@ impl SessionEditor {
             .child(
                 div()
                     .flex()
+                    .flex_wrap()
                     .items_center()
                     .gap_2()
                     .child(
@@ -3195,25 +4023,72 @@ impl SessionEditor {
             )
     }
 
+    /// "Private key": SSH has it beside "Sign in with" (usability review 2026-12-25, finding 9), Mosh on its page.
+    fn key_row(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let choose = Workspace::button(
+            "pick-key",
+            "key",
+            tr!(ctx = "session editor", "Choose…"),
+            false,
+        );
+        Self::row(
+            tr!("Private key"),
+            div()
+                .flex()
+                .gap_2()
+                .child(div().flex_1().min_w_0().child(self.input(Field::Key)))
+                .child(
+                    self.stop(Button::PickKey.into(), choose, cx)
+                        .h(px(28.0))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.pick_file(this.key.clone(), tr!("Use key").into(), window, cx)
+                        })),
+                ),
+            None,
+        )
+    }
+
+    /// "Certificate file": OpenSSH's `CertificateFile` (SSH-006).
+    fn certificate_row(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let choose = Workspace::button(
+            "pick-certificate",
+            "key",
+            tr!(ctx = "session editor", "Choose…"),
+            false,
+        );
+        Self::row(
+            tr!("Certificate file"),
+            div()
+                .flex()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(self.input(Field::Certificate)),
+                )
+                .child(
+                    self.stop(Button::PickCertificate.into(), choose, cx)
+                        .h(px(28.0))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.pick_file(
+                                this.certificate.clone(),
+                                tr!("Use certificate").into(),
+                                window,
+                                cx,
+                            )
+                        })),
+                ),
+            None,
+        )
+    }
+
     fn page_body(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let body = div().flex().flex_col().gap_1().pt_3();
         match self.page {
             Page::Advanced => body
-                .child(Self::row(
-                    tr!("Private key"),
-                    div()
-                        .flex()
-                        .gap_2()
-                        .child(div().flex_1().min_w_0().child(self.input(Field::Key)))
-                        .child(
-                            self.stop(Button::PickKey.into(), Workspace::button("pick-key", "key", tr!(ctx = "session editor", "Choose…"), false), cx)
-                                .h(px(28.0))
-                                .on_click(cx.listener(|this, _, window, cx| this.pick_key(window, cx))),
-                        ),
-                    None,
-                ))
                 .when(self.kind == Kind::Mosh, |d| {
-                    d.child(
+                    d.child(self.key_row(cx)).child(
                         div()
                             .pl(px(162.0))
                             .pt_1()
@@ -3223,8 +4098,10 @@ impl SessionEditor {
                     )
                 })
                 .when(self.kind == Kind::Ssh, |d| d
+                .child(self.certificate_row(cx))
                 .child(Self::row(tr!("Remote command"), self.input(Field::RemoteCmd), None))
                 .child(self.become_choices(cx))
+                .child(Self::row(tr!("Environment variables"), self.input(Field::SendEnv), Some(tr!("for the server, which takes the names it allows (AcceptEnv); saved as plain text"))))
                 .child(Self::row(tr!("Keepalive (s)"), div().w(px(96.0)).child(self.input(Field::Keepalive)), Some(tr!("sends a probe when idle"))))
                 .child(
                     div()
@@ -3251,28 +4128,7 @@ impl SessionEditor {
                             cx,
                         )),
                 )
-                .when(self.x11, |d| {
-                    d.child(
-                        div()
-                            .pl(px(162.0))
-                            .flex()
-                            .flex_col()
-                            .child(self.checkbox(
-                                Check::X11Trusted,
-                                self.x11_trusted,
-                                tr!("Trusted X11"),
-                                Some(tr!("remote X programs get full access to your display: other windows, keystrokes, screen")),
-                                |t| t.x11_trusted = !t.x11_trusted,
-                                cx,
-                            ))
-                            .child(
-                                div()
-                                    .text_size(px(size::UI_SECONDARY))
-                                    .text_color(c(color::TEXT_TERTIARY))
-                                    .child(x11_hint()),
-                            ),
-                    )
-                })
+                .when(self.x11, |d| d.child(self.x11_group(cx)))
                 .child(
                     div()
                         .pl(px(162.0))
@@ -3349,6 +4205,14 @@ impl SessionEditor {
                         div().w(px(96.0)).child(self.input(Field::BreakMs)),
                         Some(tr!("Send BREAK in the tab; 250 ms default")),
                     ))
+                    .child(div().pl(px(162.0)).pt_2().child(self.checkbox(
+                        Check::LinesOff,
+                        self.lines_off,
+                        tr!("Keep DTR and RTS off (for boards that restart when a port is opened)"),
+                        None,
+                        |t| t.lines_off = !t.lines_off,
+                        cx,
+                    )))
                     .child(
                         div()
                             .pl(px(162.0))
@@ -3377,6 +4241,11 @@ impl SessionEditor {
                     |this, v| this.term_pick = v,
                     cx,
                 );
+                let bells: Vec<_> = std::iter::once((None, tr!("As in Settings")))
+                    .chain(
+                        (BellMode::ALL.into_iter().map(Some)).zip(crate::workspace::settings_page::bell_labels()),
+                    )
+                    .collect();
                 let other = self.term_pick == TermPick::Other;
                 let typed = self.text(&self.term_text, cx);
                 let bad = other
@@ -3390,27 +4259,36 @@ impl SessionEditor {
                         "Set as TERM for the shell. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
                     ),
                     // The Terminal page is only offered for these and the two above (`has_terminal_page`).
-                    Kind::Ssh | Kind::Mosh | Kind::Serial | Kind::Rdp | Kind::Vnc | Kind::Web => tr!(
+                    Kind::Ssh
+                    | Kind::Mosh
+                    | Kind::Serial
+                    | Kind::Rdp
+                    | Kind::Vnc
+                    | Kind::Web
+                    | Kind::Ftp
+                    | Kind::S3 => tr!(
                         "Sent to the server when the session opens. Choose vt100 for old network gear that prints stray characters. MyXterm still behaves as xterm. Applies the next time the session opens."
                     ),
                 };
-                body.child(Self::row(tr!(ctx = "session editor", "Terminal type"), chips, None))
-                    .when(other, |d| {
-                        d.child(Self::row(
-                            tr!("Type name"),
-                            div().w(px(220.0)).child(self.input(Field::TermOther)),
-                            None,
-                        ))
-                    })
-                    .when(bad, |d| {
-                        d.child(
-                            Self::hint_line(
-                                tr!("Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."),
+                body.when(has_term_type(self.kind), |d| {
+                    d.child(Self::row(tr!(ctx = "session editor", "Terminal type"), chips, None))
+                        .when(other, |d| {
+                            d.child(Self::row(
+                                tr!("Type name"),
+                                div().w(px(220.0)).child(self.input(Field::TermOther)),
+                                None,
+                            ))
+                        })
+                        .when(bad, |d| {
+                            d.child(
+                                Self::hint_line(
+                                    tr!("Letters, digits and . _ + - only, up to 64 characters, starting with a letter or digit."),
+                                )
+                                .text_color(c(color::ERROR)),
                             )
-                            .text_color(c(color::ERROR)),
-                        )
-                    })
-                    .child(Self::hint_line(hint))
+                        })
+                        .child(Self::hint_line(hint))
+                })
                     .child(Self::row(
                         tr!("Background tint"),
                         self.chip_row(
@@ -3439,43 +4317,67 @@ impl SessionEditor {
                     .child(Self::hint_line(tr!(
                         "Empty: the colour scheme's. Made lighter or darker where it couldn't be seen; not used in high contrast."
                     )))
+                    .child(self.picture_rows(cx))
+                    .child(Self::row(
+                        tr!(ctx = "setting name", "Bell"),
+                        self.chip_row(Group::Bell, &bells, self.bell, |this, v| this.bell = v, cx),
+                        None,
+                    ))
+                    .child(Self::hint_line(tr!(
+                        "What happens when a program rings the bell, at most once a second."
+                    )))
+                    .child(Self::row(
+                        tr!("Pause after each line (ms)"),
+                        div().w(px(96.0)).child(self.input(Field::PasteLine)),
+                        Some(tr!("Slow paste, for consoles that lose pasted text")),
+                    ))
+                    .child(Self::row(
+                        tr!("Characters at once"),
+                        div().w(px(96.0)).child(self.input(Field::PasteBlock)),
+                        None,
+                    ))
+                    .child(Self::row(
+                        tr!("Pause after them (ms)"),
+                        div().w(px(96.0)).child(self.input(Field::PastePause)),
+                        None,
+                    ))
+                    .child(Self::row(
+                        tr!("Next line waits for"),
+                        self.chip_row(
+                            Group::PasteWait,
+                            &[
+                                (PasteWait::Nothing, tr!(ctx = "slow paste", "Nothing")),
+                                (PasteWait::Echo, tr!(ctx = "slow paste", "The echo")),
+                                (PasteWait::Prompt, tr!(ctx = "slow paste", "The prompt")),
+                            ],
+                            self.paste_wait,
+                            |this, v| this.paste_wait = v,
+                            cx,
+                        ),
+                        None,
+                    ))
+                    .child(Self::hint_line(tr!(
+                        "The echo: the device shows the line before Enter is sent. The prompt: it also asks for the next command. If that doesn't come in 10 seconds, the paste stops and waits for you."
+                    )))
                     .into_any_element()
             }
             Page::Logging => self.logging_page(cx),
             Page::Bookmark => {
-                let folder = self.text(&self.folder, cx);
-                let mut chips = Vec::new();
-                for f in self.folders.iter().take(12) {
-                    let f2 = f.clone();
-                    chips.push((
-                        div()
-                            .id(gpui::SharedString::from(format!("fold-{f}")))
-                            .h(px(22.0))
-                            .px_2()
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .rounded(px(size::R_SM))
-                            .bg(c(color::RAISED))
-                            .cursor_pointer()
-                            .hover(|s| s.bg(c(color::HOVER)))
-                            .text_size(px(size::UI_SECONDARY))
-                            .text_color(c(color::TEXT_SECONDARY))
-                            .child(icon("folder", 12.0, color::TEXT_TERTIARY))
-                            .child(f.clone()),
-                        folder.trim() == f,
-                        pick(move |this, _, cx| {
-                            this.folder.update(cx, |i, cx| i.set_text(&f2, cx));
-                        }),
-                    ));
-                }
-                let chips = (!chips.is_empty()).then(|| {
-                    self.choices(Group::Folders, div().flex().flex_wrap().gap_1(), chips, cx)
-                });
-                body.child(Self::row(tr!(ctx = "session editor", "Folder"), self.input(Field::Folder), None))
-                    .children(chips.map(|g| div().pl(px(162.0)).pt_1().child(g)))
-                    .child(Self::row(tr!(ctx = "session editor", "Icon"), self.icon_button(cx), None))
+                self.notes_drawn.set(true);
+                body.child(Self::row(tr!(ctx = "session editor", "Icon"), self.icon_button(cx), None))
                     .child(Self::row(tr!("Notes"), self.input(Field::Notes), None))
+                    .children(self.team_notes.as_ref().map(|(text, changed)| {
+                        div()
+                            .debug_selector(|| "editor-team-notes".into())
+                            .pl(px(162.0))
+                            .text_size(px(size::UI_SECONDARY))
+                            .text_color(c(if *changed {
+                                color::WARN
+                            } else {
+                                color::TEXT_TERTIARY
+                            }))
+                            .child(text.clone())
+                    }))
                     .when(self.agent_notes_shown(), |d| {
                         d.child(Self::row(
                             tr!("Notes for AI agents"),
@@ -3494,6 +4396,38 @@ impl SessionEditor {
                     .into_any_element()
             }
         }
+    }
+
+    /// The folders that exist, one click each, under the Folder field.
+    fn folder_chips(&self, cx: &mut Context<Self>) -> Option<gpui::Stateful<gpui::Div>> {
+        let folder = self.text(&self.folder, cx);
+        let mut chips = Vec::new();
+        for f in self.folders.iter().take(12) {
+            let f2 = f.clone();
+            chips.push((
+                div()
+                    .id(gpui::SharedString::from(format!("fold-{f}")))
+                    .h(px(22.0))
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .rounded(px(size::R_SM))
+                    .bg(c(color::RAISED))
+                    .cursor_pointer()
+                    .hover(|s| s.bg(c(color::HOVER)))
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::TEXT_SECONDARY))
+                    .child(icon("folder", 12.0, color::TEXT_TERTIARY))
+                    .child(f.clone()),
+                folder.trim() == f,
+                pick(move |this, _, cx| {
+                    this.folder.update(cx, |i, cx| i.set_text(&f2, cx));
+                }),
+            ));
+        }
+        (!chips.is_empty())
+            .then(|| self.choices(Group::Folders, div().flex().flex_wrap().gap_1(), chips, cx))
     }
 
     /// The Bookmark page's icon button (issue #343): the glyph and name in use; Enter, Space, a click or Down opens
@@ -3791,7 +4725,29 @@ impl SessionEditor {
         ))
     }
 
+    /// Why the saved password can't be changed here now: it is written at once, and the saved session still leads to the
+    /// old address until Save. The new machine's password would go to the old one (GHSA-46cm-f6wh-mw2h).
+    fn password_waits_for_save(&self, cx: &App) -> Option<String> {
+        if self.is_new {
+            return None;
+        }
+        match self.build(cx) {
+            Ok(e) if crate::place::of(&e) == crate::place::of(&self.base) => None,
+            Ok(_) => Some(
+                tr!("Save the session first: its address or route was changed here, and the password is saved at once.")
+                    .into(),
+            ),
+            Err(why) => Some(why),
+        }
+    }
+
     fn open_password_change(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(why) = self.password_waits_for_save(cx) {
+            self.pw_notice = Some((why, true));
+            cx.notify();
+            return;
+        }
+        self.close_code_setup(window, cx);
         let change = PasswordChange::new(cx);
         window.focus(&change.secret.focus_handle(cx), cx);
         self.pw_change = Some(change);
@@ -3822,6 +4778,11 @@ impl SessionEditor {
     /// wiped at once, whatever happens. A secret marked rejected may be sent again afterwards.
     fn save_password(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.pw_busy.is_some() {
+            return;
+        }
+        if let Some(why) = self.password_waits_for_save(cx) {
+            self.pw_notice = Some((why, true));
+            cx.notify();
             return;
         }
         let Some(p) = &self.pw_change else { return };
@@ -4037,9 +4998,9 @@ impl SessionEditor {
                                     "pw-save",
                                     "lock",
                                     if busy {
-                                        tr!("Saving\u{2026}")
+                                        tr!(button, ctx = "password sheet", "Saving\u{2026}")
                                     } else {
-                                        tr!("Save new password")
+                                        tr!(button, ctx = "password sheet", "Save new password")
                                     },
                                     true,
                                 ),
@@ -4056,7 +5017,7 @@ impl SessionEditor {
                                 Workspace::button(
                                     "pw-cancel",
                                     "close",
-                                    tr!(button, ctx = "session editor", "Cancel"),
+                                    tr!(button, ctx = "session editor question", "Cancel"),
                                     false,
                                 ),
                                 cx,
@@ -4129,6 +5090,7 @@ impl SessionEditor {
                 // A saved password and "no password" exclude each other.
                 this.blank_password &= id.is_none();
                 this.confirm = None;
+                this.read_key_name(cx);
             });
             (chip, on, pick)
         };
@@ -4138,7 +5100,9 @@ impl SessionEditor {
             None,
             if ssh {
                 tr!("SSH keys / agent").into()
-            } else if rdp {
+            } else if self.kind == Kind::S3 {
+                tr!("Type the secret key").into()
+            } else if rdp || self.kind == Kind::Ftp {
                 tr!("Type the password").into()
             } else {
                 tr!("None (type it)").into()
@@ -4161,12 +5125,20 @@ impl SessionEditor {
             .child(Self::label(tr!("Sign in with")))
             .child(row.when(ssh && self.ask_sign_in, |d| d.opacity(0.5)))
             .when(ssh, |d| {
-                d.child(self.checkbox(
+                d.child(self.key_row(cx)).child(self.checkbox(
                     Check::AskSignIn,
                     self.ask_sign_in,
                     tr!("Ask for credentials on connect"),
                     None,
                     |t| t.ask_sign_in = !t.ask_sign_in,
+                    cx,
+                ))
+                .child(self.checkbox(
+                    Check::Monitor,
+                    !self.no_monitor,
+                    tr!("Show the host's load (CPU, memory, disks, network)"),
+                    Some(tr!("in the status bar and the Monitor panel; off: no command runs on the host for it")),
+                    |t| t.no_monitor = !t.no_monitor,
                     cx,
                 ))
             })
@@ -4194,15 +5166,28 @@ impl SessionEditor {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        tr!("This session's credential no longer exists. Pick another or use keys.")
+                        if self.is_key_passphrase(self.credential.as_deref()) {
+                            tr!("This session names the passphrase of a key, which is not a login. Pick another or use keys.")
+                        } else {
+                            tr!("This session's credential no longer exists. Pick another or use keys.")
+                        }
                     } else if rdp {
                         tr!("RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself.")
+                    } else if self.kind == Kind::S3 {
+                        tr!("A credential's password is the secret access key. It signs requests and is never sent. Without a credential the key is asked for when you connect, and MyXterm can remember it.")
+                    } else if self.kind == Kind::Ftp {
+                        tr!(
+                            safety,
+                            "The credential's password is sent after the server's certificate is verified; over plain FTP only when it is marked \u{201c}May be sent unencrypted\u{201d} in Credentials, and never on PROD. Without a credential the password is asked for when you connect."
+                        )
                     } else if !ssh {
                         telnet_saved_hint()
                     } else if self.ask_sign_in {
                         tr!("The user name is asked each time, before anything connects; keys and the agent are tried first, then the server's own questions. The credential chosen above stays stored but isn't used here, and no password is remembered. Tunnels, agents and commands on several hosts can't use this session. With the system's OpenSSH, a second tab with the same name may use the connection that is already open.")
+                    } else if self.credentials.is_empty() && self.engine == Engine::Builtin {
+                        tr!("No key? Leave this as it is: the password is asked for when you connect, and MyXterm can remember it. Named logins are in Tools > Credentials.")
                     } else if self.credentials.is_empty() {
-                        tr!("Add named logins in Shell > Credentials. Secrets stay in the system store.")
+                        tr!("No key? Leave this as it is: the password is asked for when you connect. Named logins are in Tools > Credentials.")
                     } else if self.engine == Engine::Builtin {
                         tr!("Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers \u{201c}Remember this password\u{201d}.")
                     } else if cfg!(unix) {
@@ -4225,6 +5210,122 @@ impl SessionEditor {
                         .child(tr!("On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH.")),
                 )
             })
+            .children(self.code_row(cx))
+    }
+
+    /// Under "X11 forwarding": which X server and how much the remote programs may do (SSH-018).
+    fn x11_group(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use myxterm_sessions::OwnXServer;
+        let line = |text: &'static str, warn: bool| {
+            div()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(if warn {
+                    color::WARN
+                } else {
+                    color::TEXT_TERTIARY
+                }))
+                .child(text)
+        };
+        let g = div().pl(px(162.0)).flex().flex_col();
+        let own = self
+            .x11_own
+            .filter(|_| self.own_x_offered && self.own_x_fits());
+        let g = if !self.own_x_offered {
+            g
+        } else if self.own_x_fits() {
+            g.child(self.checkbox(
+                Check::X11Own,
+                own.is_some(),
+                tr!("MyXterm's own X server (experimental)"),
+                None,
+                |t| {
+                    t.x11_full_asked = false;
+                    t.x11_own = match t.x11_own {
+                        None => Some(OwnXServer::Limited),
+                        Some(_) => None,
+                    }
+                },
+                cx,
+            ))
+        } else {
+            g.child(line(
+                tr!("MyXterm's own X server isn't offered with system ssh: that ssh would need a port open to every program on this computer. It works with MyXterm's SSH engine."),
+                false,
+            ))
+        };
+        let Some(mode) = own else {
+            return g
+                .child(self.checkbox(
+                    Check::X11Trusted,
+                    self.x11_trusted,
+                    tr!("Trusted X11"),
+                    Some(tr!("remote X programs get full access to your display: other windows, keystrokes, screen")),
+                    |t| t.x11_trusted = !t.x11_trusted,
+                    cx,
+                ))
+                .child(line(x11_hint(), false));
+        };
+        let g = g
+            .child(line(crate::own_x::warning(), true))
+            .children((!self.update_checks).then(|| {
+                line(
+                    tr!("This MyXterm doesn't look for updates by itself, so it isn't told when a flaw is found in its X server and won't switch it off."),
+                    true,
+                )
+            }))
+            .child(self.checkbox(
+                Check::X11Full,
+                mode == OwnXServer::Full,
+                tr!("Full mode"),
+                None,
+                |t| match t.x11_own {
+                    Some(OwnXServer::Full) => t.x11_own = Some(OwnXServer::Limited),
+                    _ => t.x11_full_asked = !t.x11_full_asked,
+                },
+                cx,
+            ))
+            .child(line(
+                tr!("Off = Limited: the remote programs get only the basic functions of the X server, so there is less to attack, and new windows can open for 20 minutes after connecting. Some programs need Full mode. In both modes the programs of a connection can see each other's windows and what is typed there."),
+                false,
+            ));
+        if !self.x11_full_asked {
+            return g;
+        }
+        g.child(line(
+            tr!(safety, "In Full mode the remote programs can use every function of the X server, so a hostile one has more ways to attack it and, through it, this computer. Use Full mode?"),
+            true,
+        ))
+        .child(
+            div()
+                .flex()
+                .gap_2()
+                .pt_1()
+                .child(
+                    self.stop(
+                        Button::X11FullYes.into(),
+                        Workspace::button("x11-full-yes", "check", tr!(button, "Use Full mode"), false),
+                        cx,
+                    )
+                    .h(px(26.0))
+                    .on_click(cx.listener(|t, _, _, cx| {
+                        t.x11_own = Some(OwnXServer::Full);
+                        t.x11_full_asked = false;
+                        cx.notify();
+                    })),
+                )
+                .child(
+                    self.stop(
+                        Button::X11FullNo.into(),
+                        Workspace::button("x11-full-no", "close", tr!(button, "Stay with Limited"), false),
+                        cx,
+                    )
+                    .h(px(26.0))
+                    .on_click(cx.listener(|t, _, _, cx| {
+                        t.x11_full_asked = false;
+                        cx.notify();
+                    })),
+                ),
+        )
     }
 
     /// "Proxy" (SSH-010): None / SOCKS5 / HTTP / Command, then the fields that apply. In front of the first hop.
@@ -4361,7 +5462,11 @@ impl SessionEditor {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        tr!("This proxy credential no longer exists. Pick another.")
+                        if self.is_key_passphrase(self.proxy_credential.as_deref()) {
+                            tr!("The proxy names the passphrase of a key, which is not a login. Pick another.")
+                        } else {
+                            tr!("This proxy credential no longer exists. Pick another.")
+                        }
                     } else {
                         tr!("Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty.")
                     }),
@@ -4488,6 +5593,154 @@ impl SessionEditor {
     }
 
     /// A `#RRGGBB` field with a sample of the typed colour, and what is wrong with it.
+    /// The session's own background image (APP-123).
+    fn picture_rows(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use myxterm_sessions::terminal::{PictureFit, PictureStrength};
+        let picks = [
+            (PicturePick::Settings, tr!("As in Settings")),
+            (PicturePick::Nothing, tr!(ctx = "background image", "None")),
+            (PicturePick::Own, tr!(ctx = "background image", "Own image")),
+        ];
+        let choice = self.chip_row(
+            Group::Picture,
+            &picks,
+            self.picture_pick,
+            |this, v| this.picture_pick = v,
+            cx,
+        );
+        let rows = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(Self::row(
+                tr!(ctx = "session editor", "Background image"),
+                choice,
+                None,
+            ))
+            .child(Self::hint_line(tr!(
+                "Behind this session's text, in every tab and pane. Never for production sessions, on a tinted background or in high contrast."
+            )));
+        if self.picture_pick != PicturePick::Own {
+            return rows;
+        }
+        let name = std::path::Path::new(&self.picture.file)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| tr!("No file chosen").to_string());
+        let pick = Workspace::button(
+            "pick-picture",
+            "folder",
+            tr!(ctx = "session editor", "Choose\u{2026}"),
+            false,
+        );
+        let pick = self
+            .stop(Button::PickPicture.into(), pick, cx)
+            .h(px(28.0))
+            .on_click(cx.listener(|this, _, _, cx| this.choose_picture(cx)));
+        let ready = crate::term_picture::own(&self.picture, cx);
+        let problem = crate::term_picture::own_problem(&self.picture, cx);
+        let fits: Vec<_> = (PictureFit::ALL.into_iter())
+            .zip(crate::workspace::picture_fit_labels())
+            .collect();
+        let strengths: Vec<_> = (PictureStrength::ALL.into_iter())
+            .zip(crate::workspace::picture_strength_labels())
+            .collect();
+        let fit = self.chip_row(
+            Group::PictureFit,
+            &fits,
+            self.picture.fit,
+            |this, v| this.picture.fit = v,
+            cx,
+        );
+        let strength = self.chip_row(
+            Group::PictureStrength,
+            &strengths,
+            self.picture.strength,
+            |this, v| this.picture.strength = v,
+            cx,
+        );
+        rows.child(Self::row(
+            tr!(ctx = "background image", "Image file"),
+            div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .child(div().max_w(px(260.0)).truncate().child(name))
+                .child(pick),
+            None,
+        ))
+        .children(problem.map(|p| {
+            Self::hint_line(crate::term_picture::problem_text(p)).text_color(c(color::ERROR))
+        }))
+        .child(Self::row(tr!(ctx = "background image", "Size"), fit, None))
+        .child(Self::row(
+            tr!(ctx = "background image", "Strength"),
+            strength,
+            None,
+        ))
+        // As it will look: the picture is already mixed into the scheme's background.
+        .children(ready.map(|r| {
+            Self::row(
+                "",
+                gpui::canvas(
+                    |_, _, _| (),
+                    move |b, (), window, _| crate::term_picture::paint(&r, b, window),
+                )
+                .w(px(240.0))
+                .h(px(135.0)),
+                None,
+            )
+        }))
+    }
+
+    #[cfg(all(test, target_os = "macos"))]
+    pub(crate) fn show_picture_for_test(
+        &mut self,
+        file: std::path::PathBuf,
+        cx: &mut Context<Self>,
+    ) {
+        self.page = Page::Terminal;
+        self.picture_pick = PicturePick::Own;
+        self.picture.file = file.display().to_string();
+        cx.notify();
+    }
+
+    /// As on Windows, with MyXterm's own X server on.
+    #[cfg(all(test, target_os = "macos"))]
+    pub(crate) fn show_x11_for_picture(&mut self, cx: &mut Context<Self>) {
+        self.page = Page::Advanced;
+        self.engine = Engine::Builtin;
+        self.x11 = true;
+        self.no_auto_reconnect = true;
+        self.own_x_offered = true;
+        self.x11_own = Some(myxterm_sessions::OwnXServer::Limited);
+        cx.notify();
+    }
+
+    fn choose_picture(&mut self, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr!(ctx = "file dialog", "Use this image").into()),
+        });
+        cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = rx.await else {
+                return;
+            };
+            let Some(path) = paths.into_iter().next() else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.picture.file = path.display().to_string();
+                crate::term_picture::retry(&this.picture, cx);
+                this.error = None;
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn colour_row(&self, label: &'static str, f: Field, cx: &Context<Self>) -> gpui::Div {
         let typed = typed_colour(&self.entity(f).map(|i| self.text(i, cx)).unwrap_or_default());
         let bad = typed.as_ref().err().cloned();
@@ -4880,34 +6133,36 @@ impl SessionEditor {
             )
     }
 
-    /// RDP / VNC basic settings: host, user (RDP), port, display options and the optional SSH tunnel (SESS-111).
-    fn desktop_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let rdp = self.kind == Kind::Rdp;
-        let mut fields = div().flex().gap_3().child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(self.field(tr!("Remote host *"), Field::Host)),
-        );
-        if rdp {
-            fields = fields.child(
-                div()
-                    .w(px(180.0))
-                    .flex_none()
-                    .child(self.field(tr!(ctx = "session editor", "Username"), Field::User)),
-            );
+    /// Whether SSH session `h` can't carry this session: shown with the reason, never picked.
+    fn via_refused(&self, h: &TunnelHost) -> bool {
+        match self.kind {
+            Kind::Vnc => h.proxied,
+            Kind::Telnet => h.proxied || Self::telnet_jump_refused(h),
+            Kind::Ssh
+            | Kind::Mosh
+            | Kind::Serial
+            | Kind::Local
+            | Kind::Rdp
+            | Kind::Web
+            | Kind::Ftp
+            | Kind::S3 => false,
         }
-        fields = fields.child(div().w(px(76.0)).flex_none().child(self.field(
-            tr!(ctx = "session editor", "Port"),
-            if rdp { Field::RdpPort } else { Field::VncPort },
-        )));
+    }
 
+    /// Telnet through a session with a jump host of its own: the same limit as the VNC tab ([`crate::telnet_via`]).
+    fn telnet_jump_refused(h: &TunnelHost) -> bool {
+        let portable = myxterm_paths::is_portable();
+        myxterm_vnc::policy::jump_refused(cfg!(windows), portable, h.jump).is_some()
+    }
+
+    /// "Connect": directly, or through a saved SSH session (SESS-111; Telnet: TUN-101).
+    fn via_row(&self, cx: &mut Context<Self>) -> gpui::Div {
         let chip = |id: Option<String>, label: String, on: bool, cx: &mut Context<Self>| {
             // A session with a proxy can't carry the tab's tunnel: shown, never picked (review VNC-TUNNEL-R1 M9).
             let refused = id.as_deref().is_some_and(|id| {
                 self.tunnel_hosts
                     .iter()
-                    .any(|h| h.id == id && self.kind == Kind::Vnc && h.proxied)
+                    .any(|h| h.id == id && self.via_refused(h))
             });
             (
                 Self::chip(
@@ -4984,8 +6239,8 @@ impl SessionEditor {
             tr!("This session's tunnel host no longer exists. Pick another or Direct.")
         } else if self.tunnel_hosts.is_empty() {
             tr!("Save an SSH session first to tunnel through it.")
-        } else if self.vnc_security_shown() {
-            // The VNC tab runs `ssh -W` itself (review VNC-TUNNEL-R1 §6.4).
+        } else if self.vnc_security_shown() || self.kind == Kind::Telnet {
+            // The VNC tab and a Telnet session run `ssh -W` themselves (review VNC-TUNNEL-R1 §6.4).
             tr!(
                 "The tunnel signs in with SSH keys or the agent and needs that session's host key to be saved already (open it once)."
             )
@@ -4994,6 +6249,46 @@ impl SessionEditor {
                 "Through SSH: a local forward to this host's port, then the client connects to 127.0.0.1. Keys or agent only."
             )
         };
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(Self::label(tr!("Connect")))
+            .child(vias)
+            .child(
+                div()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(if missing {
+                        color::WARN
+                    } else {
+                        color::TEXT_TERTIARY
+                    }))
+                    .child(via_hint),
+            )
+    }
+
+    /// RDP / VNC basic settings: host, user (RDP), port, display options and the optional SSH tunnel (SESS-111).
+    fn desktop_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let rdp = self.kind == Kind::Rdp;
+        let mut fields = div().flex().gap_3().child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(self.field(tr!("Remote host *"), Field::Host)),
+        );
+        if rdp {
+            fields = fields.child(
+                div()
+                    .w(px(180.0))
+                    .flex_none()
+                    .child(self.field(tr!(ctx = "session editor", "Username"), Field::User)),
+            );
+        }
+        fields = fields.child(div().w(px(76.0)).flex_none().child(self.field(
+            tr!(ctx = "session editor", "Port"),
+            if rdp { Field::RdpPort } else { Field::VncPort },
+        )));
+
         let host_note = self.vnc_host_note(cx);
 
         let mut checks = div().flex().flex_wrap().gap_x_6();
@@ -5062,8 +6357,20 @@ impl SessionEditor {
                     |t| t.legacy_graphics = !t.legacy_graphics,
                     cx,
                 ))
+                .child(self.checkbox(
+                    Check::Sound,
+                    self.play_sound,
+                    tr!("Play sound from the remote computer"),
+                    Some(tr!("in a MyXterm tab, from the next connection, also while another tab is in front; the tab has a Mute button. Your microphone is never used")),
+                    |t| t.play_sound = !t.play_sound,
+                    cx,
+                ))
+                .child(self.monitor_choices(cx))
                 .child(self.sharp_choices(cx))
                 .child(self.keep_alive_choices(cx))
+                .when(myxterm_rdp_folders::SUPPORTED, |d| {
+                    d.child(self.shared_folders(cx))
+                })
             } else {
                 self.vnc_security(open, cx)
             }
@@ -5129,25 +6436,8 @@ impl SessionEditor {
                         .child(n),
                 )
             })
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(4.0))
-                    .child(Self::label(tr!("Connect")))
-                    .child(vias)
-                    .child(
-                        div()
-                            .text_size(px(size::UI_SECONDARY))
-                            .text_color(c(if missing {
-                                color::WARN
-                            } else {
-                                color::TEXT_TERTIARY
-                            }))
-                            .child(via_hint),
-                    ),
-            )
-            .when(rdp, |d| d.child(checks))
+            .child(self.via_row(cx))
+            .when(rdp, |d| d.child(self.gateway_group(cx)).child(checks))
             .child(open_in)
             .child(
                 div()
@@ -5171,6 +6461,250 @@ impl SessionEditor {
     /// Whether this VNC session, as edited, opens in the MyXterm tab (Settings and the engine allow it, and Open in
     /// doesn't say the system app; tunnelled sessions open in the tab too).
     /// Web sessions (PROTO-008): the address, its check shown under it as it is typed, and the login name. The error is inline (review M7: refused, never repaired); a query string gets the plain-text note.
+    /// The FTP form (PROTO-006): where, how (FTPS unless the user picks plain FTP), who, and the first folder.
+    fn ftp_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
+        use myxterm_sessions::ftp::FtpMode;
+        let plain = self.ftp_mode == FtpMode::Plain;
+        let mode = self.chip_row(
+            Group::FtpMode,
+            &[
+                (FtpMode::ExplicitTls, tr!("FTPS (encrypted)")),
+                (FtpMode::Plain, tr!(safety, "FTP (unencrypted)")),
+            ],
+            self.ftp_mode,
+            |t, v| {
+                t.ftp_mode = v;
+                t.confirm = None;
+            },
+            cx,
+        );
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(
+                div()
+                    .flex()
+                    .gap_3()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(self.field(tr!("Remote host *"), Field::Host)),
+                    )
+                    .when(!self.ftp_anonymous, |d| {
+                        d.child(
+                            div().w(px(180.0)).flex_none().child(
+                                self.field(tr!(ctx = "session editor", "Username"), Field::User),
+                            ),
+                        )
+                    })
+                    .child(
+                        div()
+                            .w(px(76.0))
+                            .flex_none()
+                            .child(self.field(tr!(ctx = "session editor", "Port"), Field::FtpPort)),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .flex_wrap()
+                    .gap_3()
+                    .child(mode)
+                    .child(self.checkbox(
+                        Check::Anonymous,
+                        self.ftp_anonymous,
+                        tr!("Anonymous (no account)"),
+                        None,
+                        |t| {
+                            t.ftp_anonymous = !t.ftp_anonymous;
+                            t.confirm = None;
+                        },
+                        cx,
+                    )),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap_1()
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(if plain { color::WARN } else { color::TEXT_TERTIARY }))
+                    .when(plain, |d| {
+                        d.child(div().flex_none().pt(px(2.0)).child(icon("lock", 12.0, color::WARN)))
+                    })
+                    .child(div().flex_1().min_w_0().child(if plain {
+                        tr!(
+                            safety,
+                            "FTP is unencrypted: the password and every file cross the network in clear text. Use FTPS or SFTP where the server supports it."
+                        )
+                    } else {
+                        tr!(
+                            "Explicit TLS on the usual FTP port. If the server doesn't offer it, MyXterm stops: it never goes on without encryption."
+                        )
+                    })),
+            )
+            .child(self.field(tr!("Start folder"), Field::FtpFolder))
+    }
+
+    /// The S3 form (PROTO-007): whose service, where, how, and which bucket. What is wrong is said under its control
+    /// once Save was refused, and goes when it is put right.
+    /// The access key ID of the chosen credential, when it isn't the one in the field: the credential's wins.
+    fn key_of_credential(&self, cx: &App) -> Option<String> {
+        let name = crate::vault_io::cached(self.credential.as_deref()?)?.username?;
+        (name != self.text(&self.user, cx).trim()).then_some(name)
+    }
+
+    /// The user picked a credential for an S3 session: its access key ID is read (off the UI thread), for the note
+    /// under the field.
+    fn read_key_name(&self, cx: &mut Context<Self>) {
+        let Some(id) = (self.credential.clone())
+            .filter(|id| self.kind == Kind::S3 && !crate::vault_io::is_cached(id))
+        else {
+            return;
+        };
+        let read = crate::vault_io::spawn(move || crate::vault_io::read_details_blocking(&[id]));
+        cx.spawn(async move |this, cx| {
+            // Without it there is no note; connecting says why it can't be read.
+            let _ = read.await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        })
+        .detach();
+    }
+
+    fn s3_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let aws = self.s3.service == S3Service::Aws;
+        let plain = !aws && self.s3.security == S3Security::Plain;
+        let wrong = self.error.as_ref().and_then(|_| self.s3_parts(cx).err());
+        let why = |at: Stop| {
+            let (_, text) = wrong.as_ref().filter(|(stop, _)| *stop == at)?;
+            Some(
+                div()
+                    .id("s3-field-error")
+                    .debug_selector(|| "s3-field-error".into())
+                    .role(gpui::Role::Alert)
+                    .aria_label(text.clone())
+                    .text_size(px(size::UI_SECONDARY))
+                    .text_color(c(color::ERROR))
+                    .child(text.clone()),
+            )
+        };
+        let field = |label: &'static str, f: Field| self.field(label, f).children(why(f.into()));
+        let line = |text: &'static str, warn: bool| {
+            div()
+                .flex()
+                .items_start()
+                .gap_1()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(if warn {
+                    color::WARN
+                } else {
+                    color::TEXT_TERTIARY
+                }))
+                .when(warn, |d| {
+                    let sign = icon("warning", 12.0, color::WARN);
+                    d.child(div().flex_none().pt(px(2.0)).child(sign))
+                })
+                .child(div().flex_1().min_w_0().child(text))
+        };
+        let row = || div().flex().gap_3();
+        let half = || div().flex_1().min_w_0();
+        let mut form = div().flex().flex_col().gap_2().child(self.chip_row(
+            Group::S3Service,
+            &[
+                (S3Service::Custom, tr!("S3-compatible server")),
+                (S3Service::Aws, tr!("Amazon S3 (not verified)")),
+            ],
+            self.s3.service,
+            |t, v| t.s3.service = v,
+            cx,
+        ));
+        if aws {
+            form = form.child(line(
+                tr!(
+                    "MyXterm hasn't been tested against Amazon S3 yet, only against servers that speak its protocol. Try it on a bucket you can afford to lose first."
+                ),
+                true,
+            ));
+        } else {
+            let port = field(tr!(ctx = "session editor", "Port"), Field::S3Port);
+            form = form
+                .child(
+                    row()
+                        .child(half().child(field(tr!("Server *"), Field::Host)))
+                        .child(div().w(px(120.0)).flex_none().child(port)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_3()
+                        .child(self.chip_row(
+                            Group::S3Security,
+                            &[
+                                (S3Security::Https, tr!("HTTPS (encrypted)")),
+                                (S3Security::Plain, tr!(safety, "http (unencrypted)")),
+                            ],
+                            self.s3.security,
+                            |t, v| t.s3.security = v,
+                            cx,
+                        ))
+                        .child(self.chip_row(
+                            Group::S3Addressing,
+                            &[
+                                (S3Addressing::Path, tr!("Bucket in the path")),
+                                (S3Addressing::VirtualHost, tr!("Bucket in the host name")),
+                            ],
+                            self.s3.addressing,
+                            |t, v| t.s3.addressing = v,
+                            cx,
+                        )),
+                )
+                .children(why(Group::S3Addressing.into()))
+                .child(line(
+                    if plain {
+                        tr!(
+                            safety,
+                            "http is unencrypted: every file, its name, the access key ID and a session token cross the network in clear text. The secret key itself is never sent."
+                        )
+                    } else if self.s3.addressing == S3Addressing::VirtualHost {
+                        tr!(
+                            "Most servers take the bucket in the path. In the host name, the server needs a certificate this computer trusts already."
+                        )
+                    } else {
+                        tr!(
+                            "The certificate is checked before the key is used. One this computer doesn't know is shown to you first."
+                        )
+                    },
+                    plain,
+                ));
+        }
+        let region = if aws { tr!("Region *") } else { tr!("Region") };
+        form.child(
+            row()
+                .child(half().child(field(region, Field::S3Region)))
+                .child(half().child(self.field(tr!("Access key ID"), Field::User))),
+        )
+        .children(self.key_of_credential(cx).map(|name| {
+            div()
+                .debug_selector(|| "s3-other-key".into())
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::WARN))
+                .child(tr!(
+                    "The saved credential below signs in as {name}, and that is the key used.",
+                    name = crate::file_list::display_name(&name)
+                ))
+        }))
+        .child(
+            row()
+                .child(half().child(field(tr!("Bucket"), Field::S3Bucket)))
+                .child(half().child(field(tr!("Start folder in the bucket"), Field::S3Folder))),
+        )
+    }
+
     fn web_basic(&self, cx: &mut Context<Self>) -> gpui::Div {
         use myxterm_sessions::web::parse_url;
         let typed = self.text(&self.url, cx);
@@ -5630,7 +7164,7 @@ impl SessionEditor {
 
     fn preview(&self, cx: &App) -> Option<String> {
         match self.build(cx) {
-            Ok(e) if e.kind == Kind::Ssh => connect::from_entry(&e)
+            Ok(e) if e.kind == Kind::Ssh => connect::checked(&e)
                 .ok()
                 .map(|t| connect::display_command(&t)),
             Ok(e) if e.kind == Kind::Mosh => connect::mosh_command(
@@ -5651,7 +7185,12 @@ impl Render for SessionEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.rendered.get_mut().clear();
         let fit = editor_fit(f32::from(window.viewport_size().width));
-        let cancel = tr!(button, ctx = "session editor", "Cancel");
+        // While a change to a PROD session waits for its second press, all three buttons are one question.
+        let cancel = if self.confirm.is_some() {
+            tr!(button, ctx = "session editor question", "Cancel")
+        } else {
+            tr!(ctx = "session editor", "Cancel")
+        };
         let title = if self.is_new {
             tr!("New session").to_string()
         } else {
@@ -5661,6 +7200,8 @@ impl Render for SessionEditor {
         let basic = match self.kind {
             Kind::Rdp | Kind::Vnc => self.desktop_basic(cx),
             Kind::Web => self.web_basic(cx),
+            Kind::Ftp => self.ftp_basic(cx),
+            Kind::S3 => self.s3_basic(cx),
             Kind::Ssh | Kind::Mosh => div()
                 .flex()
                 .gap_3()
@@ -5710,6 +7251,7 @@ impl Render for SessionEditor {
                                 .child(self.field(tr!(ctx = "session editor", "Port"), Field::TelnetPort)),
                         ),
                 )
+                .child(self.via_row(cx))
                 .child(
                     // The icon stays with the first line; the text takes the rest of the width and wraps.
                     div()
@@ -5724,11 +7266,7 @@ impl Render for SessionEditor {
                         )),
                 ),
         };
-        let picker = matches!(
-            self.kind,
-            Kind::Ssh | Kind::Rdp | Kind::Telnet | Kind::Serial
-        )
-        .then(|| self.credential_picker(cx));
+        let picker = signs_in(self.kind, self.ftp_anonymous).then(|| self.credential_picker(cx));
         let basic = div()
             .flex()
             .flex_col()
@@ -5766,6 +7304,14 @@ impl Render for SessionEditor {
                             )
                             .children(self.env_custom_note()),
                     ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .child(self.field(tr!(ctx = "session editor", "Folder"), Field::Folder))
+                    .children(self.folder_chips(cx)),
             );
         let kind_items = KINDS
             .iter()
@@ -5794,7 +7340,11 @@ impl Render for SessionEditor {
             .collect();
         let tabs = self.choices(
             Group::Pages,
-            div().flex().border_b_1().border_color(c(color::SEPARATOR)),
+            div()
+                .flex()
+                .flex_wrap()
+                .border_b_1()
+                .border_color(c(color::SEPARATOR)),
             tab_items,
             cx,
         );
@@ -5958,53 +7508,57 @@ impl Render for SessionEditor {
                     // Everything between the header and the footer scrolls, so Save and Cancel stay visible
                     // on a short window (owner finding: the buttons were cut off until the window was resized).
                     .child(
-                        div()
-                            .id("ed-body")
-                            .flex_1()
-                            .min_h_0()
-                            .overflow_y_scroll()
-                            .track_scroll(&self.body_scroll)
-                            .flex()
-                            .flex_col()
-                            // Owner review 2026-11-30: the wheel didn't move the body and the Advanced page's last
-                            // hint hid behind the footer. The settings block had `min_h(200)`, which replaced its
-                            // content-based minimum, so the column shrank it to fit and nothing was left to scroll.
-                            // Every block of the body keeps its full height (`flex_none`); the body scrolls instead.
-                            // Session type row
-                            .child(kind_row)
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .mx_5()
-                                    .mt(px(6.0))
-                                    .text_size(px(size::UI_SECONDARY))
-                                    .text_color(c(color::TEXT_TERTIARY))
-                                    .child(kind_blurb(self.kind)),
-                            )
-                            // Basic settings: no inner panel (DES-007 §5.9), just the fields.
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .mx_5()
-                                    .mt_4()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_2()
-                                    .child(basic),
-                            )
-                            // Settings pages
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .px_5()
-                                    .pt_3()
-                                    .pb_3()
-                                    .min_h(px(200.0))
-                                    .flex()
-                                    .flex_col()
-                                    .child(tabs)
-                                    .child(self.page_body(cx)),
-                            ),
+                        self.body_scroll.wrap_in(
+                            // The sheet is as tall as its content up to its limit: heights in % mean nothing here.
+                            div().flex_1().min_h_0().flex().flex_col(),
+                            div()
+                                .id("ed-body")
+                                .w_full()
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .flex()
+                                .flex_col()
+                                // Owner review 2026-11-30: the wheel didn't move the body and the Advanced page's last
+                                // hint hid behind the footer. The settings block had `min_h(200)`, which replaced its
+                                // content-based minimum, so the column shrank it to fit and nothing was left to scroll.
+                                // Every block of the body keeps its full height (`flex_none`); the body scrolls instead.
+                                // Session type row
+                                .child(kind_row)
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .mx_5()
+                                        .mt(px(6.0))
+                                        .text_size(px(size::UI_SECONDARY))
+                                        .text_color(c(color::TEXT_TERTIARY))
+                                        .child(kind_blurb(self.kind)),
+                                )
+                                // Basic settings: no inner panel (DES-007 §5.9), just the fields.
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .mx_5()
+                                        .mt_4()
+                                        .flex()
+                                        .flex_col()
+                                        .gap_2()
+                                        .child(basic),
+                                )
+                                // Settings pages
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .px_5()
+                                        .pt_3()
+                                        .pb_3()
+                                        .min_h(px(200.0))
+                                        .flex()
+                                        .flex_col()
+                                        .child(tabs)
+                                        .child(self.page_body(cx)),
+                                ),
+                        ),
                     )
                     // Footer: preview / error, actions
                     .child(
@@ -6016,6 +7570,8 @@ impl Render for SessionEditor {
                             .border_t_1()
                             .border_color(c(color::SEPARATOR))
                             .bg(c(color::APP))
+                            // Clipping is square: the sheet's round corners need a round footer.
+                            .rounded_b(px(size::R_XL - 1.0))
                             .flex()
                             .flex_col()
                             .gap_2()
@@ -6031,10 +7587,15 @@ impl Render for SessionEditor {
                                         div()
                                             .flex_1()
                                             .min_w_0()
+                                            // One line: a hint with no room left wraps out of sight as a whole.
+                                            .h(px(22.0))
                                             .overflow_hidden()
                                             .flex()
+                                            .flex_wrap()
                                             .items_center()
-                                            .gap_3()
+                                            .content_start()
+                                            .gap_x_3()
+                                            .gap_y_3()
                                             .text_size(px(size::UI_SECONDARY))
                                             .text_color(c(color::TEXT_TERTIARY))
                                             .when(fit.key_hints, |d| {
@@ -6356,14 +7917,22 @@ mod tests {
             page: match kind {
                 Kind::Ssh | Kind::Mosh => Page::Advanced,
                 Kind::Serial => Page::Serial,
-                Kind::Local | Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Web => Page::Bookmark,
+                Kind::Local
+                | Kind::Telnet
+                | Kind::Rdp
+                | Kind::Vnc
+                | Kind::Web
+                | Kind::Ftp
+                | Kind::S3 => Page::Bookmark,
             },
             ports_listed: false,
             via_search: true,
             pw_listed: false,
             pw_fields: false,
             engine_hint: false,
+            code: (false, false, false),
             x11: false,
+            own_x: OwnXShape::NotOffered,
             builtin: true,
             proxy: ProxyMode::None,
             folders: false,
@@ -6374,9 +7943,15 @@ mod tests {
             shell_other: false,
             vnc_tls: kind == Kind::Vnc,
             tls_forget: false,
+            shares: Some((0, 0)),
+            gateway: (false, false),
+            monitors: Some(0),
             term_other: false,
             tint_own: false,
+            picture_own: false,
             agent_notes: false,
+            anonymous: false,
+            s3_server: true,
         }
     }
 
@@ -6405,7 +7980,48 @@ mod tests {
         let g = Stop::Group;
         let c = Stop::Check;
         let b = Stop::Button;
-        let cases: [(Kind, Vec<Stop>); 7] = [
+        let cases: [(Kind, Vec<Stop>); 9] = [
+            (
+                Kind::S3,
+                stops(&[
+                    g(G::S3Service),
+                    f(F::Host),
+                    f(F::S3Port),
+                    g(G::S3Security),
+                    g(G::S3Addressing),
+                    f(F::S3Region),
+                    f(F::User),
+                    f(F::S3Bucket),
+                    f(F::S3Folder),
+                    g(G::SignIn),
+                    f(F::Name),
+                    g(G::Env),
+                    f(F::Folder),
+                    g(G::Pages),
+                    b(B::Icon),
+                    f(F::Notes),
+                    c(C::Favorite),
+                ]),
+            ),
+            (
+                Kind::Ftp,
+                stops(&[
+                    f(F::Host),
+                    f(F::User),
+                    f(F::FtpPort),
+                    g(G::FtpMode),
+                    c(C::Anonymous),
+                    f(F::FtpFolder),
+                    g(G::SignIn),
+                    f(F::Name),
+                    g(G::Env),
+                    f(F::Folder),
+                    g(G::Pages),
+                    b(B::Icon),
+                    f(F::Notes),
+                    c(C::Favorite),
+                ]),
+            ),
             (
                 Kind::Ssh,
                 stops(&[
@@ -6413,14 +8029,19 @@ mod tests {
                     f(F::User),
                     f(F::Port),
                     g(G::SignIn),
-                    c(C::AskSignIn),
-                    f(F::Name),
-                    g(G::Env),
-                    g(G::Pages),
                     f(F::Key),
                     b(B::PickKey),
+                    c(C::AskSignIn),
+                    c(C::Monitor),
+                    f(F::Name),
+                    g(G::Env),
+                    f(F::Folder),
+                    g(G::Pages),
+                    f(F::Certificate),
+                    b(B::PickCertificate),
                     f(F::RemoteCmd),
                     g(G::Become),
+                    f(F::SendEnv),
                     f(F::Keepalive),
                     c(C::Compress),
                     c(C::X11),
@@ -6445,6 +8066,7 @@ mod tests {
                     f(F::Port),
                     f(F::Name),
                     g(G::Env),
+                    f(F::Folder),
                     g(G::Pages),
                     f(F::Key),
                     b(B::PickKey),
@@ -6455,11 +8077,13 @@ mod tests {
                 stops(&[
                     f(F::Host),
                     f(F::TelnetPort),
+                    f(F::ViaQuery),
+                    g(G::Via),
                     g(G::SignIn),
                     f(F::Name),
                     g(G::Env),
-                    g(G::Pages),
                     f(F::Folder),
+                    g(G::Pages),
                     b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
@@ -6479,9 +8103,11 @@ mod tests {
                     g(G::SignIn),
                     f(F::Name),
                     g(G::Env),
+                    f(F::Folder),
                     g(G::Pages),
                     g(G::Presets),
                     f(F::BreakMs),
+                    c(C::LinesOff),
                 ]),
             ),
             (
@@ -6492,19 +8118,23 @@ mod tests {
                     f(F::RdpPort),
                     f(F::ViaQuery),
                     g(G::Via),
+                    c(C::Gateway),
                     c(C::Fullscreen),
                     c(C::Tofu),
                     g(G::OpenIn),
                     c(C::RequireNla),
                     c(C::LegacyGraphics),
+                    c(C::Sound),
+                    g(G::Monitors),
                     g(G::Sharp),
                     g(G::KeepAlive),
+                    b(B::ShareAdd),
                     g(G::SignIn),
                     c(C::Blank),
                     f(F::Name),
                     g(G::Env),
-                    g(G::Pages),
                     f(F::Folder),
+                    g(G::Pages),
                     b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
@@ -6521,8 +8151,8 @@ mod tests {
                     c(C::RequireTls),
                     f(F::Name),
                     g(G::Env),
-                    g(G::Pages),
                     f(F::Folder),
+                    g(G::Pages),
                     b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
@@ -6535,8 +8165,8 @@ mod tests {
                     b(B::Shell),
                     f(F::Name),
                     g(G::Env),
-                    g(G::Pages),
                     f(F::Folder),
+                    g(G::Pages),
                     b(B::Icon),
                     f(F::Notes),
                     c(C::Favorite),
@@ -6588,18 +8218,19 @@ mod tests {
                 "{k:?}"
             );
         }
-        for k in [Kind::Serial, Kind::Rdp, Kind::Vnc] {
+        for k in [Kind::Rdp, Kind::Vnc] {
             assert!(
                 !pages_for(k).iter().any(|(p, _)| *p == Page::Terminal),
                 "{k:?}"
             );
         }
-        assert_eq!(
-            pages_for(Kind::Local)
-                .iter()
-                .any(|(p, _)| *p == Page::Terminal),
-            !cfg!(windows)
-        );
+        assert_eq!(has_term_type(Kind::Local), !cfg!(windows));
+        // Serial has the page without the type: nothing asks for one there.
+        let mut serial = new_shape(Kind::Serial);
+        serial.page = Page::Terminal;
+        let o = tab_order(&serial);
+        assert!(o.contains(&Stop::Group(Group::Bell)));
+        assert!(!o.contains(&Stop::Group(Group::TermType)));
         // In tab order: the chips, then the typed name while "Other…" is picked.
         let mut s = new_shape(Kind::Ssh);
         s.page = Page::Terminal;
@@ -6643,6 +8274,22 @@ mod tests {
         assert_eq!(
             after(&s, Stop::Check(C::Agent))[..3],
             [C::NoAutoReconnect, C::X11Trusted, C::Engine].map(Stop::Check)
+        );
+        s.own_x = OwnXShape::Off;
+        assert_eq!(
+            after(&s, Stop::Check(C::NoAutoReconnect))[..3],
+            [C::X11Own, C::X11Trusted, C::Engine].map(Stop::Check)
+        );
+        s.own_x = OwnXShape::Asking;
+        assert_eq!(
+            after(&s, Stop::Check(C::NoAutoReconnect))[..5],
+            [
+                Stop::Check(C::X11Own),
+                Stop::Check(C::X11Full),
+                Stop::Button(B::X11FullYes),
+                Stop::Button(B::X11FullNo),
+                Stop::Check(C::Engine)
+            ]
         );
 
         s.page = Page::Network;
@@ -6689,12 +8336,12 @@ mod tests {
         let mut s = new_shape(Kind::Ssh);
         s.pw_listed = true;
         assert_eq!(
-            after(&s, Stop::Check(C::AskSignIn))[..2],
+            after(&s, Stop::Check(C::Monitor))[..2],
             [Stop::Button(B::PwChange), Stop::Button(B::PwForget)]
         );
         s.pw_fields = true;
         assert_eq!(
-            after(&s, Stop::Check(C::AskSignIn))[..5],
+            after(&s, Stop::Check(C::Monitor))[..5],
             [
                 Stop::Button(B::PwForget),
                 Stop::Field(F::PwSecret),
@@ -6720,7 +8367,7 @@ mod tests {
         s.env_custom = true;
         assert_eq!(
             after(&s, Stop::Group(G::Env))[..2],
-            [Stop::Field(F::EnvCustom), Stop::Group(G::Pages)]
+            [Stop::Field(F::EnvCustom), Stop::Field(F::Folder)]
         );
         // Folder suggestions and the copyable command preview.
         let mut s = new_shape(Kind::Local);
@@ -6758,7 +8405,14 @@ mod tests {
                             pw_listed: bit(2),
                             pw_fields: bit(3),
                             engine_hint: bit(4),
+                            code: (bit(3), bit(4), bit(5)),
                             x11: bit(5),
+                            own_x: [
+                                OwnXShape::NotOffered,
+                                OwnXShape::Off,
+                                OwnXShape::On,
+                                OwnXShape::Asking,
+                            ][usize::from(bit(1)) + 2 * usize::from(bit(0))],
                             builtin: bit(6),
                             proxy,
                             folders: bit(7),
@@ -6774,8 +8428,22 @@ mod tests {
                             // Only the Terminal page reads it (RDP/VNC, which use bit 1, have no such page).
                             term_other: bit(1),
                             tint_own: bit(0),
+                            picture_own: bit(0),
                             // Only the Bookmark page of SSH reads it; pw_fields is not on that page.
                             agent_notes: bit(3),
+                            // Only FTP reads it; via_search is not on that form.
+                            anonymous: bit(1),
+                            // Only S3 reads it, and has none of the above on its form.
+                            s3_server: bit(1),
+                            // Only RDP reads it, and not these bits.
+                            shares: Some(
+                                [(0, 0), (1, 0), (3, 2), (255, 255)]
+                                    [usize::from(bit(10)) + 2 * usize::from(bit(8))],
+                            ),
+                            // Only RDP reads it, and not these bits.
+                            gateway: (bit(6), bit(9)),
+                            monitors: [None, Some(0), Some(2), Some(16)]
+                                [usize::from(bit(5)) + 2 * usize::from(bit(4))],
                         };
                         let o = tab_order(&s);
                         let unique: std::collections::HashSet<_> = o.iter().collect();
@@ -6808,7 +8476,16 @@ mod tests {
             F::Port,
             F::TelnetPort,
             F::RdpPort,
+            F::GatewayHost,
+            F::GatewayPort,
+            F::GatewayUser,
             F::VncPort,
+            F::FtpPort,
+            F::FtpFolder,
+            F::S3Port,
+            F::S3Region,
+            F::S3Bucket,
+            F::S3Folder,
             F::Workdir,
             F::ShellPath,
             F::SerialPort,
@@ -6819,7 +8496,9 @@ mod tests {
             F::Name,
             F::EnvCustom,
             F::Key,
+            F::Certificate,
             F::RemoteCmd,
+            F::SendEnv,
             F::Keepalive,
             F::Forwards,
             F::Jump,
@@ -6829,6 +8508,9 @@ mod tests {
             F::ProxyPort,
             F::ProxyUser,
             F::BreakMs,
+            F::PasteLine,
+            F::PasteBlock,
+            F::PastePause,
             F::TermOther,
             F::TintColour,
             F::CursorColour,
@@ -6837,12 +8519,17 @@ mod tests {
             F::Folder,
             F::Notes,
             F::AgentNotes,
+            F::CodeKey,
         ]
         .map(Stop::Field)
         .into_iter()
         .chain(
             [
                 G::Kind,
+                G::FtpMode,
+                G::S3Service,
+                G::S3Security,
+                G::S3Addressing,
                 G::SerialPorts,
                 G::Baud,
                 G::DataBits,
@@ -6853,6 +8540,7 @@ mod tests {
                 G::OpenIn,
                 G::Become,
                 G::KeepAlive,
+                G::Monitors,
                 G::Sharp,
                 G::SignIn,
                 G::Env,
@@ -6868,6 +8556,11 @@ mod tests {
                 G::Folders,
                 G::FilesAuto,
                 G::Tint,
+                G::Picture,
+                G::PictureFit,
+                G::PictureStrength,
+                G::Bell,
+                G::PasteWait,
             ]
             .map(Stop::Group),
         )
@@ -6875,13 +8568,26 @@ mod tests {
             [
                 C::Fullscreen,
                 C::Tofu,
+                C::Gateway,
+                C::GatewaySame,
                 C::RequireNla,
                 C::LegacyGraphics,
+                C::Sound,
+                C::ShareChanges(0),
+                C::ShareChanges(1),
+                C::ShareChanges(2),
+                C::ShareChanges(3),
+                C::ShareChanges(4),
+                C::ShareChanges(5),
+                C::ShareChanges(6),
+                C::ShareChanges(7),
                 C::RequireTls,
                 C::Compress,
                 C::X11,
                 C::Agent,
                 C::X11Trusted,
+                C::X11Own,
+                C::X11Full,
                 C::Engine,
                 C::Favorite,
                 C::LegacyKex,
@@ -6892,7 +8598,10 @@ mod tests {
                 C::LegacyRsaSig,
                 C::NoAutoReconnect,
                 C::AskSignIn,
+                C::Monitor,
                 C::Blank,
+                C::LinesOff,
+                C::Anonymous,
             ]
             .map(Stop::Check),
         )
@@ -6904,13 +8613,30 @@ mod tests {
                 B::PwForget,
                 B::PwSave,
                 B::PwCancel,
+                B::CodeSet,
+                B::CodeRemove,
+                B::CodeSave,
+                B::CodeCancel,
                 B::TlsForget,
                 B::EngineHint,
                 B::PickKey,
+                B::PickCertificate,
+                B::X11FullYes,
+                B::X11FullNo,
                 B::Icon,
                 B::Shell,
                 B::PickLogFolder,
+                B::PickPicture,
                 B::LogPutty,
+                B::ShareAdd,
+                B::ShareRemove(0),
+                B::ShareRemove(1),
+                B::ShareRemove(2),
+                B::ShareRemove(3),
+                B::ShareRemove(4),
+                B::ShareRemove(5),
+                B::ShareRemove(6),
+                B::ShareRemove(7),
                 B::CopyCmd,
                 B::Cancel,
                 B::Save,
@@ -6918,6 +8644,7 @@ mod tests {
             ]
             .map(Stop::Button),
         )
+        .chain((0..16).map(|i| Stop::Check(C::Screen(i))))
         .collect();
         for s in &all {
             assert!(seen.contains(s), "{s:?} is never reachable with Tab");
@@ -6934,17 +8661,18 @@ mod tests {
         assert_eq!(pages_for(Kind::Web)[0].0, Page::Bookmark);
         let o = tab_order(&s);
         assert_eq!(
-            o[2..6],
+            o[2..7],
             [
                 Stop::Field(Field::Url),
                 Stop::Field(Field::User),
                 Stop::Field(Field::Name),
                 Stop::Group(Group::Env),
+                Stop::Field(Field::Folder),
             ]
         );
         assert!(!o.contains(&Stop::Group(Group::SignIn)));
         assert!(!o.contains(&Stop::Field(Field::Host)));
-        assert!(!has_terminal_page(Kind::Web) && !logs(Kind::Web));
+        assert!(!has_terminal_page(Kind::Web));
     }
 
     /// PROTO-008: a PROD web session's address change is confirmed like a host change, shown without its query.
@@ -7068,11 +8796,25 @@ mod tests {
         let start = src.find(".id(\"ed-body\")").unwrap();
         let end = start + src[start..].find("// Footer").unwrap();
         let body = &src[start..end];
-        assert!(body.contains(".track_scroll(&self.body_scroll)"));
+        assert!(src.contains("self.body_scroll.wrap_in("));
         assert_eq!(
             body.matches(".child(\n").count(),
             body.matches(".flex_none()").count(),
             "{body}"
+        );
+    }
+
+    /// BUG-269: an ordinary button is translated; the same button of a safety question stays English until reviewed.
+    #[test]
+    fn ordinary_buttons_are_translated_and_questions_wait_for_review() {
+        use myxterm_l10n::{Lang, with_lang};
+        for lang in Lang::SHIPPED.into_iter().filter(|l| *l != Lang::En) {
+            let (save, connect) = with_lang(lang, || save_labels(false));
+            assert!(save != "Save" && connect != "Save & connect", "{lang:?}");
+        }
+        assert_eq!(
+            with_lang(Lang::Ru, || save_labels(false)),
+            ("Сохранить", "Сохранить и подключиться")
         );
     }
 
@@ -7221,6 +8963,13 @@ mod tests {
         assert_eq!(
             risky_changes(&old, &x, false),
             vec!["X11 forwarding: off → trusted".to_string()]
+        );
+        let mut own = old.clone();
+        own.ssh.x11 = true;
+        own.ssh.x11_own = Some(myxterm_sessions::OwnXServer::Limited);
+        assert_eq!(
+            risky_changes(&old, &own, false),
+            vec!["MyXterm's own X server: off → limited".to_string()]
         );
         assert!(
             risky_changes(&old, &new, true).is_empty(),
@@ -7385,6 +9134,29 @@ mod agent_notes_ui_tests {
         assert!(!order.contains(&Stop::from(Field::AgentNotes)));
         let e = ed.read_with(cx, |ed, cx| ed.build(cx)).unwrap();
         assert_eq!(e.agent_notes.as_deref(), Some("stored"));
+    }
+}
+
+/// SSH-006: the session's own certificate file.
+#[cfg(test)]
+mod certificate_tests {
+    use super::*;
+    use gpui::TestAppContext;
+
+    #[gpui::test]
+    fn the_certificate_file_is_shown_kept_and_cleared(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("web", "192.0.2.1", Some("admin"), None);
+        e.ssh.certificate_file = Some("~/certs/work-cert.pub".into());
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        let built = ed.read_with(cx, |ed, cx| ed.build(cx)).unwrap();
+        assert_eq!(built.ssh.certificate_file, e.ssh.certificate_file);
+        ed.update(cx, |ed, cx| {
+            ed.certificate.update(cx, |i, cx| i.set_text(" ", cx))
+        });
+        let built = ed.read_with(cx, |ed, cx| ed.build(cx)).unwrap();
+        assert_eq!(built.ssh.certificate_file, None);
     }
 }
 
@@ -7570,6 +9342,104 @@ mod env_custom_ui_tests {
         );
     }
 
+    /// TERM-109: a serial session has the page too, and its own bell is saved only when it is chosen.
+    #[gpui::test]
+    fn a_session_picks_its_own_bell(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("console", "", None, None);
+        e.kind = Kind::Serial;
+        e.serial.port = if cfg!(windows) {
+            "COM3"
+        } else {
+            "/dev/ttyUSB0"
+        }
+        .into();
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        ed.update(cx, |e, cx| {
+            e.page = Page::Terminal;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("the form is valid")
+                .terminal
+        };
+        assert!(saved(cx).is_default());
+        // TERM-104: numbers with a limit; 0 is nothing.
+        let type_in = |f: Field, text: &str, cx: &mut VisualTestContext| {
+            ed.update(cx, |e, cx| {
+                e.entity(f)
+                    .expect("shown")
+                    .clone()
+                    .update(cx, |i, cx| i.set_text(text, cx))
+            });
+        };
+        type_in(Field::PasteLine, "250", cx);
+        type_in(Field::PasteBlock, "0", cx);
+        type_in(Field::PastePause, "10001", cx);
+        let err = cx
+            .update(|_, cx| ed.read(cx).build(cx))
+            .expect_err("too long");
+        assert_eq!(err, "Pause after them (ms): at most 10000");
+        type_in(Field::PastePause, "", cx);
+        assert_eq!(
+            (saved(cx).paste_line_ms, saved(cx).paste_block),
+            (Some(250), None)
+        );
+        type_in(Field::PasteLine, "", cx);
+        focus(&ed, Stop::Group(Group::Bell), cx);
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(cx).bell, Some(BellMode::Off));
+        cx.simulate_keystrokes("end");
+        assert_eq!(saved(cx).bell, Some(BellMode::Sound));
+        cx.simulate_keystrokes("home");
+        assert!(saved(cx).is_default());
+    }
+
+    /// APP-123: a session's own picture: as in Settings, none, or a file, with its size and strength.
+    #[gpui::test]
+    fn a_session_picks_its_own_picture(cx: &mut TestAppContext) {
+        let e = myxterm_sessions::entry("sw1", "192.0.2.7", None, None);
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        ed.update(cx, |e, cx| {
+            e.page = Page::Terminal;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .map(|e| e.terminal.picture)
+        };
+        assert_eq!(saved(cx), Ok(None));
+        focus(&ed, Stop::Group(Group::Picture), cx);
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(cx), Ok(Some(Picture::default())), "none here");
+        cx.simulate_keystrokes("right");
+        assert!(saved(cx).is_err(), "no file yet");
+        let file = std::env::temp_dir().join("myxterm-no-such-picture.png");
+        let file = file.display().to_string();
+        ed.update(cx, |e, cx| {
+            e.picture.file = file.clone();
+            cx.notify();
+        });
+        cx.run_until_parked();
+        focus(&ed, Stop::Group(Group::PictureFit), cx);
+        cx.simulate_keystrokes("end");
+        focus(&ed, Stop::Group(Group::PictureStrength), cx);
+        cx.simulate_keystrokes("home");
+        let own = saved(cx).expect("valid").expect("own");
+        assert_eq!(own.file, file);
+        assert_eq!(own.fit, crate::term_picture::Fit::Tile);
+        assert_eq!(own.strength, crate::term_picture::Strength::Faint);
+        focus(&ed, Stop::Group(Group::Picture), cx);
+        cx.simulate_keystrokes("home");
+        assert_eq!(saved(cx), Ok(None));
+    }
+
     /// Issue #330: Edit session > Terminal > Background tint: Follow environment by default; None is saved in the
     /// session's look, picked with the arrow keys, and Follow clears it again.
     #[gpui::test]
@@ -7722,6 +9592,38 @@ mod env_custom_ui_tests {
         );
     }
 
+    /// SSH-103: the line in the editor is the session's list; what can't be sent is refused with the name, not the value.
+    #[gpui::test]
+    fn variables_for_the_server_are_one_line(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx, None);
+        let field = ed.read_with(cx, |e, _| e.send_env.clone());
+        let mut build = |text: &str, builtin: bool| {
+            cx.update(|_, cx| field.update(cx, |t, cx| t.set_text(text, cx)));
+            ed.update(cx, |e, _| {
+                e.engine = if builtin {
+                    Engine::Builtin
+                } else {
+                    Engine::System
+                }
+            });
+            cx.update(|_, cx| ed.read(cx).build(cx))
+        };
+        let good = "LANG=de_DE.UTF-8 'GREETING=hello there'";
+        for builtin in [true, false] {
+            let e = build(good, builtin).expect("valid");
+            assert_eq!(e.ssh.env, ["LANG=de_DE.UTF-8", "GREETING=hello there"]);
+            assert_eq!(connect::join_args(&e.ssh.env), good);
+        }
+        assert!(build("A=100%", true).is_ok());
+        for (text, builtin) in [("A=100%secret", false), ("A=1 'B", true), ("A", true)] {
+            let why = build(text, builtin).expect_err("refused");
+            assert!(
+                why.contains("environment variable") && !why.contains("secret"),
+                "{why}"
+            );
+        }
+    }
+
     /// Issue #288: RDP keep-alive is off for a new session, a chip saves the interval, Off clears it, and a session
     /// turned into VNC drops it.
     #[gpui::test]
@@ -7786,6 +9688,206 @@ mod env_custom_ui_tests {
         assert_eq!(saved(cx), None, "not for VNC");
     }
 
+    /// PROTO-105: all or chosen monitors are picked with the keyboard and saved, for RDP only.
+    #[gpui::test]
+    fn rdp_monitors_are_picked_in_the_editor_and_saved(cx: &mut TestAppContext) {
+        use myxterm_sessions::RdpMonitors;
+        crate::rdp_view::two_monitors_for_test(cx);
+        let mut e = myxterm_sessions::entry("desk", "192.0.2.10", Some("admin"), None);
+        e.kind = Kind::Rdp;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            let e = cx.update(|_, cx| ed.read(cx).build(cx)).expect("valid");
+            e.desktop.monitors
+        };
+        let keys = cx.update(|_, cx| {
+            let all = crate::rdp_view::displays(cx);
+            all.into_iter().map(|d| d.key).collect::<Vec<_>>()
+        });
+        assert_eq!((keys.len(), saved(cx)), (2, None));
+        if !myxterm_displays::SUPPORTED {
+            // Linux: a sentence stands there, and Tab has nothing to stop at.
+            let order = cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)));
+            assert!(!order.contains(&Stop::Group(Group::Monitors)));
+            return;
+        }
+        focus(&ed, Stop::Group(Group::Monitors), cx);
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(cx), Some(RdpMonitors::All));
+        cx.simulate_keystrokes("right");
+        assert_eq!(saved(cx), Some(RdpMonitors::These(keys.clone())));
+        cx.run_until_parked();
+        // Tab reaches the choice and each monitor listed under it.
+        let order = cx.update(|_, cx| tab_order(&ed.read(cx).shape(cx)));
+        let at = |s: Stop| order.iter().position(|o| *o == s).expect("a Tab stop");
+        let sound = at(Stop::Check(Check::Sound));
+        for (n, stop) in [
+            Stop::Group(Group::Monitors),
+            Stop::Check(Check::Screen(0)),
+            Stop::Check(Check::Screen(1)),
+            Stop::Group(Group::Sharp),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(at(stop), sound + 1 + n);
+        }
+        focus(&ed, Stop::Check(Check::Screen(0)), cx);
+        cx.simulate_keystrokes("space");
+        let keystroke = gpui::Keystroke::parse("space").expect("key");
+        cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        assert_eq!(saved(cx), Some(RdpMonitors::These(keys[1..].to_vec())));
+        ed.update(cx, |e, _| e.kind = Kind::Vnc);
+        assert_eq!(saved(cx), None, "not for VNC");
+    }
+
+    /// PROTO-107: sound is off until ticked, is saved, comes back ticked, and is for RDP only.
+    #[gpui::test]
+    fn rdp_sound_is_ticked_in_the_editor_and_saved(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("desk", "192.0.2.10", Some("admin"), None);
+        e.kind = Kind::Rdp;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("valid")
+                .desktop
+        };
+        assert!(!saved(cx).play_sound);
+        focus(&ed, Stop::Check(Check::Sound), cx);
+        cx.simulate_keystrokes("space");
+        let keystroke = gpui::Keystroke::parse("space").expect("key");
+        cx.simulate_event(gpui::KeyUpEvent { keystroke });
+        assert!(saved(cx).play_sound);
+        e.desktop = saved(cx);
+        let again = cx.update(|window, cx| {
+            cx.new(|cx| {
+                SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+            })
+        });
+        assert!(again.read_with(cx, |e, _| e.play_sound));
+        ed.update(cx, |e, _| e.kind = Kind::Vnc);
+        assert!(!saved(cx).play_sound, "not for VNC");
+    }
+
+    /// SSH-018: MyXterm's own X server is off by default; on it is Limited, Full only after its question; it needs our
+    /// engine, takes the place of Trusted X11, and is not there on other systems.
+    #[gpui::test]
+    fn our_own_x_server_is_limited_until_the_question_is_answered(cx: &mut TestAppContext) {
+        use myxterm_sessions::OwnXServer::{Full, Limited};
+        let mut e = myxterm_sessions::entry("web", "192.0.2.10", Some("ops"), None);
+        (e.ssh.x11, e.ssh.x11_trusted) = (true, true);
+        e.ssh.engine = Engine::Builtin;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        ed.update(cx, |e, cx| {
+            e.page = Page::Advanced;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            let s = cx.update(|_, cx| ed.read(cx).build(cx)).expect("valid").ssh;
+            (s.x11_own, s.x11_trusted)
+        };
+        let has = |stop: Stop, cx: &mut VisualTestContext| {
+            ed.read_with(cx, |e, cx| tab_order(&e.shape(cx)))
+                .contains(&stop)
+        };
+        let press = |stop: Stop, cx: &mut VisualTestContext| {
+            focus(&ed, stop, cx);
+            cx.simulate_keystrokes("space");
+            let keystroke = gpui::Keystroke::parse("space").expect("key");
+            cx.simulate_event(gpui::KeyUpEvent { keystroke });
+            cx.run_until_parked();
+        };
+        assert!(!has(Check::X11Own.into(), cx), "no program beside a test");
+        // The off-switch in the update data (gate R2, SHOULD 3): the editor says when it can't get here.
+        assert!(ed.read_with(cx, |e, _| e.update_checks));
+        ed.update(cx, |e, _| e.set_update_checks(false));
+        ed.update(cx, |e, cx| {
+            e.own_x_offered = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(saved(cx), (None, true), "off by default");
+        press(Check::X11Own.into(), cx);
+        assert_eq!(saved(cx), (Some(Limited), true), "kept for other computers");
+        assert!(!has(Check::X11Trusted.into(), cx));
+        press(Check::X11Full.into(), cx);
+        assert_eq!(saved(cx).0, Some(Limited), "only asked");
+        press(Button::X11FullNo.into(), cx);
+        assert_eq!(saved(cx).0, Some(Limited));
+        assert!(!has(Button::X11FullYes.into(), cx));
+        press(Check::X11Full.into(), cx);
+        press(Button::X11FullYes.into(), cx);
+        assert_eq!(saved(cx).0, Some(Full));
+        press(Check::X11Full.into(), cx);
+        assert_eq!(saved(cx).0, Some(Limited), "back without a question");
+        ed.update(cx, |e, _| e.engine = Engine::System);
+        assert_eq!(saved(cx), (None, true), "not with system ssh");
+        assert!(!has(Check::X11Own.into(), cx));
+        ed.update(cx, |e, _| (e.engine, e.x11) = (Engine::Builtin, false));
+        assert_eq!(saved(cx), (None, false), "not without X11 forwarding");
+    }
+
+    /// PROTO-107: a shared folder is read-only until "Allow changes" is ticked, saved for RDP only, and removed again.
+    #[gpui::test]
+    fn rdp_shared_folders_are_read_only_until_ticked(cx: &mut TestAppContext) {
+        if !myxterm_rdp_folders::SUPPORTED {
+            return;
+        }
+        let mut e = myxterm_sessions::entry("desk", "192.0.2.10", Some("admin"), None);
+        e.kind = Kind::Rdp;
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        let saved = |cx: &mut VisualTestContext| {
+            cx.update(|_, cx| ed.read(cx).build(cx))
+                .expect("valid")
+                .desktop
+                .shared_folders
+        };
+        let space = |cx: &mut VisualTestContext| {
+            cx.simulate_keystrokes("space");
+            let keystroke = gpui::Keystroke::parse("space").expect("key");
+            cx.simulate_event(gpui::KeyUpEvent { keystroke });
+            cx.run_until_parked();
+        };
+        assert!(saved(cx).is_empty(), "off by default");
+        ed.update(cx, |e, cx| {
+            e.shares.add("~");
+            e.shares.add("~/Work");
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(saved(cx).iter().filter(|f| f.changes).count(), 0);
+        focus(&ed, Stop::Check(Check::ShareChanges(1)), cx);
+        space(cx);
+        let now = saved(cx);
+        assert_eq!((now[1].path.as_str(), now[1].changes), ("~/Work", true));
+        let shape = ed.read_with(cx, |e, cx| tab_order(&e.shape(cx)));
+        assert!(
+            !shape.contains(&Stop::Check(Check::ShareChanges(0))),
+            "home"
+        );
+        focus(&ed, Stop::Button(Button::ShareRemove(0)), cx);
+        space(cx);
+        assert_eq!(saved(cx), now[1..]);
+        ed.update(cx, |e, _| e.kind = Kind::Vnc);
+        assert!(saved(cx).is_empty(), "not for VNC");
+    }
+
     /// Issue #471: "This account has no password" is saved for RDP only and excludes a saved credential both ways.
     #[gpui::test]
     fn a_blank_password_is_ticked_not_guessed(cx: &mut TestAppContext) {
@@ -7825,6 +9927,54 @@ mod env_custom_ui_tests {
         assert_eq!(saved(cx), (false, None));
     }
 
+    /// GHSA-46cm-f6wh-mw2h: the new password is written at once, so it waits until the session's new address is saved.
+    #[gpui::test]
+    fn the_password_of_a_moved_session_waits_for_save(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("db", "192.0.2.10", Some("lab"), None);
+        e.credential = Some("c1".into());
+        let creds = vec![("c1".to_string(), "Lab".to_string())];
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), creds, window, cx)
+        });
+        cx.run_until_parked();
+        let host = |to: &str, cx: &mut VisualTestContext| {
+            let field = ed.read_with(cx, |e, _| e.host.clone());
+            cx.update(|_, cx| field.update(cx, |f, cx| f.set_text(to, cx)));
+        };
+        let press = |cx: &mut VisualTestContext| {
+            ed.update_in(cx, |e, window, cx| e.open_password_change(window, cx));
+            ed.read_with(cx, |e, _| (e.pw_change.is_some(), e.pw_notice.is_some()))
+        };
+        host("192.0.2.66", cx);
+        assert_eq!(press(cx), (false, true));
+        host("192.0.2.10", cx);
+        assert_eq!(press(cx), (true, false));
+        // Edited while the fields are open: nothing is taken from them.
+        host("192.0.2.66", cx);
+        ed.update_in(cx, |e, window, cx| e.save_password(window, cx));
+        ed.read_with(cx, |e, _| {
+            assert!(e.pw_change.is_some() && e.pw_busy.is_none() && e.pw_notice.is_some())
+        });
+    }
+
+    /// GHSA-46cm-f6wh-mw2h: with the system's ssh a session without a port takes it from ~/.ssh/config, so a written 22
+    /// must not get lost.
+    #[gpui::test]
+    fn a_written_port_stays(cx: &mut TestAppContext) {
+        for port in [None, Some(22), Some(2222)] {
+            let e = myxterm_sessions::entry("db", "192.0.2.9", None, port);
+            let (ed, cx) = cx.add_window_view(|window, cx| {
+                SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+            });
+            cx.run_until_parked();
+            for kind in [Kind::Ssh, Kind::Mosh] {
+                ed.update(cx, |ed, _| ed.kind = kind);
+                let saved = cx.update(|_, cx| ed.read(cx).build(cx).expect("valid").port);
+                assert_eq!(saved, port, "{kind:?}");
+            }
+        }
+    }
+
     fn vnc_editor<'a>(
         cx: &'a mut TestAppContext,
         env: Option<&str>,
@@ -7837,6 +9987,31 @@ mod env_custom_ui_tests {
         });
         cx.run_until_parked();
         (ed, cx)
+    }
+
+    /// TUN-101: the way in is saved with a Telnet session, and one ssh can't use is shown but never picked.
+    #[gpui::test]
+    fn a_telnet_session_keeps_the_ssh_session_it_goes_through(cx: &mut TestAppContext) {
+        let mut e = myxterm_sessions::entry("sw", "192.0.2.7", None, None);
+        e.kind = Kind::Telnet;
+        e.desktop.tunnel_via = Some("gate".into());
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(Some(&e), Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        let mut proxied = tunnel_host("far", "192.0.2.3", 22);
+        proxied.proxied = true;
+        ed.update(cx, |ed, cx| {
+            ed.set_tunnel_hosts(
+                vec![tunnel_host("gate", "192.0.2.1", 22), proxied.clone()],
+                cx,
+            );
+            let saved = ed.build(cx).expect("valid");
+            assert_eq!(saved.desktop.tunnel_via.as_deref(), Some("gate"));
+            assert!(ed.via_refused(&proxied) && ed.via_mark(&proxied).is_some());
+            assert!(!ed.via_refused(&ed.tunnel_hosts[0]));
+            ed.tunnel_via = None;
+            assert_eq!(ed.build(cx).expect("valid").desktop.tunnel_via, None);
+        });
     }
 
     fn tunnel_host(id: &str, host: &str, port: u16) -> TunnelHost {
@@ -8027,7 +10202,7 @@ mod env_custom_ui_tests {
         cx.simulate_keystrokes("q a");
         assert_eq!(saved_env(&ed, cx).as_deref(), Some("qa"));
         cx.simulate_keystrokes("tab");
-        assert!(focused(&ed, Stop::Group(Group::Pages), cx));
+        assert!(focused(&ed, Stop::Field(Field::Folder), cx));
         cx.simulate_keystrokes("shift-tab");
         assert!(focused(&ed, field, cx));
         cx.simulate_keystrokes("shift-tab");
@@ -8037,7 +10212,7 @@ mod env_custom_ui_tests {
         assert_eq!(saved_env(&ed, cx), None);
         cx.simulate_keystrokes("tab");
         assert!(
-            focused(&ed, Stop::Group(Group::Pages), cx),
+            focused(&ed, Stop::Field(Field::Folder), cx),
             "no hidden field in the way"
         );
     }
@@ -8065,5 +10240,124 @@ mod env_custom_ui_tests {
         let (ed, cx) = open(cx, Some("PRODUCTION"));
         assert!(!ed.read_with(cx, |e, _| e.env_custom));
         assert_eq!(saved_env(&ed, cx).as_deref(), Some("PRODUCTION"));
+    }
+}
+
+/// PROTO-007: the S3 form in a window.
+#[cfg(test)]
+mod s3_form_tests {
+    use super::*;
+    use gpui::{Entity, TestAppContext, VisualTestContext};
+
+    fn open(cx: &mut TestAppContext) -> (Entity<SessionEditor>, &mut VisualTestContext) {
+        let (ed, cx) = cx.add_window_view(|window, cx| {
+            SessionEditor::new(None, Vec::new(), Vec::new(), Vec::new(), window, cx)
+        });
+        ed.update(cx, |e, cx| e.set_kind(Kind::S3, cx));
+        cx.run_until_parked();
+        (ed, cx)
+    }
+
+    /// `server`, `port`, `region`, `bucket`, `folder` typed, then Save.
+    fn save(
+        ed: &Entity<SessionEditor>,
+        [server, port, region, bucket, folder]: [&str; 5],
+        cx: &mut VisualTestContext,
+    ) -> Result<Entry, (Stop, String)> {
+        ed.update(cx, |e, cx| {
+            for (f, text) in [
+                (&e.host, server),
+                (&e.s3.port, port),
+                (&e.s3.region, region),
+                (&e.s3.bucket, bucket),
+                (&e.s3.folder, folder),
+            ] {
+                f.update(cx, |f, cx| f.set_text(text, cx));
+            }
+        });
+        ed.update(cx, |e, cx| {
+            e.save(false, cx);
+            match e.build(cx) {
+                Ok(entry) => Ok(entry),
+                Err(why) => {
+                    let (at, text) = e.s3_parts(cx).unwrap_err();
+                    assert_eq!((e.error.as_ref(), &why), (Some(&text), &text));
+                    Err((at, text))
+                }
+            }
+        })
+    }
+
+    /// What is wrong is said under its own control, and goes when that is typed again.
+    #[gpui::test]
+    fn an_error_is_shown_beside_its_field(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx);
+        assert!(cx.debug_bounds("s3-field-error").is_none(), "nothing yet");
+        for (typed, at) in [
+            (["", "", "", "", ""], Stop::from(Field::Host)),
+            (["nas/x", "", "", "", ""], Field::Host.into()),
+            // The address and the choice below it disagree: neither wins silently.
+            (["http://nas", "", "", "", ""], Field::Host.into()),
+            (["nas:1", "2", "", "", ""], Field::Host.into()),
+            (["nas", "0", "", "", ""], Field::S3Port.into()),
+            (["nas", "", "eu central", "", ""], Field::S3Region.into()),
+            (["nas", "", "", "No", ""], Field::S3Bucket.into()),
+            (["nas", "", "", "", "a"], Field::S3Folder.into()),
+        ] {
+            let (stop, _) = save(&ed, typed, cx).unwrap_err();
+            assert_eq!(stop, at, "{typed:?}");
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("s3-field-error").is_some(), "{typed:?}");
+        }
+        save(&ed, ["nas", "", "", "", ""], cx).unwrap();
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("s3-field-error").is_none());
+    }
+
+    #[gpui::test]
+    fn a_new_session_is_never_amazon_by_leaving_a_field_empty(cx: &mut TestAppContext) {
+        let (ed, cx) = open(cx);
+        assert!(save(&ed, ["", "", "eu-central-1", "", ""], cx).is_err());
+        let e = save(
+            &ed,
+            ["https://nas.example:9000/", "", "", "backups", "2026/"],
+            cx,
+        )
+        .unwrap();
+        assert_eq!((e.host.as_str(), e.port), ("nas.example", Some(9000)));
+        assert_eq!(e.s3.service, S3Service::Custom);
+        assert_eq!(e.s3.region, "us-east-1");
+        assert_eq!(e.s3.folder.as_deref(), Some("2026"));
+        // Chosen: no server, no port, a real region; what was typed for the server isn't kept.
+        ed.update(cx, |e, _| e.s3.service = S3Service::Aws);
+        assert_eq!(
+            save(&ed, ["nas", "1", "", "", ""], cx).unwrap_err().0,
+            Field::S3Region.into()
+        );
+        let e = save(&ed, ["nas", "1", "eu-central-1", "", ""], cx).unwrap();
+        assert_eq!((e.host.as_str(), e.port), ("", None));
+        assert_eq!(e.s3.service, S3Service::Aws);
+        // Another type leaves nothing of S3 in the file.
+        ed.update(cx, |e, cx| e.set_kind(Kind::Telnet, cx));
+        let e = ed.read_with(cx, |e, cx| e.build(cx)).unwrap_or_default();
+        assert!(e.s3.is_default());
+    }
+
+    /// PROD: another server, or http instead of https, is confirmed like any other change of what it reaches.
+    #[test]
+    fn a_prod_change_of_protection_is_shown_first() {
+        let mut old = Entry {
+            kind: Kind::S3,
+            host: "nas.example".into(),
+            environment: Some("prod".into()),
+            ..Entry::default()
+        };
+        old.s3.service = S3Service::Custom;
+        let mut new = old.clone();
+        new.s3.security = S3Security::Plain;
+        assert_eq!(risky_changes(&old, &new, false).len(), 1);
+        new = old.clone();
+        new.s3.bucket = Some("other".into());
+        assert_eq!(risky_changes(&old, &new, false).len(), 1);
     }
 }

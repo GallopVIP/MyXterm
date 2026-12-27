@@ -8,6 +8,7 @@ use crate::session_tree::{self as st, Group, Index, Key, Row};
 use gpui::{ScrollStrategy, UniformListScrollHandle};
 use myxterm_l10n::{tr, trn};
 use myxterm_sessions::Op;
+use myxterm_sessions::query::{LOCAL_SHELL, Query};
 use std::collections::HashSet;
 
 /// "Open all" never opens more than this at once.
@@ -99,6 +100,47 @@ pub(super) enum ConfirmAction {
     },
     /// Save a parsed import (RC1 S12.01: the summary comes first, nothing is written before Import).
     Import(Box<import_view::PendingImport>),
+    /// Import, first card: read the settings file found on this computer, or choose a file.
+    PickImport(ImportSource, Option<std::path::PathBuf>),
+    /// Prepare this backup to be restored at the next start (APP-104).
+    Restore(Box<myxterm_backup::Snapshot>),
+    /// Empty the list of recently deleted sessions (SESS-119).
+    ForgetRemoved,
+    /// After an import: copy by selecting, paste with a right click, as that program does.
+    MouseHabits,
+}
+
+impl ConfirmAction {
+    /// The look of the confirm button: the danger look only where something is lost.
+    pub(super) fn ok_kind(&self) -> ButtonKind {
+        match self {
+            ConfirmAction::Delete { .. }
+            | ConfirmAction::DeleteWorkspace(_)
+            | ConfirmAction::Restore(_)
+            | ConfirmAction::ForgetRemoved => ButtonKind::Danger,
+            ConfirmAction::OpenAll(_)
+            | ConfirmAction::OpenSplit { .. }
+            | ConfirmAction::Import(_)
+            | ConfirmAction::PickImport(..)
+            | ConfirmAction::MouseHabits => ButtonKind::Primary,
+        }
+    }
+
+    /// The Cancel button, of the same kind as the confirm button beside it: one question never shows one button
+    /// translated and the other in English.
+    pub(super) fn cancel_label(&self) -> &'static str {
+        match self {
+            ConfirmAction::Import(_)
+            | ConfirmAction::PickImport(..)
+            | ConfirmAction::MouseHabits => tr!(ctx = "import question", "Cancel"),
+            ConfirmAction::Delete { .. }
+            | ConfirmAction::DeleteWorkspace(_)
+            | ConfirmAction::Restore(_)
+            | ConfirmAction::ForgetRemoved
+            | ConfirmAction::OpenAll(_)
+            | ConfirmAction::OpenSplit { .. } => tr!(button, ctx = "session tree", "Cancel"),
+        }
+    }
 }
 
 /// A tree confirmation (R1 §1.5 / F7): default focus on Cancel; Enter on Cancel never acts.
@@ -296,7 +338,8 @@ impl Workspace {
         let local = f.is_empty()
             || "local terminal".contains(&f) // l10n: not-ui search word (English always matches)
             || tr!(ctx = "session tree search word", "local terminal").contains(&f)
-            || shell_name().contains(&f);
+            || shell_name().contains(&f)
+            || Query::parse(&f).fits(LOCAL_SHELL);
         let new_in = match self.tree.edit.as_ref().map(|e| &e.target) {
             Some(EditTarget::NewFolder(p)) => Some(p.clone()),
             _ => None,
@@ -758,7 +801,7 @@ impl Workspace {
         }
     }
 
-    /// Folder menu by access key: new **S**ession here, **N**ew subfolder, **O**pen all, **R**ename, change **I**con…,
+    /// Folder menu by access key: new **S**ession here, **A**dd many, **N**ew subfolder, **O**pen all, **R**ename, change **I**con…,
     /// **H**eading above…, **U**ngroup, **D**elete folder….
     pub(super) fn folder_menu_key(
         &mut self,
@@ -776,6 +819,13 @@ impl Workspace {
                 self.menu = None;
                 self.open_editor(None, path.to_vec(), window, cx);
             }
+            "k" => {
+                self.menu = None;
+                let ids = (self.store.as_ref())
+                    .map(|s| s.in_folder(path))
+                    .unwrap_or_default();
+                self.check_hosts(&ids, cx);
+            }
             "x" => {
                 self.menu = None;
                 // S4: the menu acts on this folder, never on an invisible earlier selection.
@@ -785,6 +835,10 @@ impl Workspace {
                     self.set_cursor(Some(key));
                 }
                 self.open_run_on(window, cx);
+            }
+            "a" => {
+                self.menu = None;
+                self.open_add_many(Some(path.to_vec()), window, cx);
             }
             "n" => {
                 self.menu = None;
@@ -848,6 +902,7 @@ impl Workspace {
         let Some(e) = self.entry_by_id(id).cloned() else {
             return false;
         };
+        let has_host = !matches!(e.kind, Kind::Local | Kind::Serial);
         match key {
             "o" if self.selection_size_with(id).is_some() => {
                 self.menu = None;
@@ -865,6 +920,11 @@ impl Workspace {
             "e" => {
                 self.menu = None;
                 self.open_editor(Some(id.to_string()), Vec::new(), window, cx);
+            }
+            "x" if myxterm_sessions::bulk::fits(e.kind) => self.open_tools_for(e, window, cx),
+            "k" if has_host => {
+                self.menu = None;
+                self.check_hosts_with(id, cx);
             }
             // "Change saved password…": offered only when the menu found a stored login password.
             "p" if self.menu_password.as_deref() == Some(id) => {
@@ -1015,8 +1075,13 @@ impl Workspace {
                     ..
                 } => self.open_split_now(&terminals, &desktops, shared, false, window, cx),
                 ConfirmAction::Import(p) => self.import_next_encoding(*p, window, cx),
+                ConfirmAction::PickImport(ImportSource::Csv, _) => self.save_csv_template(cx),
+                ConfirmAction::PickImport(source, _) => self.pick_import(source, true, cx),
                 ConfirmAction::OpenAll(_)
+                | ConfirmAction::Restore(_)
+                | ConfirmAction::ForgetRemoved
                 | ConfirmAction::DeleteWorkspace(_)
+                | ConfirmAction::MouseHabits
                 | ConfirmAction::Delete { .. } => {}
             }
         } else if answer == Stop::Confirm {
@@ -1030,7 +1095,14 @@ impl Workspace {
                 } => self.open_split_now(&terminals, &desktops, shared, move_open, window, cx),
                 ConfirmAction::DeleteWorkspace(id) => self.delete_workspace(&id, window, cx),
                 a @ ConfirmAction::Delete { .. } => self.run_delete(a, cx),
-                ConfirmAction::Import(p) => self.finish_import(*p, cx),
+                ConfirmAction::Import(p) => {
+                    self.backup_before_import(cx, move |ws, cx| ws.finish_import(*p, cx))
+                }
+                ConfirmAction::Restore(s) => self.stage_restore(*s, cx),
+                ConfirmAction::ForgetRemoved => self.forget_removed(cx),
+                ConfirmAction::PickImport(source, None) => self.pick_import(source, false, cx),
+                ConfirmAction::PickImport(source, Some(path)) => self.read_import(source, path, cx),
+                ConfirmAction::MouseHabits => self.use_mouse_habits(cx),
             }
         }
         cx.notify();
@@ -1046,11 +1118,16 @@ impl Workspace {
         let prod = conf.prod > 0;
         let at = conf.at;
         let alt = conf.alt.clone();
-        let mut body = div().flex().flex_col().gap_1();
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .pr(px(crate::page_scroll::ROOM));
         for l in &conf.lines {
             body = body.child(div().text_color(c(color::TEXT_SECONDARY)).child(l.clone()));
         }
         let button: gpui::SharedString = conf.button.clone().into();
+        let (ok_kind, cancel) = (conf.action.ok_kind(), conf.action.cancel_label());
         Some(
             div()
                 .absolute()
@@ -1063,6 +1140,8 @@ impl Workspace {
                 .child(
                     div()
                         .track_focus(&self.tree.confirm_focus)
+                        .debug_selector(|| "tree-confirm-sheet".into())
+                        .key_context(crate::keybinds::CARD_KEYS)
                         .on_key_down(cx.listener(|ws, ev: &KeyDownEvent, window, cx| {
                             match ev.keystroke.key.as_str() {
                                 "escape" => ws.close_confirm(Stop::Cancel, window, cx),
@@ -1072,6 +1151,8 @@ impl Workspace {
                                     if let Some(c) = ws.tree.confirm.as_mut() {
                                         c.at = next_stop(c.at, c.alt.is_some(), back);
                                     }
+                                    // Not on a button that was clicked.
+                                    window.focus(&ws.tree.confirm_focus, cx);
                                     cx.notify();
                                 }
                                 // A held key's repeats don't press: the Enter that opened the sheet, held a moment,
@@ -1088,6 +1169,8 @@ impl Workspace {
                         }))
                         .w(px(480.0))
                         .max_w(gpui::relative(0.92))
+                        // In a low window the text scrolls; the title and the buttons always stay in sight.
+                        .max_h(gpui::relative(0.96))
                         .p_4()
                         .bg(c(color::SURFACE))
                         .border_1()
@@ -1104,6 +1187,7 @@ impl Workspace {
                         .child(
                             div()
                                 .flex()
+                                .flex_none()
                                 .items_center()
                                 .gap_2()
                                 .text_size(px(14.0))
@@ -1112,18 +1196,31 @@ impl Workspace {
                                 .when(prod, |d| d.child(env_plate("prod", true)))
                                 .child(conf.title.clone()),
                         )
-                        .child(body)
+                        .child(crate::page_scroll::block(
+                            "tree-confirm-lines-bar",
+                            div().w_full().min_h_0().flex().flex_col(),
+                            div()
+                                .id("tree-confirm-lines")
+                                .debug_selector(|| "tree-confirm-lines".into())
+                                .w_full()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .child(body),
+                        ))
                         .when_some(original, |d, (title, lines)| {
-                            d.child(
+                            d.child(crate::page_scroll::block(
+                                "tree-confirm-original-bar",
+                                div().w_full().min_h_0().flex().flex_col(),
                                 div()
                                     .id("tree-confirm-original")
                                     .max_h(px(160.0))
                                     .overflow_y_scroll()
                                     .child(crate::lang::original_block(Some(title), lines)),
-                            )
+                            ))
                         })
                         .child(
                             div()
+                                .flex_none()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(if alt.is_some() {
@@ -1135,23 +1232,17 @@ impl Workspace {
                         .child(
                             div()
                                 .flex()
+                                .flex_none()
                                 .flex_wrap()
                                 .justify_end()
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button(
-                                        "tree-confirm-cancel",
-                                        "",
-                                        tr!(button, ctx = "session tree", "Cancel"),
-                                        false,
-                                    )
-                                    .when(at == Stop::Cancel, |d| d.shadow(theme::focus_ring()))
-                                    .on_click(cx.listener(
-                                        |ws, _, window, cx| {
+                                    Self::button("tree-confirm-cancel", "", cancel, false)
+                                        .when(at == Stop::Cancel, |d| d.shadow(theme::focus_ring()))
+                                        .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.close_confirm(Stop::Cancel, window, cx)
-                                        },
-                                    )),
+                                        })),
                                 )
                                 .when_some(alt, |d, alt| {
                                     d.child(
@@ -1175,23 +1266,17 @@ impl Workspace {
                                     )
                                 })
                                 .child(
-                                    Self::button_kind(
-                                        "tree-confirm-ok",
-                                        "",
-                                        "",
-                                        ButtonKind::Danger,
-                                    )
-                                    .child(button)
-                                    .when(prod, |d| {
-                                        d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
-                                    })
-                                    .debug_selector(|| "tree-confirm-ok".into())
-                                    .when(at == Stop::Confirm, |d| d.shadow(theme::focus_ring()))
-                                    .on_click(cx.listener(
-                                        |ws, _, window, cx| {
+                                    Self::button_kind("tree-confirm-ok", "", button, ok_kind)
+                                        .when(prod, |d| {
+                                            d.bg(c(color::PROD)).text_color(c(color::ON_FILL))
+                                        })
+                                        .debug_selector(|| "tree-confirm-ok".into())
+                                        .when(at == Stop::Confirm, |d| {
+                                            d.shadow(theme::focus_ring())
+                                        })
+                                        .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.close_confirm(Stop::Confirm, window, cx)
-                                        },
-                                    )),
+                                        })),
                                 ),
                         ),
                 ),
@@ -1666,10 +1751,18 @@ impl SessionRowData {
     fn of(e: &Entry, depth: u16, in_tree: bool) -> SessionRowData {
         let (glyph, mark) = crate::session_icons::row_glyph(e);
         let http = web_cleartext(e);
+        let ftp = e.kind == Kind::Ftp && e.ftp.mode == myxterm_sessions::ftp::FtpMode::Plain;
+        let s3 = e.kind == Kind::S3 && e.s3.security == myxterm_sessions::s3::S3Security::Plain;
         SessionRowData {
             glyph,
             mark: if http { Some("HTTP") } else { mark }, // l10n: not-ui protocol name
-            note: http.then(|| tr!("HTTP · not encrypted")),
+            note: if ftp {
+                Some(tr!("FTP · not encrypted"))
+            } else if s3 {
+                Some(tr!("S3 over http · not encrypted"))
+            } else {
+                http.then(|| tr!("HTTP · not encrypted"))
+            },
             id: e.id.clone(),
             name: e.name.clone(),
             detail: e.label(),
@@ -1720,6 +1813,24 @@ impl Workspace {
             (Some(note), _) => format!("{name}  {detail}  ·  {note}"),
             (None, Some(mark)) => format!("{name}  {detail}  ·  {mark}"),
             (None, None) => format!("{name}  {detail}"),
+        };
+        let reach = self.reach.row(&id).filter(|_| !renaming);
+        let tip = match &reach {
+            Some((_, _, what)) => format!("{tip}  ·  {what}"),
+            None => tip,
+        };
+        // SYNC-001 M10: came from another computer and nobody has looked at it here.
+        let new = (self.sync_mark(myxterm_sync::item::What::Session, &id)).map(str::to_owned);
+        let tip = match &new {
+            Some(from) => format!("{tip}  ·  {}", sync_run::new_from(from)),
+            None => tip,
+        };
+        // TEAM-001: a session of a team that has a question open.
+        let team =
+            (self.entry_by_id(&id).filter(|_| new.is_none())).and_then(|e| self.team_mark(e));
+        let tip = match self.last.row(&id) {
+            Some(last) => format!("{tip}  ·  {last}"),
+            None => tip,
         };
         let selected = selected || self.row_in_selection(i);
         let cut = self.row_cut(i);
@@ -1859,6 +1970,12 @@ impl Workspace {
                     )
                 })
             }))
+            // SESS-112: the last check of this session's host, beside the marks.
+            .when_some(reach, |d, (glyph, colour, _)| {
+                d.child(icon(glyph, 14.0, colour))
+            })
+            .children(new.filter(|_| !renaming).map(|f| sync_run::new_mark(&f)))
+            .children(team.filter(|_| !renaming))
             // B-M1: the protocol of a session whose own icon replaced its type's glyph, before the marker column.
             .when_some(mark.filter(|_| !renaming), |d, mark| {
                 d.child(crate::session_icons::protocol_tag(mark))
@@ -1908,7 +2025,7 @@ pub(super) struct UndoItem {
 pub(super) const UNDO_MAX: usize = 20;
 
 /// "3 folders", "1 folder": a count with its noun, one message per noun (the noun agrees with the count).
-fn folders_n(n: usize) -> String {
+pub(crate) fn folders_n(n: usize) -> String {
     trn!(
         ctx = "count of folders",
         n = n,
@@ -2051,9 +2168,14 @@ impl Workspace {
         let Some(item) = self.tree.undo.pop() else {
             return;
         };
+        let tops = self.teams_tops();
+        let Some(store) = self.store.as_mut() else {
+            return;
+        };
         match store.undo(item.undo) {
             Ok(()) => {
                 let rev = store.revision();
+                self.teams_undone(&tops);
                 // The state now equals the one right after the previous operation.
                 if let Some(prev) = self.tree.undo.last_mut() {
                     prev.after = rev;
@@ -2254,6 +2376,24 @@ impl Workspace {
             .position(|r| st::row_is(r, key, ix, entries, imported))
     }
 
+    /// BUG-263: on Windows a click into a running terminal took the keyboard, but the field wasn't told and stayed open,
+    /// its name not saved. A field without the keyboard is left, however it came about. (In a window that isn't active it
+    /// stays: coming back goes on typing.)
+    pub(super) fn settle_name_field(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let left = |ws: &Self, window: &Window, cx: &App| {
+            window.is_window_active()
+                && (ws.tree.edit.as_ref())
+                    .is_some_and(|e| !e.input.focus_handle(cx).is_focused(window))
+        };
+        if left(self, window, cx) {
+            self.in_main(cx, move |ws, window, cx| {
+                if left(ws, window, cx) {
+                    ws.commit_edit(true, window, cx);
+                }
+            });
+        }
+    }
+
     fn end_edit(&mut self, from_blur: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.tree.edit = None;
         if !from_blur {
@@ -2324,6 +2464,7 @@ impl Workspace {
                 match self.tree_apply(op, done, cx) {
                     Ok(_) => {
                         self.folder_renamed(&path, &name);
+                        self.teams_folder_renamed(&path, &name);
                         self.end_edit(from_blur, window, cx);
                     }
                     Err(why) => fail(self, why, window, cx),
@@ -2643,7 +2784,7 @@ impl Workspace {
             lines.push(
                 tr!(
                     safety,
-                    "Saved credentials in the keychain are not deleted. Undo brings everything back."
+                    "Saved credentials and one-time codes in the keychain are not deleted. Undo brings everything back; after that, Settings \u{203a} Backups does for 30 days."
                 )
                 .to_owned(),
             );
@@ -2695,12 +2836,19 @@ impl Workspace {
                 .collect();
             self.detached.extend(gone);
         }
+        let kept = self.keep_removed(&sessions, &folders);
         let mut ops: Vec<Op> = folders.iter().cloned().map(Op::DeleteFolder).collect();
         if !sessions.is_empty() {
             ops.push(Op::DeleteSessions(sessions));
         }
         let done = format!("Deleted {label}.");
         if self.tree_apply_or_say(Op::Batch(ops), done, cx) {
+            if let Err(e) = kept {
+                self.banner = Some(tr!(
+                    "Deleted, but not listed under \u{201c}Recently deleted\u{201d}: {e}. Undo still works.",
+                    e = e
+                ));
+            }
             let gone = folders.clone();
             st::rekey(&mut self.tree.collapsed, |p| {
                 (!gone.iter().any(|g| p.starts_with(g))).then(|| p.to_vec())
@@ -2760,7 +2908,7 @@ impl Workspace {
     ) -> gpui::Div {
         let n = self.store.as_ref().map_or(0, |s| s.in_folder(path).len());
         let lock = self.tree_lock_reason();
-        let sep = || div().h(px(1.0)).my_1().bg(c(color::SEPARATOR));
+        let sep = menu_line;
         let p = path.to_vec();
         items = items.child(
             div()
@@ -2806,6 +2954,15 @@ impl Workspace {
                 cx,
             ))
             .child(entry(
+                "f-many",
+                "plus",
+                tr!("Add many sessions here…").into(),
+                "a",
+                false,
+                false,
+                cx,
+            ))
+            .child(entry(
                 "f-sub",
                 "folder-plus",
                 tr!("New subfolder").into(),
@@ -2833,6 +2990,16 @@ impl Workspace {
                     other = "Run command on {n} hosts\u{2026}"
                 ),
                 "x",
+                false,
+                false,
+                cx,
+            ))
+            // SESS-112: one TCP connection to each, nothing sent.
+            .child(entry(
+                "f-reach",
+                "pulse",
+                tr!("Check which hosts answer").into(),
+                "k",
                 false,
                 false,
                 cx,
@@ -4409,7 +4576,10 @@ impl Workspace {
                                 .child(div().flex_1().min_w_0().child(p.input.clone())),
                         )
                         .child(
-                            div().h(px(list_h)).child(
+                            div().h(px(list_h)).child(crate::page_scroll::tracked_rows(
+                                "move-picker-rows-bar",
+                                div().size_full(),
+                                &p.scroll,
                                 gpui::uniform_list(
                                     "move-picker-rows",
                                     n,
@@ -4419,7 +4589,7 @@ impl Workspace {
                                 )
                                 .track_scroll(&p.scroll)
                                 .size_full(),
-                            ),
+                            )),
                         )
                         .child(
                             div()
@@ -5190,6 +5360,61 @@ mod local_group_ui_tests {
             Some(st::LOCAL_DROP_HINT)
         );
         assert_eq!(folder_on_disk("wsl"), ["Shells"], "nothing moved");
+
+        // A click into the terminal beside the list ends the field as well, and keeps the name.
+        let term = ws.update_in(cx, |ws, window, cx| {
+            let spec = myxterm_terminal::StreamSpec {
+                connecting: None,
+                connect: Box::new(|| {
+                    loop {
+                        std::thread::park();
+                    }
+                }),
+            };
+            let target = crate::connect::parse("ops@127.0.0.1").expect("target");
+            let view = TerminalView::open_stream(spec, Identity::Ssh(target), cx).expect("view");
+            let pane = Pane {
+                view: view.clone(),
+                session: None,
+                files: None,
+                conn: None,
+                link: None,
+                dock: Some(false),
+                auto_dock: false,
+                member: Member::IDLE,
+                guard: Guard::None,
+                prod_cluster: false,
+            };
+            ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
+            let i = ws.tabs.len() - 1;
+            ws.activate(i, window, cx);
+            ws.set_cursor(Some(local_copy.clone()));
+            window.focus(&ws.tree.focus, cx);
+            view
+        });
+        cx.update(|w, _| w.activate_window());
+        cx.run_until_parked();
+        cx.simulate_keystrokes("f2");
+        cx.simulate_input("clicked");
+        // As on Windows, where the field isn't told that it lost the keyboard (BUG-263).
+        ws.update(cx, |ws, _| {
+            ws.tree.edit.as_mut().expect("the field")._blur = gpui::Subscription::new(|| {});
+        });
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.tree.edit.is_some()));
+        cx.simulate_click(gpui::point(px(700.0), px(450.0)), Modifiers::none());
+        cx.run_until_parked();
+        cx.update(|w, cx| {
+            assert!(
+                term.focus_handle(cx).is_focused(w),
+                "the terminal has the keyboard"
+            )
+        });
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.entry_by_id(&id).map(|e| e.name.clone())),
+            Some("clicked".to_string())
+        );
+        assert!(ws.read_with(cx, |ws, _| ws.tree.edit.is_none()));
     }
 }
 

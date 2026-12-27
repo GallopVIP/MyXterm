@@ -11,14 +11,56 @@ use myxterm_l10n::tr;
 use std::sync::Arc;
 
 const DEFAULT_H: f32 = 200.0;
+/// The host monitor's figures need more.
+const MONITOR_H: f32 = 300.0;
 const MIN_H: f32 = 120.0;
 /// The tree above keeps at least the rest of the window.
 const MAX_SHARE: f32 = 0.6;
 const LIST_ROW: f32 = 24.0;
 
+/// What the panel shows: the commands of the terminal in front, or how its host is doing (MON-001).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Side {
+    Commands,
+    Monitor,
+    Snippets,
+}
+
+impl Side {
+    /// How the settings file names it; anything else is Commands.
+    pub fn from_setting(s: &str) -> Side {
+        match s {
+            "monitor" => Side::Monitor,
+            "snippets" => Side::Snippets,
+            _ => Side::Commands,
+        }
+    }
+
+    /// Empty for the default, which isn't written.
+    pub fn setting(self) -> &'static str {
+        match self {
+            Side::Commands => "",
+            Side::Monitor => "monitor",
+            Side::Snippets => "snippets",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Side::Commands => tr!(ctx = "panel title", "Commands"),
+            Side::Monitor => tr!(ctx = "panel title", "Monitor"),
+            Side::Snippets => tr!(ctx = "panel title", "Snippets"),
+        }
+    }
+}
+
 /// The panel's height in a window `vh` px high for the height the user `set` (kept when the window is too low).
-fn height_in(vh: f32, set: Option<f32>) -> f32 {
-    set.unwrap_or(DEFAULT_H)
+fn height_in(vh: f32, set: Option<f32>, side: Side) -> f32 {
+    let default = match side {
+        Side::Commands | Side::Snippets => DEFAULT_H,
+        Side::Monitor => MONITOR_H,
+    };
+    set.unwrap_or(default)
         .clamp(MIN_H, (vh * MAX_SHARE).max(MIN_H))
 }
 
@@ -35,6 +77,7 @@ impl Render for NoPreview {
 
 pub(super) struct HistoryPanel {
     pub on: bool,
+    pub side: Side,
     pub height: Option<f32>,
     filter: Entity<TextInput>,
     /// The chosen command. The text, not a row: a new command moves the rows.
@@ -50,7 +93,12 @@ pub(super) struct HistoryPanel {
 }
 
 impl HistoryPanel {
-    pub fn new(on: bool, height: Option<u16>, cx: &mut Context<Workspace>) -> HistoryPanel {
+    pub fn new(
+        on: bool,
+        height: Option<u16>,
+        side: Side,
+        cx: &mut Context<Workspace>,
+    ) -> HistoryPanel {
         let filter = cx.new(|cx| {
             TextInput::new(crate::cmd_history::filter_label(), "", cx)
                 .first_line_paste()
@@ -62,6 +110,7 @@ impl HistoryPanel {
         });
         HistoryPanel {
             on,
+            side,
             height: height.map(f32::from),
             filter,
             selected: None,
@@ -89,7 +138,9 @@ impl Workspace {
             return None;
         };
         let view = t.panes.get(t.focused)?.view.clone();
-        let (source, label, prod) = self.history_source(&view, cx);
+        let (source, _, prod) = self.history_source(&view, cx);
+        // The identity strip's own text, as the monitor shows it: never a title that the host set.
+        let label = view.read(cx).identity().default_title().into();
         Some(Front {
             view,
             source,
@@ -106,10 +157,31 @@ impl Workspace {
     }
 
     pub(super) fn toggle_history_panel(&mut self, cx: &mut Context<Self>) {
+        self.toggle_side_panel(self.history.side, cx);
+    }
+
+    pub(super) fn side_shown(&self, side: Side) -> bool {
+        self.history.on && self.sidebar_open && self.history.side == side
+    }
+
+    /// Shows `side`, also when the sidebar was hidden.
+    pub(super) fn show_side_panel(&mut self, side: Side, cx: &mut Context<Self>) {
+        if !self.side_shown(side) {
+            self.toggle_side_panel(side, cx);
+        }
+    }
+
+    /// Shows `side`, or hides the panel when that is what it shows.
+    pub(super) fn toggle_side_panel(&mut self, side: Side, cx: &mut Context<Self>) {
         // With the sidebar hidden the panel can't be seen: turning it on shows both.
-        self.history.on = !(self.history.on && self.sidebar_open);
+        self.history.on = !self.side_shown(side);
+        self.history.side = side;
         if self.history.on {
             self.sidebar_open = true;
+            if side == Side::Snippets {
+                // An error is shown by the panel.
+                let _ = self.snippets();
+            }
         }
         self.save_settings();
         cx.notify();
@@ -159,7 +231,7 @@ impl Workspace {
                 return;
             }
             "enter" => {
-                if let Some(t) = text(at.unwrap_or(0), cx) {
+                if let Some(t) = text(at.unwrap_or(0), cx).filter(|_| !ev.is_held) {
                     self.insert_from_history(&front.view.downgrade(), &t, window, cx);
                 }
                 cx.stop_propagation();
@@ -189,7 +261,7 @@ impl Workspace {
                 ws.history.dragging = true;
                 let vh = f32::from(window.viewport_size().height);
                 let h = f32::from(ev.bounds.bottom() - ev.event.position.y);
-                let h = Some(height_in(vh, Some(h)).round());
+                let h = Some(height_in(vh, Some(h), ws.history.side).round());
                 if ws.history.height != h {
                     ws.history.height = h;
                     cx.notify();
@@ -219,43 +291,14 @@ impl Workspace {
         if !self.history.on {
             return None;
         }
-        let front = self.history_front(cx);
-        let rows = front
-            .as_ref()
-            .map(|f| self.history_rows(f, cx))
-            .unwrap_or_default();
-        let paused = cx.try_global::<History>().is_some_and(|h| h.paused);
-        let filtered = !self.history.filter.read(cx).text().is_empty();
-        let list: gpui::AnyElement = match &front {
-            Some(f) if !rows.is_empty() => {
-                let view = f.view.downgrade();
-                uniform_list(
-                    "side-history-list",
-                    rows.len(),
-                    cx.processor(move |ws, range: std::ops::Range<usize>, _, cx| {
-                        ws.history_list_rows(&rows, range, &view, cx)
-                    }),
-                )
-                .track_scroll(&self.history.scroll)
-                .flex_1()
-                .min_h_0()
-                .into_any_element()
+        let side = self.history.side;
+        let (label, prod, body) = match side {
+            Side::Commands => self.commands_body(cx),
+            Side::Monitor => {
+                let (label, prod, body) = self.monitor_body(cx);
+                (label, prod, vec![body])
             }
-            f => div()
-                .flex_1()
-                .min_h_0()
-                .overflow_hidden()
-                .px_1()
-                .text_size(px(size::UI_SECONDARY))
-                .text_color(c(color::TEXT_TERTIARY))
-                .child(if f.is_none() {
-                    tr!("Switch to a terminal tab to see its commands.")
-                } else if filtered {
-                    tr!("No command matches.")
-                } else {
-                    tr!("No commands yet. Commands you type and run in a terminal appear here (not what you type at a password prompt).")
-                })
-                .into_any_element(),
+            Side::Snippets => self.snippets_body(cx),
         };
         let edge = div()
             .id("side-history-edge")
@@ -287,13 +330,19 @@ impl Workspace {
                 .id("side-history")
                 .debug_selector(|| "side-history".into())
                 .role(gpui::Role::Group)
-                .aria_label(tr!(ctx = "panel title", "Commands"))
-                .capture_key_down(cx.listener(Self::history_key))
+                .aria_label(side.title())
+                .when(side == Side::Commands, |d| {
+                    d.capture_key_down(cx.listener(Self::history_key))
+                })
+                .when(side == Side::Snippets, |d| {
+                    d.capture_key_down(cx.listener(Self::snippets_key))
+                })
                 .relative()
                 .flex_none()
                 .h(px(height_in(
                     f32::from(window.viewport_size().height),
                     self.history.height,
+                    self.history.side,
                 )))
                 .px_2()
                 .pt_2()
@@ -310,13 +359,7 @@ impl Workspace {
                         .items_center()
                         .gap_2()
                         .px_1()
-                        .child(
-                            div()
-                                .flex_none()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(c(color::TEXT))
-                                .child(tr!(ctx = "panel title", "Commands")),
-                        )
+                        .child(self.side_switch(cx))
                         .child(
                             div()
                                 .flex_1()
@@ -326,11 +369,9 @@ impl Workspace {
                                 .text_ellipsis()
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .children(front.as_ref().map(|f| f.label.to_string())),
+                                .child(label),
                         )
-                        .when(front.as_ref().is_some_and(|f| f.prod), |d| {
-                            d.child(plate("PROD".into(), color::PROD, true))
-                        })
+                        .when(prod, |d| d.child(plate("PROD".into(), color::PROD, true)))
                         .child(
                             div()
                                 .id("side-history-close")
@@ -342,47 +383,173 @@ impl Workspace {
                                 .rounded(px(size::R_SM))
                                 .cursor_pointer()
                                 .hover(|s| s.bg(c(color::HOVER)))
-                                .tooltip(crate::files_panel::tip(
-                                    tr!("Hide the Commands panel"),
-                                    &[],
-                                ))
-                                .on_click(cx.listener(|ws, _, _, cx| ws.toggle_history_panel(cx)))
+                                .tooltip(crate::files_panel::tip(tr!("Hide this panel"), &[]))
+                                .on_click(cx.listener(|ws, _, _, cx| {
+                                    ws.toggle_side_panel(ws.history.side, cx)
+                                }))
                                 .child(icon("close", 12.0, color::TEXT_TERTIARY)),
                         ),
                 )
-                .child(self.history.filter.clone())
-                .child(list)
-                .children(
-                    self.history
-                        .note
-                        .or(paused.then(|| tr!("Recording is paused (Tools > Command history).")))
-                        .map(|t| {
-                            div()
-                                .id("side-history-note")
-                                .role(gpui::Role::Status)
-                                .flex_none()
-                                .px_1()
-                                .text_size(px(size::CAPTION))
-                                .text_color(c(color::TEXT_SECONDARY))
-                                .child(t)
-                        }),
-                )
+                .children(body)
                 .child(edge),
         )
+    }
+
+    /// The name of the terminal in front, whether it is a PROD one, and its commands.
+    fn commands_body(&self, cx: &mut Context<Self>) -> (String, bool, Vec<gpui::AnyElement>) {
+        let front = self.history_front(cx);
+        let rows = front
+            .as_ref()
+            .map(|f| self.history_rows(f, cx))
+            .unwrap_or_default();
+        let paused = cx.try_global::<History>().is_some_and(|h| h.paused);
+        let filtered = !self.history.filter.read(cx).text().is_empty();
+        let list: gpui::AnyElement = match &front {
+            Some(f) if !rows.is_empty() => {
+                let view = f.view.downgrade();
+                crate::page_scroll::tracked_rows("side-history-list-bar", div().flex_1().min_h_0().flex().flex_col(), &self.history.scroll, uniform_list(
+                    "side-history-list",
+                    rows.len(),
+                    cx.processor(move |ws, range: std::ops::Range<usize>, window, cx| {
+                        let typing = (ws.history.filter.focus_handle(cx)).is_focused(window);
+                        ws.history_list_rows(&rows, range, typing, &view, cx)
+                    }),
+                )
+                .track_scroll(&self.history.scroll)
+                .flex_1()
+                .min_h_0()).into_any_element()
+            }
+            f => div()
+                .flex_1()
+                .min_h_0()
+                .overflow_hidden()
+                .px_1()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(color::TEXT_TERTIARY))
+                .child(if f.is_none() {
+                    tr!("Switch to a terminal tab to see its commands.")
+                } else if filtered {
+                    tr!("No command matches.")
+                } else {
+                    tr!("No commands yet. Commands you type and run in a terminal appear here (not what you type at a password prompt).")
+                })
+                .into_any_element(),
+        };
+        let note = self
+            .history
+            .note
+            .or(paused.then(|| tr!("Recording is paused (Tools > Command history).")))
+            .map(|t| {
+                div()
+                    .id("side-history-note")
+                    .role(gpui::Role::Status)
+                    .flex_none()
+                    .px_1()
+                    .text_size(px(size::CAPTION))
+                    .text_color(c(color::TEXT_SECONDARY))
+                    .child(t)
+                    .into_any_element()
+            });
+        let mut body = vec![self.history.filter.clone().into_any_element(), list];
+        body.extend(note);
+        if let Some(text) = self.history.selected.clone() {
+            body.push(
+                div()
+                    .flex_none()
+                    .flex()
+                    .child(
+                        Self::button_kind(
+                            "side-history-keep",
+                            "",
+                            tr!("Save as snippet\u{2026}"),
+                            ButtonKind::Ghost,
+                        )
+                        .h(px(24.0))
+                        .px_1()
+                        .debug_selector(|| "side-history-keep".into())
+                        .on_click(cx.listener(move |ws, _, window, cx| {
+                            ws.edit_snippet(None, &text, window, cx)
+                        })),
+                    )
+                    .into_any_element(),
+            );
+        }
+        let (label, prod) = front.map_or((String::new(), false), |f| (f.label.to_string(), f.prod));
+        (label, prod, body)
+    }
+
+    /// "Commands | Monitor | Snippets": what the panel shows.
+    fn side_switch(&self, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
+        let item = |side: Side, id: &'static str, cx: &mut Context<Self>| {
+            let on = self.history.side == side;
+            let text = side.title();
+            focusable_flat(div().id(id))
+                .debug_selector(move || id.into())
+                .role(gpui::Role::Tab)
+                .aria_label(text)
+                .aria_selected(on)
+                .px_1()
+                // A narrow sidebar at a large interface size shortens the names instead of cutting the last one off.
+                .min_w_0()
+                .whitespace_nowrap()
+                .overflow_hidden()
+                .text_ellipsis()
+                .rounded(px(size::R_SM))
+                .cursor_pointer()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(c(if on {
+                    color::TEXT
+                } else {
+                    color::TEXT_TERTIARY
+                }))
+                // Not by colour alone.
+                .border_b_2()
+                .border_color(if on {
+                    c(color::ACCENT)
+                } else {
+                    gpui::transparent_black()
+                })
+                .when(!on, |d| d.hover(|s| s.text_color(c(color::TEXT))))
+                .child(text)
+                .on_click(cx.listener(move |ws, _, _, cx| {
+                    if ws.history.side != side {
+                        ws.toggle_side_panel(side, cx);
+                    }
+                }))
+        };
+        div()
+            .id("side-switch")
+            .role(gpui::Role::TabList)
+            .min_w_0()
+            .flex()
+            .gap_1()
+            .child(item(Side::Commands, "side-commands", cx))
+            .child(item(Side::Monitor, "side-monitor", cx))
+            .child(item(Side::Snippets, "side-snippets", cx))
     }
 
     fn history_list_rows(
         &self,
         rows: &[usize],
         range: std::ops::Range<usize>,
+        typing: bool,
         view: &WeakEntity<TerminalView>,
         cx: &mut Context<Self>,
     ) -> Vec<gpui::AnyElement> {
+        // Enter in the filter takes the first row when none is chosen: that row is marked.
+        let first = typing && {
+            let all = cx.try_global::<History>().map(|h| h.entries());
+            let chosen = self.history.selected.as_deref();
+            !(rows.iter()).any(|&i| {
+                chosen.is_some() && all.and_then(|e| e.get(i)).map(|e| e.text.as_str()) == chosen
+            })
+        };
         range
             .filter_map(|row| {
                 let i = *rows.get(row)?;
                 let text = cx.try_global::<History>()?.entries().get(i)?.text.clone();
-                let selected = self.history.selected.as_deref() == Some(text.as_str());
+                let selected =
+                    self.history.selected.as_deref() == Some(text.as_str()) || (first && row == 0);
                 let (view, shown) = (view.clone(), text.clone());
                 Some(
                     div()
@@ -436,9 +603,9 @@ mod tests {
 
     #[test]
     fn the_height_stays_usable_and_leaves_the_tree_room() {
-        assert_eq!(height_in(900.0, None), 200.0);
-        assert_eq!(height_in(900.0, Some(40.0)), 120.0);
-        assert_eq!(height_in(900.0, Some(800.0)), 540.0);
-        assert_eq!(height_in(150.0, Some(800.0)), 120.0);
+        assert_eq!(height_in(900.0, None, Side::Commands), 200.0);
+        assert_eq!(height_in(900.0, Some(40.0), Side::Commands), 120.0);
+        assert_eq!(height_in(900.0, Some(800.0), Side::Commands), 540.0);
+        assert_eq!(height_in(150.0, Some(800.0), Side::Commands), 120.0);
     }
 }

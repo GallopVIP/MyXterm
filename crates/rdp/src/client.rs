@@ -66,6 +66,20 @@ impl Protocol for Rdp {
     fn sanitize(event: Event) -> Event {
         sanitize(event)
     }
+    /// Linux: PipeWire and PulseAudio are reached through sockets in the user's runtime directory. Named only to a
+    /// helper that plays sound (PROTO-107).
+    fn extra_env(request: &ConnectRequest) -> &'static [&'static str] {
+        if cfg!(target_os = "linux") && request.sound != proto::SoundMode::Off {
+            &["XDG_RUNTIME_DIR"]
+        } else {
+            &[]
+        }
+    }
+    /// Folder requests go to the folder service, never to the UI; there are none before a desktop.
+    fn side(tag: u8) -> bool {
+        crate::folders::Assembler::is_message(tag)
+    }
+    const SIDE_NEEDS_DESKTOP: bool = true;
     fn control(event: &Event) -> Control {
         match event {
             Event::HelloAck { version } => Control::HelloAck { version: *version },
@@ -80,6 +94,9 @@ impl Protocol for Rdp {
                 height: *height,
             },
             Event::FrameEnd => Control::FrameEnd,
+            // Only the newest state matters, however often a server closes and reopens its sound channel.
+            Event::Sound(_) => Control::Latest { slot: 0 },
+            Event::Folders(_) => Control::Latest { slot: 1 },
             _ => Control::Other,
         }
     }
@@ -109,6 +126,14 @@ fn clean_cert(c: &mut myxterm_tlstrust::CertInfo) {
     }
 }
 
+/// A gateway's message: its lines stay, any other character that could make it read differently is escaped.
+fn clean_consent(s: &str) -> String {
+    s.lines()
+        .map(|l| myxterm_tlstrust::escape(l.replace('\t', " ").as_bytes()))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Escapes and caps every string the helper sends before the UI sees it (the helper relays server text).
 fn sanitize(ev: Event) -> Event {
     match ev {
@@ -135,6 +160,21 @@ fn sanitize(ev: Event) -> Event {
             clean_cert(&mut presented);
             Event::CertChanged { pinned, presented }
         }
+        Event::GatewayCertUntrusted(mut c) => {
+            clean_cert(&mut c);
+            Event::GatewayCertUntrusted(c)
+        }
+        Event::GatewayCertChanged {
+            pinned,
+            mut presented,
+        } => {
+            clean_cert(&mut presented);
+            Event::GatewayCertChanged { pinned, presented }
+        }
+        Event::GatewayConsent { nonce, text } => Event::GatewayConsent {
+            nonce,
+            text: clean_consent(&text),
+        },
         other => other,
     }
 }
@@ -625,7 +665,7 @@ mod tests {
             ("TZ", "UTC"),
         ]
         .map(|(k, v)| (k.into(), v.into()));
-        let kept: Vec<String> = child_env(vars.clone().into_iter(), false)
+        let kept: Vec<String> = child_env(vars.clone().into_iter(), false, &[])
             .into_iter()
             .map(|(k, _)| k.to_string_lossy().into_owned())
             .collect();
@@ -636,7 +676,150 @@ mod tests {
             ("SSL_CERT_DIR", "/tmp/evil"),
         ]
         .map(|(k, v)| (k.into(), v.into()));
-        assert!(child_env(tls.into_iter(), false).is_empty());
+        assert!(child_env(tls.into_iter(), false, &[]).is_empty());
+    }
+
+    /// PROTO-107: folder requests reach the folder service and never the UI's queue; without a service, or before there
+    /// is a desktop, one ends the session. The service's answers wait behind every key.
+    #[test]
+    fn folder_requests_go_beside_the_ui_and_answers_wait_for_keys() {
+        use crate::folders::{Op, Reply, Request, encode};
+        use myxterm_remote_display::side::{Nudge, Side};
+        #[derive(Default)]
+        struct Service {
+            nudge: Nudge,
+            got: Mutex<Vec<u8>>,
+            out: Mutex<VecDeque<Frame>>,
+            /// Dropped with the last answer: then the writer ends.
+            tx: Mutex<Option<SyncSender<Frame>>>,
+        }
+        impl Side for Service {
+            fn event(&self, tag: u8, _: &[u8]) -> Result<(), &'static str> {
+                self.got.lock().unwrap().push(tag);
+                Ok(())
+            }
+            fn take(&self) -> Option<Frame> {
+                let mut out = self.out.lock().unwrap();
+                let f = out.pop_front();
+                if out.is_empty() {
+                    *self.tx.lock().unwrap() = None;
+                }
+                f
+            }
+            fn nudge(&self) -> &Nudge {
+                &self.nudge
+            }
+            fn writer_gone(&self) {}
+            fn helper_gone(&self) {}
+        }
+        let hello = Event::HelloAck { version: VERSION }.encode();
+        let desktop = Event::Connected {
+            width: 640,
+            height: 480,
+            nla: true,
+        }
+        .encode();
+        let ask = &encode(&Request {
+            id: 1,
+            share: 0,
+            op: Op::Volume,
+        })[0];
+        let read = |parts: &[&[u8]], side: Option<&dyn Side>| {
+            let shared = Mutex::new(Shared::default());
+            let r = supervisor::reader_beside::<Rdp>(&parts.concat()[..], &shared, &|| {}, side);
+            (r, shared.into_inner().unwrap().events.len())
+        };
+        let s = Service::default();
+        let many: Vec<&[u8]> = [&hello[..], &desktop[..]]
+            .into_iter()
+            .chain(std::iter::repeat_n(&ask[..], EVENT_QUEUE * 4))
+            .collect();
+        let (r, queued) = read(&many, Some(&s));
+        r.unwrap();
+        assert_eq!(queued, 1, "only Connected");
+        assert_eq!(s.got.lock().unwrap().len(), EVENT_QUEUE * 4);
+        assert!(read(&many, None).0.is_err(), "not asked for");
+        assert!(read(&[&hello, ask], Some(&s)).0.is_err(), "no desktop");
+
+        // Answers and keys wait at the same time: every key is written first.
+        let (tx, rx) = sync_channel::<Frame>(8);
+        for id in 0..3 {
+            s.out.lock().unwrap().push_back(
+                Command::Folder(Reply {
+                    id,
+                    result: Err(crate::folders::Status::OK),
+                })
+                .encode(),
+            );
+        }
+        for i in 0..4 {
+            tx.send(typed(i).encode()).unwrap();
+        }
+        *s.tx.lock().unwrap() = Some(tx);
+        let mut written = Vec::new();
+        supervisor::writer_beside(
+            &mut written,
+            rx,
+            &Hangup::default(),
+            Rdp::disconnect,
+            Some(&s),
+        );
+        let mut tags = Vec::new();
+        let mut rest = &written[..];
+        while let Some((tag, len)) = proto::read_header(&mut rest).unwrap() {
+            tags.push(tag);
+            rest = &rest[len..];
+        }
+        use proto::tag::{FOLDER_REPLY, UNICODE};
+        assert_eq!(tags[..4], [UNICODE; 4]);
+        assert_eq!(tags[4..], [FOLDER_REPLY; 3]);
+    }
+
+    /// PROTO-107: the sound server's directory is named only to a Linux helper that plays sound; nothing else is added.
+    #[test]
+    fn only_a_session_with_sound_gets_the_runtime_directory() {
+        use proto::SoundMode;
+        let request = |sound| ConnectRequest {
+            address_host: "h".into(),
+            address_port: 1,
+            server_name: "h".into(),
+            width: 800,
+            height: 600,
+            scale: 100,
+            policy: crate::NlaPolicy::Require,
+            pin: None,
+            username: String::new(),
+            domain: String::new(),
+            legacy_graphics: false,
+            clipboard: proto::ClipboardMode::Off,
+            folders: Vec::new(),
+            sound,
+            gateway: None,
+        };
+        assert!(Rdp::extra_env(&request(SoundMode::Off)).is_empty());
+        for on in [SoundMode::On, SoundMode::Muted] {
+            let want: &[&str] = if cfg!(target_os = "linux") {
+                &["XDG_RUNTIME_DIR"]
+            } else {
+                &[]
+            };
+            assert_eq!(Rdp::extra_env(&request(on)), want);
+        }
+        let vars = [
+            ("XDG_RUNTIME_DIR", "/run/user/1000"),
+            ("LD_PRELOAD", "/tmp/x.so"),
+            ("ALSA_CONFIG_PATH", "/tmp/x"),
+            ("TZ", "UTC"),
+        ]
+        .map(|(k, v)| (k.into(), v.into()));
+        let names = |extra| -> Vec<String> {
+            child_env(vars.clone().into_iter(), false, extra)
+                .into_iter()
+                .map(|(k, _): (std::ffi::OsString, _)| k.to_string_lossy().into_owned())
+                .collect()
+        };
+        assert_eq!(names(&[]), ["TZ"]);
+        assert_eq!(names(&["XDG_RUNTIME_DIR"]), ["XDG_RUNTIME_DIR", "TZ"]);
     }
 
     #[test]
@@ -647,13 +830,28 @@ mod tests {
             ("Path", "x"),
         ]
         .map(|(k, v)| (k.into(), v.into()));
-        let kept: Vec<String> = child_env(vars.clone().into_iter(), true)
+        let kept: Vec<String> = child_env(vars.clone().into_iter(), true, &[])
             .into_iter()
             .map(|(k, _)| k.to_string_lossy().into_owned())
             .collect();
         assert_eq!(kept, vec!["windir", "SystemRoot"]);
         // Case-sensitive elsewhere.
-        assert!(child_env(vars.into_iter(), false).is_empty());
+        assert!(child_env(vars.into_iter(), false, &[]).is_empty());
+    }
+
+    #[test]
+    fn a_gateways_message_keeps_its_lines_and_loses_its_tricks() {
+        let ev = sanitize(Event::GatewayConsent {
+            nonce: 1,
+            text: "Rules:\r\n\tone\u{202e}\rtwo\n".into(),
+        });
+        assert_eq!(
+            ev,
+            Event::GatewayConsent {
+                nonce: 1,
+                text: "Rules:\n one\\u{202e}\\u{d}two".into(),
+            }
+        );
     }
 
     #[test]

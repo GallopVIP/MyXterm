@@ -124,7 +124,7 @@ Mac App Store (the sandbox blocks shells, ssh-agent, serial ports and ~/.ssh). D
 macOS package, added to v0.1.0. Done in 0.1.3: a built-in VNC client in a tab (PROTO-004), the default; the VNC clipboard, file transfer and a remembered
 VNC password are not there yet. 2027: the plugin system (PLUG-001) with Git, an encrypted vault UI. Dates are targets, not promises.
 
-**Planned for 0.1.6 (state on 2026-12-23; nothing here is done unless it says so):** the full list is on
+**Planned for 1.0.0, called 0.1.6 until 2026-12-26 (state on 2026-12-23; nothing here is done unless it says so):** the full list is on
 [myxterm.org/roadmap](https://myxterm.org/roadmap#planned-0-1-6). Added from user requests: RDP accounts without a password
 (#471); Windows key combinations and Ctrl+Alt+Del in RDP (#462); PuTTY keys with a passphrase (.ppk); asking for the user
 name and password when only a host is given (#465); one click in the sidebar goes to the open tab (#466); opt-in right-click
@@ -191,7 +191,7 @@ AppImage, tar.gz, built and smoke-tested on GitHub ARM runners (`ubuntu-24.04-ar
 | M07 Sessions | 10k-session store, linked TOML folders, importers (MobaXterm hero flow), workspaces · templates + bulk add, custom fields, connect with options, recently deleted, external tools (P1) · RDCMan/iTerm2/.rdp imports (P2) | P0 (extras P1/P2) |
 | M08 Files | SFTP engine, transfer engine, Files panel, external-editor safe save | P0 (built-in editor P1) |
 | M09 Tunnels/Serial | tunnel manager, serial console → **v1.0 release candidate** | P0 (snippets, Run-on-N, broadcast, login scripts P1) |
-| M10 Protocols | Telnet, mosh (P1) · RDP/VNC, X11, FTP/FTPS/S3 (P2) | P1/P2 |
+| M10 Protocols | Telnet, mosh (P1) · RDP/VNC, X11, FTP/FTPS/S3 (P2) · an X server that comes with MyXterm on Windows (P2, 0.1.7 to 0.1.8: first an optional one, off by default; then one that draws into MyXterm's own tabs) | P1/P2 |
 | M11 Toolbox/Ops | network toolbox, log viewer, unified search, appliance profiles (P1) · monitoring, servers, incident workspace, mDNS service browser (P2) | P1/P2 |
 | M12 Enterprise | policy file, automation CLI, plugins | P1/P2 |
 | M13 Hardening/Release | security audit, perf/soak, packaging, update installer, design audit, public release | each tier |

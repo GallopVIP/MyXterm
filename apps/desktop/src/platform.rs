@@ -5,6 +5,7 @@
 //! dialogs (no shell behind them) use GPUI's `secondary` modifier: ⌘ on macOS, Ctrl elsewhere.
 
 use myxterm_l10n::{tr, trn};
+use myxterm_spawn_lock::SpawnAlone as _;
 
 pub const IS_MAC: bool = cfg!(target_os = "macos");
 pub const IS_WINDOWS: bool = cfg!(target_os = "windows");
@@ -43,32 +44,7 @@ pub const fn key(mac: &'static str, other: &'static str) -> &'static str {
 /// (RC4 S14.01). macOS reports the unshifted key with Shift, so its bindings keep the `shift-` form. The keymap test
 /// uses this table to require the reported form next to every off-mac Shift+punctuation binding.
 #[cfg(test)]
-pub const fn us_shifted(c: char) -> Option<char> {
-    Some(match c {
-        '`' => '~',
-        '1' => '!',
-        '2' => '@',
-        '3' => '#',
-        '4' => '$',
-        '5' => '%',
-        '6' => '^',
-        '7' => '&',
-        '8' => '*',
-        '9' => '(',
-        '0' => ')',
-        '-' => '_',
-        '=' => '+',
-        '[' => '{',
-        ']' => '}',
-        '\\' => '|',
-        ';' => ':',
-        '\'' => '"',
-        ',' => '<',
-        '.' => '>',
-        '/' => '?',
-        _ => return None,
-    })
-}
+pub use myxterm_keymap::us_shifted;
 
 /// Keycap labels for a shortcut hint: `mac` on macOS, `other` on Windows/Linux.
 pub const fn keys(
@@ -80,6 +56,11 @@ pub const fn keys(
 
 /// Keycap label of the `secondary` modifier (dialogs and text fields).
 pub const SECONDARY: &str = if IS_MAC { "⌘" } else { "Ctrl" }; // l10n: not-ui key cap
+
+/// Whether the desktop is Wayland, where a program doesn't learn where on the screen its windows are.
+pub fn wayland() -> bool {
+    !IS_MAC && !IS_WINDOWS && std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty())
+}
 
 /// How the local machine is named in labels ("zsh · this Mac").
 pub fn local_label() -> &'static str {
@@ -101,6 +82,29 @@ pub fn file_manager() -> &'static str {
     } else {
         tr!("your file manager")
     }
+}
+
+static START_FOLDER: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Remembers the folder MyXterm was started in ([`from_start`]). Windows: also leaves it for the system's own. "Open in
+/// MyXterm" starts it in a folder with anybody's files, and Windows looks for programs in the current folder.
+pub fn leave_start_folder() {
+    if let Ok(here) = std::env::current_dir() {
+        let _ = START_FOLDER.set(here);
+    }
+    #[cfg(windows)]
+    if let Ok(system) = myxterm_elevation::shells::system_dir() {
+        let _ = std::env::set_current_dir(system);
+    }
+}
+
+/// `path` as it was meant on the command line: from the folder MyXterm was started in.
+pub fn from_start(path: &str) -> std::path::PathBuf {
+    let path = match START_FOLDER.get() {
+        Some(start) => start.join(path),
+        None => path.into(),
+    };
+    std::path::absolute(&path).unwrap_or(path)
 }
 
 /// The user's local shell: program, arguments, short display name.
@@ -255,6 +259,21 @@ pub fn preferred_languages() -> Vec<String> {
     {
         sys_locale::get_locales().collect()
     }
+}
+
+/// The text of a system notification. On Linux it goes through D-Bus as it is, and many servers read `<b>` or `<a>` in
+/// it: a program's words must not become a link there.
+pub fn notification_body(text: &str) -> String {
+    notification_body_for(text, cfg!(target_os = "linux"))
+}
+
+fn notification_body_for(text: &str, linux: bool) -> String {
+    if !linux {
+        return text.to_string();
+    }
+    text.replace('<', "\u{2039}")
+        .replace('>', "\u{203a}")
+        .replace('&', "\u{ff06}")
 }
 
 pub fn home_dir() -> Option<std::path::PathBuf> {
@@ -423,6 +442,45 @@ pub fn is_executable(p: &std::path::Path) -> bool {
 /// An external program on `PATH` or in the usual install locations ([`program_dirs`]).
 pub fn find_program(name: &str) -> Option<std::path::PathBuf> {
     find_in(&program_dirs(), name, IS_WINDOWS, &is_executable)
+}
+
+/// Whether packets may be captured on this computer itself, or only on hosts over SSH. The Mac App Store edition sets it
+/// to `false`: the sandbox gives neither the network cards nor other programs.
+pub const CAPTURE_HERE: bool = true;
+
+/// Wireshark, if it is installed.
+pub fn wireshark() -> Option<std::path::PathBuf> {
+    let own = match () {
+        () if IS_WINDOWS => program_files()
+            .into_iter()
+            // l10n: not-ui a path
+            .map(|p| p.join(r"Wireshark\Wireshark.exe"))
+            .collect(),
+        () if cfg!(target_os = "macos") => vec![std::path::PathBuf::from(
+            "/Applications/Wireshark.app/Contents/MacOS/Wireshark",
+        )],
+        () => Vec::new(),
+    };
+    own.into_iter()
+        .find(|p| is_executable(p))
+        .or_else(|| find_program("wireshark"))
+}
+
+/// Opens a capture `file` with `program` ([`wireshark`]).
+pub fn open_in_wireshark(program: &std::path::Path, file: &std::path::Path) -> std::io::Result<()> {
+    let mut child = std::process::Command::new(program)
+        .arg("-r")
+        .arg(file)
+        // As for every other program (VAULT-102 F10).
+        .env_remove("BW_SESSION")
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn_alone()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 /// `%ProgramFiles%` and `%ProgramFiles(x86)%` (Windows; empty elsewhere).
@@ -729,7 +787,7 @@ pub fn open_in_editor(setting: &str, file: &std::path::Path) -> Result<(), Strin
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    match cmd.spawn() {
+    match cmd.spawn_alone() {
         Ok(mut child) => {
             std::thread::spawn(move || {
                 let _ = child.wait();
@@ -1000,6 +1058,15 @@ mod tests {
         assert_eq!(find_in(&dirs, "mosh", false, &|_| false), None);
         // Relative PATH entries (".") are never searched.
         assert!(program_dirs().iter().all(|d| d.is_absolute()));
+    }
+
+    #[test]
+    fn a_notification_has_no_markup_on_linux() {
+        let text = "<a href=\"https://x.test\">ok</a> & &lt;b&gt;";
+        let linux = notification_body_for(text, true);
+        assert!(!linux.contains(['<', '>', '&']), "{linux}");
+        assert!(linux.contains("ok"));
+        assert_eq!(notification_body_for(text, false), text);
     }
 
     #[test]

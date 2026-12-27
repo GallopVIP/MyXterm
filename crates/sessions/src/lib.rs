@@ -7,19 +7,47 @@
 #![forbid(unsafe_code)]
 
 pub mod agent_class;
+pub mod bulk;
 pub mod code_page;
+pub mod csv;
 pub mod demo;
+pub mod detect;
+pub mod electerm;
 pub mod env_labels;
+pub mod ftp;
+mod gateway;
+mod hops;
 pub mod icon;
+#[cfg(test)]
+mod import_tests;
+pub mod kitty;
+pub mod last;
 pub mod look;
+pub mod moba_saved;
 pub mod mobaxterm;
+pub mod mremoteng;
 pub mod putty;
+pub mod query;
+pub mod rdcman;
+pub mod rdp_file;
+pub mod remmina;
+pub mod removed;
+pub mod s3;
 pub mod securecrt;
 pub mod ssh_config;
+pub mod superputty;
+pub mod tabby;
+pub mod terminal;
+pub mod tool;
 pub mod web;
+pub mod windterm;
 pub mod workspaces;
+mod xml;
+pub mod xshell;
+mod yaml;
 
 pub use agent_class::{EnvClass, LabelState, agent_class};
+pub use gateway::{RDP_GATEWAY_PORT, RdpGateway};
 
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -56,6 +84,12 @@ pub enum Kind {
     /// `host` is the address's host as the parser gives it ([`web::parse_url`]); `user` is the login name to copy.
     /// A file with one is file version 3 ([`FILE_VERSION`]).
     Web,
+    /// Files over FTP or FTPS, opened in a Commander tab (PROTO-006, issue #474): `host`, `user`, `port` (default
+    /// 21), `ftp`. A file with one is file version 4 ([`FILE_VERSION`]).
+    Ftp,
+    /// Files in S3 buckets (PROTO-007): `s3`, `user` (the access key ID), and for an S3-compatible server `host` and
+    /// `port`. A file with one is file version 5 ([`FILE_VERSION`]).
+    S3,
 }
 
 impl Kind {
@@ -74,6 +108,8 @@ impl Kind {
             Kind::Vnc => "VNC",
             Kind::Mosh => "Mosh",
             Kind::Web => "Web",
+            Kind::Ftp => "FTP",
+            Kind::S3 => "S3",
         }
     }
 
@@ -87,6 +123,23 @@ impl Kind {
     /// MCP profiles from saved sessions yet; when it does, it must take SSH sessions only.
     pub fn is_web(self) -> bool {
         self == Kind::Web
+    }
+
+    /// An FTP or FTPS session: opened in a Commander tab with its own connection, never a terminal, never a jump,
+    /// tunnel or proxy carrier.
+    pub fn is_ftp(self) -> bool {
+        self == Kind::Ftp
+    }
+
+    /// An S3 session: files only, as [`Kind::is_ftp`].
+    pub fn is_s3(self) -> bool {
+        self == Kind::S3
+    }
+
+    /// Files and nothing else: opened in a Commander tab with a connection of its own ([`Kind::is_ftp`],
+    /// [`Kind::is_s3`]).
+    pub fn files_only(self) -> bool {
+        self.is_ftp() || self.is_s3()
     }
 }
 
@@ -170,6 +223,9 @@ pub struct SerialOptions {
     /// BREAK length in milliseconds; `None` = 250 ms.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub break_ms: Option<u32>,
+    /// Keep DTR and RTS off while the port is open (SER-104); some boards restart when they go on.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub lines_off: bool,
 }
 
 impl Default for SerialOptions {
@@ -182,6 +238,7 @@ impl Default for SerialOptions {
             stop_bits: default_stop_bits(),
             flow: Flow::None,
             break_ms: None,
+            lines_off: false,
         }
     }
 }
@@ -224,6 +281,11 @@ pub struct SshOptions {
     /// files with untrusted or no forwarding stay readable by earlier versions.
     #[serde(default, skip_serializing_if = "is_false")]
     pub x11_trusted: bool,
+    /// With `x11`, on Windows and the built-in engine: MyXterm's own X server instead of one on this computer, and
+    /// then `x11_trusted` says nothing. The user's choice on this computer: never from an import, never synced.
+    /// Written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x11_own: Option<OwnXServer>,
     /// Agent forwarding (`ForwardAgent`): off by default, shown with a warning in the editor.
     #[serde(default, skip_serializing_if = "is_false")]
     pub agent_forwarding: bool,
@@ -265,6 +327,74 @@ pub struct SshOptions {
     /// file instead of signing in with the saved credential.
     #[serde(default, skip_serializing_if = "is_false")]
     pub ask_sign_in: bool,
+    /// The host monitor (MON-001) leaves this session's host alone. Written only when set.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub no_monitor: bool,
+    /// OpenSSH user certificate (`CertificateFile`, SSH-006) for this session's key or one the agent holds. Without it a
+    /// `-cert.pub` file beside the key is used. Written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certificate_file: Option<String>,
+    /// Variables sent to the server at sign-in, each `NAME=value` (`SetEnv`, SSH-103). The server takes only the names
+    /// its `AcceptEnv` allows. Plain text in this file. Checked by [`check_env`]. Written only when there are any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub env: Vec<String>,
+}
+
+/// What the remote X programs may do in MyXterm's own X server ([`SshOptions::x11_own`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OwnXServer {
+    /// What the X SECURITY extension leaves an untrusted program.
+    Limited,
+    /// Every function of the server; some programs need it. In both modes they see each other's windows.
+    Full,
+}
+
+/// Most variables one session may send.
+pub const MAX_ENV: usize = 32;
+
+/// Why [`SshOptions::env`] can't be used. No variant carries a value: it may be private.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnvProblem {
+    TooMany,
+    /// Not `NAME=value`, or the name has something else than letters, digits and `_`.
+    Name(String),
+    /// `TERM` goes with the terminal itself (the session's terminal type).
+    Term,
+    /// The same name twice.
+    Twice(String),
+    /// Longer than 1,024 bytes, or with a control character.
+    Value(String),
+}
+
+/// The variables as name and value, in their order.
+pub fn check_env(env: &[String]) -> Result<Vec<(&str, &str)>, EnvProblem> {
+    if env.len() > MAX_ENV {
+        return Err(EnvProblem::TooMany);
+    }
+    let mut out: Vec<(&str, &str)> = Vec::with_capacity(env.len());
+    for e in env {
+        let (name, value) = e.split_once('=').unwrap_or((e, ""));
+        let shown = || name.chars().filter(|c| !c.is_control()).take(40).collect();
+        let good = name.len() <= 64
+            && !name.starts_with(|c: char| c.is_ascii_digit())
+            && !name.is_empty()
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !good || !e.contains('=') {
+            return Err(EnvProblem::Name(shown()));
+        }
+        if name == "TERM" {
+            return Err(EnvProblem::Term);
+        }
+        if out.iter().any(|(n, _)| *n == name) {
+            return Err(EnvProblem::Twice(shown()));
+        }
+        if value.len() > 1024 || value.chars().any(char::is_control) {
+            return Err(EnvProblem::Value(shown()));
+        }
+        out.push((name, value));
+    }
+    Ok(out)
 }
 
 /// Most forwards one session may have.
@@ -786,6 +916,51 @@ fn is_prefer(n: &RdpNla) -> bool {
     *n == RdpNla::Prefer
 }
 
+/// RDP in a tab (PROTO-105): the monitors that show the desktop, full screen. In the file `"all"` or a list of ids.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "MonitorsFile", into = "MonitorsFile")]
+pub enum RdpMonitors {
+    All,
+    /// Ids of this computer's monitors. Those that aren't connected are left out.
+    These(Vec<String>),
+}
+
+/// Most ids of [`RdpMonitors::These`], and the longest one.
+const MAX_MONITOR_IDS: usize = 16;
+const MAX_MONITOR_ID: usize = 64;
+
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum MonitorsFile {
+    Word(String),
+    Ids(Vec<String>),
+}
+
+impl TryFrom<MonitorsFile> for RdpMonitors {
+    type Error = String;
+
+    fn try_from(f: MonitorsFile) -> Result<RdpMonitors, String> {
+        match f {
+            MonitorsFile::Word(w) if w == "all" => Ok(RdpMonitors::All),
+            MonitorsFile::Word(w) => Err(format!("monitors: \"all\" or a list, not {w:?}")),
+            MonitorsFile::Ids(mut ids) => {
+                ids.retain(|i| !i.is_empty() && i.len() <= MAX_MONITOR_ID);
+                ids.truncate(MAX_MONITOR_IDS);
+                Ok(RdpMonitors::These(ids))
+            }
+        }
+    }
+}
+
+impl From<RdpMonitors> for MonitorsFile {
+    fn from(m: RdpMonitors) -> MonitorsFile {
+        match m {
+            RdpMonitors::All => MonitorsFile::Word("all".into()),
+            RdpMonitors::These(ids) => MonitorsFile::Ids(ids),
+        }
+    }
+}
+
 /// RDP / VNC settings (SESS-111). The client asks for the password itself: MyXterm never writes one to a file or a
 /// command line.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -829,7 +1004,36 @@ pub struct DesktopOptions {
     /// `None` follows Settings > Remote desktop. Written only when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sharp_picture: Option<bool>,
+    /// RDP in a tab (PROTO-107): play the remote computer's sound here. Off by default; never the microphone. Written
+    /// only when ticked.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub play_sound: bool,
+    /// RDP in a tab (PROTO-105): the desktop on several monitors. `None`: in its tab. Written only when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitors: Option<RdpMonitors>,
+    /// RDP (PROTO-106): the Remote Desktop Gateway it goes through. Written only when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gateway: Option<RdpGateway>,
+    /// RDP in a tab (PROTO-107): folders of this computer the remote computer sees as drives. Written only when there
+    /// are any. An entry here shares nothing by itself: the tab asks first (docs/design/RDP_FOLDERS_GATEWAY.md §14),
+    /// and an import drops them. Last: it is a list of tables.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shared_folders: Vec<SharedFolder>,
 }
+
+/// One shared folder ([`DesktopOptions::shared_folders`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SharedFolder {
+    /// A full path, or one that starts with `~`.
+    pub path: String,
+    /// "Allow changes"; read-only without it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub changes: bool,
+}
+
+/// Most shared folders of one session.
+pub const MAX_SHARED_FOLDERS: usize = 8;
 
 /// The keep-alive intervals the session editor offers, in minutes (issue #288). A hand-edited value is clamped to
 /// the first and last.
@@ -871,6 +1075,14 @@ struct DesktopOptionsFile {
     blank_password: bool,
     #[serde(default)]
     sharp_picture: Option<bool>,
+    #[serde(default)]
+    play_sound: bool,
+    #[serde(default)]
+    monitors: Option<RdpMonitors>,
+    #[serde(default)]
+    gateway: Option<RdpGateway>,
+    #[serde(default)]
+    shared_folders: Vec<SharedFolder>,
     /// Before RDP_TLS_GFX: "allow TLS without NLA". It maps to `prefer`, which is the default now; an explicit `nla`
     /// beside it wins (both present: the stricter one, since `tls_without_nla` can only loosen).
     #[serde(default)]
@@ -878,7 +1090,8 @@ struct DesktopOptionsFile {
 }
 
 impl From<DesktopOptionsFile> for DesktopOptions {
-    fn from(f: DesktopOptionsFile) -> DesktopOptions {
+    fn from(mut f: DesktopOptionsFile) -> DesktopOptions {
+        f.shared_folders.truncate(MAX_SHARED_FOLDERS);
         let nla = match (f.nla, f.tls_without_nla) {
             (Some(n), _) => n,
             (None, true) => RdpNla::Prefer,
@@ -895,6 +1108,10 @@ impl From<DesktopOptionsFile> for DesktopOptions {
             keep_alive_mins: f.keep_alive_mins,
             blank_password: f.blank_password,
             sharp_picture: f.sharp_picture,
+            play_sound: f.play_sound,
+            monitors: f.monitors,
+            gateway: f.gateway,
+            shared_folders: f.shared_folders,
         }
     }
 }
@@ -1001,6 +1218,37 @@ impl LogOptions {
     }
 }
 
+/// The session belongs to a team folder (TEAM-001). Made only by MyXterm itself, on this computer: no import and no copy has
+/// it. It stands in the session, not beside it, so that what it demands also holds when `teams.json` is lost.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct TeamMark {
+    /// The team's id.
+    pub team: String,
+    /// The session's id in the team.
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Ask::is_no")]
+    pub ask: Ask,
+}
+
+/// What the person must be asked before this session connects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Ask {
+    #[default]
+    No,
+    /// Nobody here has connected to it yet.
+    New,
+    /// The team sent it elsewhere; the new place waits.
+    Changed,
+}
+
+impl Ask {
+    fn is_no(&self) -> bool {
+        *self == Ask::No
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Entry {
@@ -1055,11 +1303,20 @@ pub struct Entry {
     /// Web sessions (PROTO-008): `[session.web]`, written only when set.
     #[serde(default, skip_serializing_if = "web::WebOptions::is_default")]
     pub web: web::WebOptions,
+    /// FTP sessions (PROTO-006): `[session.ftp]`, written only when set.
+    #[serde(default, skip_serializing_if = "ftp::FtpOptions::is_default")]
+    pub ftp: ftp::FtpOptions,
+    /// S3 sessions (PROTO-007): `[session.s3]`, written only when set.
+    #[serde(default, skip_serializing_if = "s3::S3Options::is_default")]
+    pub s3: s3::S3Options,
     #[serde(default, skip_serializing_if = "is_false")]
     pub favorite: bool,
     /// Terminal sessions: this session's logging (TERM-014). Default = follow Settings → Logging.
     #[serde(default, skip_serializing_if = "LogOptions::is_default")]
     pub log: LogOptions,
+    /// Terminal sessions: `[session.terminal]`, written only when set.
+    #[serde(default, skip_serializing_if = "terminal::TerminalOptions::is_default")]
+    pub terminal: terminal::TerminalOptions,
     /// Terminal sessions (SSH, Mosh, Telnet, local shells outside Windows): the terminal type told to the server, as
     /// `TERM` or the SSH pty-req / telnet TTYPE answer (TERM-126). `None` = [`DEFAULT_TERM`]. Only the name sent
     /// changes; MyXterm always emulates xterm. Checked by [`valid_term`]; written only when set.
@@ -1073,6 +1330,10 @@ pub struct Entry {
     /// automatically"); `Some(false)` for a switch or router without SFTP. Written only when set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub files_auto: Option<bool>,
+    /// It belongs to a team folder (TEAM-001): `[session.team]`, written only when set. A file with one is file version 6
+    /// ([`FILE_VERSION`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub team: Option<TeamMark>,
     /// How the session looks (issue #330): `[session.look]`, written only when set. Keeps a newer MyXterm's cosmetic
     /// keys instead of refusing the file ([`look`]).
     #[serde(default, skip_serializing_if = "look::Look::is_empty")]
@@ -1100,6 +1361,35 @@ pub fn valid_term(t: &str) -> bool {
 }
 
 impl Entry {
+    /// Host and TCP port this computer itself connects to, for a check whether it answers. `None`: nothing like that
+    /// (a local shell, a serial port), or somebody else connects (a jump host, a tunnel, a proxy, a gateway).
+    pub fn direct_endpoint(&self) -> Option<(String, u16)> {
+        let routed = self.jump.as_deref().is_some_and(|j| !j.trim().is_empty())
+            || self.ssh.proxy.is_some()
+            || !self.ssh.proxy_command.is_empty()
+            || self.desktop.tunnel_via.is_some()
+            || self.desktop.gateway.is_some();
+        if routed {
+            return None;
+        }
+        let usual = match self.kind {
+            Kind::Local | Kind::Serial => return None,
+            Kind::Ssh | Kind::Mosh => 22,
+            Kind::Telnet => 23,
+            Kind::Rdp => 3389,
+            Kind::Vnc => 5900,
+            Kind::Ftp => 21,
+            Kind::S3 => self.s3.security.default_port(),
+            Kind::Web => {
+                let u = web::parse_url(&self.web.url).ok()?;
+                let host = u.host.trim_matches(['[', ']']).to_owned();
+                return Some((host, u.port.unwrap_or(if u.https { 443 } else { 80 })));
+            }
+        };
+        let host = self.host.trim();
+        (!host.is_empty()).then(|| (host.to_owned(), self.port.unwrap_or(usual)))
+    }
+
     /// The terminal type to send for this session: its own (checked with [`valid_term`]) or [`DEFAULT_TERM`]. A
     /// hand-edited value that isn't valid is refused here, so it never reaches a server or an environment.
     pub fn term_type(&self) -> Result<&str, String> {
@@ -1254,7 +1544,16 @@ impl Entry {
                 return format!("{port} · {}", self.serial.summary());
             }
             Kind::Telnet => {
-                return format!("telnet {}:{}", self.host, self.port.unwrap_or(TELNET_PORT));
+                let via = if self.desktop.tunnel_via.is_some() {
+                    " · via SSH"
+                } else {
+                    ""
+                };
+                return format!(
+                    "telnet {}:{}{via}",
+                    self.host,
+                    self.port.unwrap_or(TELNET_PORT)
+                );
             }
             // The parsed address without its query (review M7: the parser's host; a query may hold a token).
             Kind::Web => {
@@ -1263,6 +1562,20 @@ impl Entry {
                     Err(_) => "web (invalid address)".into(),
                 };
             }
+            Kind::Ftp => {
+                let user = match (&self.user, self.ftp.anonymous) {
+                    (_, true) => "anonymous@".to_string(),
+                    (Some(u), false) => format!("{u}@"),
+                    (None, false) => String::new(),
+                };
+                return format!(
+                    "{} {user}{}:{}",
+                    self.ftp.mode.scheme(),
+                    self.host,
+                    self.port.unwrap_or(ftp::DEFAULT_PORT)
+                );
+            }
+            Kind::S3 => return self.s3.label(&self.host, self.port),
             Kind::Ssh | Kind::Mosh => {}
         }
         let mut s = String::new();
@@ -1280,35 +1593,17 @@ impl Entry {
         s
     }
 
-    /// Case-insensitive match against name, host, user, folder and environment (the sidebar filter).
-    pub fn matches(&self, query: &str) -> bool {
-        let q = query.trim().to_lowercase();
-        if q.is_empty() {
-            return true;
-        }
-        search_text_matches(&self.search_text(), &q)
+    /// Whether the session fits a filter ([`query`]): words of its name, host, user, folder and environment, and
+    /// `field:value`, in any case.
+    pub fn matches(&self, filter: &str) -> bool {
+        query::Query::parse(filter).fits(&self.search_text())
     }
 
-    /// The lower-cased text [`Entry::matches`] searches. A list that filters many entries per keystroke keeps
-    /// this per entry and calls [`search_text_matches`], instead of building it again for every entry.
+    /// The text [`query::Query::fits`] searches. A list that filters many entries per keystroke keeps this per entry
+    /// instead of building it again.
     pub fn search_text(&self) -> String {
-        format!(
-            "{} {} {} {} {} {}",
-            self.name,
-            self.host,
-            self.serial.port,
-            self.user.as_deref().unwrap_or(""),
-            self.folder.join("/"),
-            self.environment.as_deref().unwrap_or("")
-        )
-        .to_lowercase()
+        query::search_text(self)
     }
-}
-
-/// Whether every word of `query` occurs in `search_text` (from [`Entry::search_text`]). `query` is already
-/// trimmed and lower-cased; an empty one matches everything.
-pub fn search_text_matches(search_text: &str, query: &str) -> bool {
-    query.split_whitespace().all(|w| search_text.contains(w))
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -1339,6 +1634,75 @@ type Looks = Vec<(Vec<String>, look::Look)>;
 
 /// Sessions, explicit folders and folder looks: what the file holds.
 type Tree = (Vec<Entry>, Vec<Vec<String>>, Looks);
+
+/// The saved sessions as the file has them, for other threads: a change is seen once it is saved. Follows its [`Store`]
+/// and shares its copy.
+#[derive(Debug, Clone)]
+pub struct SessionsNow(std::sync::Arc<std::sync::Mutex<Seen>>);
+
+/// The sessions as this store last read or wrote them, and as another MyXterm has written them since.
+#[derive(Debug)]
+struct Seen {
+    path: PathBuf,
+    ours: std::sync::Arc<Tree>,
+    disk: myxterm_paths::store::Fingerprint,
+    /// The file `theirs` was read for (its time and length); `None`: not looked at since `ours` changed.
+    stamp: Option<(std::time::SystemTime, u64)>,
+    /// `None`: the file is `ours`.
+    theirs: Option<std::sync::Arc<Tree>>,
+}
+
+impl SessionsNow {
+    fn new(
+        path: PathBuf,
+        ours: std::sync::Arc<Tree>,
+        disk: myxterm_paths::store::Fingerprint,
+    ) -> SessionsNow {
+        SessionsNow(std::sync::Arc::new(std::sync::Mutex::new(Seen {
+            path,
+            ours,
+            disk,
+            stamp: None,
+            theirs: None,
+        })))
+    }
+
+    /// The file as it is now: another MyXterm may have changed it. One `stat` while it is the same file; it is read again
+    /// only after a change. A file that can't be read or understood then has no sessions; a missing one changed nothing.
+    fn tree(&self) -> std::sync::Arc<Tree> {
+        let mut seen = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        let stamp = match std::fs::metadata(&seen.path) {
+            Ok(m) => m.modified().ok().map(|t| (t, m.len())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return seen.ours.clone(),
+            Err(_) => None,
+        };
+        if stamp.is_none() || seen.stamp != stamp {
+            let bytes = myxterm_paths::store::read(&seen.path);
+            seen.theirs = match &bytes {
+                Ok(b) if myxterm_paths::store::Fingerprint::of(b.as_deref()) == seen.disk => None,
+                Ok(None) => None,
+                Ok(Some(b)) => Some(std::sync::Arc::new(
+                    parse_file(&seen.path, b).map_or_else(|_| Tree::default(), file_state),
+                )),
+                Err(_) => Some(Default::default()),
+            };
+            seen.stamp = stamp;
+        }
+        seen.theirs.as_ref().unwrap_or(&seen.ours).clone()
+    }
+
+    fn set(&self, ours: std::sync::Arc<Tree>, disk: myxterm_paths::store::Fingerprint) {
+        let mut seen = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        seen.ours = ours;
+        seen.disk = disk;
+        seen.stamp = None;
+        seen.theirs = None;
+    }
+
+    pub fn get(&self, id: &str) -> Option<Entry> {
+        self.tree().0.iter().find(|e| e.id == id).cloned()
+    }
+}
 
 /// Three-way merge of folder looks, key by key ([`look::Look::merge`]). A folder that has a look afterwards also has a
 /// record in `folders`, added when only its sessions or sub-folders still name it; a look of a folder that no longer
@@ -1384,11 +1748,22 @@ fn merge_looks(
 /// file needs it, so a file without folders or web sessions stays readable by older builds. Builds up to 0.1.3 can't
 /// parse a `kind = "web"` entry at all: they say the saved sessions couldn't be read and leave the file untouched
 /// (`Store::load` fails, the app keeps no store and never writes; checked at tag v0.1.3).
-pub const FILE_VERSION: u32 = 3;
+/// 4: an FTP session (`kind = "ftp"`, PROTO-006). The same holds for builds up to 0.1.5 (checked at tag v0.1.5): such
+/// an entry is never opened as SSH there, and the file is not changed.
+/// 5: an S3 session (`kind = "s3"`, PROTO-007), refused by builds with FTP but without S3 in the same way.
+/// 6: a session of a team folder (`[session.team]`, TEAM-001), refused by older builds in the same way: they don't know
+/// that it must ask before it connects.
+pub const FILE_VERSION: u32 = 6;
 
 /// The version a file with these sessions and explicit folders is written as (see [`FILE_VERSION`]).
 fn version_for(entries: &[Entry], folders: &[Vec<String>]) -> u32 {
-    if entries.iter().any(|e| e.kind == Kind::Web) {
+    if entries.iter().any(|e| e.team.is_some()) {
+        6
+    } else if entries.iter().any(|e| e.kind == Kind::S3) {
+        5
+    } else if entries.iter().any(|e| e.kind == Kind::Ftp) {
+        4
+    } else if entries.iter().any(|e| e.kind == Kind::Web) {
         3
     } else if folders.is_empty() {
         1
@@ -1431,13 +1806,19 @@ pub struct Store {
     disk: myxterm_paths::store::Fingerprint,
     /// The sessions and folders as last read or written: the common base when another MyXterm changed the file
     /// meanwhile and the two are merged.
-    base: Tree,
+    base: std::sync::Arc<Tree>,
+    now: SessionsNow,
     /// After a refused save ([`Error::Conflict`]): the file as it is now, taken over once the refused change is
     /// rolled back, so the next attempt starts from the other window's version instead of clashing again.
     on_disk: Option<(Tree, myxterm_paths::store::Fingerprint)>,
     /// Explicit folders' looks (issue #343), sorted by path, each path also in `folders`.
     looks: Looks,
+    /// See [`Store::watch`].
+    watcher: Option<Watcher>,
 }
+
+/// Gets the file's path and every session.
+pub type Watcher = fn(&Path, &[Entry]);
 
 /// A process-wide unique revision: a reloaded store never reuses the number of the one it replaces.
 fn next_revision() -> u64 {
@@ -1469,6 +1850,8 @@ pub enum Op {
     DeleteFolder(Vec<String>),
     /// Delete sessions by id (the tree's Delete key; undoable like every operation here).
     DeleteSessions(Vec<String>),
+    /// Bring back what a deletion took ([`removed`]); sessions that are here stay as they are.
+    Restore(Box<removed::Removal>),
     /// Rename one session (the tree's F2), undoable like the rest (RC1 S12.02). The name is trimmed; empty is refused.
     RenameSession { id: String, name: String },
     /// Arrange a folder by hand (issue #228): `ids` is the folder's order as shown. Listed sessions that are
@@ -1606,18 +1989,40 @@ impl Store {
         };
         let version = file.version;
         let (entries, folders, looks) = file_state(file);
+        let base = std::sync::Arc::new((entries.clone(), folders.clone(), looks.clone()));
+        let disk = myxterm_paths::store::Fingerprint::of(bytes.as_deref());
         Ok(Store {
+            now: SessionsNow::new(path.clone(), base.clone(), disk),
             path,
-            base: (entries.clone(), folders.clone(), looks.clone()),
+            base,
             entries,
             folders,
             looks,
             read_only: version > FILE_VERSION,
             locked: None,
             revision: next_revision(),
-            disk: myxterm_paths::store::Fingerprint::of(bytes.as_deref()),
+            disk,
             on_disk: None,
+            watcher: None,
         })
+    }
+
+    /// The saved sessions for other threads, also after later changes.
+    pub fn now(&self) -> SessionsNow {
+        self.now.clone()
+    }
+
+    /// Calls `f` with the sessions now, and again whenever they were saved or taken over from the disk, before the call
+    /// that changed them returns: for what is kept beside the file and must never say more than it (PROTO-107).
+    pub fn watch(&mut self, f: Watcher) {
+        self.watcher = Some(f);
+        self.tell();
+    }
+
+    fn tell(&self) {
+        if let Some(f) = self.watcher {
+            f(&self.path, &self.entries);
+        }
     }
 
     /// Refuses every later change with `why` ([`Error::Invalid`]); nothing is written. For a data folder that
@@ -1659,9 +2064,14 @@ impl Store {
         &self.path
     }
 
-    /// Adds a session (a fresh id is assigned) and saves. Returns the id.
+    /// Adds a session (a fresh id is assigned) and saves. Returns the id. A copy of a team's session is the person's own;
+    /// of one that must ask before it connects there is no copy, or the copy would connect without the question (TEAM-001).
     pub fn add(&mut self, mut entry: Entry) -> Result<String, Error> {
         self.writable()?;
+        if entry.team.take().is_some_and(|m| m.ask != Ask::No) {
+            let why = "Open this session of the team once before you copy it.";
+            return Err(Error::Invalid(why.into()));
+        }
         web_host_from_url(&mut entry);
         entry.id = new_id();
         entry.origin = Origin::Saved;
@@ -1695,8 +2105,22 @@ impl Store {
             if e.log.neutralise_for_import() {
                 log_reset += 1;
             }
+            // TEAM-001: which session belongs to a team is known here only.
+            e.team = None;
             // MCP-001: notes for agents are typed by the user in MyXterm, never brought in by a file.
             e.agent_notes = None;
+            // PROTO-107: which folders of this computer are shared is chosen here, not by a file from elsewhere.
+            e.desktop.shared_folders.clear();
+            // PROTO-105: whether a remote picture covers this person's monitors is chosen here, too.
+            e.desktop.monitors = None;
+            // PROTO-106: that the computer's password goes to the gateway too is chosen here.
+            if let Some(g) = &mut e.desktop.gateway {
+                g.same_user = false;
+            }
+            // APP-123: a picture is a file of this computer; a path from elsewhere is never opened.
+            e.terminal.picture = None;
+            // SSH-018: who may use MyXterm's own X server on this computer is chosen here.
+            e.ssh.x11_own = None;
             if e.id.is_empty() {
                 e.id = new_id();
             }
@@ -1774,6 +2198,88 @@ impl Store {
             return Err(e);
         }
         Ok(true)
+    }
+
+    /// [`Self::update`] for several sessions with one write; ids that are gone are left out. How many changed.
+    pub fn update_many(&mut self, entries: Vec<Entry>) -> Result<usize, Error> {
+        self.writable()?;
+        let before = self.entries.clone();
+        let mut n = 0;
+        let mut new: std::collections::HashMap<String, Entry> =
+            entries.into_iter().map(|e| (e.id.clone(), e)).collect();
+        for slot in &mut self.entries {
+            if let Some(mut e) = new.remove(&slot.id) {
+                web_host_from_url(&mut e);
+                e.origin = Origin::Saved;
+                *slot = e;
+                n += 1;
+            }
+        }
+        if n == 0 {
+            return Ok(0);
+        }
+        self.revision = next_revision();
+        if let Err(e) = self.save() {
+            self.entries = before;
+            self.adopt_disk();
+            return Err(e);
+        }
+        Ok(n)
+    }
+
+    /// Changes sessions, explicit folders and folder looks in any way with **one** write (SYNC-001). When another MyXterm
+    /// wrote the file meanwhile, its state is taken over first, so `f` sees what is on the disk. Nothing is changed when
+    /// the save is refused.
+    pub fn rewrite<T>(
+        &mut self,
+        f: impl FnOnce(&mut Vec<Entry>, &mut Vec<Vec<String>>, &mut Vec<(Vec<String>, look::Look)>) -> T,
+    ) -> Result<T, Error> {
+        self.writable()?;
+        let bytes =
+            myxterm_paths::store::read(&self.path).map_err(|e| Error::Io(self.path.clone(), e))?;
+        let now = myxterm_paths::store::Fingerprint::of(bytes.as_deref());
+        let lost = bytes.is_none() && now != self.disk;
+        if let Some(b) = bytes.filter(|_| now != self.disk) {
+            let file = parse_file(&self.path, &b)?;
+            if file.version > FILE_VERSION {
+                return Err(Error::ReadOnly(self.path.clone()));
+            }
+            self.on_disk = Some((file_state(file), now));
+            self.adopt_disk();
+        }
+        let before = (
+            self.entries.clone(),
+            self.folders.clone(),
+            self.looks.clone(),
+        );
+        let out = f(&mut self.entries, &mut self.folders, &mut self.looks);
+        for e in &mut self.entries {
+            web_host_from_url(e);
+            e.origin = Origin::Saved;
+        }
+        self.looks.retain(|(_, l)| !l.is_empty());
+        self.looks.sort_by(|a, b| a.0.cmp(&b.0));
+        (self.folders).extend(self.looks.iter().map(|(p, _)| p.clone()));
+        self.folders.retain(|p| !p.is_empty());
+        self.folders.sort();
+        self.folders.dedup();
+        // A file that is gone is written also without a change: these sessions are the only copy of it.
+        if !lost && (&self.entries, &self.folders, &self.looks) == (&before.0, &before.1, &before.2)
+        {
+            return Ok(out);
+        }
+        self.revision = next_revision();
+        if let Err(e) = self.save() {
+            (self.entries, self.folders, self.looks) = before;
+            self.adopt_disk();
+            return Err(e);
+        }
+        Ok(out)
+    }
+
+    /// The folders with a record of their own, sorted; [`Store::folders`] adds those that sessions imply.
+    pub fn explicit_folders(&self) -> &[Vec<String>] {
+        &self.folders
     }
 
     /// Copies a session as "<name> (copy)" next to the original. Returns the new id.
@@ -2174,6 +2680,7 @@ impl Store {
                 self.entries.retain(|e| !ids.contains(&e.id));
                 self.entries.len() != before
             }
+            Op::Restore(removal) => self.restore_in_memory(*removal),
             Op::RenameSession { id, name } => {
                 let name = name.trim();
                 if name.is_empty() {
@@ -2389,20 +2896,24 @@ impl Store {
             self.looks = looks.clone();
             self.revision = next_revision();
         }
-        self.base = (entries, folders, looks);
+        self.base = std::sync::Arc::new((entries, folders, looks));
+        self.now.set(self.base.clone(), disk);
         self.disk = disk;
+        self.tell();
         Ok(())
     }
 
     /// After a refused save and its rollback: takes over the file as it is now (see `on_disk`).
     fn adopt_disk(&mut self) {
         if let Some(((entries, folders, looks), disk)) = self.on_disk.take() {
-            self.base = (entries.clone(), folders.clone(), looks.clone());
+            self.base = std::sync::Arc::new((entries.clone(), folders.clone(), looks.clone()));
+            self.now.set(self.base.clone(), disk);
             self.entries = entries;
             self.folders = folders;
             self.looks = looks;
             self.disk = disk;
             self.revision = next_revision();
+            self.tell();
         }
     }
 
@@ -2439,6 +2950,13 @@ impl From<std::io::Error> for Error {
     fn from(e: std::io::Error) -> Error {
         Error::Io(PathBuf::new(), e)
     }
+}
+
+/// The sessions in the text of a `sessions.toml`, if this MyXterm can open and change such a file (a backup, before it
+/// is restored).
+pub fn sessions_in(text: &str) -> Option<Vec<Entry>> {
+    let file = toml::from_str::<File>(text).ok()?;
+    (file.version <= FILE_VERSION).then(|| file_state(file).0)
 }
 
 fn parse_file(path: &Path, bytes: &[u8]) -> Result<File, Error> {
@@ -2514,9 +3032,53 @@ pub fn entry(name: &str, host: &str, user: Option<&str>, port: Option<u16>) -> E
     }
 }
 
+/// Takes every right from a test's file or folder; false when it can be read all the same (root).
+#[cfg(all(test, unix))]
+pub(crate) fn test_lock(p: &std::path::Path) -> bool {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+    std::fs::File::open(p).is_err()
+}
+
+#[cfg(all(test, unix))]
+pub(crate) fn test_unlock(p: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o700)).expect("chmod");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn other_threads_see_a_change_once_it_is_saved() {
+        let mut store = Store::load(tmp("now")).unwrap();
+        let now = store.now();
+        let host = |id: &str| now.get(id).map(|e| e.host);
+        let mut e = Entry {
+            name: "a".into(),
+            host: "a.lab".into(),
+            ..Entry::default()
+        };
+        e.id = store.add(e.clone()).unwrap();
+        assert_eq!(host(&e.id).as_deref(), Some("a.lab"));
+        e.host = "b.lab".into();
+        store.update(e.clone()).unwrap();
+        assert_eq!(host(&e.id).as_deref(), Some("b.lab"));
+        // Refused and taken back: another window changed the same session.
+        let mut other = Store::load(store.path()).unwrap();
+        other
+            .update(Entry {
+                host: "c.lab".into(),
+                ..e.clone()
+            })
+            .unwrap();
+        e.host = "d.lab".into();
+        assert!(store.update(e.clone()).is_err());
+        assert_eq!(host(&e.id).as_deref(), Some("c.lab"), "as the file says");
+        store.remove(&e.id).unwrap();
+        assert_eq!(host(&e.id), None);
+    }
 
     fn path(p: &[&str]) -> Vec<String> {
         p.iter().map(|s| s.to_string()).collect()
@@ -2535,6 +3097,88 @@ mod tests {
 
     /// Issue #465: "Ask for credentials on connect" is in the file only when it is on (older versions refuse a key
     /// they don't know).
+    #[test]
+    fn variables_for_the_server_are_checked_and_kept() {
+        let v = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let ok = v(&["LANG=de_DE.UTF-8", "A_1=x=y z", "EMPTY="]);
+        assert_eq!(
+            check_env(&ok),
+            Ok(vec![
+                ("LANG", "de_DE.UTF-8"),
+                ("A_1", "x=y z"),
+                ("EMPTY", "")
+            ])
+        );
+        use EnvProblem as P;
+        for (bad, why) in [
+            (v(&["LANG"]), P::Name("LANG".into())),
+            (v(&["=x"]), P::Name(String::new())),
+            (v(&["1A=x"]), P::Name("1A".into())),
+            (v(&["A B=x"]), P::Name("A B".into())),
+            (v(&["A\u{7}=x"]), P::Name("A".into())),
+            (v(&["TERM=vt100"]), P::Term),
+            (v(&["A=1", "A=2"]), P::Twice("A".into())),
+            (v(&["A=secret\nB=2"]), P::Value("A".into())),
+            (
+                vec![format!("A={}", "x".repeat(1025))],
+                P::Value("A".into()),
+            ),
+            ((0..33).map(|i| format!("A{i}=x")).collect(), P::TooMany),
+        ] {
+            assert_eq!(check_env(&bad), Err(why), "{bad:?}");
+        }
+        let o = SshOptions {
+            env: ok,
+            ..SshOptions::default()
+        };
+        let text = toml::to_string(&o).expect("write");
+        assert_eq!(toml::from_str::<SshOptions>(&text).expect("read"), o);
+        assert!(
+            !toml::to_string(&SshOptions::default())
+                .expect("write")
+                .contains("env")
+        );
+    }
+
+    #[test]
+    fn only_a_direct_connection_has_an_endpoint() {
+        let e = |kind, port| Entry {
+            kind,
+            port,
+            ..entry("a", " 192.0.2.1 ", None, None)
+        };
+        let at = |e: &Entry| e.direct_endpoint();
+        for (kind, port) in [
+            (Kind::Ssh, 22),
+            (Kind::Mosh, 22),
+            (Kind::Telnet, 23),
+            (Kind::Rdp, 3389),
+            (Kind::Vnc, 5900),
+            (Kind::Ftp, 21),
+        ] {
+            assert_eq!(at(&e(kind, None)), Some(("192.0.2.1".into(), port)));
+            assert_eq!(at(&e(kind, Some(7))), Some(("192.0.2.1".into(), 7)));
+        }
+        let mut w = e(Kind::Web, None);
+        w.web.url = "https://[2001:db8::1]/x".into();
+        assert_eq!(at(&w), Some(("2001:db8::1".into(), 443)));
+        w.web.url = "http://fw.example:8080/".into();
+        assert_eq!(at(&w), Some(("fw.example".into(), 8080)));
+        for kind in [Kind::Local, Kind::Serial] {
+            assert_eq!(at(&e(kind, None)), None);
+        }
+        assert_eq!(at(&entry("a", "", None, None)), None);
+        let mut s = e(Kind::Ssh, None);
+        s.jump = Some("ops@192.0.2.9".into());
+        assert_eq!(at(&s), None);
+        let mut s = e(Kind::Ssh, None);
+        s.ssh.proxy_command = vec!["nc".into()];
+        assert_eq!(at(&s), None);
+        let mut s = e(Kind::Rdp, None);
+        s.desktop.tunnel_via = Some("x".into());
+        assert_eq!(at(&s), None);
+    }
+
     #[test]
     fn asking_who_signs_in_is_written_only_when_set() {
         let mut s = store_with("asks", &[("a", &[], None)]);
@@ -2594,6 +3238,33 @@ name = "jump"
 folder = []
 host = "192.0.2.1"
 "#;
+
+    /// GHSA-46cm-f6wh-mw2h: what another MyXterm saved counts at once, not at this one's next save.
+    #[test]
+    fn the_sessions_now_are_the_files() {
+        let dir = std::env::temp_dir().join(format!("myxterm-sessions-now-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("dir");
+        let p = dir.join("sessions.toml");
+        let mut ours = Store::load(&p).expect("load");
+        let now = ours.now();
+        let id = ours.add(entry("db", "10.0.0.5", None, None)).expect("add");
+        let host = || now.get(&id).map(|e| e.host);
+        assert_eq!(host().as_deref(), Some("10.0.0.5"));
+        let mut theirs = Store::load(&p).expect("second");
+        let mut e = theirs.get(&id).expect("session").clone();
+        e.host = "10.0.0.66".into();
+        theirs.update(e).expect("update");
+        assert_eq!(host().as_deref(), Some("10.0.0.66"));
+        assert_eq!(ours.get(&id).expect("ours").host, "10.0.0.5");
+        // A save here takes theirs over; a file nobody can read has no sessions, a missing one changed nothing.
+        ours.add(entry("web", "10.0.0.7", None, None)).expect("add");
+        assert_eq!(host().as_deref(), Some("10.0.0.66"));
+        std::fs::write(&p, "not = [toml").expect("write");
+        assert_eq!(host(), None);
+        std::fs::remove_file(&p).expect("remove");
+        assert_eq!(host().as_deref(), Some("10.0.0.66"));
+    }
 
     /// Code review S2: `host` of a web session always comes from its address, at load, add, update and import.
     #[test]
@@ -2718,6 +3389,246 @@ host = "192.0.2.1"
         }
         assert!(toml::from_str::<E>("kind = \"web\"").is_err());
         assert!(toml::from_str::<E>("kind = \"rdp\"").is_ok());
+    }
+
+    /// PROTO-006: an FTP session as this build writes it.
+    const FTP_FIXTURE: &str = r#"# MyXterm saved sessions. No passwords or keys are stored here.
+
+version = 4
+
+[[session]]
+id = "s-ftp-1"
+name = "site files"
+folder = []
+host = "192.0.2.21"
+user = "deploy"
+kind = "ftp"
+
+[session.ftp]
+mode = "plain"
+folder = "/srv/www"
+"#;
+
+    #[test]
+    fn ftp_sessions_round_trip_as_version_4_and_default_to_tls() {
+        let p = tmp("ftp-v4");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, FTP_FIXTURE).expect("write");
+        let mut s = Store::load(&p).expect("a version-4 file loads");
+        assert!(!s.read_only());
+        let e = &s.entries()[0];
+        assert_eq!((e.kind, e.ftp.mode), (Kind::Ftp, ftp::FtpMode::Plain));
+        assert_eq!(e.label(), "ftp deploy@192.0.2.21:21");
+        assert_eq!(
+            file_text(s.entries(), &[], &Vec::new()).expect("text"),
+            FTP_FIXTURE,
+            "round trip"
+        );
+        // Without an FTP session the file is version 1 again.
+        s.remove("s-ftp-1").expect("remove");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 1") && !text.contains("ftp"),
+            "{text}"
+        );
+        // Nothing said about protection means TLS; plain FTP is only ever the stored word.
+        let mut e = entry("files", "h.example", None, None);
+        e.kind = Kind::Ftp;
+        e.port = Some(2121);
+        s.add(e).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 4") && !text.contains("[session.ftp]"),
+            "{text}"
+        );
+        assert_eq!(s.entries()[0].label(), "ftps h.example:2121");
+        let mut anon = s.entries()[0].clone();
+        anon.user = Some("me".into());
+        anon.ftp.anonymous = true;
+        assert_eq!(anon.label(), "ftps anonymous@h.example:2121");
+        // An unknown protection is refused with the whole file, never read as one of the known ones.
+        let odd = FTP_FIXTURE.replace("\"plain\"", "\"implicit_tls\"");
+        assert!(parse_file(&p, odd.as_bytes()).is_err());
+    }
+
+    /// PROTO-007: an S3 session as this build writes it.
+    const S3_FIXTURE: &str = r#"# MyXterm saved sessions. No passwords or keys are stored here.
+
+version = 5
+
+[[session]]
+id = "s-s3-1"
+name = "backups"
+folder = []
+host = "nas.example"
+user = "EXAMPLEKEYID"
+port = 9000
+kind = "s3"
+
+[session.s3]
+service = "custom"
+region = "garage"
+security = "plain"
+addressing = "virtual_host"
+bucket = "backups"
+folder = "2026/december"
+"#;
+
+    /// REG-294: a copy, an import and an older build never connect a team's session without its question.
+    #[test]
+    fn a_mark_of_a_team_is_never_copied_and_older_builds_refuse_the_file() {
+        let p = tmp("team-mark");
+        let mut s = Store::load(&p).unwrap();
+        let mark = |ask| {
+            Some(TeamMark {
+                team: "t".into(),
+                id: "9f2a61c07be4d583".into(),
+                ask,
+            })
+        };
+        let of = |name: &str, ask| Entry {
+            id: name.into(),
+            team: mark(ask),
+            ..entry(name, "192.0.2.1", None, None)
+        };
+        s.rewrite(|e, _, _| {
+            e.extend([
+                of("known", Ask::No),
+                of("new", Ask::New),
+                of("moved", Ask::Changed),
+            ])
+        })
+        .unwrap();
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(text.contains("version = 6"), "{text}");
+        let again = Store::load(&p).unwrap();
+        assert_eq!(again.get("new").unwrap().team, mark(Ask::New));
+        assert_eq!(again.get("known").unwrap().team, mark(Ask::No));
+        // An answer that isn't known here must never mean "nothing to ask" (review R2, question 7).
+        for (a, b) in [
+            ("ask = \"new\"", "ask = \"maybe\""),
+            ("ask = \"new\"", "ask = \"\""),
+            ("ask = \"new\"", "aks = \"new\""),
+        ] {
+            let odd = text.replace(a, b);
+            assert_ne!(odd, text);
+            assert!(parse_file(&p, odd.as_bytes()).is_err(), "{b}");
+        }
+
+        let copy = s.duplicate("known").unwrap().unwrap();
+        assert_eq!(s.get(&copy).unwrap().team, None);
+        assert!(s.duplicate("new").is_err() && s.duplicate("moved").is_err());
+        assert_eq!(s.entries().len(), 4);
+
+        let q = tmp("team-import");
+        let mut other = Store::load(&q).unwrap();
+        other.import(vec![of("new", Ask::New)]).unwrap();
+        assert!(other.entries().iter().all(|e| e.team.is_none()));
+        assert_eq!(other.entries().len(), 1);
+    }
+
+    #[test]
+    fn s3_sessions_round_trip_as_version_5_and_say_what_they_are() {
+        let p = tmp("s3-v5");
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, S3_FIXTURE).expect("write");
+        let mut s = Store::load(&p).expect("a version-5 file loads");
+        assert!(!s.read_only());
+        let e = &s.entries()[0];
+        assert!(e.kind.is_s3());
+        assert_eq!(e.s3.check(&e.host, e.port), Ok(()));
+        assert_eq!(e.label(), "s3 http nas.example:9000/backups");
+        assert_eq!(
+            file_text(s.entries(), &[], &Vec::new()).expect("text"),
+            S3_FIXTURE,
+            "round trip"
+        );
+        s.remove("s-s3-1").expect("remove");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 1") && !text.contains("s3"),
+            "{text}"
+        );
+
+        let mut e = entry("cloud", "", None, None);
+        e.kind = Kind::S3;
+        e.s3.region = "eu-central-1".into();
+        s.add(e).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(
+            text.contains("version = 5") && text.contains("service = \"aws\""),
+            "{text}"
+        );
+        assert!(
+            !text.contains("security") && !text.contains("bucket"),
+            "{text}"
+        );
+        let again = Store::load(&p).expect("load");
+        assert_eq!(again.entries(), s.entries());
+        assert_eq!(again.entries()[0].label(), "s3 AWS eu-central-1");
+
+        // Which server, how it is protected, and anything this build doesn't know: refused, never guessed.
+        for (from, to) in [
+            ("service = \"custom\"\n", ""),
+            ("\"custom\"", "\"minio\""),
+            ("\"plain\"", "\"none\""),
+            ("region = \"garage\"\n", ""),
+            ("bucket =", "secret_key ="),
+        ] {
+            let odd = S3_FIXTURE.replace(from, to);
+            assert!(parse_file(&p, odd.as_bytes()).is_err(), "{to:?}");
+        }
+    }
+
+    /// A build with FTP and without S3 has this closed `Kind`.
+    #[test]
+    fn a_kind_without_s3_refuses_an_s3_session() {
+        #[derive(Deserialize, Debug, Default)]
+        #[serde(rename_all = "snake_case")]
+        #[allow(dead_code)]
+        enum Before {
+            #[default]
+            Ssh,
+            Web,
+            Ftp,
+        }
+        #[derive(Deserialize, Debug)]
+        #[allow(dead_code)]
+        struct E {
+            #[serde(default)]
+            kind: Before,
+        }
+        assert!(toml::from_str::<E>("kind = \"s3\"").is_err());
+        assert!(toml::from_str::<E>("kind = \"ftp\"").is_ok());
+    }
+
+    /// Review m6: builds up to 0.1.5 have a closed `Kind` without `ftp` (this is that enum, copied from tag v0.1.5).
+    /// serde refuses the whole file, so the app shows "couldn't be read … left untouched" and keeps no store to
+    /// write: the entry is never opened as SSH and the file is never damaged.
+    #[test]
+    fn a_0_1_5_kind_refuses_an_ftp_session() {
+        #[derive(Deserialize, Debug, Default)]
+        #[serde(rename_all = "snake_case")]
+        #[allow(dead_code)]
+        enum Kind015 {
+            #[default]
+            Ssh,
+            Local,
+            Serial,
+            Telnet,
+            Rdp,
+            Vnc,
+            Mosh,
+            Web,
+        }
+        #[derive(Deserialize, Debug)]
+        #[allow(dead_code)]
+        struct E {
+            #[serde(default)]
+            kind: Kind015,
+        }
+        assert!(toml::from_str::<E>("kind = \"ftp\"").is_err());
+        assert!(toml::from_str::<E>("kind = \"web\"").is_ok());
     }
 
     #[test]
@@ -3379,6 +4290,34 @@ host = "192.0.2.1"
         assert!(o.is_default());
     }
 
+    /// SSH-018: our own X server is off by default, written only when chosen, and never comes in with an import.
+    #[test]
+    fn our_own_x_server_is_chosen_here_and_nowhere_else() {
+        assert_eq!(SshOptions::default().x11_own, None);
+        let o: SshOptions = toml::from_str("x11 = true").expect("parse");
+        assert_eq!(o.x11_own, None);
+        assert!(!toml::to_string(&o).unwrap().contains("x11_own"));
+        for (mode, word) in [
+            (OwnXServer::Limited, "x11_own = \"limited\""),
+            (OwnXServer::Full, "x11_own = \"full\""),
+        ] {
+            let mut o = o.clone();
+            o.x11_own = Some(mode);
+            let text = toml::to_string(&o).unwrap();
+            assert!(text.contains(word), "{text}");
+            assert_eq!(toml::from_str::<SshOptions>(&text).unwrap(), o);
+        }
+        assert!(toml::from_str::<SshOptions>("x11_own = \"off\"").is_err());
+
+        let mut s = Store::load(tmp("x11-own")).expect("load");
+        let mut e = entry("web", "192.0.2.1", None, None);
+        (e.ssh.x11, e.ssh.x11_own) = (true, Some(OwnXServer::Full));
+        s.import(vec![e]).expect("import");
+        let got = &s.entries()[0].ssh;
+        assert!(got.x11);
+        assert_eq!(got.x11_own, None);
+    }
+
     #[test]
     fn ssh_engine_defaults_per_platform_and_is_written_only_when_chosen() {
         assert_eq!(SshOptions::default().engine, Engine::platform_default());
@@ -3554,6 +4493,47 @@ host = "192.0.2.1"
         );
     }
 
+    /// SYNC-001: many changes, one write, on top of what another MyXterm saved meanwhile.
+    #[test]
+    fn rewrite_changes_everything_with_one_write() {
+        let path = tmp("rewrite");
+        let mut a = Store::load(&path).expect("load");
+        a.add(entry("one", "192.0.2.1", None, None)).expect("add");
+        let mut b = Store::load(&path).expect("load");
+        a.add(entry("two", "192.0.2.2", None, None)).expect("add");
+        let saves = myxterm_paths::store::read(&path).expect("read");
+        let look = look::Look {
+            icon: Some("cloud".into()),
+            ..Default::default()
+        };
+        let n = b
+            .rewrite(|entries, _, looks| {
+                entries[0].host = "192.0.2.9".into();
+                entries.push(Entry {
+                    id: "s-new".into(),
+                    ..entry("three", "192.0.2.3", None, None)
+                });
+                looks.push((vec!["Lab".into()], look.clone()));
+                entries.len()
+            })
+            .expect("rewrite");
+        assert_eq!(n, 3, "it saw the one added in the other window");
+        assert_ne!(saves, myxterm_paths::store::read(&path).expect("read"));
+        let c = Store::load(&path).expect("load");
+        assert_eq!(c.entries().len(), 3);
+        assert_eq!(c.entries()[0].host, "192.0.2.9");
+        assert_eq!(c.explicit_folders(), [vec!["Lab".to_owned()]]);
+        assert_eq!(c.folder_looks()[0].1, look);
+        // The file is gone: what is in memory is written, also without a change.
+        std::fs::remove_file(&path).expect("remove");
+        b.rewrite(|_, _, _| ()).expect("rewrite");
+        assert_eq!(Store::load(&path).expect("load").entries().len(), 3);
+        // Refused: nothing changes in memory either.
+        b.lock("read-only");
+        assert!(b.rewrite(|e, _, _| e.clear()).is_err());
+        assert_eq!(b.entries().len(), 3);
+    }
+
     #[test]
     fn update_duplicate_and_folder_ops() {
         let p = tmp("folders");
@@ -3622,6 +4602,7 @@ host = "192.0.2.1"
             stop_bits: 2,
             flow: Flow::RtsCts,
             break_ms: Some(500),
+            lines_off: false,
         };
         let fast_id = s.add(fast.clone()).expect("add");
         let mut tel = entry("term-server", "ts1.lab.example", None, None);
@@ -3747,6 +4728,138 @@ host = "192.0.2.1"
         assert!(both.has_no_password());
         both.credential = Some("c-1".into());
         assert!(!both.has_no_password());
+    }
+
+    /// PROTO-107: sound is off and absent by default (an older build still reads the file), and round-trips.
+    #[test]
+    fn rdp_sound_round_trips_and_is_absent_by_default() {
+        let p = tmp("rdp-sound");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        rdp.desktop.legacy_graphics = true;
+        let plain = s.add(rdp.clone()).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(!text.contains("play_sound"));
+        rdp.desktop.play_sound = true;
+        assert!(!rdp.desktop.is_default());
+        let id = s.add(rdp).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(text.contains("play_sound = true"));
+        let r = Store::load(&p).expect("reload");
+        assert!(r.get(&id).expect("with sound").desktop.play_sound);
+        assert!(!r.get(&plain).expect("without").desktop.play_sound);
+    }
+
+    /// PROTO-105: absent by default; a word or a list; nothing else is taken, and a list is bounded.
+    #[test]
+    fn rdp_monitors_round_trip_and_are_absent_by_default() {
+        let p = tmp("rdp-monitors");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        rdp.desktop.play_sound = true;
+        s.add(rdp.clone()).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(!text.contains("monitors"));
+        rdp.desktop.gateway = Some(crate::RdpGateway {
+            host: "gw.lab.example".into(),
+            ..Default::default()
+        });
+        let these = RdpMonitors::These(vec!["a-1".into(), "b-2".into()]);
+        for m in [RdpMonitors::All, these] {
+            rdp.desktop.monitors = Some(m.clone());
+            let id = s.add(rdp.clone()).expect("add");
+            let r = Store::load(&p).expect("reload");
+            assert_eq!(r.get(&id).expect("entry").desktop.monitors, Some(m));
+        }
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(text.contains("monitors = \"all\""));
+        std::fs::write(
+            &p,
+            text.replace("monitors = \"all\"", "monitors = \"most\""),
+        )
+        .expect("write");
+        assert!(Store::load(&p).is_err());
+        let many = MonitorsFile::Ids((0..99).map(|i| "x".repeat(i)).collect());
+        let Ok(RdpMonitors::These(ids)) = RdpMonitors::try_from(many) else {
+            panic!("a list");
+        };
+        assert_eq!((ids.len(), ids[0].len()), (MAX_MONITOR_IDS, 1));
+    }
+
+    /// PROTO-107: shared folders are absent by default, read-only unless said otherwise, round-trip, and no import
+    /// brings any.
+    #[test]
+    fn rdp_shared_folders_round_trip_and_never_come_from_an_import() {
+        let p = tmp("rdp-folders");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        rdp.desktop.legacy_graphics = true;
+        s.add(rdp.clone()).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert!(!text.contains("shared_folders"));
+        let share = |path: &str, changes| SharedFolder {
+            path: path.into(),
+            changes,
+        };
+        rdp.desktop.shared_folders = vec![share("~/Reports", false), share("C:\\Work", true)];
+        assert!(!rdp.desktop.is_default());
+        let id = s.add(rdp.clone()).expect("add");
+        let text = std::fs::read_to_string(&p).expect("read");
+        assert_eq!(text.matches("changes = true").count(), 1);
+        assert!(!text.contains("changes = false"));
+        let r = Store::load(&p).expect("reload");
+        assert_eq!(
+            r.get(&id).expect("saved").desktop.shared_folders,
+            rdp.desktop.shared_folders
+        );
+        let mut theirs = rdp;
+        theirs.id = "from-elsewhere".into();
+        theirs.desktop.monitors = Some(RdpMonitors::All);
+        s.import(vec![theirs]).expect("import");
+        let got = s.get("from-elsewhere").expect("imported");
+        assert!(got.desktop.shared_folders.is_empty());
+        assert_eq!(got.desktop.monitors, None);
+        assert!(got.desktop.legacy_graphics, "the rest stays");
+    }
+
+    /// PROTO-106: the gateway is absent by default and round-trips; an import never brings "the same password for both".
+    #[test]
+    fn rdp_gateway_round_trips_and_an_import_never_shares_the_password() {
+        let p = tmp("rdp-gateway");
+        let mut s = Store::load(&p).expect("load");
+        let mut rdp = entry("desk", "desk01.lab.example", None, None);
+        rdp.kind = Kind::Rdp;
+        assert!(rdp.direct_endpoint().is_some());
+        rdp.desktop.legacy_graphics = true;
+        s.add(rdp.clone()).expect("add");
+        assert!(
+            !std::fs::read_to_string(&p)
+                .expect("read")
+                .contains("gateway")
+        );
+        rdp.desktop.gateway = Some(RdpGateway {
+            host: "gw.lab.example".into(),
+            port: Some(8443),
+            same_user: true,
+            user: Some("LAB\\me".into()),
+            credential: Some("c-1".into()),
+        });
+        rdp.desktop.shared_folders = vec![SharedFolder {
+            path: "~/Reports".into(),
+            changes: false,
+        }];
+        assert_eq!(rdp.direct_endpoint(), None, "somebody else connects");
+        let id = s.add(rdp.clone()).expect("add");
+        let r = Store::load(&p).expect("reload");
+        assert_eq!(r.get(&id).expect("saved").desktop, rdp.desktop);
+        rdp.id = "from-elsewhere".into();
+        s.import(vec![rdp]).expect("import");
+        let got = s.get("from-elsewhere").expect("imported");
+        let g = got.desktop.gateway.as_ref().expect("the way there stays");
+        assert_eq!((g.host.as_str(), g.same_user), ("gw.lab.example", false));
     }
 
     /// Issue #288: the RDP keep-alive is off and absent by default, round-trips, and a hand-edited value is clamped.
@@ -4586,6 +5699,36 @@ host = "192.0.2.1"
         c.add(entry("x", "192.0.2.6", None, None)).expect("c adds");
         let text = std::fs::read_to_string(a.path()).expect("read");
         assert!(text.contains("shade = 3"), "{text}");
+    }
+
+    /// The watcher hears of every state that is on the disk, the one another window wrote included, and of no refused one.
+    #[test]
+    fn the_watcher_hears_of_every_saved_state() {
+        use std::cell::RefCell;
+        thread_local!(static HEARD: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) });
+        fn heard(_: &Path, e: &[Entry]) {
+            let mut names: Vec<_> = e.iter().map(|e| e.name.clone()).collect();
+            names.sort();
+            HEARD.with_borrow_mut(|h| h.push(names));
+        }
+        let last = || HEARD.with_borrow(|h| (h.len(), h.last().unwrap().join(" ")));
+        let mut a = store_with("watched", &[("one", &[], None)]);
+        a.watch(heard);
+        assert_eq!(last(), (1, "one".into()), "at once");
+        let mut b = Store::load(a.path()).expect("second window");
+        b.add(entry("two", "192.0.2.5", None, None))
+            .expect("b adds");
+        assert_eq!(last().0, 1, "only the watched one tells");
+        let id = a
+            .add(entry("three", "192.0.2.6", None, None))
+            .expect("a adds");
+        assert_eq!(last(), (2, "one three two".into()));
+        assert!(a.remove(&id).expect("removed"));
+        assert_eq!(last(), (3, "one two".into()));
+        std::fs::write(a.path(), "[[session]\nbroken").expect("damage");
+        a.add(entry("x", "192.0.2.9", None, None))
+            .expect_err("refused");
+        assert_eq!(last().1, "one two");
     }
 
     #[test]

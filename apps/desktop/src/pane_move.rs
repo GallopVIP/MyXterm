@@ -154,12 +154,15 @@ impl Workspace {
         let Tab::Terminal(src) = &self.tabs[si] else {
             return Vec::new();
         };
+        if self.is_tmux(si, cx) {
+            return Vec::new();
+        }
         let n = src.panes.len();
         // Joins stay within one window (issue #342 step 2b: a pane changes window only with its tab).
         self.tabs[self.strip_range(self.strip_of(si))]
             .iter()
             .filter_map(|t| match t {
-                Tab::Terminal(dst) if dst.uid != key => Some((
+                Tab::Terminal(dst) if dst.uid != key && dst.tmux.is_none() => Some((
                     dst.uid,
                     self.tab_label(t, cx),
                     if join_fits(dst.panes.len(), n) {
@@ -233,10 +236,12 @@ impl Workspace {
         cx: &App,
     ) -> Option<Result<gpui::EntityId, Refusal>> {
         let (mut ended, mut cold) = (false, false);
+        let entry = self.entry_by_id(id);
         for t in &self.tabs {
             match t {
                 Tab::Terminal(tt) => {
-                    for p in tt.panes.iter().filter(|p| p.session.as_deref() == Some(id)) {
+                    let mine = |p: &&Pane| super::shows_session(p, id, entry, cx);
+                    for p in tt.panes.iter().filter(mine) {
                         if !p.view.read(cx).link().is_down() {
                             return Some(Ok(p.view.entity_id()));
                         }
@@ -358,6 +363,9 @@ impl Workspace {
         }) else {
             return;
         };
+        if self.is_tmux(ti, cx) {
+            return self.tmux_refuses(cx);
+        }
         let Some(mut pane) = self.remove_pane(ti, pi, cx) else {
             return;
         };
@@ -407,6 +415,9 @@ impl Workspace {
         };
         if si == di || self.strip_of(si) != self.strip_of(di) {
             return;
+        }
+        if self.is_tmux(si, cx) || self.is_tmux(di, cx) {
+            return self.tmux_refuses(cx);
         }
         if !join_fits(d.panes.len(), s.panes.len()) {
             self.banner = Some(too_many_panes().to_owned());

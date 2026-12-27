@@ -58,6 +58,7 @@ fn pin(server: &TestServer, class: EnvClass, host_key: String) -> ProfilePin {
             user: USER.into(),
             credential: Some("cred-1".into()),
             identity_files: vec![],
+            certificate_files: vec![],
             default_identities: false,
             identity_fingerprints: vec![],
             methods: MethodsPin {
@@ -112,6 +113,8 @@ struct Vault {
     /// The host's key was replaced in the app and nobody signed in to it since.
     replaced: std::sync::atomic::AtomicBool,
     reads: std::sync::atomic::AtomicUsize,
+    /// The session is edited to another port while its login is read.
+    edits: Mutex<Option<Arc<Live>>>,
 }
 
 impl Secrets for Vault {
@@ -125,6 +128,9 @@ impl Secrets for Vault {
     ) -> Option<Secret> {
         assert_eq!(used_for, SecretUse::SshHop(0));
         self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        if let Some(live) = self.edits.lock().unwrap().take() {
+            live.0.lock().unwrap().pin.target.port ^= 1;
+        }
         (self.exact && c == "cred-1" && host == "127.0.0.1" && port == self.port && user == USER)
             .then(|| Secret::new("pw-lab-1"))
     }
@@ -153,10 +159,21 @@ fn rig_with(class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
 }
 
 fn rig_on(server: TestServer, class: EnvClass, pinned_key: Option<String>, exact: bool) -> Rig {
+    rig_pinned(server, class, pinned_key, exact, |_| {})
+}
+
+fn rig_pinned(
+    server: TestServer,
+    class: EnvClass,
+    pinned_key: Option<String>,
+    exact: bool,
+    change: impl FnOnce(&mut ProfilePin),
+) -> Rig {
     let dir = tempfile::tempdir().unwrap();
     let audit_dir = dir.path().join("agents");
     let key = pinned_key.unwrap_or_else(|| server.host_key.to_openssh());
-    let p = pin(&server, class, key);
+    let mut p = pin(&server, class, key);
+    change(&mut p);
     let mut live_pin = p.clone();
     live_pin.target.host_key.clear();
     let live = Arc::new(Live(
@@ -290,6 +307,22 @@ fn audit_events(r: &Rig) -> Vec<String> {
     out
 }
 
+/// GHSA-46cm-f6wh-mw2h: a login read for a session that was edited meanwhile isn't sent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_login_of_a_session_edited_meanwhile_isnt_sent() {
+    let r = rig();
+    *r.vault.edits.lock().unwrap() = Some(r.live.clone());
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    approve(&r, &id).await;
+    let done = call(&r, status(&id, 10)).await;
+    assert_ne!(done.status, Status::Completed, "{done:?}");
+    assert_eq!(r.vault.reads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(!r.server.events().iter().any(|e| e.starts_with("exec:")));
+    let ev = audit_events(&r);
+    assert!(ev.iter().any(|e| e == "secret_refused"), "{ev:?}");
+    assert!(!ev.iter().any(|e| e == "secret_released"), "{ev:?}");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn nothing_is_sent_before_the_human_approves() {
     let r = rig();
@@ -350,6 +383,53 @@ async fn nothing_is_sent_before_the_human_approves() {
         verify(&r.audit_dir).unwrap().verdict,
         Verdict::Consistent
     ));
+}
+
+/// SSH-006: the certificate file of the session signs the agent's command in, on the pinned host key.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_chosen_certificate_signs_an_agents_command_in() {
+    use russh::keys::ssh_key::certificate::{Builder, CertType};
+    let files = tempfile::tempdir().unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let user_key = ed25519(60);
+    let key = write_key(files.path(), "id_agent", &user_key);
+    let mut b = Builder::new(
+        vec![3; 16],
+        user_key.public_key().key_data().clone(),
+        now - 60,
+        now + 600,
+    )
+    .unwrap();
+    b.cert_type(CertType::User).unwrap();
+    b.key_id("agent cert").unwrap();
+    b.valid_principal(USER).unwrap();
+    let chosen = files.path().join("chosen.pub");
+    let cert = b.sign(&ed25519(70)).unwrap();
+    std::fs::write(&chosen, cert.to_openssh().unwrap()).unwrap();
+    let server = TestServer::start(
+        3,
+        ServerOpts {
+            methods: vec![MethodKind::PublicKey],
+            user_authority: Some(ed25519(70).public_key().clone()),
+            ..Default::default()
+        },
+    );
+    let r = rig_pinned(server, EnvClass::Lab, None, true, |p| {
+        p.target.identity_files = vec![key.display().to_string()];
+        p.target.certificate_files = vec![chosen.display().to_string()];
+        p.target.methods.password = false;
+        p.target.methods.key_files = true;
+        p.target.credential = None;
+    });
+    let first = call(&r, run("uptime", 0)).await;
+    let id = first.request_id.clone().unwrap();
+    approve(&r, &id).await;
+    let done = call(&r, status(&id, 10)).await;
+    assert_eq!(done.status, Status::Completed, "{done:?}");
+    assert_eq!(r.server.count("auth:certificate:agent cert:ok"), 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -887,12 +967,19 @@ async fn repeat_windows_take_only_the_fixed_lengths() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cancel_and_timeout_report_what_may_have_happened() {
+    // The second one has reached the server, which hasn't said so yet (BUG-260).
+    for command in ["hang", "no answer"] {
+        cancel_reports_what_may_have_happened(command).await;
+    }
+}
+
+async fn cancel_reports_what_may_have_happened(command: &str) {
     let r = rig();
-    let id = call(&r, run("hang", 0)).await.request_id.unwrap();
+    let id = call(&r, run(command, 0)).await.request_id.unwrap();
     approve(&r, &id).await;
     // Wait until it runs, then cancel the running command.
     for _ in 0..100 {
-        if r.server.events().iter().any(|e| e == "exec:hang") {
+        if r.server.count("exec:") == 1 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -912,6 +999,33 @@ async fn cancel_and_timeout_report_what_may_have_happened() {
     );
     let res = call(&r, status(&id, 10)).await;
     assert_eq!(res.status, Status::Cancelled, "{res:?}");
+}
+
+/// REG-299 (TEAM-001, review R2, question 3): a person has taken the new place of a session, so what runs at the old one ends
+/// and what waited for it is withdrawn; another session's isn't touched.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_session_that_leads_elsewhere_ends_what_runs_at_the_old_place() {
+    let r = rig();
+    let id = call(&r, run("hang", 0)).await.request_id.unwrap();
+    approve(&r, &id).await;
+    for _ in 0..100 {
+        if r.server.count("exec:") == 1 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    r.service.end_profile("p2");
+    assert_eq!(call(&r, status(&id, 0)).await.status, Status::Running);
+    r.service.end_profile("p1");
+    let res = call(&r, status(&id, 10)).await;
+    assert_eq!(res.status, Status::Cancelled, "{res:?}");
+
+    let r = rig();
+    let id = call(&r, run("uptime", 0)).await.request_id.unwrap();
+    r.service.end_profile("p1");
+    assert!(ended(&r, &id));
+    let res = call(&r, status(&id, 0)).await;
+    assert_eq!((res.status, res.ran), (Status::Withdrawn, Some(Ran::No)));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

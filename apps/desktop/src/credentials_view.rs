@@ -14,7 +14,7 @@ use crate::assets::icon;
 use crate::secure_input::SecureInput;
 use crate::text_input::TextInput;
 use crate::theme::{c, color, size};
-use crate::workspace::{Workspace, keycap, plate};
+use crate::workspace::{ButtonKind, Workspace, keycap, plate, virt_view};
 use gpui::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, FontWeight, KeyDownEvent, Task,
     Window, div, prelude::*, px,
@@ -385,10 +385,18 @@ pub struct CredentialsView {
     /// The page's scroll position and scrollbar (BUG-110).
     pub(crate) scroll: crate::page_scroll::PageScroll,
     store: Result<Store, String>,
+    /// Stored one-time codes (OTP-001): listed under the credentials, removed here.
+    codes: Result<Vec<myxterm_vault::otp::OtpRow>, String>,
+    confirm_code: Option<String>,
+    /// The API tokens of virtualization servers (VIRT-001): id and server. No logins, so not among the credentials.
+    tokens: Result<Vec<(String, String)>, String>,
+    confirm_token: Option<String>,
     /// credential id → number of saved sessions that reference it.
     usage: HashMap<String, usize>,
     form: Option<Form>,
     confirm_delete: Option<String>,
+    /// "Remove unconfirmed" was pressed once (VAULT-103). The task takes that back after a few seconds.
+    confirm_unused: Option<Task<()>>,
     /// A row whose "may be sent unencrypted" is about to be turned on (second click confirms).
     confirm_unencrypted: Option<String>,
     notice: Option<String>,
@@ -414,6 +422,12 @@ impl Focusable for CredentialsView {
 
 /// Opens the credential index next to the sessions file, backed by this platform's secret store.
 pub fn open_store() -> Result<Store, String> {
+    let (dir, secrets) = store_place()?;
+    CredentialStore::load(dir.join("credentials.toml"), secrets).map_err(|e| e.to_string())
+}
+
+/// The folder of the index files and the secret store that goes with it.
+pub(crate) fn store_place() -> Result<(PathBuf, Box<dyn SecretStore>), String> {
     // Demo mode (screenshots, UI tests): a throw-away index and an in-memory secret store, so the real
     // keychain is never touched. The memory store lives for the whole process.
     if std::env::var_os("MYXTERM_DEMO").is_some() {
@@ -422,27 +436,33 @@ pub fn open_store() -> Result<Store, String> {
         let mem = DEMO
             .get_or_init(|| Arc::new(myxterm_vault::MemoryStore::default()))
             .clone();
-        let path = std::env::temp_dir()
-            .join(format!("myxterm-demo-{}", std::process::id()))
-            .join("credentials.toml");
-        return CredentialStore::load(path, Box::new(mem) as Box<dyn SecretStore>)
-            .map_err(|e| e.to_string());
+        return Ok((crate::workspace::demo_dir(), Box::new(mem)));
     }
     let dir = myxterm_sessions::data_dir().ok_or_else(|| tr!("no home directory").to_string())?;
-    CredentialStore::load(
-        dir.join("credentials.toml"),
-        myxterm_vault::platform_store(),
-    )
-    .map_err(|e| e.to_string())
+    Ok((dir, myxterm_vault::platform_store()))
 }
 
-/// Ids and labels for pickers (never touches the keychain).
+/// Ids and labels of the logins, for pickers (never touches the keychain). A key's passphrase is no login.
 pub fn labels() -> Vec<(String, String)> {
     open_store()
         .map(|s| {
             s.list()
                 .iter()
+                .filter(|e| e.kind == Kind::Password)
                 .map(|e| (e.id.clone(), e.label.clone()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Ids of the saved key passphrases: a session that names one has no login (the editor says which it is).
+pub fn key_passphrases() -> Vec<String> {
+    open_store()
+        .map(|s| {
+            s.list()
+                .iter()
+                .filter(|e| e.kind == Kind::KeyPassphrase)
+                .map(|e| e.id.clone())
                 .collect()
         })
         .unwrap_or_default()
@@ -468,9 +488,14 @@ impl CredentialsView {
         CredentialsView {
             scroll: crate::page_scroll::PageScroll::new(),
             store: open_store(),
+            codes: crate::one_time_codes::listed(),
+            tokens: virt_view::stored_tokens(),
+            confirm_token: None,
+            confirm_code: None,
             usage,
             form: None,
             confirm_delete: None,
+            confirm_unused: None,
             confirm_unencrypted: None,
             notice: None,
             busy: None,
@@ -491,8 +516,223 @@ impl CredentialsView {
     /// Re-reads the index (a credential was added elsewhere, e.g. "Remember this password") and the usage counts.
     pub fn reload(&mut self, usage: HashMap<String, usize>, cx: &mut Context<Self>) {
         self.store = open_store();
+        self.codes = crate::one_time_codes::listed();
+        self.tokens = virt_view::stored_tokens();
         self.usage = usage;
         cx.notify();
+    }
+
+    /// Removes a stored one-time code (after a second click): its setup key goes from the system's store.
+    fn remove_code(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.confirm_code.as_deref() != Some(id) {
+            self.confirm_code = Some(id.to_string());
+            cx.notify();
+            return;
+        }
+        self.confirm_code = None;
+        self.keep_keyboard(window, cx);
+        let id = id.to_string();
+        self.store_job(
+            tr!("Removing the one-time code\u{2026}").into(),
+            move |_| crate::one_time_codes::remove_locked(&id),
+            |v, r, _, _| {
+                match r {
+                    Ok(()) => {
+                        v.notice = Some(
+                            tr!("The one-time code was removed. Sign-ins ask for it again.").into(),
+                        )
+                    }
+                    Err(e) => {
+                        v.failure = Some(tr!("Couldn't remove the one-time code: {e}", e = e))
+                    }
+                }
+                v.codes = crate::one_time_codes::listed();
+            },
+            window,
+            cx,
+        );
+    }
+
+    fn codes_view(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let codes = match &self.codes {
+            Ok(codes) if codes.is_empty() => return None,
+            Ok(codes) => codes.as_slice(),
+            Err(_) => &[],
+        };
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .rounded(px(8.0))
+            .border_1()
+            .border_color(c(color::SEPARATOR))
+            .overflow_hidden();
+        for (i, r) in codes.iter().enumerate() {
+            let id = r.id.clone();
+            let armed = self.confirm_code.as_deref() == Some(r.id.as_str());
+            list =
+                list.child(
+                    div()
+                        .min_h(px(40.0))
+                        .py_1()
+                        .px_3()
+                        .flex()
+                        .items_center()
+                        .gap_3()
+                        .bg(c(color::SURFACE))
+                        .when(i > 0, |d| d.border_t_1().border_color(c(color::SEPARATOR)))
+                        .child(icon("lock", 16.0, color::TEXT_SECONDARY).flex_none())
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .text_color(c(color::TEXT))
+                                .child(format!("{}@{}:{}", r.user, r.host, r.port)),
+                        )
+                        .child(
+                            Workspace::button(
+                                "code-del",
+                                "close",
+                                if armed {
+                                    tr!(button, "Remove? Click again")
+                                } else {
+                                    tr!(button, ctx = "one-time code", "Remove")
+                                },
+                                false,
+                            )
+                            .id(("code-del", i))
+                            .h(px(28.0))
+                            .when(armed, |d| d.text_color(c(color::ERROR)))
+                            .on_click(cx.listener(
+                                move |this, _, window, cx| this.remove_code(&id, window, cx),
+                            )),
+                        ),
+                );
+        }
+        Some(
+            div()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(tr!("One-time codes")),
+                )
+                .child(
+                    div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::TEXT_TERTIARY))
+                        .child(tr!(
+                            "Set up in a session's editor. Deleting a session keeps its code here."
+                        )),
+                )
+                .child(match &self.codes {
+                    Ok(_) => list,
+                    Err(e) => div()
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(color::ERROR))
+                        .child(tr!("The list of one-time codes can't be read: {e}", e = e)),
+                }),
+        )
+    }
+
+    /// The button pressed goes away with its row, and the keyboard with it: the page takes it (BUG-277).
+    fn keep_keyboard(&self, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.focus, cx);
+    }
+
+    /// Forgets a virtualization server and the secret of its token (after a second click).
+    pub(crate) fn forget_token(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let mut rows = self.tokens.iter().flatten();
+        let Some((id, name)) = rows.find(|t| t.0 == id).cloned() else {
+            return;
+        };
+        if self.confirm_token.as_ref() != Some(&id) {
+            self.confirm_token = Some(id);
+            cx.notify();
+            return;
+        }
+        self.confirm_token = None;
+        self.keep_keyboard(window, cx);
+        self.store_job(
+            virt_view::removing(&name),
+            move |_| virt_view::forget_token_locked(&id),
+            move |v, r, _, _| {
+                match virt_view::removed(&name, r) {
+                    Ok(said) => v.notice = Some(said),
+                    Err(said) => v.failure = Some(said),
+                }
+                v.tokens = virt_view::stored_tokens();
+            },
+            window,
+            cx,
+        );
+    }
+
+    fn tokens_view(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let small = |text: String, col| {
+            div()
+                .text_size(px(size::UI_SECONDARY))
+                .text_color(c(col))
+                .child(text)
+        };
+        let rows = match &self.tokens {
+            Ok(rows) if rows.is_empty() => return None,
+            Ok(rows) => rows,
+            Err(e) => return Some(small(e.clone(), color::ERROR)),
+        };
+        let mut list = div().flex().flex_col().gap_2();
+        for (i, (id, name)) in rows.iter().enumerate() {
+            let armed = self.confirm_token.as_ref() == Some(id);
+            let short = crate::vnc_view::cut(name, 24);
+            let label = match armed {
+                true => tr!("Forget {name}? Click again", name = short),
+                false => tr!(
+                    ctx = "button: a virtualization server",
+                    "Forget {name}",
+                    name = short
+                ),
+            };
+            let id = id.clone();
+            list = list.child(
+                div()
+                    .min_h(px(40.0))
+                    .py_1()
+                    .px_3()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .rounded(px(8.0))
+                    .border_1()
+                    .border_color(c(color::SEPARATOR))
+                    .bg(c(color::SURFACE))
+                    .child(icon("lock", 16.0, color::TEXT_SECONDARY).flex_none())
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                div()
+                                    .text_color(c(color::TEXT))
+                                    .child(tr!("Proxmox server {name}", name = name)),
+                            )
+                            .child(small(
+                                tr!("The secret of its API token. No session can use it; forgetting it removes the server from the Proxmox list.")
+                                    .into(),
+                                color::TEXT_TERTIARY,
+                            )),
+                    )
+                    .child(
+                        Workspace::button_kind(("token-forget", i), "close", label, ButtonKind::Secondary)
+                            .h(px(28.0))
+                            .when(armed, |d| d.text_color(c(color::ERROR)))
+                            .on_click(cx.listener(move |v, _, window, cx| {
+                                v.forget_token(&id, window, cx)
+                            })),
+                    ),
+            );
+        }
+        Some(list)
     }
 
     /// Turns "may be sent unencrypted" on (after a second click) or off for credential `id`. The flag lives in the
@@ -1189,6 +1429,68 @@ impl CredentialsView {
         }
     }
 
+    /// Removes the imported passwords that no server has accepted yet; the second press does it.
+    fn remove_unused(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.is_busy() {
+            return;
+        }
+        if self.confirm_unused.take().is_none() {
+            // The question doesn't wait for a press next week.
+            self.confirm_unused = Some(cx.spawn(async move |this, cx| {
+                (cx.background_executor())
+                    .timer(crate::rdp_view::PROD_ARM)
+                    .await;
+                let _ = this.update(cx, |v, cx| {
+                    v.confirm_unused = None;
+                    cx.notify();
+                });
+            }));
+            cx.notify();
+            return;
+        }
+        self.store_job(
+            tr!(
+                "Removing the unconfirmed imported passwords from the {store}\u{2026}",
+                store = store_name()
+            ),
+            |s| {
+                let batches: std::collections::BTreeSet<String> =
+                    (s.list().iter()).filter_map(|c| c.imported.clone()).collect();
+                let mut n = 0;
+                for b in batches {
+                    let (gone, failed) = s.remove_import(&b);
+                    n += gone.len();
+                    gone.iter()
+                        .for_each(|id| crate::vault_io::forget_details(id));
+                    if let Some(e) = failed {
+                        return Err(e.to_string());
+                    }
+                }
+                Ok(n)
+            },
+            |v, r, _, cx| {
+                match r {
+                    Ok(n) => {
+                        v.notice = Some(tr!(
+                            "Unconfirmed imported passwords removed: {n}. Sessions that used them ask for the password again.",
+                            n = n
+                        ))
+                    }
+                    Err(e) => {
+                        v.failure = Some(tr!(
+                            "Couldn't remove all of the imported passwords: {e}",
+                            e = e
+                        ))
+                    }
+                }
+                cx.emit(CredentialsEvent::Changed);
+                cx.notify();
+            },
+            window,
+            cx,
+        );
+    }
+
     fn delete(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_busy() {
             return;
@@ -1199,6 +1501,7 @@ impl CredentialsView {
             return;
         }
         self.confirm_delete = None;
+        self.keep_keyboard(window, cx);
         let label = self
             .store
             .as_ref()
@@ -1974,6 +2277,27 @@ fn credential_line(kind: Kind, provider: Option<&str>, used: usize, rejected: bo
     line
 }
 
+/// On a sign-in card, under an imported password that no server has accepted yet (VAULT-103): the person who presses is
+/// the only check on it.
+pub(crate) fn unproven_text() -> &'static str {
+    tr!(
+        "This password was imported, and no server has accepted it yet. If it is wrong, it counts as a failed sign-in."
+    )
+}
+
+/// Whether credential `id` is such a password.
+pub(crate) fn is_unproven(id: &str) -> bool {
+    open_store().is_ok_and(|s| s.get(id).is_some_and(|c| c.imported.is_some()))
+}
+
+fn imported_note(waits: bool) -> &'static str {
+    if waits {
+        tr!(" \u{b7} imported, not confirmed by a server")
+    } else {
+        ""
+    }
+}
+
 /// What the credential form says when Save is refused ([`crate::secure_input::check_again`]).
 fn again_text(why: crate::secure_input::Again) -> &'static str {
     match why {
@@ -2066,7 +2390,7 @@ impl Render for CredentialsView {
                 self.form.is_none() && self.store.as_ref().is_ok_and(|st| !st.list().is_empty()),
                 |d| {
                 d.child(
-                    Workspace::button("cred-add", "plus", tr!(button, ctx = "credentials page", "New credential"), true)
+                    Workspace::button("cred-add", "plus", tr!(ctx = "credentials page", "New credential"), true)
                         .on_click(cx.listener(|this, _, window, cx| this.open_add(window, cx))),
                 )
             });
@@ -2153,11 +2477,65 @@ impl Render for CredentialsView {
                     "lock",
                     tr!("No saved credentials yet"),
                     tr!("Create one, then pick it in a session's Basic settings. One change updates every session that uses it."),
-                    Workspace::button("cred-add-empty", "plus", tr!(button, ctx = "credentials page", "New credential"), true)
+                    Workspace::button("cred-add-empty", "plus", tr!(ctx = "credentials page", "New credential"), true)
                                     .on_click(cx.listener(|this, _, window, cx| this.open_add(window, cx))),
                 ))
             }
             Ok(store) => {
+                let waiting: Vec<&str> = (store.list().iter())
+                    .filter(|c| c.imported.is_some())
+                    .map(|c| c.id.as_str())
+                    .collect();
+                let unused = waiting.len();
+                if unused > 0 {
+                    let armed = self.confirm_unused.is_some();
+                    body = body.child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(px(220.0))
+                                    .text_size(px(size::UI_SECONDARY))
+                                    .text_color(c(color::TEXT_SECONDARY))
+                                    .child(if armed {
+                                        let used = waiting
+                                            .iter()
+                                            .map(|id| crate::vault_io::sessions_using(id))
+                                            .sum::<usize>();
+                                        tr!(
+                                            "Passwords to remove: {n}. Sessions that use them now: {used}. A password sent over RDP without NLA or over Telnet is never confirmed, even if it works.",
+                                            n = unused,
+                                            used = used
+                                        )
+                                    } else {
+                                        tr!(
+                                            "Imported passwords that no server has accepted yet: {n}. MyXterm asks before it sends one.",
+                                            n = unused
+                                        )
+                                    }),
+                            )
+                            .child(
+                                Workspace::button(
+                                    "cred-unused",
+                                    "trash",
+                                    if armed {
+                                        tr!(button, "Remove them?")
+                                    } else {
+                                        tr!(button, "Remove unconfirmed")
+                                    },
+                                    false,
+                                )
+                                .when(armed, |d| d.text_color(c(color::WARN)))
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| this.remove_unused(window, cx),
+                                )),
+                            ),
+                    );
+                }
                 let mut list = div()
                     .flex()
                     .flex_col()
@@ -2205,7 +2583,7 @@ impl Render for CredentialsView {
                                                 e.provider.map(ProviderKind::name),
                                                 used,
                                                 crate::ssh_tab::is_rejected(&e.id),
-                                            )),
+                                            ) + imported_note(e.imported.is_some())),
                                     ),
                             )
                             .when_some(e.provider, |d, p| {
@@ -2276,6 +2654,8 @@ impl Render for CredentialsView {
                 body = body.child(list);
             }
         }
+        body = body.children(self.codes_view(cx));
+        body = body.children(self.tokens_view(cx));
 
         let page = div()
             .id("credentials")

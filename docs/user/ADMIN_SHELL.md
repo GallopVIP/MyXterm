@@ -20,10 +20,11 @@ for, choose No.**
 
 ## "Unknown publisher" in the consent prompt
 
-MyXterm's programs are not code-signed yet (0.1.4 included), so Windows shows **Unknown publisher** and a yellow
-banner. The program
-named in the prompt is **MyXterm administrator shell** (`myxterm-admin-shell.exe`) in
-`C:\Program Files\MyXterm`. If the prompt names any other program or folder, choose **No**.
+MyXterm's Windows programs are not code-signed yet, so Windows shows **Unknown publisher** and a yellow banner. The
+program named in the prompt is **MyXterm administrator shell** (`myxterm-admin-shell.exe`). With **Show more details** the
+prompt also names the folder: `C:\Program Files\MyXterm` with the MSI installer, or a folder in
+`C:\Program Files\WindowsApps` whose name has MyXterm in it with the Microsoft Store version. If the prompt names any
+other program or folder, choose **No**.
 
 ## Which shells
 
@@ -78,13 +79,13 @@ which MyXterm's bar doesn't see.
 
 ## Which copies of MyXterm offer it
 
-Only MyXterm installed with the **MSI installer** (in `C:\Program Files\MyXterm`). Before every launch, and again in the
-administrator window itself, MyXterm checks that only administrators can change that folder. If they can't, a file
-someone placed there could run with administrator rights.
+MyXterm installed with the **MSI installer** (in `C:\Program Files\MyXterm`) and the **Microsoft Store version**
+(which Windows keeps in `C:\Program Files\WindowsApps`). Before every launch, and again in the administrator window
+itself, MyXterm checks that nobody but administrators and Windows can change that folder. Otherwise a file someone
+placed there could run with administrator rights.
 
 - **Portable and zip copies, and Scoop installs**: the menu item is greyed and says why. These folders can be changed
   without administrator rights.
-- **Microsoft Store version**: not available yet.
 - **macOS and Linux**: there is no such menu item. Use `sudo` in a terminal.
 
 ## Why a separate window and not a tab
@@ -94,7 +95,7 @@ keystrokes to that window. Windows does not block this between programs of the s
 window is protected by Windows: programs without administrator rights can't send it input. Windows Terminal works the
 same way.
 
-## Known limitations (0.1.4)
+## Known limitations
 
 - The administrator window is in English only. Translating it would mean reading your MyXterm settings from your
   profile, which this window never does.
@@ -104,4 +105,7 @@ same way.
 - The program is not code-signed: the consent prompt says "Unknown publisher".
 - The window follows light, dark and Windows high-contrast mode. High contrast is read when the window opens. Switch
   it before opening the window.
-- Not yet checked by hand on Windows 10 or 11; covered by automated tests only.
+- Tried by hand on Windows 11, with the Microsoft Store version too. Not yet tried by hand: signing in to the prompt
+  with another account, and Windows' Administrator protection.
+- **Removing MyXterm ends an open administrator window, with everything that runs in it** (Microsoft Store version).
+  Close it before you remove MyXterm.

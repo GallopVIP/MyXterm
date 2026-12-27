@@ -9,10 +9,14 @@
 //! - `NeedPassword` only during the TLS stage, once, on both paths; `nla: false` is refused when the session
 //!   requires NLA.
 //! - `Connected` only after `NeedPassword`, once, and its `nla` flag must equal the one `NeedPassword` carried.
-//! - `DesktopSize`, `FrameEnd`, `ResizeUnavailable` only while connected.
+//! - `DesktopSize`, `FrameEnd`, `ResizeUnavailable`, `MonitorsUnavailable` only while connected.
+//! - `Sound` only while connected and only if this connection asked for sound; `Folders` likewise for shared folders.
 //! - A server handover (`Stage(Redirecting)` then `Redirected`) only while connected, only after an NLA sign-in, at
 //!   most [`MAX_HANDOVERS`] times; during it nothing but `Redirected`, `Failed` (redirection or engine phase) and
 //!   `Closed`: no password request, no certificate card, no frames.
+//! - With a gateway, and only then: `Stage(Gateway)`, one certificate card or `NeedGatewayPassword`, at most one
+//!   `GatewayConsent`, then `GatewayLimits`; nothing of the computer's (`Stage(Tls)`) before that. The rules for the
+//!   gateway's pin are the computer's.
 //! - `Failed` / `Closed` at any time before the end; a failure's phase must fit the step (X.224 before TLS,
 //!   CredSSP only on the NLA path after the password, graphics and session only once connected). Nothing after
 //!   the end.
@@ -26,6 +30,14 @@ pub const MAX_HANDOVERS: u8 = 2;
 enum Step {
     /// Hello done, TCP / X.224 under way.
     Start,
+    /// Connected to the gateway: its certificate decision is next.
+    Gateway,
+    /// The gateway's certificate is verified and the helper asked for its password.
+    GatewayVerified,
+    /// The gateway's message is shown.
+    GatewayConsent,
+    /// The gateway let the user in: its channel, then X.224 with the computer.
+    GatewayOpen,
     /// `Stage(Tls)` seen: the certificate decision is next.
     Tls,
     /// The helper asked for the password (certificate verified), for CredSSP (`true`) or Client Info (`false`).
@@ -42,6 +54,12 @@ pub struct Sequence {
     pin: Option<[u8; 32]>,
     step: Step,
     handovers: u8,
+    /// The connection asked for sound.
+    sound: bool,
+    /// The connection shares folders.
+    folders: bool,
+    /// The connection goes through a gateway, with this pin for it.
+    gateway: Option<Option<[u8; 32]>>,
 }
 
 /// Why an event was refused (shown in the error card).
@@ -62,7 +80,28 @@ impl Sequence {
             pin,
             step: Step::Start,
             handovers: 0,
+            sound: false,
+            folders: false,
+            gateway: None,
         }
+    }
+
+    /// The gateway this connection goes through.
+    pub fn with_gateway(mut self, gateway: Option<&crate::proto::GatewayRequest>) -> Sequence {
+        self.gateway = gateway.map(|g| g.pin);
+        self
+    }
+
+    /// Whether this connection asked for the remote computer's sound.
+    pub fn with_sound(mut self, sound: bool) -> Sequence {
+        self.sound = sound;
+        self
+    }
+
+    /// Whether this connection shares folders.
+    pub fn with_folders(mut self, folders: bool) -> Sequence {
+        self.folders = folders;
+        self
     }
 
     pub fn is_ended(&self) -> bool {
@@ -85,10 +124,22 @@ impl Sequence {
 
     fn phase_fits(&self, phase: FailPhase) -> bool {
         use FailPhase::*;
+        // Without a gateway X.224 follows the TCP connection; with one it can't.
+        if (self.step, phase) == (Step::Start, X224) {
+            return self.gateway.is_none();
+        }
         matches!(
             (self.step, phase),
             (_, Engine)
-                | (Step::Start, Connect | X224)
+                | (Step::Start, Connect)
+                | (
+                    Step::Gateway
+                        | Step::GatewayVerified
+                        | Step::GatewayConsent
+                        | Step::GatewayOpen,
+                    Gateway
+                )
+                | (Step::GatewayOpen, X224)
                 | (Step::Tls, Tls)
                 | (Step::Verified(true), CredSsp | Capabilities)
                 | (Step::Verified(false), Capabilities)
@@ -120,11 +171,32 @@ impl Sequence {
             (_, Event::Redirected { .. }) => {
                 return Err(OutOfOrder("handover finished without one under way"));
             }
-            (Start, Event::Stage(Stage::Tls)) => Tls,
+            (Start, Event::Stage(Stage::Tls)) if self.gateway.is_none() => Tls,
+            (GatewayOpen, Event::Stage(Stage::Tls)) => Tls,
+            (Start, Event::Stage(Stage::Gateway)) if self.gateway.is_some() => Gateway,
             (Start, Event::Stage(Stage::Connecting)) => Start,
             (Verified(true), Event::Stage(Stage::Authenticating)) => self.step,
             (Verified(_), Event::Stage(Stage::Negotiating)) => self.step,
             (_, Event::Stage(_)) => return Err(OutOfOrder("connection stage out of order")),
+            (Gateway, Event::GatewayCertUntrusted(_)) if self.gateway == Some(None) => Ended,
+            (Gateway, Event::GatewayCertChanged { pinned, .. })
+                if self.gateway == Some(Some(*pinned)) =>
+            {
+                Ended
+            }
+            (Gateway, Event::NeedGatewayPassword { .. }) => GatewayVerified,
+            (GatewayVerified, Event::GatewayConsent { .. }) => GatewayConsent,
+            (GatewayVerified | GatewayConsent, Event::GatewayLimits(_)) => GatewayOpen,
+            (
+                _,
+                Event::GatewayCertUntrusted(_)
+                | Event::GatewayCertChanged { .. }
+                | Event::NeedGatewayPassword { .. }
+                | Event::GatewayConsent { .. }
+                | Event::GatewayLimits(_),
+            ) => {
+                return Err(OutOfOrder("a gateway's message out of order"));
+            }
             (Tls, Event::CertUntrusted(_)) if self.pin.is_none() => Ended,
             (_, Event::CertUntrusted(_)) => {
                 return Err(OutOfOrder("certificate card outside the TLS check"));
@@ -155,6 +227,7 @@ impl Sequence {
                 Event::DesktopSize { .. }
                 | Event::FrameEnd
                 | Event::ResizeUnavailable
+                | Event::MonitorsUnavailable
                 | Event::Pointer(_),
             ) => self.step,
             (
@@ -162,9 +235,20 @@ impl Sequence {
                 Event::DesktopSize { .. }
                 | Event::FrameEnd
                 | Event::ResizeUnavailable
+                | Event::MonitorsUnavailable
                 | Event::Pointer(_),
             ) => {
                 return Err(OutOfOrder("desktop update before connecting"));
+            }
+            (Connected(_), Event::Sound(_)) if self.sound => self.step,
+            (_, Event::Sound(_)) => {
+                return Err(OutOfOrder("sound that wasn't asked for or out of order"));
+            }
+            (Connected(_), Event::Folders(_)) if self.folders => self.step,
+            (_, Event::Folders(_)) => {
+                return Err(OutOfOrder(
+                    "shared folders that weren't asked for or out of order",
+                ));
             }
             // Clipboard traffic only exists in a connected session: a server can't push text into the local
             // clipboard during sign-in or a handover.
@@ -555,6 +639,42 @@ mod tests {
     }
 
     #[test]
+    fn sound_only_when_asked_for_and_connected() {
+        use crate::proto::SoundState;
+        let sound = Event::Sound(SoundState::Ready);
+        assert!(nla_connected().check(&sound).is_err(), "not asked for");
+        assert!(
+            Sequence::new(REQUIRE, None)
+                .with_sound(true)
+                .check(&sound)
+                .is_err()
+        );
+        let mut s = nla_connected().with_sound(true);
+        s.check(&sound).unwrap();
+        s.check(&Event::Sound(SoundState::NoDevice)).unwrap();
+        s.check(&Event::Stage(Stage::Redirecting)).unwrap();
+        assert!(s.check(&sound).is_err(), "not during a handover");
+    }
+
+    /// PROTO-107: a session that shares nothing never hears of folders, and none are spoken of before a desktop.
+    #[test]
+    fn folders_only_when_shared_and_connected() {
+        use crate::proto::FolderState;
+        let ev = Event::Folders(FolderState::Shared);
+        assert!(nla_connected().check(&ev).is_err(), "nothing shared");
+        assert!(
+            Sequence::new(REQUIRE, None)
+                .with_folders(true)
+                .check(&ev)
+                .is_err()
+        );
+        let mut s = nla_connected().with_folders(true);
+        s.check(&ev).unwrap();
+        s.check(&Event::Stage(Stage::Redirecting)).unwrap();
+        assert!(s.check(&ev).is_err(), "not during a handover");
+    }
+
+    #[test]
     fn clipboard_only_in_a_connected_session() {
         let mut s = Sequence::new(REQUIRE, None);
         assert!(s.check(&Event::RemoteText("x".into())).is_err());
@@ -582,5 +702,119 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    fn gateway(pin: Option<[u8; 32]>) -> crate::proto::GatewayRequest {
+        crate::proto::GatewayRequest {
+            host: String::new(),
+            port: 443,
+            target_port: 3389,
+            pin,
+            username: String::new(),
+            domain: String::new(),
+        }
+    }
+
+    const ASK_GATEWAY: Event = Event::NeedGatewayPassword { nonce: 1 };
+    const LIMITS: Event = Event::GatewayLimits(crate::proto::GatewayLimits {
+        no_clipboard: false,
+        no_folders: false,
+        idle_minutes: 0,
+    });
+
+    fn consent() -> Event {
+        Event::GatewayConsent {
+            nonce: 2,
+            text: "x".into(),
+        }
+    }
+
+    /// PROTO-106: a gateway's steps come first, whole and in order, and only in a connection that has a gateway.
+    #[test]
+    fn a_gateways_steps_come_before_the_computers() {
+        let new = |pin| Sequence::new(REQUIRE, None).with_gateway(Some(&gateway(pin)));
+        let ask = Event::NeedPassword {
+            nonce: 3,
+            nla: true,
+        };
+        for with_consent in [false, true] {
+            let mut s = new(None);
+            let mut evs = vec![
+                Event::Stage(Stage::Connecting),
+                Event::Stage(Stage::Gateway),
+                ASK_GATEWAY,
+            ];
+            if with_consent {
+                evs.push(consent());
+            }
+            evs.extend([
+                LIMITS,
+                Event::Stage(Stage::Tls),
+                Event::NeedPassword {
+                    nonce: 3,
+                    nla: true,
+                },
+                connected(true),
+            ]);
+            run(&mut s, &evs).unwrap();
+        }
+        let at = |evs: &[Event]| {
+            let mut s = new(None);
+            run(&mut s, evs).unwrap();
+            s
+        };
+        let start = Event::Stage(Stage::Gateway);
+        // The computer's part can't begin before the gateway let the user in.
+        assert!(at(&[]).check(&Event::Stage(Stage::Tls)).is_err());
+        assert!(at(&[]).check(&ASK_GATEWAY).is_err());
+        assert!(at(&[]).check(&failed(FailPhase::X224)).is_err());
+        let started = std::slice::from_ref(&start);
+        for e in [&ask, &LIMITS, &consent(), &Event::Stage(Stage::Tls)] {
+            assert!(at(started).check(e).is_err(), "{e:?}");
+        }
+        assert!(at(started).check(&failed(FailPhase::Gateway)).is_ok());
+        assert!(at(started).check(&failed(FailPhase::CredSsp)).is_err());
+        let mut s = at(&[start, ASK_GATEWAY]);
+        assert!(s.check(&ASK_GATEWAY).is_err(), "asked once");
+        assert!(s.check(&Event::GatewayCertUntrusted(cert())).is_err());
+        s.check(&consent()).unwrap();
+        assert!(s.check(&consent()).is_err(), "one message");
+        s.check(&LIMITS).unwrap();
+        assert!(s.check(&LIMITS).is_err());
+        assert!(s.check(&ASK_GATEWAY).is_err());
+
+        // Without a gateway nothing of it is accepted.
+        for e in [
+            Event::Stage(Stage::Gateway),
+            ASK_GATEWAY,
+            LIMITS,
+            consent(),
+            Event::GatewayCertUntrusted(cert()),
+            failed(FailPhase::Gateway),
+        ] {
+            assert!(Sequence::new(REQUIRE, None).check(&e).is_err(), "{e:?}");
+        }
+    }
+
+    /// The gateway's pin and the computer's never answer for each other.
+    #[test]
+    fn a_gateways_certificate_card_matches_the_gateways_pin() {
+        let changed = |pinned| Event::GatewayCertChanged {
+            pinned,
+            presented: cert(),
+        };
+        let at = |pin| {
+            let mut s = Sequence::new(REQUIRE, Some([1; 32])).with_gateway(Some(&gateway(pin)));
+            s.check(&Event::Stage(Stage::Gateway)).unwrap();
+            s
+        };
+        let first = Event::GatewayCertUntrusted(cert());
+        assert!(at(None).check(&first).is_ok());
+        assert!(at(None).check(&changed([1; 32])).is_err());
+        assert!(at(Some([2; 32])).check(&first).is_err());
+        assert!(at(Some([2; 32])).check(&changed([1; 32])).is_err());
+        let mut s = at(Some([2; 32]));
+        s.check(&changed([2; 32])).unwrap();
+        assert!(s.is_ended());
     }
 }

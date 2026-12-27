@@ -49,7 +49,22 @@ fn narrow_note() -> &'static str {
 }
 
 /// Keys for the keyboard resize, for tooltips. Off macOS there are none (BUG-048): "Move divider …" is in the palette.
-const RESIZE_CAPS: &[&str] = crate::platform::keys(&["⌃", "⌘", "←→↑↓"], &[]);
+/// Changed ones have no short form: the palette and the menus show those.
+fn resize_caps() -> &'static [&'static str] {
+    let map = crate::keybinds::current();
+    let changed = [
+        "divider-left",
+        "divider-right",
+        "divider-up",
+        "divider-down",
+    ]
+    .iter()
+    .any(|id| map.changed(id));
+    if changed {
+        return &[];
+    }
+    crate::platform::keys(&["⌃", "⌘", "←→↑↓"], &[])
+}
 
 /// The drag preview: nothing (the divider itself moves).
 struct NoPreview;
@@ -93,7 +108,7 @@ fn grab<V: SplitHost>(
         .on_drag(h, |_, _, _, cx| cx.new(|_| NoPreview))
         .tooltip(crate::files_panel::tip(
             tr!("Drag to resize · double-click for equal sizes"),
-            RESIZE_CAPS,
+            resize_caps(),
         ))
 }
 
@@ -407,6 +422,9 @@ impl Workspace {
     /// Keyboard resize: moves the focused pane's divider one 5 % step.
     pub(super) fn nudge_split(&mut self, s: usize, dir: Dir, cx: &mut Context<Self>) {
         let ti = self.active_of(s);
+        if self.tmux_nudge(ti, dir, cx) {
+            return;
+        }
         let before = self.any_narrow(ti, cx);
         let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) else {
             return;
@@ -431,6 +449,9 @@ impl Workspace {
         let Some(ti) = self.tab_by_uid(uid) else {
             return;
         };
+        if self.tmux_equal(ti, cx) {
+            return;
+        }
         if let Some(Tab::Terminal(t)) = self.tabs.get_mut(ti) {
             t.fit_splits();
             if !t.splits.is_equal() {
@@ -498,8 +519,10 @@ impl Workspace {
 
     /// "Confirm closing live sessions" off (issue #227): a live split pane closes without the sheet unless its session
     /// is PROD.
-    fn pane_closes_unasked(&self, view: &Entity<TerminalView>) -> bool {
+    /// A pane of tmux always asks: its program ends on the host.
+    fn pane_closes_unasked(&self, view: &Entity<TerminalView>, cx: &App) -> bool {
         !self.confirm_close
+            && view.read(cx).tmux().is_none()
             && !self.tabs.iter().any(|t| {
                 matches!(t, Tab::Terminal(tt) if tt.panes.iter().any(|p| &p.view == view && self.pane_is_prod(p)))
             })
@@ -531,7 +554,7 @@ impl Workspace {
         };
         if !split {
             self.request_close(vec![ti], window, cx);
-        } else if view.read(cx).exited() || idle_shell() || self.pane_closes_unasked(&view) {
+        } else if view.read(cx).exited() || idle_shell() || self.pane_closes_unasked(&view, cx) {
             self.close_pane_of(&view, window, cx);
         } else if !self.sheet_taken_elsewhere(window, cx) {
             self.claim_sheet(window);
@@ -824,6 +847,7 @@ mod hit_tests {
         let identity = Identity::Telnet {
             host: "lab-sw".into(),
             port: 23,
+            via: None,
         };
         TerminalView::open_stream(spec, identity, cx).expect("stream view")
     }

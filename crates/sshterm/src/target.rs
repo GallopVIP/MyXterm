@@ -17,6 +17,8 @@ pub struct Hop {
     pub identity_files: Vec<PathBuf>,
     /// OpenSSH's default identities, tried after `identity_files`; missing ones are skipped silently.
     pub default_identity_files: Vec<PathBuf>,
+    /// Certificate files the session chose. With one, `-cert.pub` files beside the keys aren't looked for.
+    pub certificate_files: Vec<PathBuf>,
 }
 
 impl Hop {
@@ -27,6 +29,7 @@ impl Hop {
             user: user.into(),
             identity_files: Vec::new(),
             default_identity_files: Vec::new(),
+            certificate_files: Vec::new(),
         }
     }
 
@@ -34,6 +37,7 @@ impl Hop {
         let mut h = HopConfig::new(self.host.clone(), self.port, self.user.clone());
         h.identity_files = self.identity_files.clone();
         h.default_identity_files = self.default_identity_files.clone();
+        h.certificate_files = self.certificate_files.clone();
         h
     }
 
@@ -61,10 +65,14 @@ pub struct Target {
     pub timeout: Option<Duration>,
     /// `TERM` sent with the PTY request.
     pub term: String,
+    /// Variables sent before the shell starts (SSH-103).
+    pub env: Vec<(String, String)>,
     /// SOCKS5 / HTTP proxy or ProxyCommand in front of the first hop (SSH-010).
     pub proxy: Option<Proxy>,
     /// X11 forwarding for the shell (SSH-018); `None` = off.
     pub x11: Option<X11Mode>,
+    /// With [`Self::x11`]: MyXterm's own X server instead of one found on this computer. No fallback either way.
+    pub x11_own: Option<crate::own_x::OwnX>,
     /// Runs instead of the login shell, on the PTY (the session's remote command, issue #292); `None` = the shell.
     pub command: Option<String>,
     /// The session's legacy algorithms (#346). Applied to the target hop only, never to a jump host.
@@ -90,8 +98,10 @@ impl Target {
             keepalive: None,
             timeout: None,
             term: "xterm-256color".into(),
+            env: Vec::new(),
             proxy: None,
             x11: None,
+            x11_own: None,
             command: None,
             legacy: LegacyAlgorithms::default(),
             forwards: Vec::new(),

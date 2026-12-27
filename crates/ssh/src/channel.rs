@@ -22,6 +22,7 @@
 //! always has three quarters of a window.
 
 use crate::error::{Error, Result};
+use crate::timeline::Recorder;
 use bytes::{Bytes, BytesMut};
 use russh::client::Msg;
 use russh::{Channel, ChannelMsg, ChannelWriteHalf, WindowCredit};
@@ -126,6 +127,10 @@ pub struct Pty {
     pub term: String,
     pub cols: u32,
     pub rows: u32,
+    /// Sent after the terminal and before the shell (SSH-103), without asking for an answer: a server drops the names it
+    /// doesn't accept, and old equipment that knows no such request isn't waited for.
+    pub env: Vec<(String, String)>,
+    pub(crate) timeline: Recorder,
 }
 
 impl Pty {
@@ -134,7 +139,20 @@ impl Pty {
             term: term.into(),
             cols,
             rows,
+            env: Vec::new(),
+            timeline: Recorder::off(),
         }
+    }
+
+    pub fn with_env(mut self, env: Vec<(String, String)>) -> Pty {
+        self.env = env;
+        self
+    }
+
+    /// Opening the channel, the terminal and the shell are written down in `timeline` (SSH-002).
+    pub fn recorded(mut self, timeline: &Recorder) -> Pty {
+        self.timeline = timeline.clone();
+        self
     }
 }
 
@@ -850,7 +868,7 @@ impl Exec {
 // Byte stream (SFTP, forwards, jump hops).
 
 /// A channel as `AsyncRead + AsyncWrite` over the same pump: a reader that stops reading pauses only this channel's
-/// sender. Stderr is ignored (and credited); EOF and close read as end of stream. Dropping it closes the channel.
+/// sender. Stderr is ignored (and credited) unless asked for; EOF and close read as end of stream. Dropping it closes the channel.
 pub struct ChannelStream {
     inbox: Inbox,
     current: Option<Bytes>,
@@ -858,7 +876,12 @@ pub struct ChannelStream {
     writer: Pin<Box<dyn AsyncWrite + Send + Sync>>,
     tx: Option<Arc<ChannelWriteHalf<Msg>>>,
     rt: Runtime,
+    /// Where stderr goes ([`ChannelStream::with_errors`]).
+    errors: Option<tokio::sync::mpsc::Sender<Vec<u8>>>,
 }
+
+/// Pieces of stderr kept for a reader that is behind; more are dropped.
+const ERRORS_KEPT: usize = 64;
 
 impl ChannelStream {
     pub(crate) fn new(ch: Channel<Msg>, limits: Limits, rt: &Runtime) -> ChannelStream {
@@ -899,7 +922,16 @@ impl ChannelStream {
             writer,
             tx: Some(tx),
             rt: rt.clone(),
+            errors: None,
         }
+    }
+
+    /// Hands stderr over instead of ignoring it, as the stream is read: what came before a byte (or the end) of the
+    /// stream is in the queue when that byte is.
+    pub(crate) fn with_errors(mut self) -> (ChannelStream, tokio::sync::mpsc::Receiver<Vec<u8>>) {
+        let (tx, rx) = tokio::sync::mpsc::channel(ERRORS_KEPT);
+        self.errors = Some(tx);
+        (self, rx)
     }
 
     /// Why the channel ended, once reads return end of stream.
@@ -938,6 +970,11 @@ impl AsyncRead for ChannelStream {
                 Poll::Ready(Some(ev)) => match ev {
                     ChannelEvent::Data(d) if !d.is_empty() => this.current = Some(d),
                     ChannelEvent::Eof => this.eof = true,
+                    ChannelEvent::Stderr(d) => {
+                        if let Some(tx) = &this.errors {
+                            let _ = tx.try_send(d.to_vec());
+                        }
+                    }
                     _ => {}
                 },
             }
@@ -1031,7 +1068,7 @@ pub(crate) async fn wait_reply(
                 Some(ChannelMsg::Success) => return Ok(()),
                 Some(ChannelMsg::Failure) => return Err(Error::RequestRefused(what)),
                 None | Some(ChannelMsg::Close) => {
-                    return Err(Error::Channel(format!("closed before the {what} reply")));
+                    return Err(Error::ClosedBeforeReply(what));
                 }
                 Some(other) => {
                     let n = window_bytes(&other);
@@ -1051,7 +1088,7 @@ pub(crate) async fn wait_reply(
     };
     let r = tokio::time::timeout(timeout, fut)
         .await
-        .map_err(|_| Error::Channel(format!("no reply to the {what} request within {timeout:?}")));
+        .map_err(|_| Error::NoReply { what, timeout });
     // Data we did not keep (other extended-data types) frees its window, once per request (R3 S6).
     if dropped > 0 {
         pending.credited += dropped as u64;

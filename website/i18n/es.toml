@@ -7765,11 +7765,11 @@ fact = true
 src = "Containers and virtualisation"
 tgt = "Contenedores y virtualización"
 
-[segments.1da0755e451d]
+[segments.73364f0a23b5]
 pages = ["roadmap"]
 fact = true
-src = '''Proxmox, Hyper-V and VMware: inventory and consoles <span class="st st-planned">planned</span> <span class="id">VIRT-001</span>'''
-tgt = '''Proxmox, Hyper-V y VMware: inventario y consolas <span class="st st-planned">previsto</span> <span class="id">VIRT-001</span>'''
+src = '''Proxmox, Hyper-V and VMware: inventory and consoles <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
+tgt = '''Proxmox, Hyper-V y VMware: inventario y consolas <span class="st st-in_progress">en curso</span> <span class="id">VIRT-001</span>'''
 
 [segments.61d2afe23499]
 pages = ["roadmap"]
@@ -16441,11 +16441,11 @@ fact = true
 src = "Feature status by ID"
 tgt = "Estado de las funciones por ID"
 
-[segments.11a82d1c07d7]
+[segments.6d10fec64d44]
 pages = ["docs/features"]
 fact = true
-src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">a7e02168</code>. The repository can be more current than this page.'''
-tgt = '''Fuentes: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (cifras generadas) y <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (cada función, con sus criterios de aceptación), generados en el commit <code class="features-commit">a7e02168</code>. El repositorio puede estar más al día que esta página.'''
+src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">c4cb1774</code>. The repository can be more current than this page.'''
+tgt = '''Fuentes: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (cifras generadas) y <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (cada función, con sus criterios de aceptación), generados en el commit <code class="features-commit">c4cb1774</code>. El repositorio puede estar más al día que esta página.'''
 
 [segments.b1e9514e0b9b]
 pages = ["docs/features"]
@@ -17389,11 +17389,11 @@ fact = true
 src = "Runbooks: Markdown notes per session/folder with runnable snippet blocks (send via paste guard or Run-on-N, never auto-run)"
 tgt = "Runbooks: notas Markdown por sesión o carpeta con bloques de fragmentos ejecutables (enviados mediante la protección de pegado o Run-on-N, nunca automáticamente)"
 
-[segments.d717ee9245e6]
+[segments.e32016bb4ab5]
 pages = ["docs/features"]
 fact = true
-src = '''containers <span class="muted small">(2: 1 in progress, 1 planned)</span>'''
-tgt = '''containers <span class="muted small">(2: 1 en curso, 1 prevista)</span>'''
+src = '''containers <span class="muted small">(2: 2 in progress)</span>'''
+tgt = '''containers <span class="muted small">(2: 2 en curso)</span>'''
 
 [segments.9feb657e90d1]
 pages = ["docs/features"]

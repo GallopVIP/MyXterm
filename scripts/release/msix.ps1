@@ -1,15 +1,22 @@
 # Builds MyXterm's Microsoft Store package (.msix, UNSIGNED: the Store signs it), ADR-0012.
-# Input: the folder of the release zip (myxterm.exe, myxterm-rdp-engine.exe, myxterm-vnc-engine.exe, LICENSE, NOTICE, THIRD_PARTY_LICENSES.md).
+# Input: the folder of the release zip (myxterm.exe, myxterm-rdp-engine.exe, myxterm-vnc-engine.exe, LICENSE, NOTICE, THIRD_PARTY_LICENSES.md,
+# with myxterm-admin-shell.exe put beside them, which the zip itself never carries (ADR-0015),
+# and, when packaging/windows/x-server/in-release and in-store both say yes, myxterm-xserver.exe with X-SERVER-NOTICES.txt).
 # Steps: stage the files, write the logo images (scripts/release/msix_assets.py), fill in packaging/msix/AppxManifest.xml.in,
 # index the images with makepri (resources.pri) and pack with makeappx, which also validates the manifest against the
 # schema. Windows SDK tools only (preinstalled on GitHub's windows-latest); nothing is downloaded.
 # Usage: msix.ps1 -AppDir <folder> -Version <a.b.c.0> -Identity packaging/msix/store-identity.json -Out <file.msix>
+#   -WithoutAdminShell: leaves the administrator window's program out; MyXterm's menu row then says that it isn't in the
+#   Store version (for a Store certification that doesn't take it: no new build is needed).
+#   -WithoutXServer: leaves the X server out whatever the two files say (the release job, when its check failed).
 # Works in Windows PowerShell 5.1 and PowerShell 7.
 param(
   [Parameter(Mandatory = $true)][string]$AppDir,
   [Parameter(Mandatory = $true)][string]$Version,
   [Parameter(Mandatory = $true)][string]$Identity,
   [Parameter(Mandatory = $true)][string]$Out,
+  [switch]$WithoutXServer,
+  [switch]$WithoutAdminShell,
   [string]$Work = (Join-Path $env:RUNNER_TEMP 'msix-build')
 )
 $ErrorActionPreference = 'Stop'
@@ -60,10 +67,20 @@ $files = [ordered]@{
   'myxterm.exe'             = 'myxterm.exe'
   'myxterm-rdp-engine.exe'  = 'myxterm-rdp-engine.exe'
   'myxterm-vnc-engine.exe'  = 'myxterm-vnc-engine.exe'
+  'myxterm-admin-shell.exe' = 'myxterm-admin-shell.exe'
   'LICENSE'                 = 'LICENSE.txt'
   'NOTICE'                  = 'NOTICE.txt'
   'THIRD_PARTY_LICENSES.md' = 'THIRD_PARTY_LICENSES.md'
 }
+# MyXterm's X server and the notices of what is in it (docs/release/X_SERVER.md), under the names of the zip.
+$xserver = @('myxterm-xserver.exe', 'X-SERVER-NOTICES.txt')
+$withX = -not $WithoutXServer
+foreach ($f in @('in-release', 'in-store')) {
+  if ((Get-Content -Raw (Join-Path $repo "packaging\windows\x-server\$f")).Trim() -ne 'yes') { $withX = $false }
+}
+Write-Output "with the X server: $withX"
+if ($withX) { foreach ($f in $xserver) { $files[$f] = $f } }
+if ($WithoutAdminShell) { $files.Remove('myxterm-admin-shell.exe') }
 foreach ($src in $files.Keys) {
   $from = Join-Path $AppDir $src
   if (-not (Test-Path $from)) { Fail "missing $from" }
@@ -109,9 +126,13 @@ $entries | Sort-Object | ForEach-Object { Write-Output "  $_" }
 foreach ($must in @('AppxManifest.xml', 'AppxBlockMap.xml', 'resources.pri', 'myxterm.exe', 'myxterm-rdp-engine.exe', 'myxterm-vnc-engine.exe', 'LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_LICENSES.md', 'Assets/Square44x44Logo.scale-100.png')) {
   if ($entries -notcontains $must) { Fail "$must is not in the package" }
 }
+if (($entries -contains 'myxterm-admin-shell.exe') -eq [bool]$WithoutAdminShell) { Fail 'the administrator shell is not as asked for (-WithoutAdminShell)' }
 if ($entries -contains 'AppxSignature.p7x') { Fail 'the Store upload must be unsigned' }
 if ($entries | Where-Object { $_ -match 'MyXterm\.portable' }) { Fail 'the package carries the portable marker' }
-# The administrator shell (TERM-112, ADR-0015) is MSI-only: never in the Store package.
-if ($entries | Where-Object { $_ -match 'myxterm-admin-shell' }) { Fail 'the package carries the administrator shell' }
+# The X server is in the package exactly when it should be.
+foreach ($f in $xserver) {
+  if ($withX -and $entries -notcontains $f) { Fail "$f is not in the package" }
+  if (-not $withX -and $entries -contains $f) { Fail "the package carries $f, and it should not" }
+}
 $size = (Get-Item $Out).Length
 Write-Output "built $Out ($([math]::Round($size / 1MB, 1)) MB, unsigned, for Store upload)"

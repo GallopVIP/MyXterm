@@ -303,6 +303,20 @@ pub(super) fn pin_lines(pin: &ProfilePin, class: EnvClass) -> Vec<(String, bool)
                 false,
             ));
         }
+        if !h.certificate_files.is_empty() {
+            let files: Vec<String> = h
+                .certificate_files
+                .iter()
+                .map(|f| sanitise_line(f, 400))
+                .collect();
+            v.push((
+                format!(
+                    "    {}",
+                    tr!("certificate files: {files}", files = files.join(", "))
+                ),
+                false,
+            ));
+        }
         if h.default_identities {
             v.push((format!("    {}", tr!("and the default key files")), false));
         }
@@ -796,7 +810,10 @@ impl Workspace {
         } else if d.shown.is_empty() {
             body = body.child(small(tr!("No session matches.")));
         } else {
-            body = body.child(
+            body = body.child(crate::page_scroll::tracked_rows(
+                "agents-draft-profiles-bar",
+                div().w_full().flex_none().flex().flex_col(),
+                &d.list,
                 uniform_list(
                     "agents-draft-profiles",
                     d.shown.len(),
@@ -806,7 +823,7 @@ impl Workspace {
                 )
                 .track_scroll(&d.list)
                 .h(px(168.0)),
-            );
+            ));
         }
         let ticks = d.tickable();
         match &d.pin {
@@ -980,6 +997,7 @@ impl Workspace {
                         .id("agents-draft")
                         .debug_selector(|| "agents-draft".into())
                         .track_focus(&focus)
+                        .key_context(crate::keybinds::CARD_KEYS)
                         .role(gpui::Role::Dialog)
                         .aria_label(tr!("Add a grant"))
                         // Captured, so Tab and Escape work from the filter field too.
@@ -1004,14 +1022,16 @@ impl Workspace {
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(tr!("Add a grant")),
                         )
-                        .child(
+                        .child(crate::page_scroll::block(
+                            "agents-draft-body-bar",
+                            div().flex_1().min_h_0().flex().flex_col(),
                             div()
                                 .id("agents-draft-body")
                                 .flex_1()
                                 .min_h_0()
                                 .overflow_y_scroll()
                                 .child(body),
-                        )
+                        ))
                         .child(div().flex().gap_2().justify_end().child(cancel).child(save)),
                 )
                 .into_any_element(),
@@ -1031,6 +1051,7 @@ mod tests {
             user: "ops".into(),
             credential: cred.then(|| "cred-1".into()),
             identity_files: vec![],
+            certificate_files: vec![],
             default_identities: false,
             identity_fingerprints: vec![],
             methods: MethodsPin {

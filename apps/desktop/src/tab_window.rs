@@ -21,7 +21,7 @@ pub(crate) struct TabWindow {
 }
 
 impl TabWindow {
-    fn new(
+    pub(super) fn new(
         hub: Entity<Workspace>,
         win: WinId,
         window: &mut Window,
@@ -35,16 +35,21 @@ impl TabWindow {
         let mut subs = Vec::new();
         // As in the main window: leaving the window ends a two-step include; coming back is when an edited file's
         // save is noticed (SFTP-006). A key press in this window ends a two-step include too.
-        subs.push(cx.observe_window_activation(window, |this, window, cx| {
-            let active = window.is_window_active();
-            this.hub.update(cx, |ws, cx| {
-                if active {
-                    ws.check_all_edits(cx);
-                } else {
-                    ws.disarm(cx);
-                }
-            });
-        }));
+        subs.push(
+            cx.observe_window_activation(window, move |this, window, cx| {
+                let active = window.is_window_active();
+                this.hub.update(cx, |ws, cx| {
+                    ws.drop_active(win, active);
+                    if active {
+                        ws.sync_alerts(true, cx);
+                        ws.check_all_edits(cx);
+                    } else {
+                        ws.disarm(cx);
+                        ws.keys_stop(cx);
+                    }
+                });
+            }),
+        );
         subs.push(cx.observe_keystrokes(move |this, _, window, cx| {
             if window.window_handle() == here {
                 this.hub.update(cx, |ws, cx| ws.disarm(cx));
@@ -62,7 +67,7 @@ impl TabWindow {
         });
         // Fable M-4: a window that goes away any other way leaves no strip behind: its tabs go to the main window.
         cx.on_release(move |this, cx| {
-            this.hub.update(cx, |ws, cx| ws.window_gone(win, cx));
+            this.hub.update(cx, |ws, cx| ws.window_gone(win, here, cx));
         })
         .detach();
         Self { hub, _subs: subs }
@@ -101,11 +106,19 @@ pub(crate) fn detached_bounds(
     visible: Option<Bounds<Pixels>>,
 ) -> Bounds<Pixels> {
     const STEP: f32 = 32.0;
+    on_display(
+        Bounds::new(src.origin + gpui::point(px(STEP), px(STEP)), src.size),
+        visible,
+    )
+}
+
+/// `b`, never smaller than the window minimum, inside `visible`.
+fn on_display(b: Bounds<Pixels>, visible: Option<Bounds<Pixels>>) -> Bounds<Pixels> {
     let (min_w, min_h) = crate::window_geometry::MIN_SIZE;
-    let mut w = f32::from(src.size.width).max(min_w);
-    let mut h = f32::from(src.size.height).max(min_h);
-    let mut x = f32::from(src.origin.x) + STEP;
-    let mut y = f32::from(src.origin.y) + STEP;
+    let mut w = f32::from(b.size.width).max(min_w);
+    let mut h = f32::from(b.size.height).max(min_h);
+    let mut x = f32::from(b.origin.x);
+    let mut y = f32::from(b.origin.y);
     if let Some(v) = visible {
         let (vx, vy) = (f32::from(v.origin.x), f32::from(v.origin.y));
         let (vw, vh) = (f32::from(v.size.width), f32::from(v.size.height));
@@ -180,6 +193,38 @@ impl Workspace {
         {
             return h;
         }
+        // A list that floats over a detached window gives the keyboard back, and opens its tab, there.
+        let floating = [
+            self.sheet.as_ref().map(|n| (n.win, n.view.entity_id())),
+            self.containers
+                .as_ref()
+                .map(|p| (p.win, p.panel.entity_id())),
+            self.tmux_pick
+                .as_ref()
+                .map(|p| (p.win, p.picker.entity_id())),
+            self.paste_pick
+                .as_ref()
+                .map(|p| (p.win, p.picker.entity_id())),
+            self.conn_details
+                .as_ref()
+                .map(|p| (p.win, p.panel.entity_id())),
+            self.teams
+                .ask
+                .as_ref()
+                .map(|p| (p.win, p.sheet.entity_id())),
+        ];
+        if let Some((win, _)) = floating.into_iter().flatten().find(|(_, e)| *e == id)
+            && let Some(h) = self.strip_ix(win).and_then(|s| self.strips[s].handle)
+        {
+            return h;
+        }
+        if (self.snip.sheet.as_ref()).is_some_and(|(h, _)| h.entity_id() == id)
+            && let Some(h) = self
+                .strip_ix(self.snip.win)
+                .and_then(|s| self.strips[s].handle)
+        {
+            return h;
+        }
         for s in 1..self.strips.len() {
             let Some(h) = self.strips[s].handle else {
                 continue;
@@ -231,7 +276,7 @@ impl Workspace {
     }
 
     /// The panes of tab `i` are about to be shown by another window (M5 `leave`, in the window that shows them).
-    fn leave_tab(&mut self, i: usize, cx: &mut Context<Self>) {
+    pub(super) fn leave_tab(&mut self, i: usize, cx: &mut Context<Self>) {
         if let Some(Tab::Terminal(t)) = self.tabs.get(i) {
             for p in &t.panes {
                 p.view.update(cx, |v, cx| v.leave_window(cx));
@@ -240,7 +285,7 @@ impl Workspace {
     }
 
     /// The panes of tab `i` are now shown by `window` (M5 `enter`).
-    fn enter_tab(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn enter_tab(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(Tab::Terminal(t)) = self.tabs.get(i) {
             for p in &t.panes {
                 p.view.update(cx, |v, cx| v.enter_window(window, cx));
@@ -261,6 +306,17 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.move_tab_to_new_window_at(i, None, window, cx)
+    }
+
+    /// The same, with the new window's top left corner at `at` of the screen (a tab dragged there).
+    pub(super) fn move_tab_to_new_window_at(
+        &mut self,
+        i: usize,
+        at: Option<gpui::Point<Pixels>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(why) = self.new_window_blocked(i) {
             self.info = Some(why.to_owned());
             cx.notify();
@@ -275,21 +331,34 @@ impl Workspace {
         self.next_win += 1;
         self.strips.push(Strip::new(win, None));
         let ns = self.strips.len() - 1;
-        let at = self.push_tab(ns, tab);
-        self.set_active(ns, at);
+        let ti = self.push_tab(ns, tab);
+        self.set_active(ns, ti);
         // The source window shows its neighbour and its keyboard goes there (M4: nothing in it keeps the moved
         // tab's focus). It isn't raised.
         let next = self.active_of(s);
         self.activate(next, window, cx);
         debug_assert!(
-            !self.focus_in_tab(at, window, cx),
+            !self.focus_in_tab(ti, window, cx),
             "Fable M4: the window a tab left keeps none of its focus"
         );
-        let bounds = detached_bounds(
-            window.bounds(),
-            window.display(cx).map(|d| d.visible_bounds()),
-        );
-        let display = window.display(cx).map(|d| d.id());
+        let mut display = window.display(cx);
+        let bounds = match at {
+            None => detached_bounds(
+                window.bounds(),
+                display.as_ref().map(|d| d.visible_bounds()),
+            ),
+            Some(at) => {
+                let there = cx.displays().into_iter().find(|d| d.bounds().contains(&at));
+                display = there.or(display);
+                // The size this window has when it isn't maximized: as large as the screen, it can't be "there".
+                let size = window.window_bounds().get_bounds().size;
+                on_display(
+                    Bounds::new(at, size),
+                    display.as_ref().map(|d| d.visible_bounds()),
+                )
+            }
+        };
+        let display = display.map(|d| d.id());
         let hub = cx.entity();
         App::defer(cx, move |cx| {
             open_detached(hub, win, key, from, bounds, display, cx)
@@ -357,8 +426,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.move_tab_to_window(i, WinId::MAIN, window, cx)
+    }
+
+    /// Tab `i` (of `window`) goes to the end of the tabs of the open window `win`, which shows it and comes forward.
+    pub(super) fn move_tab_to_window(
+        &mut self,
+        i: usize,
+        win: WinId,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let s = self.strip_of(i);
-        if s == MAIN_STRIP {
+        if self.strips[s].win == win || self.strip_ix(win).is_none() {
             return;
         }
         if let Some(why) = self.window_move_blocked(i) {
@@ -369,8 +449,9 @@ impl Workspace {
         let key = self.tabs[i].key();
         self.leave_tab(i, cx);
         let tab = self.take_tab(i);
-        let at = self.push_tab(MAIN_STRIP, tab);
-        self.set_active(MAIN_STRIP, at);
+        let to = self.strip_ix(win).unwrap_or(MAIN_STRIP);
+        let at = self.push_tab(to, tab);
+        self.set_active(to, at);
         if !self.strip_range(s).is_empty() {
             let next = self.active_of(s);
             self.activate(next, window, cx);
@@ -379,7 +460,7 @@ impl Workspace {
                 "Fable M4: the window a tab left keeps none of its focus"
             );
         }
-        self.in_main(cx, move |ws, window, cx| {
+        self.in_strip(win, cx, move |ws, window, cx| {
             if let Some(i) = ws.tab_index(key) {
                 ws.enter_tab(i, window, cx);
                 ws.activate(i, window, cx);
@@ -442,6 +523,7 @@ impl Workspace {
         }
         self.menu = None;
         self.pending_disconnect = false;
+        self.pending_tmux_kill = false;
         self.pending_quit = false;
         self.pending_pane = None;
         self.pending_close = Some(keys);
@@ -519,6 +601,7 @@ impl Workspace {
     pub(super) fn claim_sheet(&mut self, window: &Window) {
         self.sheet_win = self.strips[self.strip_in(window)].win;
         self.pending_window = None;
+        self.pending_tmux_kill = false;
         self.close_on_move = false;
     }
 
@@ -527,7 +610,9 @@ impl Workspace {
     pub(super) fn sync_windows(&mut self, cx: &mut Context<Self>) {
         let mut s = 1;
         while s < self.strips.len() {
-            if self.strip_range(s).is_empty() && self.strips[s].handle.is_some() {
+            if self.strip_range(s).is_empty()
+                && (self.strips[s].handle.is_some() || self.strip_hidden(s))
+            {
                 let gone = self.remove_strip(s);
                 if let Some(h) = gone.handle {
                     App::defer(cx, move |cx| {
@@ -557,6 +642,7 @@ impl Workspace {
     pub(super) fn raise_main_for_sheet(&mut self, cx: &mut Context<Self>) {
         let open = self.editor.is_some()
             || self.pw_sheet.is_some()
+            || self.moba_sheet.is_some()
             || self.wsp.sheet.is_some()
             || self.upd_sheet.is_some()
             || self.tree.confirm.is_some()
@@ -565,8 +651,13 @@ impl Workspace {
             || self.tree.edit.is_some();
         if open && !self.main_sheet_open && self.strips.len() > 1 {
             let main = self.main;
-            if cx.active_window().is_some_and(|w| w != main) {
+            // Asked for in the drop-down terminal, another program may be the one in front (TERM-101).
+            let dropped = self.drop_has_keyboard();
+            if dropped || cx.active_window().is_some_and(|w| w != main) {
                 App::defer(cx, move |cx| {
+                    if dropped {
+                        cx.activate(true);
+                    }
                     let _ = main.update(cx, |_, w, _| w.activate_window());
                 });
             }
@@ -602,6 +693,7 @@ impl Workspace {
         let win = self.strips[s].win;
         self.watch_focus(s, window, cx);
         self.settle_tab_drag(cx);
+        self.sync_menu_checks(s, window, cx);
         let content: Option<gpui::AnyElement> = match self.tabs.get(self.active_of(s)) {
             Some(Tab::Terminal(t)) => Some(self.panes_view(t, cx)),
             Some(t) => t.view().map(|v| v.into_any_element()),
@@ -643,11 +735,19 @@ impl Workspace {
             .child(self.status_bar(window, cx))
             .children(edges)
             .when_some(self.history_sheet_in(win), |d, h| d.child(h))
+            .children(self.sheet_in(win))
+            .when_some(self.snippet_sheet_in(win), |d, h| d.child(h))
             .when(self.sheet_win == win, |d| d.children(self.close_box(cx)))
             .children(self.edits_guard_box(win, cx))
             .when(self.palette.as_ref().is_some_and(|p| p.win == win), |d| {
                 d.children(self.palette_box(window, cx))
             })
+            .children(self.tmux_picker_box(win, window))
+            .children(self.paste_picker_box(win, window))
+            .children(self.containers_box(win, window))
+            .children(self.team_question_box(win, window))
+            .children(self.conn_details_box(win, window))
+            .children(self.scheme_float_box(win, window))
             .children(self.context_menu(s, cx))
             .children(self.arm_clear_layer(cx))
             .children(self.toast_stack(None, cx))
@@ -715,7 +815,8 @@ impl Workspace {
         if self.strips.len() > 1 {
             self.shutdown(cx);
             App::defer(cx, quit_app);
-        } else if cx.windows().len() <= 1 {
+        } else if cx.windows().len() <= 1 + self.monitor_windows(cx) {
+            // The windows an RDP desktop has on monitors go with their tab.
             self.shutdown(cx);
         } else {
             // Review 3e S11: the window that serves agents closes among several (pop-out windows that are not tab
@@ -724,6 +825,14 @@ impl Workspace {
             #[cfg(feature = "agents")]
             self.agents_quit();
         }
+    }
+
+    fn monitor_windows(&self, cx: &App) -> usize {
+        let of = |t: &Tab| match t {
+            Tab::Rdp(v) => v.read(cx).monitor_windows(),
+            _ => 0,
+        };
+        self.tabs.iter().map(of).sum()
     }
 
     /// The Command history sheet, when window `win` draws it.
@@ -737,11 +846,26 @@ impl Workspace {
             .map(|(h, _)| h.clone())
     }
 
+    /// The snippet sheet, when window `win` draws it.
+    pub(super) fn snippet_sheet_in(
+        &self,
+        win: WinId,
+    ) -> Option<Entity<crate::snippet_sheet::SnippetSheet>> {
+        (self.snip.sheet.as_ref())
+            .filter(|_| self.snip.win == win)
+            .map(|(h, _)| h.clone())
+    }
+
     /// Removes strip `s` (its window closed or is closing). What that window held goes with it (Fable M-4): its
     /// palette, tab menu, close sheet, Command history and open-edits guard, as if cancelled.
     fn remove_strip(&mut self, s: usize) -> Strip {
         let gone = self.strips.remove(s);
-        let win = gone.win;
+        self.drop_floating_in(gone.win);
+        gone
+    }
+
+    /// What floats in window `win` goes, as if cancelled: it closed (Fable M-4), or was hidden (TERM-101).
+    pub(super) fn drop_floating_in(&mut self, win: WinId) {
         if self.palette.as_ref().is_some_and(|p| p.win == win) {
             self.palette = None;
         }
@@ -753,20 +877,40 @@ impl Workspace {
             self.drop_pending_close();
             self.sheet_win = WinId::MAIN;
         }
+        if self.sheet.as_ref().is_some_and(|n| n.win == win) {
+            self.sheet = None;
+        }
         if self.history_win == win {
             self.history_sheet = None;
             self.history_win = WinId::MAIN;
         }
+        if self.snip.win == win {
+            self.snip.sheet = None;
+            self.snip.win = WinId::MAIN;
+        }
         if self.edits_guard_in(win) {
             self.edits_guard = None;
         }
-        gone
     }
 
     /// Fable M-4: the window of strip `win` went away without its own close handler finishing (a platform close,
     /// `remove_window`). Its tabs go to the end of the main window's strip, the same tabs with the same sessions,
     /// and the strip goes with what it held. Nothing to do after an ordinary close (its strip is gone already).
-    pub(super) fn window_gone(&mut self, win: WinId, cx: &mut Context<Self>) {
+    /// Nothing either when the strip has another window by now, or waits for one (the hidden drop-down terminal).
+    pub(super) fn window_gone(
+        &mut self,
+        win: WinId,
+        here: AnyWindowHandle,
+        cx: &mut Context<Self>,
+    ) {
+        if (self.strip_ix(win)).is_some_and(|s| self.strips[s].handle == Some(here)) {
+            self.strip_to_main(win, cx);
+        }
+    }
+
+    /// The tabs of window `win` go to the end of the main window's strip, behind the one shown there, and their own
+    /// strip goes.
+    pub(super) fn strip_to_main(&mut self, win: WinId, cx: &mut Context<Self>) {
         let Some(s) = self.strip_ix(win) else {
             return;
         };
@@ -1108,6 +1252,146 @@ mod ui_tests {
     }
 
     #[test]
+    fn a_taken_port_leads_to_the_program_that_holds_it() {
+        in_profile("workspace::tab_window::ui_tests::who_holds_child");
+    }
+
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_taken_port_leads_to_the_program_that_holds_it"]
+    fn who_holds_child(cx: &mut TestAppContext) {
+        let (ws, cx) = open(cx, 0);
+        cx.executor().allow_parking();
+        in_main_window(&ws, cx, |ws, w, cx| ws.open_tunnels(w, cx));
+        let page = ws.read_with(cx, |ws, _| ws.tunnels.clone().expect("the page"));
+        page.update(cx, |_, cx| {
+            cx.emit(crate::tunnels_view::TunnelsEvent::WhoHolds(8080))
+        });
+        cx.run_until_parked();
+        let asked = ws.read_with(cx, |ws, cx| match ws.tabs.get(ws.active_of(MAIN_STRIP)) {
+            Some(Tab::NetTools(v)) => v.read(cx).asks_for_port(cx),
+            _ => None,
+        });
+        assert_eq!(asked.as_deref(), Some("8080"));
+    }
+
+    #[test]
+    fn a_tab_is_dragged_out_and_back() {
+        in_profile("workspace::tab_window::ui_tests::drag_out_child");
+    }
+
+    /// Issue #342 step 3: a tab released outside its window opens in one of its own there, released over another
+    /// window it goes to that one, and "New window" in the strip does it inside a maximized window. A slip over the
+    /// edge, Escape, and the only tab of its window move nothing.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_tab_is_dragged_out_and_back"]
+    fn drag_out_child(cx: &mut TestAppContext) {
+        use gpui::{MouseButton, point};
+        let (ws, cx) = open(cx, 0);
+        cx.simulate_resize(gpui::size(px(1000.0), px(600.0)));
+        let main = ws.read_with(cx, |ws, _| ws.main);
+        let (a, va) = quiet_tab(&ws, cx);
+        let (_, vb) = quiet_tab(&ws, cx);
+        let ka = ws.read_with(cx, |ws, _| ws.tabs[a].key());
+        let none = gpui::Modifiers::none();
+        // Picks the tab of `v` up in window `w` and moves the pointer to `to`.
+        let lift = |v: &Entity<TerminalView>,
+                    w: &mut VisualTestContext,
+                    to: gpui::Point<Pixels>| {
+            let i = ws.read_with(w, |ws, _| {
+                (0..ws.tabs.len())
+                    .find(|&i| {
+                        matches!(&ws.tabs[i], Tab::Terminal(t) if t.panes.iter().any(|p| p.view == *v))
+                    })
+                    .expect("tab")
+            });
+            let pill: &'static str = Box::leak(format!("tab-pill-{i}").into_boxed_str());
+            let b = w.debug_bounds(pill).expect("drawn");
+            let at = point(b.left() + px(20.0), b.center().y);
+            w.simulate_mouse_move(at, None, none);
+            w.simulate_mouse_down(at, MouseButton::Left, none);
+            for p in [
+                at + point(px(8.0), px(0.0)),
+                at + point(px(12.0), px(0.0)),
+                to,
+            ] {
+                w.simulate_mouse_move(p, MouseButton::Left, none);
+                w.run_until_parked();
+            }
+            assert!(w.update(|_, cx| cx.has_active_drag()), "lifted");
+        };
+        let strips = |cx: &mut VisualTestContext| ws.read_with(cx, |ws, _| ws.strips.len());
+
+        // A slip over the edge, and Escape far outside.
+        let slip = point(px(300.0), px(-10.0));
+        lift(&va, cx, slip);
+        assert!(cx.debug_bounds("tab-new-window").is_some(), "the target");
+        cx.simulate_mouse_up(slip, MouseButton::Left, none);
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("tab-new-window").is_none(), "gone");
+        let out = point(px(1300.0), px(200.0));
+        lift(&va, cx, out);
+        assert!(ws.read_with(cx, |ws, _| ws.tab_drag.as_ref().is_some_and(|d| d.away)));
+        cx.simulate_keystrokes("escape");
+        cx.simulate_mouse_up(out, MouseButton::Left, none);
+        cx.run_until_parked();
+        assert_eq!(strips(cx), 1);
+
+        // For real.
+        let origin = cx.update(|w, _| w.bounds().origin);
+        lift(&va, cx, out);
+        cx.simulate_mouse_up(out, MouseButton::Left, none);
+        cx.run_until_parked();
+        assert_eq!((strips(cx), place(&ws, &va, cx).1), (2, 1));
+        let own = handle_of(&ws, 1, cx);
+        let mut w = VisualTestContext::from_window(own, cx);
+        let b = w.update(|w, _| w.bounds());
+        let at = origin + out;
+        assert!(b.contains(&at) || b.right() <= at.x, "{b:?} is at {at:?}");
+        assert_ne!(
+            b.origin,
+            origin + point(px(32.0), px(32.0)),
+            "not the usual place"
+        );
+
+        // The only tab of its window: no target there; let go over nothing, it stays.
+        let far = point(px(300.0), px(3000.0));
+        lift(&va, &mut w, far);
+        assert!(w.debug_bounds("tab-new-window").is_none());
+        w.simulate_mouse_up(far, MouseButton::Left, none);
+        w.run_until_parked();
+        assert_eq!(strips(cx), 2);
+
+        // Over a part of the main window that its own window doesn't cover: back.
+        let on_main = origin + point(px(5.0), px(300.0));
+        let to = on_main - w.update(|w, _| w.bounds().origin);
+        assert!(super::super::tab_drag_out::far_outside(
+            to,
+            w.update(|w, _| w.viewport_size())
+        ));
+        lift(&va, &mut w, to);
+        w.simulate_mouse_up(to, MouseButton::Left, none);
+        cx.run_until_parked();
+        assert_eq!((strips(cx), place(&ws, &va, cx).1), (1, MAIN_STRIP));
+        assert_eq!(windows(cx), 1, "the empty window closed");
+        assert!(focused_in(&va, main, cx));
+        let i = place(&ws, &va, cx).0;
+        assert_eq!(
+            ws.read_with(cx, |ws, _| ws.tabs[i].key()),
+            ka,
+            "the same tab"
+        );
+
+        // The target in the strip.
+        lift(&vb, cx, point(px(600.0), px(300.0)));
+        let on = cx.debug_bounds("tab-new-window").expect("target").center();
+        cx.simulate_mouse_move(on, MouseButton::Left, none);
+        cx.simulate_mouse_up(on, MouseButton::Left, none);
+        cx.run_until_parked();
+        assert_eq!((strips(cx), place(&ws, &vb, cx).1), (2, 1));
+        assert_focus_in_place(&ws, cx);
+    }
+
+    #[test]
     fn a_tab_moves_to_a_window_and_back_with_its_session() {
         in_profile("workspace::tab_window::ui_tests::session_moves_child");
     }
@@ -1126,6 +1410,8 @@ mod ui_tests {
         let main = ws.read_with(cx, |ws, _| ws.main);
         s.tx.send(b"one\r\n".to_vec()).expect("send");
         wait_for(&s.view, "one", cx);
+        // TERM-146: a pane's switch goes with it.
+        s.view.update(cx, |v, _| v.set_long_lines_for_test());
 
         in_main_window(&ws, cx, |ws, window, cx| {
             ws.move_tab_to_new_window(s.ti, window, cx)
@@ -1145,6 +1431,7 @@ mod ui_tests {
         );
         assert!(s.view.read_with(cx, |v, _| v.window_bound_for_test()));
         assert!(ws.read_with(cx, |ws, _| ws.is_shown(i)));
+        assert!(s.view.read_with(cx, |v, _| v.long_lines_shown_for_test()));
         s.tx.send(b"two\r\n".to_vec()).expect("send");
         wait_for(&s.view, "two", cx);
 
@@ -1508,6 +1795,15 @@ mod ui_tests {
 
     /// Pane `v` holds an edited copy changed on this computer and not uploaded (what the open-edits guard asks about).
     fn attach_dirty(ws: &Entity<Workspace>, v: &Entity<TerminalView>, cx: &mut VisualTestContext) {
+        attach_dirty_on(ws, v, None, cx)
+    }
+
+    fn attach_dirty_on(
+        ws: &Entity<Workspace>,
+        v: &Entity<TerminalView>,
+        env: Option<&str>,
+        cx: &mut VisualTestContext,
+    ) {
         let root = std::path::PathBuf::from(
             std::env::var_os("MYXTERM_TEST_PROFILE").expect("run by in_profile"),
         )
@@ -1516,7 +1812,7 @@ mod ui_tests {
             let fc = cx.new(|_| {
                 crate::file_conn::FileConn::for_test(
                     "ops@files.example",
-                    None,
+                    env.map(str::to_string),
                     crate::file_conn::Conn::Ready,
                     root,
                 )
@@ -1649,6 +1945,365 @@ mod ui_tests {
             "the main window's keyboard never moved"
         );
         assert_focus_in_place(&ws, cx);
+    }
+
+    #[test]
+    fn a_held_enter_never_discards_the_edited_copies() {
+        in_profile("workspace::tab_window::ui_tests::held_discard_child");
+    }
+
+    /// BUG-241, in the real windows (main and detached): on PROD one held Enter arms "Discard" and stops there.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_held_enter_never_discards_the_edited_copies"]
+    fn held_discard_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        cx.update(|_, cx| crate::bindings(cx));
+        let _keep = scripted_tab(&ws, cx);
+        let (d, vd) = quiet_tab(&ws, cx);
+        attach_dirty_on(&ws, &vd, Some("prod"), cx);
+        let (b, _) = detach(&ws, d, cx);
+        let mut bcx = VisualTestContext::from_window(b, &cx.cx);
+        for marked in [true, false] {
+            assert!(!bcx.simulate_close(), "a changed copy: the guard asks");
+            cx.run_until_parked();
+            bcx.simulate_keystrokes("shift-tab");
+            crate::held_key::hold("enter", marked, &mut bcx);
+            assert!(
+                bcx.debug_bounds("edits-guard").is_some(),
+                "still asked ({marked})"
+            );
+            let dirty = ws.read_with(cx, |ws, cx| {
+                (ws.all_file_conns(cx).iter())
+                    .map(|c| c.read(cx).edits.items.iter().filter(|t| t.dirty()).count())
+                    .sum::<usize>()
+            });
+            assert_eq!(dirty, 1, "nothing was discarded ({marked})");
+            bcx.simulate_keystrokes("escape");
+            cx.run_until_parked();
+        }
+        // A new press after the armed one does it.
+        assert!(!bcx.simulate_close());
+        cx.run_until_parked();
+        bcx.simulate_keystrokes("shift-tab");
+        crate::held_key::hold("enter", true, &mut bcx);
+        crate::held_key::hold("enter", true, &mut bcx);
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard.is_none()));
+    }
+
+    /// Files as root, on, in the pane of `v`, with a changed copy; its normal connection has one too.
+    #[allow(clippy::type_complexity)]
+    fn root_in_tab(
+        ws: &Entity<Workspace>,
+        v: &Entity<TerminalView>,
+        cx: &mut VisualTestContext,
+    ) -> (
+        Entity<FilesPanel>,
+        Entity<crate::file_conn::FileConn>,
+        std::path::PathBuf,
+    ) {
+        attach_dirty(ws, v, cx);
+        in_main_window(ws, cx, |ws, window, cx| {
+            let p = (ws.tabs.iter_mut())
+                .filter_map(|t| match t {
+                    Tab::Terminal(t) => Some(&mut t.panes),
+                    _ => None,
+                })
+                .flatten()
+                .find(|p| p.view == *v)
+                .expect("pane");
+            let normal = p.conn.clone().expect("connection");
+            let target = SshTarget {
+                host: "files.example".into(),
+                ..Default::default()
+            };
+            let panel = cx.new(|cx| FilesPanel::new(normal.clone(), &target, cx));
+            p.files = Some(panel.clone());
+            ws.wire_files(v, &panel, cx);
+            let root = cx.new(|cx| {
+                let mut c = crate::file_conn::FileConn::as_root(&normal, cx);
+                c.conn = crate::file_conn::Conn::Ready;
+                c
+            });
+            panel.update(cx, |p, cx| p.show_root_for_test(root.clone(), window, cx));
+            let file = root.update(cx, |c, _| {
+                let origin = crate::edit_copy::Origin {
+                    host: c.label.clone(),
+                    server_name: None,
+                };
+                let t = (c.edits.start("/etc/shadow", "shadow", origin)).expect("copy dir");
+                std::fs::write(t.file(), b"a=1\n").expect("write copy");
+                let sha = crate::edit_copy::sha256_file(t.file()).expect("hash");
+                t.downloaded(myxterm_files::EditBaseline {
+                    path: "/etc/shadow".into(),
+                    size: 4,
+                    mtime: Some(1_700_000_000),
+                    sha256: sha,
+                    uid: Some(0),
+                    gid: Some(0),
+                    permissions: Some(0o100600),
+                });
+                std::fs::write(t.file(), b"a=2 changed here\n").expect("save");
+                t.file().to_path_buf()
+            });
+            cx.notify();
+            (panel, normal, file)
+        })
+    }
+
+    #[test]
+    fn a_tab_with_files_as_root_says_so_and_never_keeps_a_copy() {
+        in_profile("workspace::tab_window::ui_tests::files_as_root_child");
+    }
+
+    /// SFTP-101: the tab carries the ROOT plate while Files as root is on; hiding the Files panel ends it. Closing the
+    /// tab with a changed copy of a file opened as root offers Cancel and Discard, and nothing that keeps the copy.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by a_tab_with_files_as_root_says_so_and_never_keeps_a_copy"]
+    fn files_as_root_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let _keep = scripted_tab(&ws, cx);
+        let (ti, v) = quiet_tab(&ws, cx);
+        let plate: &'static str = Box::leak(format!("tab-root-{ti}").into_boxed_str());
+        let redraw = |cx: &mut VisualTestContext| {
+            cx.run_until_parked();
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+        };
+        let (panel, normal, file) = root_in_tab(&ws, &v, cx);
+        redraw(cx);
+        assert!(cx.debug_bounds(plate).is_some(), "the tab says so");
+
+        // While sudo is being asked, the pane takes no typing, from the change on.
+        let asked = myxterm_files::root::SudoAsked::default();
+        let asking = asked.start();
+        let root = panel.read_with(cx, |p, cx| p.root_conn(cx)).expect("shown");
+        root.update(cx, |c, cx| c.set_sudo_asked(asked, cx));
+        assert!(!v.read_with(cx, |v, cx| v.can_take_input(cx)));
+        drop(asking);
+        root.update(cx, |_, cx| cx.emit(crate::file_conn::ConnEvent::State));
+        std::thread::sleep(myxterm_files::root::TYPING_PAUSE);
+        assert!(v.read_with(cx, |v, cx| v.can_take_input(cx)));
+        drop(root);
+
+        // The bar of an ended session closes the pane as well: it asks, with "keep" for the ordinary copy.
+        let guard = |ws: &Entity<Workspace>, cx: &mut VisualTestContext| {
+            ws.read_with(cx, |ws, _| ws.edits_guard.as_ref().map(|g| g.at_for_test()))
+        };
+        v.update(cx, |_, cx| cx.emit(TerminalEvent::CloseRequested));
+        redraw(cx);
+        assert_eq!(guard(&ws, cx), Some((0, 1)));
+        for at in [1, 2, 0] {
+            cx.simulate_keystrokes("right");
+            assert_eq!(guard(&ws, cx), Some((at, 1)));
+        }
+        cx.simulate_keystrokes("escape");
+        redraw(cx);
+        assert!(file.exists());
+        normal.update(cx, |c, _| c.edits.discard_dirty());
+
+        // With copies of files opened as root only, the arrows and Tab reach Cancel and Discard.
+        in_main_window(&ws, cx, |ws, window, cx| {
+            ws.request_close(vec![ti], window, cx)
+        });
+        redraw(cx);
+        assert!(cx.debug_bounds("edits-guard").is_some());
+        for (key, at) in [
+            ("right", 2),
+            ("right", 0),
+            ("tab", 2),
+            ("left", 0),
+            ("shift-tab", 2),
+        ] {
+            cx.simulate_keystrokes(key);
+            assert_eq!(guard(&ws, cx), Some((at, 1)), "{key}");
+        }
+        cx.simulate_keystrokes("escape");
+        redraw(cx);
+        assert!(file.exists());
+
+        // Hidden, it can't show its mark: it ends, and the changed copy waits.
+        in_main_window(&ws, cx, |ws, window, cx| {
+            ws.activate(ti, window, cx);
+            let s = ws.strip_in(window);
+            if !ws.dock_visible(s, cx) {
+                ws.toggle_files(s, cx);
+            }
+            assert!(panel.read(cx).root_is_on(cx));
+            ws.toggle_files(s, cx);
+            assert!(!panel.read(cx).root_is_on(cx));
+        });
+        redraw(cx);
+        assert!(cx.debug_bounds(plate).is_none());
+        assert!(file.exists());
+
+        // Closed with Discard: nothing of the file is left. The session has ended, so nothing else asks.
+        v.update(cx, |v, cx| v.exit_for_test(cx));
+        in_main_window(&ws, cx, |ws, window, cx| {
+            ws.request_close(vec![ti], window, cx)
+        });
+        redraw(cx);
+        assert!(cx.debug_bounds("edits-guard").is_some(), "it still asks");
+        #[cfg(unix)]
+        let locked = {
+            use std::os::unix::fs::PermissionsExt;
+            // The copy can't be deleted: as on Windows, where the editor still has it open.
+            let dir = file.parent().expect("folder").to_path_buf();
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o500)).expect("chmod");
+            dir
+        };
+        cx.simulate_keystrokes("right enter");
+        redraw(cx);
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard.is_none() && ws.tabs.len() == ti));
+        drop(panel);
+        redraw(cx);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let said = ws
+                .read_with(cx, |ws, _| ws.banner.clone())
+                .unwrap_or_default();
+            let left = file.exists();
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700))
+                .expect("chmod");
+            assert!(left && said.contains("shadow"), "{said:?}");
+        }
+        #[cfg(not(unix))]
+        assert!(!file.exists());
+    }
+
+    #[test]
+    fn files_as_root_is_never_on_out_of_sight() {
+        in_profile("workspace::tab_window::ui_tests::root_in_sight_child");
+    }
+
+    /// SFTP-101 (R2 N3, S5): while Files as root is on in the pane in front, its panel is drawn whatever the settings
+    /// say; hiding Files in another tab or in the other pane of the tab ends it. "Keep" keeps the ordinary copy only.
+    #[gpui::test]
+    #[ignore = "runs in a throw-away profile, started by files_as_root_is_never_on_out_of_sight"]
+    fn root_in_sight_child(cx: &mut TestAppContext) {
+        cx.executor().allow_parking();
+        let (ws, cx) = open(cx, 0);
+        let _keep = scripted_tab(&ws, cx);
+        let (other, _) = quiet_tab(&ws, cx);
+        let (ti, v) = quiet_tab(&ws, cx);
+        let (panel, normal, file) = root_in_tab(&ws, &v, cx);
+        let again = |cx: &mut VisualTestContext| {
+            let root = panel.read_with(cx, |p, cx| p.root_conn(cx)).expect("shown");
+            root.update(cx, |c, _| c.conn = crate::file_conn::Conn::Ready);
+            assert!(panel.read_with(cx, |p, cx| p.root_is_on(cx)));
+        };
+        for auto in [false, true] {
+            in_main_window(&ws, cx, |ws, window, cx| {
+                again_settings(ws, auto);
+                ws.activate(ti, window, cx);
+                assert!(ws.dock_visible(ws.strip_in(window), cx), "auto {auto}");
+            });
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("files-root-mark").is_some(), "auto {auto}");
+            // Hidden in the other tab, where the panel was open.
+            in_main_window(&ws, cx, |ws, window, cx| {
+                ws.activate(other, window, cx);
+                let s = ws.strip_in(window);
+                if !ws.dock_visible(s, cx) {
+                    ws.toggle_files(s, cx);
+                }
+                assert!(panel.read(cx).root_is_on(cx), "opening ends nothing");
+                ws.toggle_files(s, cx);
+                assert!(!panel.read(cx).root_is_on(cx), "auto {auto}");
+            });
+            cx.run_until_parked();
+            again(cx);
+        }
+
+        // Two panes: the panel follows the pane in front.
+        in_main_window(&ws, cx, |ws, window, cx| {
+            let beside = local_pane(ws, false, window, cx);
+            let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ti) else {
+                panic!("the tab")
+            };
+            t.panes.push(beside);
+            t.focused = 1;
+            again_settings(ws, false);
+            ws.files_open = true;
+            ws.activate(ti, window, cx);
+            let s = ws.strip_in(window);
+            assert!(ws.dock_visible(s, cx) && panel.read(cx).root_is_on(cx));
+            ws.toggle_files(s, cx);
+            assert!(!ws.dock_visible(s, cx) && !panel.read(cx).root_is_on(cx));
+        });
+        // Files closed by setting: the keyboard goes to the other pane and back. The mark and End stay on screen, and
+        // Hide from the other pane ends it (check P1).
+        for auto in [false, true] {
+            again(cx);
+            in_main_window(&ws, cx, |ws, window, cx| {
+                again_settings(ws, auto);
+                let Some(Tab::Terminal(t)) = ws.tabs.get_mut(ti) else {
+                    panic!("the tab")
+                };
+                t.focused = 0;
+                let other = t.panes[1].view.focus_handle(cx);
+                ws.activate(ti, window, cx);
+                // By key, and by a click into it.
+                if auto {
+                    ws.focus_pane(1, window, cx);
+                } else {
+                    window.focus(&other, cx);
+                }
+            });
+            cx.run_until_parked();
+            in_main_window(&ws, cx, |ws, window, cx| {
+                // The pane was put in by hand, so nobody listens to it.
+                let Some(Tab::Terminal(t)) = ws.tabs.get(ti) else {
+                    panic!("the tab")
+                };
+                let view = t.panes[1].view.clone();
+                ws.follow_pane_focus(&view, window, cx);
+            });
+            cx.run_until_parked();
+            cx.update(|window, _| window.refresh());
+            cx.run_until_parked();
+            ws.read_with(cx, |ws, cx| {
+                let Tab::Terminal(t) = &ws.tabs[ti] else {
+                    panic!("the tab")
+                };
+                assert_eq!(t.focused, 1);
+                assert!(panel.read(cx).root_is_on(cx));
+            });
+            assert!(cx.debug_bounds("files-root-mark").is_some(), "auto {auto}");
+            in_main_window(&ws, cx, |ws, window, cx| {
+                let s = ws.strip_in(window);
+                ws.toggle_files(s, cx);
+                assert!(!panel.read(cx).root_is_on(cx) && !ws.dock_visible(s, cx));
+            });
+            cx.run_until_parked();
+        }
+        in_main_window(&ws, cx, |ws, _, cx| {
+            // Alone again.
+            drop(ws.remove_pane(ti, 1, cx));
+        });
+        cx.run_until_parked();
+
+        v.update(cx, |v, cx| v.exit_for_test(cx));
+        // "Close and keep the copies": that of the file opened as root goes all the same.
+        let kept = normal.read_with(cx, |c, _| c.edits.items[0].file().to_path_buf());
+        assert!(kept.exists() && file.exists());
+        in_main_window(&ws, cx, |ws, window, cx| {
+            ws.request_close(vec![ti], window, cx)
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("right enter");
+        cx.run_until_parked();
+        assert!(ws.read_with(cx, |ws, _| ws.edits_guard.is_none() && ws.tabs.len() == ti));
+        assert!(kept.exists() && !file.exists());
+    }
+
+    fn again_settings(ws: &mut Workspace, auto: bool) {
+        ws.files_auto = auto;
+        ws.files_open = false;
+        ws.files_hidden = true;
     }
 
     #[test]

@@ -533,7 +533,7 @@ URL: https://myxterm.org/docs/features
 
 Docs menu
 
-Sources: [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md) (generated numbers) and [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) (every feature, with acceptance criteria), rendered at commit `a7e02168`. The repository can be more current than this page.
+Sources: [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md) (generated numbers) and [docs/features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) (every feature, with acceptance criteria), rendered at commit `c4cb1774`. The repository can be more current than this page.
 
 MyXterm tracks every feature with acceptance criteria, and this page has the state of each one by ID. For a tour in plain words, read [what MyXterm can do](https://myxterm.org/features). The numbers are counted from `features.toml` each time the site is built; the feature tables further down are a snapshot at the commit above.
 
@@ -545,8 +545,8 @@ Counted from `features.toml` each time the site is built. “Partial” means it
 |---|---|---|---|---|---|---|
 | P0 | 98 | 14 | 3 | 76 | 5 | 0 |
 | P1 | 107 | 29 | 5 | 46 | 27 | 0 |
-| P2 | 65 | 35 | 4 | 18 | 8 | 0 |
-| All | 270 | 78 | 12 | 140 | 40 | 0 |
+| P2 | 65 | 34 | 5 | 18 | 8 | 0 |
+| All | 270 | 77 | 13 | 140 | 40 | 0 |
 
 Regression requirements and defects (`bugs.toml`) are counted in [docs/PROJECT_STATUS.md](https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md).
 

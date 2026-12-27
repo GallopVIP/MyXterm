@@ -17,6 +17,7 @@ use crate::remote_view::tiles::{self, Tile};
 use crate::secure_input::SecureInput;
 use crate::text_input::TextInput;
 use crate::theme::{self, c, color, size};
+use crate::vnc_console::{ConsoleLink, End, Screen};
 use crate::workspace::{ButtonKind, Workspace};
 use gpui::{
     App, Bounds, ClickEvent, Context, ElementInputHandler, EntityInputHandler, EventEmitter,
@@ -52,6 +53,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use crate::remote_view::capture::RELEASE_CHORD;
+
+/// The line with a certificate that was trusted before.
+pub(crate) fn trusted(fingerprint: &str) -> String {
+    tr!("Trusted: {fingerprint}", fingerprint = fingerprint)
+}
 
 /// How long the first press of a PROD confirmation stays armed.
 const ARM: Duration = Duration::from_secs(5);
@@ -383,8 +389,12 @@ pub struct VncView {
     /// route. Kept for retries like `via`.
     carrier: Option<SshVia>,
     names: Option<TunnelNames>,
-    /// This attempt's `ssh -W` (review VNC-TUNNEL-R1 M4): one per attempt, never reused.
-    tunnel: Option<RelayTunnel>,
+    /// This attempt's `ssh -W` (review VNC-TUNNEL-R1 M4) or console: one per attempt, never reused.
+    tunnel: Option<Way>,
+    /// The screen of a virtual machine instead of a VNC server with an address (VIRT-001): no saved session, no
+    /// certificate of its own, no record. The way there is encrypted to the server that runs the machine, so the
+    /// path is [`Path::TunnelLoopback`].
+    screen: Option<Screen>,
     /// Earlier attempts' ssh, still ending: a new ssh starts only once they are gone (M4).
     closing: Vec<std::thread::JoinHandle<()>>,
     /// A tunnelled attempt waiting for `closing`; `launches` changes when it is cancelled.
@@ -434,6 +444,8 @@ pub struct VncView {
     user: gpui::Entity<TextInput>,
     password: gpui::Entity<SecureInput>,
     card_error: Option<String>,
+    /// The card's place in a pane that is lower than the card.
+    card_scroll: crate::page_scroll::PageScroll,
     /// A neutral line on the card ([`asks_else`]).
     card_note: Option<&'static str>,
     /// Focus the card's default stop at the next frame.
@@ -446,6 +458,8 @@ pub struct VncView {
     keyboard: Keyboard,
     mouse: Mouse,
     captured: bool,
+    /// Enter did it and has not come up yet.
+    captured_by: Option<crate::held_key::Again>,
     /// PROD opens view-only; turning it off there is a confirmed step. Every tab can turn it on.
     view_only: bool,
     armed: Option<(Armed, Instant)>,
@@ -505,6 +519,12 @@ impl Focusable for VncView {
     }
 }
 
+/// Whether an open tab's session is the one to open. Addresses that aren't saved have no id: two of them are two hosts,
+/// and showing one in place of the other would lead to the wrong computer (BUG-285).
+pub fn same_session(open: Option<&String>, id: &str) -> bool {
+    !id.is_empty() && open.is_some_and(|o| o == id)
+}
+
 impl VncView {
     /// `via`: the saved session `entry` tunnels through (the workspace looks it up), if any.
     pub fn new(
@@ -517,6 +537,23 @@ impl VncView {
         v.via_entry = via.cloned();
         v.prod = v.prod || v.via_prod();
         v.view_only = v.prod;
+        v
+    }
+
+    /// The screen of a virtual machine; `entry` is made up and has only its name, server and environment.
+    pub(crate) fn screen(
+        entry: &Entry,
+        screen: Screen,
+        #[cfg(test)] fake: Option<FakeDial>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> VncView {
+        #[cfg(not(test))]
+        let dial = Dial::Engine;
+        #[cfg(test)]
+        let dial = fake.map_or(Dial::Engine, Dial::Fake);
+        let mut v = Self::with(entry, dial, None, None, window, cx);
+        v.screen = Some(screen);
         v
     }
 
@@ -612,6 +649,7 @@ impl VncView {
             carrier: None,
             names: None,
             tunnel: None,
+            screen: None,
             closing: Vec::new(),
             pending: None,
             launches: 0,
@@ -642,6 +680,7 @@ impl VncView {
             user,
             password,
             card_error: None,
+            card_scroll: crate::page_scroll::PageScroll::new(),
             card_note: None,
             focus_card: true,
             stops: (0..9).map(|_| cx.focus_handle()).collect(),
@@ -650,6 +689,7 @@ impl VncView {
             keyboard: Keyboard::new(),
             mouse: Mouse::new(),
             captured: false,
+            captured_by: None,
             view_only: prod,
             armed: None,
             menu: None,
@@ -721,7 +761,16 @@ impl VncView {
         self.prod
     }
 
+    /// Whether the start card is up, and whether the tab takes no keys.
+    #[cfg(test)]
+    pub(crate) fn waits_for_test(&self) -> (bool, bool) {
+        (matches!(self.phase, Phase::Start), self.view_only)
+    }
+
     fn address(&self) -> String {
+        if let Some(s) = &self.screen {
+            return s.what.clone();
+        }
         if self.host.contains(':') {
             format!("[{}]:{}", self.host, self.port)
         } else {
@@ -731,9 +780,22 @@ impl VncView {
 
     /// What the close confirmation names.
     pub fn close_label(&self) -> String {
+        if let Some(s) = &self.screen {
+            return format!("{} (VNC, {})", s.what, s.server); // l10n: not-ui names
+        }
         match &self.via {
             Some(v) => format!("{} through {v} (VNC)", self.address()),
             None => format!("{} (VNC)", self.address()),
+        }
+    }
+
+    /// For the list of last connections (SESS-112).
+    pub(crate) fn link_now(&self) -> crate::workspace::last_view::LinkNow {
+        use crate::workspace::last_view::LinkNow;
+        match self.phase {
+            Phase::Connected => LinkNow::Up,
+            Phase::Ended { .. } => LinkNow::Broken,
+            _ => LinkNow::Quiet,
         }
     }
 
@@ -841,7 +903,11 @@ impl VncView {
     }
 
     /// Ends the attempt with `card`. The typed password is wiped and no answer is carried any further.
-    fn end(&mut self, card: Card, detail: Option<String>, cx: &mut Context<Self>) {
+    fn end(&mut self, mut card: Card, detail: Option<String>, cx: &mut Context<Self>) {
+        if self.screen.is_some() {
+            // There is no saved session to edit and no address for another program.
+            (card.buttons).retain(|b| !matches!(b, Button::EditSession | Button::SystemClient));
+        }
         if let Some(s) = &mut self.session {
             s.disconnect();
         }
@@ -1018,6 +1084,12 @@ impl VncView {
         self.ssh_for_test = Some((program, limits));
     }
 
+    /// Tests: shown to the user and past "Connect to …?".
+    #[cfg(test)]
+    pub(crate) fn shown_and_dialled(&self) -> bool {
+        self.visible && !matches!(self.phase, Phase::Start)
+    }
+
     /// Tests: whether this install counts as portable.
     #[cfg(all(test, unix))]
     pub(crate) fn set_portable_for_test(&mut self, portable: bool) {
@@ -1043,14 +1115,14 @@ impl VncView {
         if v.ssh.proxy.is_some() || !v.ssh.proxy_command.is_empty() {
             return Err(TunnelEnd::ViaProxied);
         }
-        if v.ssh.ask_sign_in {
+        if v.ssh.ask_sign_in || crate::connect::seen_once(v).is_err() {
             return Err(TunnelEnd::ViaAsks);
         }
         let jump = v.jump.as_deref().is_some_and(|j| !j.trim().is_empty());
         if let Some(w) = policy::jump_refused(cfg!(windows), self.portable(), jump) {
             return Err(TunnelEnd::ViaJump(w));
         }
-        Ok(SshVia::from_entry(v))
+        SshVia::from_entry(v).map_err(|_| TunnelEnd::ViaAsks)
     }
 
     /// Spawns ssh, then the helper speaking through it, then the relay between them (review VNC-TUNNEL-R1 M4).
@@ -1117,9 +1189,33 @@ impl VncView {
         Ok((pipe, tunnel))
     }
 
-    /// Starts a tunnelled attempt now.
+    /// Starts the helper and, on a thread of its own, the console it speaks through.
+    fn open_screen(&self, s: &Screen, request: &Request) -> Result<(Box<dyn Pipe>, Way), Card> {
+        let (pipe, relay) = self.spawn_relayed(request)?;
+        let wake = self.wake.clone();
+        let link = ConsoleLink::start(
+            s.open.clone(),
+            relay,
+            Box::new(move || {
+                let _ = wake.unbounded_send(());
+            }),
+        )
+        .map_err(|e| screen_card(e.to_string()))?;
+        Ok((pipe, Way::Console(link)))
+    }
+
+    /// The bytes go through the app: through `ssh` or a console.
+    fn relayed(&self) -> bool {
+        self.carrier.is_some() || self.screen.is_some()
+    }
+
+    /// Starts a relayed attempt now.
     fn launch(&mut self, request: Request, sequence: Sequence, cx: &mut Context<Self>) {
-        match self.open_tunnel(&request) {
+        let opened = match &self.screen {
+            Some(s) => self.open_screen(s, &request),
+            None => (self.open_tunnel(&request)).map(|(pipe, t)| (pipe, Way::Ssh(t))),
+        };
+        match opened {
             Ok((pipe, tunnel)) => {
                 self.session = Some(Session::new(pipe, sequence));
                 self.tunnel = Some(tunnel);
@@ -1195,6 +1291,15 @@ impl VncView {
     /// The tunnel decided the end (review VNC-TUNNEL-R2 S1, S2): its card replaces whatever the helper reports, and
     /// the helper is stopped. Read before the helper's events. `true` when the attempt ended here.
     fn tunnel_ended(&mut self, cx: &mut Context<Self>) -> bool {
+        if let Some(Way::Console(l)) = &self.tunnel {
+            let why = match l.end() {
+                None | Some(End::Closed) => return false,
+                Some(End::NotOpened(why)) => why,
+                Some(End::Silent) => tr!("The machine's screen said nothing. Try Reconnect; if it stays so, look at its console in Proxmox itself.").into(),
+            };
+            self.end(screen_card(why), None, cx);
+            return true;
+        }
         let Some(o) = self.tunnel.as_ref().and_then(|t| t.outcome()) else {
             return false;
         };
@@ -1240,7 +1345,7 @@ impl VncView {
 
     /// Until the first server byte the card says the tunnel is opening (review VNC-TUNNEL-R1 M4).
     fn tunnel_opening(&self) -> bool {
-        self.carrier.is_some()
+        self.relayed()
             && (self.pending.is_some() || self.tunnel.as_ref().is_some_and(|t| !t.first_byte()))
     }
 
@@ -1281,7 +1386,10 @@ impl VncView {
                 });
                 self.via = Some(ssh);
             }
-            self.path = policy::path_for(self.via.as_deref().map(via_host), &self.host);
+            self.path = match self.screen {
+                Some(_) => policy::Path::TunnelLoopback,
+                None => policy::path_for(self.via.as_deref().map(via_host), &self.host),
+            };
             let target = self.address();
             if let Some(n) = &mut self.names {
                 n.target = target;
@@ -1356,6 +1464,11 @@ impl VncView {
             record,
             pin.is_some(),
         );
+        // A console has a password of its own and nothing else: a server that offers less is not the one that was asked.
+        let allowed = match self.screen {
+            Some(_) => allowed & myxterm_vnc::proto::allowed::VNC_AUTH,
+            None => allowed,
+        };
         // Review VNC-TUNNEL-GATE B6: a retry keeps the route it retries; a session whose route was edited since (a
         // tunnel added or removed) starts nothing until Reconnect reads the new one.
         if !matches!(how, Attempt::New { .. })
@@ -1389,11 +1502,15 @@ impl VncView {
             }
             // Through a tunnel the helper gets no address at all, only the name its certificate must carry (review
             // VNC-TUNNEL-R1 M2).
-            None if self.carrier.is_some() => Request {
+            None if self.relayed() => Request {
                 transport: Transport::Relay,
                 host: String::new(),
                 port: 0,
-                tls_name: self.host.clone(),
+                // A console speaks no TLS of its own, so its engine isn't told a name either.
+                tls_name: match self.screen {
+                    Some(_) => "console".into(), // l10n: not-ui a name nobody checks
+                    None => self.host.clone(),
+                },
                 allowed,
                 max_width: MAX_SIDE,
                 max_height: MAX_SIDE,
@@ -1422,7 +1539,7 @@ impl VncView {
         };
         // ssh starts exactly when the helper is told to speak through it: a direct request under a tunnel (or the
         // reverse) is never spawned.
-        if (request.transport == Transport::Relay) != self.carrier.is_some() {
+        if (request.transport == Transport::Relay) != self.relayed() {
             self.end(route_changed_card(), None, cx);
             cx.notify();
             return;
@@ -1461,7 +1578,7 @@ impl VncView {
             path: self.path,
         };
         let sequence = Sequence::new(request.clone(), route);
-        if self.carrier.is_some() {
+        if self.relayed() {
             self.phase = Phase::Connecting(Stage::Connecting);
             self.remote = (0, 0);
             self.focus_card = true;
@@ -1612,6 +1729,9 @@ impl VncView {
                 self.focus_card = true;
             }
             Event::NeedPassword { kind, .. } => {
+                if self.screen.is_some() {
+                    return self.screen_password(kind, cx);
+                }
                 let q = self.question();
                 self.asking = q;
                 self.phase = Phase::Password(kind);
@@ -1918,6 +2038,24 @@ impl VncView {
         cx.notify();
     }
 
+    /// The console's own password answers for the user: it came with the console and is good for nothing else.
+    fn screen_password(&mut self, kind: CredentialKind, cx: &mut Context<Self>) {
+        let secret = match &self.tunnel {
+            Some(Way::Console(l)) if kind == CredentialKind::Password => l.password(),
+            _ => None,
+        };
+        let sent = (secret.and_then(Secret::new))
+            .zip(self.session.as_mut())
+            .is_some_and(|(p, s)| s.credentials(None, p).is_ok());
+        if !sent {
+            let why = tr!("The console asks for another sign-in than the server announced.");
+            return self.end(screen_card(why.into()), None, cx);
+        }
+        self.phase = Phase::Connecting(Stage::Authenticating);
+        let _ = self.drain.unbounded_send(());
+        cx.notify();
+    }
+
     /// "Always trust for this host and port" (`save`): pin it (first use only) and connect again with exactly that
     /// certificate. "Trust once": the same attempt, nothing written; the next connection asks again.
     fn trust(&mut self, save: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -2159,12 +2297,25 @@ impl VncView {
         }
     }
 
+    /// The Enter that gave this desktop the keyboard is still down: its repeats are not typed there.
+    fn capture_key_repeats(&mut self, k: &Keystroke) -> bool {
+        let repeats = k.key == "enter"
+            && (self.captured_by.as_mut()).is_some_and(|a| !a.pressed(Instant::now()));
+        if !repeats {
+            self.captured_by = None;
+        }
+        repeats
+    }
+
     fn intercept(&mut self, k: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !self.captured || !self.input_on() || !self.focus.is_focused(window) {
             return false;
         }
         if self.marked.is_some() {
             return false;
+        }
+        if self.capture_key_repeats(k) {
+            return true;
         }
         self.keyboard.note_down(&k.key);
         if is_release_chord(k) {
@@ -2293,6 +2444,7 @@ impl VncView {
         match &self.phase {
             Phase::Connected if !self.captured && key == "enter" && self.input_on() => {
                 self.capture(window, cx);
+                self.captured_by = Some(crate::held_key::Again::new(Instant::now()));
                 cx.stop_propagation();
             }
             Phase::Password(_) if key == "enter" && !self.on_card_button(window) => {
@@ -2313,6 +2465,7 @@ impl VncView {
     }
 
     fn key_up(&mut self, ev: &KeyUpEvent, window: &mut Window, _: &mut Context<Self>) {
+        self.captured_by = None;
         if !self.captured
             || self.marked.is_some()
             || !self.input_on()
@@ -2336,6 +2489,21 @@ impl VncView {
             let out = self.keyboard.modifiers_changed(mods(&ev.modifiers));
             self.send(&out);
         }
+    }
+
+    /// "Type the clipboard" may send keys here now (never to a view-only tab).
+    pub(crate) fn can_type(&self) -> bool {
+        self.input_on()
+    }
+
+    /// One character as key presses, whoever has the keyboard. False: not sent.
+    pub(crate) fn type_char(&mut self, ch: char) -> bool {
+        let ok = self.can_type();
+        if ok {
+            let out = self.keyboard.typed(ch);
+            self.send(&out);
+        }
+        ok
     }
 
     fn takes_text(&self) -> bool {
@@ -2463,6 +2631,69 @@ impl VncView {
     }
 }
 
+/// How the helper's bytes reach the VNC server when it has no socket of its own.
+enum Way {
+    Ssh(RelayTunnel),
+    Console(ConsoleLink),
+}
+
+impl Way {
+    fn outcome(&self) -> Option<Outcome> {
+        match self {
+            Way::Ssh(t) => t.outcome(),
+            Way::Console(_) => None,
+        }
+    }
+
+    fn first_byte(&self) -> bool {
+        match self {
+            Way::Ssh(t) => t.first_byte(),
+            Way::Console(l) => l.first_byte(),
+        }
+    }
+
+    fn mark_ending(&self) {
+        match self {
+            Way::Ssh(t) => t.mark_ending(),
+            Way::Console(l) => l.mark_ending(),
+        }
+    }
+
+    fn lines(&self) -> Vec<String> {
+        match self {
+            Way::Ssh(t) => t.lines(),
+            Way::Console(_) => Vec::new(),
+        }
+    }
+
+    /// The clean end. What it returns is waited for before the next `ssh`; consoles don't need that.
+    fn close(self, limits: Limits) -> Option<std::thread::JoinHandle<()>> {
+        match self {
+            Way::Ssh(t) => t.close(limits),
+            Way::Console(l) => {
+                l.close();
+                None
+            }
+        }
+    }
+
+    fn stop(self) -> Option<std::thread::JoinHandle<()>> {
+        match self {
+            Way::Ssh(t) => t.stop(),
+            Way::Console(_) => None,
+        }
+    }
+}
+
+/// There is no console. `why` says so in words.
+fn screen_card(why: String) -> Card {
+    ended_card(
+        tr!(ctx = "card title", "Can't connect"),
+        why,
+        &[Button::Reconnect, Button::Close],
+    )
+}
+
 fn vnc_button(b: MouseButton) -> Option<u8> {
     match b {
         MouseButton::Left => Some(mouse_button::LEFT),
@@ -2510,7 +2741,7 @@ fn engine_missing_card() -> Card {
 /// §5).
 const VIA_PLATE_CHARS: usize = 24;
 
-fn cut(s: &str, n: usize) -> String {
+pub(crate) fn cut(s: &str, n: usize) -> String {
     if s.chars().count() > n {
         s.chars().take(n - 1).collect::<String>() + "\u{2026}"
     } else {
@@ -2537,18 +2768,33 @@ fn tunnel_end(f: SshFailure, status: Option<i32>) -> TunnelEnd {
     }
 }
 
-fn button_face(b: Button) -> (&'static str, ButtonKind) {
+/// `beside_no_tls`: the card also offers "Connect without TLS…", a safety text: then every button of it is one, so
+/// the card never mixes languages.
+fn button_face(b: Button, beside_no_tls: bool) -> (&'static str, ButtonKind) {
     match b {
-        Button::Disconnect => (
-            tr!(button, ctx = "remote desktop", "Disconnect"),
-            ButtonKind::Secondary,
-        ),
-        Button::Close => (
+        Button::Close if beside_no_tls => (
             tr!(button, ctx = "card button", "Close"),
             ButtonKind::Secondary,
         ),
-        Button::Reconnect => (
+        Button::Reconnect if beside_no_tls => (
             tr!(button, ctx = "card button", "Reconnect"),
+            ButtonKind::Secondary,
+        ),
+        Button::EditSession if beside_no_tls => (
+            tr!(button, ctx = "card button", "Edit session…"),
+            ButtonKind::Secondary,
+        ),
+        Button::SystemClient if beside_no_tls => (
+            tr!(button, ctx = "card button", "Open in system VNC app"),
+            ButtonKind::Ghost,
+        ),
+        Button::Disconnect => (
+            tr!(ctx = "remote desktop", "Disconnect"),
+            ButtonKind::Secondary,
+        ),
+        Button::Close => (tr!(ctx = "remote desktop", "Close"), ButtonKind::Secondary),
+        Button::Reconnect => (
+            tr!(ctx = "remote desktop", "Reconnect"),
             ButtonKind::Secondary,
         ),
         Button::ReconnectLarger => (
@@ -2696,11 +2942,13 @@ impl VncView {
                     )
                 });
         }
-        let buttons = card_buttons(self.prod, card)
+        let shown = card_buttons(self.prod, card);
+        let no_tls = shown.contains(&Button::ConnectWithoutTls);
+        let buttons = shown
             .into_iter()
             .enumerate()
             .map(|(i, b)| {
-                let (label, kind) = button_face(b);
+                let (label, kind) = button_face(b, no_tls);
                 self.card_button(
                     i,
                     label,
@@ -2783,7 +3031,7 @@ impl VncView {
     fn connecting_card(&self, s: Stage, cx: &mut Context<Self>) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            tr!(button, ctx = "card button", "Cancel"),
+            tr!(ctx = "connecting card", "Cancel"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -2794,6 +3042,10 @@ impl VncView {
             .gap_2()
             .child(chrome::note(
                 match &self.names {
+                    None if self.screen.is_some() && self.tunnel_opening() => tr!(
+                        "Asking {server} for the console\u{2026}",
+                        server = self.screen.as_ref().map_or("", |s| s.server.as_str())
+                    ),
                     Some(n) if self.tunnel_opening() => {
                         tr!("Opening the SSH tunnel through “{via}”…", via = n.via)
                     }
@@ -3077,7 +3329,7 @@ impl VncView {
     ) -> gpui::Div {
         let buttons = vec![self.card_button(
             0,
-            tr!(button, ctx = "remote desktop", "Disconnect"),
+            tr!(button, ctx = "card button", "Disconnect"),
             ButtonKind::Secondary,
             |this, _, cx| this.disconnect(cx),
             cx,
@@ -3095,13 +3347,9 @@ impl VncView {
                 color::ERROR,
             ))
             .child(
-                chrome::note(
-                    tr!(
-                        "Trusted: {fingerprint}",
-                        fingerprint = myxterm_tlstrust::fingerprint_hex(pinned)
-                    ),
-                    color::TEXT_TERTIARY,
-                )
+                chrome::note("", color::TEXT_TERTIARY).child(crate::rdp_view::fingerprint_text(
+                    &trusted(&myxterm_tlstrust::fingerprint_hex(pinned)),
+                ))
                 .font_family(theme::MONO_FONT),
             )
             .child(crate::rdp_view::RdpView::cert_lines(presented))
@@ -3131,6 +3379,17 @@ impl VncView {
             .as_ref()
             .is_some_and(|s| s.sequence().unencrypted());
         let connected = matches!(self.phase, Phase::Connected);
+        if let Some(s) = &self.screen {
+            let to = cut(&s.server, VIA_PLATE_CHARS);
+            return match connected {
+                true => (
+                    tr!(ctx = "security plate", "TLS to {server}", server = to),
+                    color::OK,
+                    false,
+                ),
+                false => (to, color::TEXT_TERTIARY, false),
+            };
+        }
         // Review VNC-TUNNEL-R1 §5: on a tunnel the plate says which part is encrypted, from the app's own state.
         if self.path != Path::Direct {
             let via = self
@@ -3186,7 +3445,8 @@ impl VncView {
 
     /// How the connected session signs in, in neutral text (warning colour only for no password without TLS).
     fn auth_plate(&self) -> Option<(&'static str, u32)> {
-        if !matches!(self.phase, Phase::Connected) {
+        // A console's password is nobody's: it came with it.
+        if !matches!(self.phase, Phase::Connected) || self.screen.is_some() {
             return None;
         }
         Some(match self.session.as_ref()?.sequence().auth()? {
@@ -3238,6 +3498,7 @@ impl VncView {
             None
         } else if !connected {
             match &self.phase {
+                Phase::Connecting(_) if self.screen.is_some() => None,
                 Phase::Connecting(_) if self.tunnel_opening() => {
                     Some(tr!("Opening the SSH tunnel…").to_string())
                 }
@@ -3302,7 +3563,10 @@ impl VncView {
                         .flex_none()
                         .text_size(px(12.0))
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("VNC \u{00b7} built-in"),
+                        .child(match self.screen {
+                            Some(_) => tr!(ctx = "a virtual machine", "Console"),
+                            None => "VNC \u{00b7} built-in",
+                        }),
                 )
             })
             .child(crate::workspace::plate(sec_text, sec_col, sec_warn))
@@ -3378,12 +3642,9 @@ impl VncView {
                             .on_click(cx.listener(|this, _, _, cx| this.refresh(cx))),
                     )
                     .child(
-                        strip_button(
-                            "vnc-disconnect",
-                            tr!(button, ctx = "remote desktop", "Disconnect"),
-                        )
-                        .flex_none()
-                        .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
+                        strip_button("vnc-disconnect", tr!(ctx = "remote desktop", "Disconnect"))
+                            .flex_none()
+                            .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                     );
             }
         }
@@ -3528,7 +3789,7 @@ impl VncView {
                     item(
                         3,
                         "vnc-menu-disconnect",
-                        tr!(button, ctx = "remote desktop", "Disconnect").into(),
+                        tr!(ctx = "remote desktop", "Disconnect").into(),
                     )
                     .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                 );
@@ -3666,16 +3927,7 @@ impl Render for VncView {
                     .on_scroll(cx.listener(Self::scroll))
                     .child(surface)
                     .when_some(overlay, |d, card| {
-                        d.child(
-                            div()
-                                .absolute()
-                                .inset_0()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .p_4()
-                                .child(card),
-                        )
+                        d.child(chrome::over_pane(&self.card_scroll, card))
                     }),
             )
             .children(menu)
@@ -3794,6 +4046,14 @@ impl EntityInputHandler for VncView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bug_285_unsaved_addresses_are_told_apart() {
+        let open = |id: &str| Some(id.to_string());
+        assert!(!same_session(open("").as_ref(), ""));
+        assert!(same_session(open("a").as_ref(), "a"));
+        assert!(!same_session(open("b").as_ref(), "a") && !same_session(None, "a"));
+    }
     use gpui::{Entity, TestAppContext, VisualTestContext};
     use myxterm_remote_display::supervisor::{Frame, TrySend};
     use myxterm_vnc::proto::{Command, FailPhase, Offered, allowed, connected_frame, failed_frame};
@@ -4186,6 +4446,29 @@ mod tests {
         );
         let h = lab.helper(0);
         assert!(h.sent(|c| matches!(c, Command::Pointer { buttons: 1, .. })) > 0);
+    }
+
+    /// BUG-241: the Enter that gives the desktop the keyboard, held a moment longer, isn't typed there.
+    #[gpui::test]
+    fn the_held_enter_that_captures_types_nothing(cx: &mut TestAppContext) {
+        let lab = Lab::new("held-enter");
+        let (vnc, cx) = connected(cx, &lab, false);
+        for marked in [true, false] {
+            cx.update(|_, cx| vnc.update(cx, |v, cx| v.release_keyboard(cx)));
+            sent(&vnc, cx);
+            crate::held_key::hold("enter", marked, cx);
+            assert!(cx.update(|_, cx| vnc.read(cx).captured));
+            let s = sent(&vnc, cx);
+            assert!(
+                !s.iter().any(|c| c.contains("down: true")),
+                "{marked} {s:?}"
+            );
+            cx.simulate_keystrokes("enter");
+            assert!(!sent(&vnc, cx).is_empty(), "a new press");
+            cx.simulate_event(KeyUpEvent {
+                keystroke: Keystroke::parse("enter").expect("key"),
+            });
+        }
     }
 
     /// The two presses go through the strip's own button (review VNC-VIEW-R1 M7); View only is there for every tab.
@@ -5448,5 +5731,312 @@ mod tests {
         assert_eq!(lab.request(0).allowed, allowed::ALL);
         assert_eq!(cx.update(|_, cx| vnc.read(cx).path), policy::Path::Direct);
         assert_eq!(cx.update(|_, cx| vnc.read(cx).via.clone()), None);
+    }
+
+    /// A made-up server with a running machine "web"; its VNC server says `RFB` first.
+    #[cfg(unix)]
+    fn console_server() -> myxterm_virt::fake::Fake {
+        myxterm_virt::fake::fake(|what| match what {
+            w if w.contains("/status/current") => {
+                (200, r#"{"data":{"name":"web","status":"running"}}"#.into())
+            }
+            w if w.contains("/vncproxy?") => (
+                200,
+                r#"{"data":{"port":5901,"ticket":"PVEVNC:1","password":"p4ss"}}"#.into(),
+            ),
+            w if w.contains("/vncwebsocket?") => (101, "RFB 003.008\n".into()),
+            _ => (404, String::new()),
+        })
+    }
+
+    /// `opens`: how often a console was asked for. A name other than "web" isn't there any more.
+    #[cfg(unix)]
+    fn console_view<'a>(
+        cx: &'a mut TestAppContext,
+        lab: &Lab,
+        server: &myxterm_virt::fake::Fake,
+        name: &'static str,
+        prod: bool,
+    ) -> (
+        Entity<VncView>,
+        Arc<std::sync::atomic::AtomicUsize>,
+        &'a mut VisualTestContext,
+    ) {
+        cx.executor().allow_parking();
+        let guest = myxterm_virt::fake::inventory(
+            r#"{"data":[{"type":"qemu","node":"pve-1","vmid":165,"name":"web","status":"running"}]}"#,
+        )
+        .guests[0]
+            .id
+            .clone();
+        let (addr, pin) = (server.addr, server.pin);
+        let opens = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = opens.clone();
+        let screen = Screen {
+            what: "VM 165 \u{b7} web".into(),
+            server: "lab".into(),
+            open: Arc::new(move || {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let at = myxterm_virt::At {
+                    kind: myxterm_virt::Kind::Proxmox,
+                    host: myxterm_virt::fake::HOST.into(),
+                    port: 8006,
+                    trust: myxterm_tlstrust::Trust::Platform,
+                    pin: Some(pin),
+                    connect_to: Some(addr),
+                };
+                let secret = "0".repeat(36);
+                let token = myxterm_virt::Token::new("ops@pve!myxterm", &secret).expect("a token");
+                (myxterm_virt::Client::new(at, token).console(&guest, name))
+                    .map_err(|_| "it is another one".to_owned())
+            }),
+        };
+        let mut e = entry(prod);
+        e.id = String::new();
+        let dial = lab.dial();
+        cx.update(|cx| cx.bind_keys(crate::key_bindings()));
+        let (host, cx) = cx.add_window_view(move |window, cx| Host {
+            vnc: cx.new(|cx| VncView::screen(&e, screen, Some(dial), window, cx)),
+        });
+        cx.simulate_resize(gpui::size(px(1280.0), px(720.0)));
+        let vnc = host.read_with(cx, |h, _| h.vnc.clone());
+        cx.update(|window, cx| {
+            window.activate_window();
+            window.focus(&vnc.focus_handle(cx), cx);
+        });
+        cx.run_until_parked();
+        (vnc, opens, cx)
+    }
+
+    #[cfg(unix)]
+    fn opened(vnc: &Entity<VncView>, cx: &mut VisualTestContext) {
+        until(vnc, cx, "the machine's first words", |v| {
+            v.tunnel.as_ref().is_some_and(|t| t.first_byte())
+        });
+    }
+
+    /// VIRT-001: the engine gets no address and speaks nothing but the console's own sign-in, which nobody types; the
+    /// plate names the server, and closing the tab ends the way to the machine.
+    #[cfg(unix)]
+    #[gpui::test]
+    fn a_console_signs_in_by_itself_and_names_its_server(cx: &mut TestAppContext) {
+        let (lab, server) = (Lab::new("console"), console_server());
+        let (vnc, _, cx) = console_view(cx, &lab, &server, "web", false);
+        show(&vnc, cx, true);
+        opened(&vnc, cx);
+        let r = lab.request(0);
+        assert_eq!(
+            (r.transport, r.host.as_str(), r.tls_name.as_str()),
+            (Transport::Relay, "", "console")
+        );
+        assert_eq!((r.allowed, r.pin), (allowed::VNC_AUTH, None));
+        let h = lab.helper(0);
+        feed(
+            &h,
+            &vnc,
+            cx,
+            [offer(security::VNC_AUTH, &[security::VNC_AUTH])],
+        );
+        feed(&h, &vnc, cx, [asks(CredentialKind::Password)]);
+        assert!(!matches!(phase(&vnc, cx), Phase::Password(_)));
+        let sent: Vec<String> = (h.sent.borrow().iter())
+            .filter_map(|c| match c {
+                Command::Credentials {
+                    user: None,
+                    password,
+                    ..
+                } => Some(password.expose().to_owned()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sent, ["p4ss"]);
+        feed(&h, &vnc, cx, [up(Auth::VncAuth)]);
+        assert!(matches!(phase(&vnc, cx), Phase::Connected));
+        vnc.read_with(cx, |v, _| {
+            assert_eq!(v.security_plate().0, "TLS to lab");
+            assert_eq!(v.close_label(), "VM 165 \u{b7} web (VNC, lab)");
+        });
+        assert!(lab.recorded().is_none());
+        let console = cx.update(|_, cx| vnc.read(cx).relays_for_test.borrow()[0].clone());
+        drop(vnc);
+        cx.deactivate_window();
+        cx.update(|window, _| window.remove_window());
+        cx.run_until_parked();
+        assert!(h.stopped.get());
+        console.wire().helper_gone();
+        for _ in 0..1000 {
+            if server.open.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("the way to the machine is still open");
+    }
+
+    /// By hand, with a real server and a built engine: MYX_PVE_HOST, MYX_PVE_TOKEN, MYX_PVE_SECRET, MYX_PVE_CONSOLE (the
+    /// numbers of running guests), MYXTERM_VNC_ENGINE, MYX_SHOTS (a folder for what the screens show). Types one line
+    /// into each: only for guests that are there for tests, and that stand still at a prompt which shows what is typed.
+    #[cfg(unix)]
+    #[gpui::test]
+    #[ignore = "needs a Proxmox server: MYX_PVE_HOST"]
+    fn lab_a_real_console_is_drawn_and_takes_keys(cx: &mut TestAppContext) {
+        use myxterm_virt as virt;
+        cx.executor().allow_parking();
+        cx.update(|cx| cx.bind_keys(crate::key_bindings()));
+        let var = |n: &str| std::env::var(n).unwrap_or_else(|_| panic!("{n}"));
+        let client = |pin| {
+            let at = virt::At {
+                kind: virt::Kind::Proxmox,
+                host: var("MYX_PVE_HOST"),
+                port: virt::PROXMOX_PORT,
+                trust: myxterm_tlstrust::Trust::Platform,
+                pin,
+                connect_to: None,
+            };
+            let token = virt::Token::new(&var("MYX_PVE_TOKEN"), &var("MYX_PVE_SECRET"));
+            virt::Client::new(at, token.expect("a token"))
+        };
+        let Err(virt::Trouble::Untrusted(now)) = client(None).inventory() else {
+            panic!("its own certificate")
+        };
+        let pin = Some(virt::CertPin(now.sha256));
+        let all = client(pin).inventory().expect("the list").guests;
+        for number in var("MYX_PVE_CONSOLE").split_whitespace() {
+            let g = (all.iter()).find(|g| g.id.number().to_string() == number);
+            let g = g.expect("there").clone();
+            let c = client(pin);
+            let screen = Screen {
+                what: number.into(),
+                server: "lab".into(),
+                open: Arc::new(move || c.console(&g.id, &g.name).map_err(|e| format!("{e:?}"))),
+            };
+            let e = entry(false);
+            let (host, cx) = cx.add_window_view(move |window, cx| Host {
+                vnc: cx.new(|cx| VncView::screen(&e, screen, None, window, cx)),
+            });
+            let vnc = host.read_with(cx, |h, _| h.vnc.clone());
+            let start = Instant::now();
+            show(&vnc, cx, true);
+            let shot = |n: &str, cx: &mut VisualTestContext| {
+                let deadline = Instant::now() + Duration::from_secs(3);
+                while Instant::now() < deadline {
+                    cx.update(|_, cx| vnc.update(cx, |v, cx| v.pump(cx)));
+                    cx.run_until_parked();
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                let (w, h, px) = vnc
+                    .read_with(cx, |v, _| {
+                        let s = v.session.as_ref().expect("connected");
+                        s.with_framebuffer(|fb| (fb.width(), fb.height(), fb.data().to_vec()))
+                    })
+                    .expect("a picture");
+                let px: Vec<u8> = (px.as_chunks::<4>().0.iter())
+                    .flat_map(|[b, g, r, _]| [*r, *g, *b, 255])
+                    .collect();
+                let file =
+                    std::path::Path::new(&var("MYX_SHOTS")).join(format!("{number}-{n}.png"));
+                let img = image::RgbaImage::from_raw(w.into(), h.into(), px.clone());
+                img.expect("its size").save(file).expect("saved");
+                println!(
+                    "{number} {n}: {w} x {h}, {:?} since the start",
+                    start.elapsed()
+                );
+                px
+            };
+            let steps = RefCell::new(String::new());
+            until(&vnc, cx, "connected", |v| {
+                // Every step once: where it stops says what is wrong.
+                let first = v.tunnel.as_ref().is_some_and(|t| t.first_byte());
+                let now = format!("{:?}, the machine spoke: {first}", v.phase);
+                if *steps.borrow() != now {
+                    println!("{number}: {:?} {now}", start.elapsed());
+                    *steps.borrow_mut() = now;
+                }
+                assert!(!matches!(v.phase, Phase::Ended { .. }));
+                matches!(v.phase, Phase::Connected) && v.remote.0 > 0
+            });
+            // The first Enter only takes control; it isn't sent.
+            cx.update(|window, cx| {
+                window.activate_window();
+                window.focus(&vnc.focus_handle(cx), cx);
+            });
+            cx.simulate_keystrokes("enter");
+            assert!(vnc.read_with(cx, |v, _| v.captured), "in control");
+            // More than a blinking cursor (9 x 16 pixels).
+            let typed = |a: &[u8], b: &[u8]| {
+                let (a, b) = (a.as_chunks::<4>().0, b.as_chunks::<4>().0);
+                let n = a.iter().zip(b).filter(|(a, b)| a != b).count();
+                println!("{number}: {n} pixels differ");
+                n > 144 || a.len() != b.len()
+            };
+            let before = shot("before", cx);
+            for key in ["m", "x", "enter"] {
+                cx.simulate_keystrokes(key);
+            }
+            let mut now = shot("after", cx);
+            assert!(typed(&before, &now), "the keys arrived");
+            // MYX_IDLE: seconds nobody touches it; then it must still take a key (review PROXMOX_CONSOLE_R1 S6).
+            if let Some(idle) = std::env::var("MYX_IDLE").ok().and_then(|s| s.parse().ok()) {
+                let until = Instant::now() + Duration::from_secs(idle);
+                while Instant::now() < until {
+                    cx.update(|_, cx| vnc.update(cx, |v, cx| v.pump(cx)));
+                    cx.run_until_parked();
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                assert!(matches!(phase(&vnc, cx), Phase::Connected));
+                let idle = shot("idle", cx);
+                println!("{number}: changed by itself: {}", typed(&now, &idle));
+                now = idle;
+                for key in ["i", "d", "enter"] {
+                    cx.simulate_keystrokes(key);
+                }
+                assert!(typed(&now, &shot("key", cx)), "a key after it");
+            }
+            show(&vnc, cx, false);
+            cx.update(|window, _| window.remove_window());
+            cx.run_until_parked();
+        }
+    }
+
+    /// No console: the card says why, offers no session to edit and no other program, and Reconnect asks anew.
+    #[cfg(unix)]
+    #[gpui::test]
+    fn without_a_console_the_card_says_why(cx: &mut TestAppContext) {
+        let (lab, server) = (Lab::new("no-console"), console_server());
+        let (vnc, opens, cx) = console_view(cx, &lab, &server, "db", false);
+        show(&vnc, cx, true);
+        let ended = |v: &VncView| matches!(v.phase, Phase::Ended { .. });
+        until(&vnc, cx, "the card", ended);
+        let (card, _) = ended_card_of(&vnc, cx);
+        assert_eq!(card.body, "it is another one");
+        assert_eq!(card.buttons, [Button::Reconnect, Button::Close]);
+        press_enter(cx);
+        until(&vnc, cx, "the second try", |v| {
+            ended(v) && opens.load(std::sync::atomic::Ordering::SeqCst) == 2
+        });
+    }
+
+    /// A PROD machine: nothing is asked before the second press; a server that wants a user name is not answered.
+    #[cfg(unix)]
+    #[gpui::test]
+    fn a_production_console_waits_and_only_its_own_password_is_given(cx: &mut TestAppContext) {
+        let (lab, server) = (Lab::new("prod-console"), console_server());
+        let (vnc, opens, cx) = console_view(cx, &lab, &server, "web", true);
+        show(&vnc, cx, true);
+        press_enter(cx);
+        assert_eq!(opens.load(std::sync::atomic::Ordering::SeqCst), 0);
+        cx.executor().advance_clock(Duration::from_secs(1));
+        press_enter(cx);
+        opened(&vnc, cx);
+        let h = lab.helper(0);
+        feed(
+            &h,
+            &vnc,
+            cx,
+            [offer(security::VNC_AUTH, &[security::VNC_AUTH])],
+        );
+        feed(&h, &vnc, cx, [asks(CredentialKind::UserPassword)]);
+        assert_eq!(h.sent(|c| matches!(c, Command::Credentials { .. })), 0);
+        assert!(matches!(phase(&vnc, cx), Phase::Ended { .. }));
     }
 }

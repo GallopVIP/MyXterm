@@ -7615,7 +7615,7 @@ tgt = '''Un bureau distant sur plusieurs écrans sous Linux ; aujourd’hui sur
 pages = ["roadmap"]
 fact = true
 src = '''VNC: clipboard, file transfer and a remembered password <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
-tgt = '''VNC : presse-papiers, transfert de fichiers et mot de passe mémorisé <span class="st st-in_progress">in progress</span> <span class="id">PROTO-004</span>'''
+tgt = '''VNC : presse-papiers, transfert de fichiers et mot de passe mémorisé <span class="st st-in_progress">en cours</span> <span class="id">PROTO-004</span>'''
 
 [segments.81c351003184]
 pages = ["roadmap"]
@@ -7627,7 +7627,7 @@ tgt = '''Les mots de passe de 1Password, Bitwarden ou KeePassXC à la connexion�
 pages = ["roadmap"]
 fact = true
 src = '''AI agents over MCP on Windows; today it is a preview on macOS and Linux <span class="st st-in_progress">in progress</span> <span class="id">MCP-001</span>'''
-tgt = '''Agents IA via MCP sous Windows ; aujourd’hui, c’est une préversion sur macOS et Linux <span class="st st-in_progress">in progress</span> <span class="id">MCP-001</span>'''
+tgt = '''Agents IA via MCP sous Windows ; aujourd’hui, c’est une préversion sur macOS et Linux <span class="st st-in_progress">en cours</span> <span class="id">MCP-001</span>'''
 
 [segments.431d6b8b3d24]
 pages = ["roadmap"]
@@ -7767,11 +7767,11 @@ fact = true
 src = "Containers and virtualisation"
 tgt = "Conteneurs et virtualisation"
 
-[segments.1da0755e451d]
+[segments.73364f0a23b5]
 pages = ["roadmap"]
 fact = true
-src = '''Proxmox, Hyper-V and VMware: inventory and consoles <span class="st st-planned">planned</span> <span class="id">VIRT-001</span>'''
-tgt = '''Proxmox, Hyper-V et VMware&nbsp;: inventaire et consoles <span class="st st-planned">prévu</span> <span class="id">VIRT-001</span>'''
+src = '''Proxmox, Hyper-V and VMware: inventory and consoles <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
+tgt = '''Proxmox, Hyper-V et VMware&nbsp;: inventaire et consoles <span class="st st-in_progress">en cours</span> <span class="id">VIRT-001</span>'''
 
 [segments.61d2afe23499]
 pages = ["roadmap"]
@@ -16443,11 +16443,11 @@ fact = true
 src = "Feature status by ID"
 tgt = "État des fonctions par ID"
 
-[segments.11a82d1c07d7]
+[segments.6d10fec64d44]
 pages = ["docs/features"]
 fact = true
-src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">a7e02168</code>. The repository can be more current than this page.'''
-tgt = '''Sources : <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (chiffres générés) et <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (chaque fonction, avec ses critères d’acceptation), générés au commit <code class="features-commit">a7e02168</code>. Le dépôt peut être plus à jour que cette page.'''
+src = '''Sources: <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (generated numbers) and <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (every feature, with acceptance criteria), rendered at commit <code class="features-commit">c4cb1774</code>. The repository can be more current than this page.'''
+tgt = '''Sources : <a href="https://github.com/adramelech/MyXterm/blob/main/docs/PROJECT_STATUS.md">docs/PROJECT_STATUS.md</a> (chiffres générés) et <a href="https://github.com/adramelech/MyXterm/blob/main/docs/features.toml">docs/features.toml</a> (chaque fonction, avec ses critères d’acceptation), générés au commit <code class="features-commit">c4cb1774</code>. Le dépôt peut être plus à jour que cette page.'''
 
 [segments.b1e9514e0b9b]
 pages = ["docs/features"]
@@ -17391,11 +17391,11 @@ fact = true
 src = "Runbooks: Markdown notes per session/folder with runnable snippet blocks (send via paste guard or Run-on-N, never auto-run)"
 tgt = "Runbooks&nbsp;: notes Markdown par session ou dossier avec des blocs d’extraits exécutables (envoyés par la protection du collage ou par Run on N, jamais lancés automatiquement)"
 
-[segments.d717ee9245e6]
+[segments.e32016bb4ab5]
 pages = ["docs/features"]
 fact = true
-src = '''containers <span class="muted small">(2: 1 in progress, 1 planned)</span>'''
-tgt = '''containers <span class="muted small">(2 : 1 en cours, 1 prévue)</span>'''
+src = '''containers <span class="muted small">(2: 2 in progress)</span>'''
+tgt = '''containers <span class="muted small">(2 : 2 en cours)</span>'''
 
 [segments.9feb657e90d1]
 pages = ["docs/features"]

@@ -9,26 +9,37 @@
 // The PTY tap's one unsafe forwarding lives in its own crate (`myxterm-pty-tap`), so this crate forbids unsafe.
 #![forbid(unsafe_code)]
 
+pub mod alerts;
+pub mod copy_mode;
 pub mod end;
 pub mod export;
 pub mod fd_limit;
 mod feed;
 mod filter;
+#[cfg(any(windows, test))]
+mod find_program;
+mod grid;
+pub mod hints;
 pub mod keys;
 pub mod links;
+mod long_lines;
 pub mod marks;
 pub mod mouse;
 mod notice;
 mod osc7;
 pub mod osc_filter;
+pub mod paced;
 mod palette;
 mod search;
 mod stream;
 mod tee;
+mod times;
 
 pub use feed::Feeder;
 pub use filter::{OutputFilter, RawWriter};
+pub use grid::{Grid, MAX_COLS, MAX_ROWS};
 pub use links::{LinkAction, LinkTable, Why};
+pub use long_lines::Sideways;
 pub use marks::{ExitStatus, RowMark};
 pub use notice::{ClipboardRequest, MAX_TITLE_CHARS, Notice, NoticeInbox, NoticeSet, Recv};
 pub use osc7::{
@@ -42,8 +53,12 @@ pub use search::{
     FindStatus, GridPoint, MAX_MATCHES, MAX_QUERY_LEN, SearchError, SearchMatch, SearchOptions,
     SearchResults, build_pattern,
 };
-pub use stream::{INPUT_QUEUE, NoControl, READ_BUFFER, Stream, StreamControl, StreamSpec};
+pub use stream::{
+    INPUT_QUEUE, NoControl, OwnLine, Port, PortLines, READ_BUFFER, Stream, StreamControl,
+    StreamSpec,
+};
 pub use tee::{InputLock, OutputSink};
+pub use times::{LineTimes, RowTime};
 
 use alacritty_terminal::event::{Event, EventListener, WindowSize};
 use alacritty_terminal::event_loop::{EventLoop, EventLoopSender, Msg};
@@ -51,7 +66,7 @@ use alacritty_terminal::grid::{Dimensions, Scroll};
 use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::sync::FairMutex;
-use alacritty_terminal::term::cell::{Flags, Hyperlink};
+use alacritty_terminal::term::cell::{Cell, Flags, Hyperlink};
 use alacritty_terminal::term::{Config, Term, TermMode};
 use alacritty_terminal::tty;
 pub use myxterm_elevation::Token;
@@ -74,6 +89,26 @@ pub struct Command {
 }
 
 /// The environment a session's child starts with, on top of MyXterm's own (the PTY layer can only add or override).
+/// The program and its arguments. Windows: the program by its full path ([`find_program`]), PowerShell when none is named.
+#[cfg(windows)]
+fn shell_of(cmd: &Command) -> std::io::Result<Option<tty::Shell>> {
+    let name = cmd.program.as_deref().unwrap_or("powershell.exe");
+    let program = find_program::quoted(name, &find_program::folders(), find_program::there)
+        .ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("{name}: program not found"),
+            )
+        })?;
+    Ok(Some(tty::Shell::new(program, cmd.args.clone())))
+}
+
+#[cfg(not(windows))]
+fn shell_of(cmd: &Command) -> std::io::Result<Option<tty::Shell>> {
+    let shell = |p: &String| tty::Shell::new(p.clone(), cmd.args.clone());
+    Ok(cmd.program.as_ref().map(shell))
+}
+
 fn child_env(cmd: &Command) -> HashMap<String, String> {
     let mut env: HashMap<String, String> = cmd.env.iter().cloned().collect();
     let term = env
@@ -151,6 +186,10 @@ struct Listener {
     input_lock: InputLock,
     /// While a protocol owns the wire (ZMODEM), the terminal's own replies are dropped too.
     gate: Arc<filter::WireGate>,
+    /// Something else answers the program ([`Grid::no_replies`]).
+    quiet: Arc<AtomicBool>,
+    /// "Tell me when it goes quiet" hears of output here: every kind of session passes this point (TERM-145).
+    alerts: Arc<alerts::AlertSlot>,
 }
 
 /// "exit code N" or "killed by signal N" for a child's exit status.
@@ -183,6 +222,8 @@ impl EventListener for Listener {
         match event {
             Event::Wakeup => {
                 self.output.store(true, Ordering::Relaxed);
+                self.pending.outputs.fetch_add(1, Ordering::Release);
+                self.alerts.output();
                 // Edge-triggered: one notice until the UI takes the damage, however many chunks arrive.
                 if Pending::raise(&self.pending.damage) {
                     (self.notify)(Notice::Damage)
@@ -203,6 +244,7 @@ impl EventListener for Listener {
             }
             Event::Exit => (self.notify)(Notice::Exited),
             // Replies the terminal must send back to the application (DSR, DA, …).
+            Event::PtyWrite(_) if self.quiet.load(Ordering::Relaxed) => {}
             Event::PtyWrite(t) if tee::locked(&self.input_lock) || self.gate.blocks(t.len()) => {}
             Event::PtyWrite(text) => match self.sender.get() {
                 Some(ReplySink::Pty(s)) => {
@@ -254,6 +296,8 @@ pub struct SnapshotLine {
     pub runs: Vec<Run>,
     /// OSC 133 marks on this row (TERM-010): prompt row, recorded exit status.
     pub mark: RowMark,
+    /// When the line was received (TERM-123), while line times are on.
+    pub time: RowTime,
 }
 
 /// Identifies one OSC 8 link (same `id` + target = same link) for hover highlighting.
@@ -293,16 +337,30 @@ pub struct Snapshot {
     pub app_cursor: bool,
     pub bracketed_paste: bool,
     pub alt_screen: bool,
+    /// Set while long lines are shown without wrapping (TERM-146).
+    pub sideways: Option<Sideways>,
+    /// The cursor is the one of copy mode ([`copy_mode`]), wherever the view is.
+    pub copy_mode: bool,
 }
 
 /// See [`Session::capture_source`].
 #[derive(Clone)]
-pub struct CaptureSource(Arc<FairMutex<Term<Listener>>>);
+pub struct CaptureSource(Arc<FairMutex<Term<Listener>>>, Arc<long_lines::LongLines>);
 
 impl CaptureSource {
     /// Copies the scrollback or the visible screen (see [`export::capture`]).
     pub fn capture(&self, scope: export::Scope, palette: &Palette) -> export::Capture {
-        export::capture(&self.0, scope, palette)
+        export::capture_view(&self.0, scope, palette, |t| {
+            // The lines on the screen, each as a whole, and a block of their columns (TERM-146).
+            let mut long = (self.1.active(t.mode())).then(|| self.1.state())?;
+            if scope == export::Scope::Selection {
+                let block = long_lines::block(t, &long)?;
+                return Some(block.map_or_else(Vec::new, |r| long_lines::block_pieces(t, r)));
+            }
+            let view = long_lines::view(t, &mut long);
+            let (first, last) = (view.lines.first()?.first, view.lines.last()?.last);
+            Some(export::whole(t, first, last))
+        })
     }
 }
 
@@ -395,26 +453,9 @@ fn own_pty_parser() -> bool {
     std::env::var_os("MYXTERM_PTY_PARSER").is_none_or(|v| v != "alacritty")
 }
 
-/// The PTY as the event loop sees it: on Unix wrapped so OSC 7 reports and the output tee see every chunk
-/// (`myxterm-pty-tap`).
-#[cfg(unix)]
-type LoopPty = myxterm_pty_tap::TapPty<PtyObserver>;
-#[cfg(not(unix))]
-type LoopPty = myxterm_pty_tap::SettlePty;
-
-type PtyThread = std::thread::JoinHandle<(
-    EventLoop<LoopPty, Listener>,
-    alacritty_terminal::event_loop::State,
-)>;
-
 /// The session's I/O: alacritty's PTY event loop, or a stream backend's reader/writer threads.
 enum Io {
-    Pty {
-        sender: EventLoopSender,
-        /// The event loop's thread. It hands the PTY back when it ends, so the PTY (and the hang-up of the child) is
-        /// dropped only once this handle is gone too: [`Session::shut_down`] lets go of it.
-        io: Mutex<Option<PtyThread>>,
-    },
+    Pty { sender: EventLoopSender },
     Stream(stream::Handle),
 }
 
@@ -432,22 +473,36 @@ pub struct LineBeforeCursor {
     pub cells: Vec<CellPoint>,
 }
 
+/// A line being typed at a marked prompt (see [`Session::at_prompt`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtPrompt {
+    /// The cursor's cell; the row counts from the top of the live screen.
+    pub col: usize,
+    pub row: usize,
+    /// Cells from the cursor to the end of its row, its own included.
+    pub room: usize,
+    /// Something is drawn after the cursor on its row: the shell's own suggestion, a right prompt.
+    pub text_after: bool,
+}
+
 pub struct Session {
     term: Arc<FairMutex<Term<Listener>>>,
     io: Io,
-    size: Size,
+    size: Arc<grid::SizeCell>,
     /// Edge flags and latest-only slots behind the notices; shared with the listener.
     pending: Arc<Pending>,
     /// Find-bar search state (TERM-006). Lock order: `term`, then `find`.
     find: Mutex<Option<search::Find>>,
     output_since_find: Arc<AtomicBool>,
-    /// Latest OSC 7 report (TERM-011); stays empty for stream sessions and on Windows.
+    /// Latest OSC 7 report (TERM-011); stays empty for local shells on Windows.
     cwd: Arc<CwdSlot>,
     /// The child's exit status, once it exited (PTY sessions).
     exit: Arc<Mutex<Option<String>>>,
     /// Received-output observer mailbox (TERM-014); `None` where output can't be observed (Windows PTY).
     tee: Option<Arc<tee::Tee>>,
     input_lock: InputLock,
+    /// "Watch only" ([`Session::set_watch_only`]).
+    watch: AtomicBool,
     /// The PTY child's process id (PTY sessions on Unix).
     child_pid: Option<u32>,
     /// Whether the PTY child was started elevated (issue #360): read once from its own process handle when it
@@ -463,8 +518,19 @@ pub struct Session {
     feeder: Option<Arc<Mutex<Feeder>>>,
     /// OSC 8 targets behind the filter's handles; `None` where output isn't filtered (Windows local shells).
     links: Option<Arc<LinkTable>>,
+    /// Line times (TERM-123); `None` where output isn't filtered (Windows local shells).
+    times: Option<Arc<LineTimes>>,
+    /// Long commands, messages and "tell me when it goes quiet" (TERM-145).
+    alerts: Arc<alerts::AlertSlot>,
     /// The link under the pointer / keyboard focus, drawn underlined.
     hover: Mutex<Option<LinkKey>>,
+    /// Long lines without wrapping (TERM-146).
+    long: Arc<long_lines::LongLines>,
+}
+
+fn alert_slot(notify: &Notify) -> Arc<alerts::AlertSlot> {
+    let notify = notify.clone();
+    Arc::new(alerts::AlertSlot::new(move || notify(Notice::Alert)))
 }
 
 /// Reads the elevation of the shell just started (`handle`: its own process handle) and logs a failed read, which
@@ -508,6 +574,7 @@ impl Session {
         let exit = Arc::new(Mutex::new(None));
         let input_lock = InputLock::default();
         let gate = Arc::new(filter::WireGate::default());
+        let alerts = alert_slot(&notify);
         let listener = Listener {
             notify,
             sender: sender_cell.clone(),
@@ -516,14 +583,13 @@ impl Session {
             exit: exit.clone(),
             input_lock: input_lock.clone(),
             gate: gate.clone(),
+            quiet: Default::default(),
+            alerts: alerts.clone(),
         };
 
         let env = child_env(cmd);
         let options = tty::Options {
-            shell: cmd
-                .program
-                .as_ref()
-                .map(|p| tty::Shell::new(p.clone(), cmd.args.clone())),
+            shell: shell_of(cmd)?,
             working_directory: cmd.working_directory.clone(),
             drain_on_exit: true,
             env,
@@ -560,17 +626,20 @@ impl Session {
         #[cfg(unix)]
         let filter_slot = Arc::new(filter::FilterSlot::default());
         #[cfg(unix)]
-        let (feeder, links) = if own_pty_parser() {
+        let (feeder, links, times) = if own_pty_parser() {
             let links = Arc::new(LinkTable::new());
-            (
-                Some(Arc::new(Mutex::new(Feeder::new(links.clone())))),
-                Some(links),
-            )
+            let times = Arc::new(LineTimes::default());
+            let feeder = Feeder::new(links.clone())
+                .with_times(times.clone())
+                .with_alerts(alerts.clone());
+            (Some(Arc::new(Mutex::new(feeder))), Some(links), Some(times))
         } else {
-            (None, None)
+            (None, None, None)
         };
         #[cfg(not(unix))]
         let (feeder, links): (Option<Arc<Mutex<Feeder>>>, Option<Arc<LinkTable>>) = (None, None);
+        #[cfg(not(unix))]
+        let times: Option<Arc<LineTimes>> = None;
         #[cfg(unix)]
         let pty = {
             let notify = listener.notify.clone();
@@ -601,14 +670,13 @@ impl Session {
         let event_loop = EventLoop::new(term.clone(), listener, pty, true, false)?;
         let sender = event_loop.channel();
         let _ = sender_cell.set(ReplySink::Pty(sender.clone()));
-        let io = event_loop.spawn();
+        // Nobody holds the thread's handle: the thread returns the PTY, and whoever lets go of it last drops it, which
+        // waits for the child. Kept until the session closed, that was sometimes the UI thread (BUG-262).
+        drop(event_loop.spawn());
         Ok(Session {
             term,
-            io: Io::Pty {
-                sender,
-                io: Mutex::new(Some(io)),
-            },
-            size,
+            io: Io::Pty { sender },
+            size: grid::SizeCell::new(size),
             pending,
             find: Mutex::new(None),
             output_since_find,
@@ -623,7 +691,11 @@ impl Session {
             gate,
             feeder,
             links,
+            times,
+            alerts,
             hover: Mutex::new(None),
+            long: Default::default(),
+            watch: AtomicBool::new(false),
         })
     }
 
@@ -652,6 +724,8 @@ impl Session {
         let exit = Arc::new(Mutex::new(None));
         let input_lock = InputLock::default();
         let gate = Arc::new(filter::WireGate::default());
+        let alerts = alert_slot(&notify);
+        let quiet = Arc::new(AtomicBool::new(false));
         let listener = Listener {
             notify,
             sender: sender_cell.clone(),
@@ -660,6 +734,8 @@ impl Session {
             exit: exit.clone(),
             input_lock: input_lock.clone(),
             gate: gate.clone(),
+            quiet: quiet.clone(),
+            alerts: alerts.clone(),
         };
         let config = Config {
             scrolling_history: SCROLLBACK_LINES,
@@ -675,6 +751,21 @@ impl Session {
         let filter_slot = Arc::new(filter::FilterSlot::default());
         let reader_filter = filter::FilterReader::new(filter_slot.clone());
         let links = Arc::new(LinkTable::new());
+        let times = Arc::new(LineTimes::default());
+        let cwd = CwdSlot::new();
+        let osc7 = {
+            let notify = listener.notify.clone();
+            Osc7Watcher::new(cwd.clone(), Arc::new(move || notify(Notice::Cwd)))
+        };
+        let long: Arc<long_lines::LongLines> = Default::default();
+        let size_cell = grid::SizeCell::new(size);
+        let grid = Grid {
+            term: term.clone(),
+            long: long.clone(),
+            size: size_cell.clone(),
+            output: output_since_find.clone(),
+            quiet,
+        };
         let handle = stream::start(
             spec,
             term.clone(),
@@ -685,17 +776,21 @@ impl Session {
             stream::OutputSide {
                 filter: reader_filter,
                 tee: reader_tee,
+                osc7,
                 links: links.clone(),
+                times: times.clone(),
+                alerts: alerts.clone(),
+                grid,
             },
         )?;
         Ok(Session {
             term,
             io: Io::Stream(handle),
-            size,
+            size: size_cell,
             pending,
             find: Mutex::new(None),
             output_since_find,
-            cwd: CwdSlot::new(),
+            cwd,
             exit,
             tee: Some(tee),
             input_lock,
@@ -706,17 +801,40 @@ impl Session {
             gate,
             feeder: None,
             links: Some(links),
+            times: Some(times),
+            alerts,
             hover: Mutex::new(None),
+            long,
+            watch: AtomicBool::new(false),
         })
+    }
+
+    /// "Watch only" (SAFE-002): while on, nothing that comes from this side as input reaches the child or stream:
+    /// typing, pastes, mouse reports, BREAK, a transfer that starts now. The terminal's own replies still go out, or
+    /// programs that ask for the cursor's place would hang, and a transfer that runs already ends in order.
+    pub fn set_watch_only(&self, on: bool) {
+        self.watch.store(on, Ordering::Release);
+    }
+
+    fn watched(&self) -> bool {
+        self.watch.load(Ordering::Acquire)
+    }
+
+    /// Whether `bytes` of user input may go out now: the one door for all of it.
+    fn admits(&self, bytes: &[u8]) -> bool {
+        if self.watched() || tee::locked(&self.input_lock) || self.gate.blocks(bytes.len()) {
+            return false;
+        }
+        if self.long.on() && bytes.contains(&b'\r') {
+            self.long.state().sent();
+        }
+        true
     }
 
     /// Writes user input (keystrokes, paste) to the child or stream. Dropped while the input lock is set.
     pub fn write(&self, bytes: impl Into<Cow<'static, [u8]>>) {
-        if tee::locked(&self.input_lock) {
-            return;
-        }
         let bytes = bytes.into();
-        if self.gate.blocks(bytes.len()) {
+        if !self.admits(&bytes) {
             return;
         }
         match &self.io {
@@ -724,6 +842,19 @@ impl Session {
                 let _ = sender.send(Msg::Input(bytes));
             }
             Io::Stream(h) => h.write(bytes),
+        }
+    }
+
+    /// [`Session::write`] for a paste sent piece by piece ([`paced`]): `false` when nothing was taken, because input
+    /// is dropped now, the session is closed, its queue is full or the last piece is still on its way.
+    #[must_use]
+    pub fn offer(&self, bytes: Vec<u8>) -> bool {
+        if !self.admits(&bytes) {
+            return false;
+        }
+        match &self.io {
+            Io::Pty { sender, .. } => sender.send(Msg::Input(bytes.into())).is_ok(),
+            Io::Stream(h) => h.offer(bytes.into()),
         }
     }
 
@@ -757,7 +888,12 @@ impl Session {
         RawWriter {
             sink: Arc::new(sink),
             gate: self.gate.clone(),
-            input_lock: self.input_lock.clone(),
+            // Asked when the transfer starts, not at each of its blocks.
+            input_lock: if self.watched() {
+                Arc::new(AtomicBool::new(true))
+            } else {
+                self.input_lock.clone()
+            },
         }
     }
 
@@ -772,13 +908,21 @@ impl Session {
     pub fn set_output_sink(&self, sink: Option<OutputSink>) -> std::io::Result<()> {
         match &self.tee {
             Some(t) => {
-                t.set(sink);
+                t.set(tee::For::Log, sink);
                 Ok(())
             }
             None => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
                 "output of local shells can't be logged on this platform yet",
             )),
+        }
+    }
+
+    /// Installs the observer that looks for the user's words (AUTO-101), beside the log's and under the same rules. Does
+    /// nothing where output can't be observed.
+    pub fn set_output_watch(&self, sink: OutputSink) {
+        if let Some(t) = &self.tee {
+            t.set(tee::For::Watch, Some(sink));
         }
     }
 
@@ -790,7 +934,7 @@ impl Session {
     /// Whether ordinary input is dropped right now: the input lock is set, or a protocol (an in-band file transfer)
     /// owns the wire. The mouse stays the terminal's own then (TERM-102): a report would only be dropped.
     pub fn input_dropped(&self) -> bool {
-        tee::locked(&self.input_lock) || self.gate.owned()
+        self.watched() || tee::locked(&self.input_lock) || self.gate.owned()
     }
 
     /// The session's input lock: while set, nothing reaches the child or stream (typed input, pastes and the
@@ -804,20 +948,46 @@ impl Session {
         self.cwd.take()
     }
 
+    /// The next OSC 7 report gives a [`Notice::Cwd`] even if it equals the last one (which is dropped otherwise).
+    pub fn expect_cwd(&self) {
+        self.cwd.expect_repeat();
+    }
+
     /// Whether this session runs on a byte stream rather than a PTY.
     pub fn is_stream(&self) -> bool {
         matches!(self.io, Io::Stream(_))
     }
 
-    /// Sends a serial BREAK of `duration` after any input already queued. Returns at once; fails on PTY sessions,
-    /// on transports without BREAK (reported when the writer runs it) and when the session is closed.
-    pub fn send_break(&self, duration: Duration) -> std::io::Result<()> {
+    /// The control lines of the session's port (SER-102); `None` for a PTY.
+    pub fn port(&self) -> Option<Port> {
+        match &self.io {
+            Io::Pty { .. } => None,
+            Io::Stream(h) => Some(h.port()),
+        }
+    }
+
+    /// Whether the user may act on the line itself now (BREAK, DTR, RTS): not while a file transfer has it, nor while
+    /// the input is locked.
+    pub fn may_switch_lines(&self) -> std::io::Result<()> {
         if self.gate.blocks(0) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::ResourceBusy,
                 "a file transfer is using the connection",
             ));
         }
+        if !self.admits(&[]) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "the session's input is locked",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Sends a serial BREAK of `duration` after any input already queued. Returns at once; fails on PTY sessions,
+    /// on transports without BREAK (reported when the writer runs it) and when the session is closed.
+    pub fn send_break(&self, duration: Duration) -> std::io::Result<()> {
+        self.may_switch_lines()?;
         match &self.io {
             Io::Pty { .. } => Err(std::io::Error::new(
                 std::io::ErrorKind::Unsupported,
@@ -865,7 +1035,7 @@ impl Session {
     /// A handle that copies this terminal's rows from any thread ("Save output to file…"); it keeps the terminal
     /// state alive, not the session.
     pub fn capture_source(&self) -> CaptureSource {
-        CaptureSource(self.term.clone())
+        CaptureSource(self.term.clone(), self.long.clone())
     }
 
     /// Bytes of input dropped because a stalled stream let the input queue fill (always 0 for PTY sessions).
@@ -876,17 +1046,20 @@ impl Session {
         }
     }
 
+    /// Whether the program asked to hear when the terminal gets or loses the keyboard (DEC mode 1004).
+    pub fn wants_focus(&self) -> bool {
+        self.term.lock().mode().contains(TermMode::FOCUS_IN_OUT)
+    }
+
+    /// Whether the program asked for bracketed pastes.
+    pub fn bracketed_paste(&self) -> bool {
+        self.term.lock().mode().contains(TermMode::BRACKETED_PASTE)
+    }
+
     /// Pastes text, honouring bracketed-paste mode; the paste guard (TERM-009) runs in the UI before this.
     pub fn paste(&self, text: &str) {
-        let bracketed = self.term.lock().mode().contains(TermMode::BRACKETED_PASTE);
-        // Normalise newlines to CR like a typed Enter; strip ESC so pasted text can't close the bracket early.
-        let clean: String = text
-            .replace("\r\n", "\r")
-            .replace('\n', "\r")
-            .chars()
-            .filter(|c| *c != '\x1b')
-            .collect();
-        let bytes = if bracketed {
+        let clean = paced::clean(text);
+        let bytes = if self.bracketed_paste() {
             format!("\x1b[200~{clean}\x1b[201~")
         } else {
             clean
@@ -894,15 +1067,13 @@ impl Session {
         self.write(bytes.into_bytes());
     }
 
+    /// The size of the view. No effect once the stream decides it ([`Grid::resize`]).
     pub fn resize(&mut self, size: Size) {
-        if size == self.size || size.cols < 2 || size.rows < 1 {
+        if size == self.size() || size.cols < 2 || size.rows < 1 {
             return;
         }
-        self.size = size;
-        {
-            let mut t = self.term.lock();
-            t.resize(size);
-            feed::drop_blank_history(&mut t);
+        if !grid::from_view(&self.term, &self.long, &self.size, size) {
+            return;
         }
         // Reflow moves every cell: an active find recounts on its next step.
         self.output_since_find.store(true, Ordering::Relaxed);
@@ -946,16 +1117,25 @@ impl Session {
     }
 
     pub fn size(&self) -> Size {
-        self.size
+        self.size.get()
     }
 
     /// Scrolls the viewport; positive = up into history.
     pub fn scroll(&self, lines: i32) {
-        self.term.lock().scroll_display(Scroll::Delta(lines));
+        let mut t = self.term.lock();
+        if self.long.active(t.mode()) {
+            return long_lines::scroll(&mut t, &mut self.long.state(), lines);
+        }
+        t.scroll_display(Scroll::Delta(lines));
     }
 
+    /// To the live end, where the user types (the cursor's line stays in sight there, see [`Session::follow_cursor`]).
     pub fn scroll_to_bottom(&self) {
-        self.term.lock().scroll_display(Scroll::Bottom);
+        let mut t = self.term.lock();
+        t.scroll_display(Scroll::Bottom);
+        if self.long.active(t.mode()) {
+            long_lines::follow(&t, &mut self.long.state());
+        }
     }
 
     /// The view's place in the scrollback: (lines scrolled back from the live bottom, lines of history). Cheaper
@@ -963,6 +1143,9 @@ impl Session {
     pub fn scroll_position(&self) -> (usize, usize) {
         let mut t = self.term.lock();
         feed::drop_blank_history(&mut t);
+        if self.long.active(t.mode()) {
+            return long_lines::view(&mut t, &mut self.long.state()).position(&t);
+        }
         let history = t.grid().history_size();
         (t.grid().display_offset().min(history), history)
     }
@@ -971,6 +1154,9 @@ impl Session {
     pub fn scroll_to_offset(&self, offset: usize) {
         let mut t = self.term.lock();
         feed::clamp_display_offset(&mut t);
+        if self.long.active(t.mode()) {
+            return long_lines::scroll_to_offset(&mut t, &mut self.long.state(), offset);
+        }
         let history = t.grid().history_size();
         let now = t.grid().display_offset();
         let to = offset.min(history);
@@ -996,13 +1182,13 @@ impl Session {
     /// half when the other end is to its left (issue #365: dragging upward kept the first character out).
     pub fn selection_start(&self, col: u16, row: u16, side: CellSide, kind: SelectKind) {
         let mut t = self.term.lock();
+        let ty = SelectionType::from(kind);
+        if self.long.active(t.mode()) {
+            let mut s = self.long.state();
+            let p = long_lines::view(&mut t, &mut s).point(&t, col.into(), row.into(), side.into());
+            return long_lines::select(&mut t, &mut s, ty, p);
+        }
         let p = viewport_point(&t, col, row);
-        let ty = match kind {
-            SelectKind::Simple => SelectionType::Simple,
-            SelectKind::Word => SelectionType::Semantic,
-            SelectKind::Line => SelectionType::Lines,
-            SelectKind::Block => SelectionType::Block,
-        };
         t.selection = Some(Selection::new(ty, p, side.into()));
     }
 
@@ -1010,6 +1196,11 @@ impl Session {
     /// [`Session::selection_start`]).
     pub fn selection_update(&self, col: u16, row: u16, side: CellSide) {
         let mut t = self.term.lock();
+        if self.long.active(t.mode()) {
+            let mut s = self.long.state();
+            let p = long_lines::view(&mut t, &mut s).point(&t, col.into(), row.into(), side.into());
+            return long_lines::extend(&mut t, &mut s, p);
+        }
         let p = viewport_point(&t, col, row);
         if let Some(sel) = t.selection.as_mut() {
             sel.update(p, side.into());
@@ -1026,11 +1217,58 @@ impl Session {
     }
 
     pub fn selection_text(&self) -> Option<String> {
-        self.term
-            .lock()
-            .selection_to_string()
+        let t = self.term.lock();
+        if let Some(block) = self.long_block(&t) {
+            let text = long_lines::block_text(&t, block?, |_| String::new());
+            return Some(text).filter(|s| !s.is_empty());
+        }
+        t.selection_to_string()
             .map(marks::strip)
             .filter(|s| !s.is_empty())
+    }
+
+    /// The selected text with `format(ms since 1970)` before each line, `unknown` where the time isn't known (TERM-123).
+    pub fn selection_text_with_times(
+        &self,
+        format: &dyn Fn(u64) -> String,
+        unknown: &str,
+    ) -> Option<String> {
+        let t = self.term.lock();
+        if let Some(block) = self.long_block(&t) {
+            let time = |row| match times::rows(&t, row, row).first().and_then(|r| r.ms) {
+                Some(ms) => format(ms),
+                None => unknown.to_string(),
+            };
+            return Some(long_lines::block_text(&t, block?, time));
+        }
+        times::selection(&t, format, unknown).filter(|s| !s.is_empty())
+    }
+
+    /// A block selection of long lines, as it is shown; the inner `None` while it is empty.
+    fn long_block(&self, t: &Term<Listener>) -> Option<Option<long_lines::Rect>> {
+        (self.long.active(t.mode()))
+            .then(|| long_lines::block(t, &self.long.state()))
+            .flatten()
+    }
+
+    /// Whether this session can know when its lines came (not for local shells on Windows, see `myxterm-pty-tap`).
+    pub fn has_line_times(&self) -> bool {
+        self.times.is_some()
+    }
+
+    pub fn line_times(&self) -> bool {
+        self.times.as_ref().is_some_and(|t| t.on())
+    }
+
+    /// Starts or stops storing when each line was received. Lines from before have no time.
+    pub fn set_line_times(&self, on: bool) {
+        if let Some(times) = &self.times {
+            let mut t = self.term.lock();
+            if on && !times.on() {
+                times::mark_unknown(&mut t);
+            }
+            times.set(on);
+        }
     }
 
     /// What a remote program asked to put on the clipboard (OSC 52) and when, if anything (after a
@@ -1046,10 +1284,18 @@ impl Session {
         Pending::lower(&self.pending.damage)
     }
 
-    /// The latest window title since the last call (after a [`Notice::Title`]), at most [`MAX_TITLE_CHARS`]
-    /// characters; empty = back to the default. Re-arms the notice.
+    /// The latest window title since the last call (after a [`Notice::Title`]): one line of at most
+    /// [`MAX_TITLE_CHARS`] characters without controls and characters nobody sees (it comes from the other side);
+    /// empty = back to the default. Re-arms the notice.
     pub fn take_title(&self) -> Option<String> {
         Pending::take(&self.pending.title_text, &self.pending.title)
+            .map(|t| alerts::clean_to(&t, MAX_TITLE_CHARS))
+    }
+
+    /// What the session has to tell the user (after a [`Notice::Alert`]), and "tell me when it goes quiet". Local shells
+    /// on Windows have only the latter: their output can't be read there (see `myxterm-pty-tap`).
+    pub fn alerts(&self) -> &Arc<alerts::AlertSlot> {
+        &self.alerts
     }
 
     /// Whether a BEL arrived since the last call (after a [`Notice::Bell`]). Re-arms the notice.
@@ -1063,6 +1309,9 @@ impl Session {
         let mut t = self.term.lock();
         feed::clamp_display_offset(&mut t);
         feed::drop_blank_history(&mut t);
+        if self.long.active(t.mode()) {
+            return self.snapshot_long(&mut t, palette);
+        }
         let mut find_slot = self.find.lock().unwrap_or_else(|e| e.into_inner());
         let find = find_slot.as_mut().map(|f| {
             f.refresh_visible(&t);
@@ -1075,6 +1324,11 @@ impl Session {
         let mut match_idx = 0usize;
         let hover = self.hover.lock().unwrap_or_else(|e| e.into_inner()).clone();
         let content = t.renderable_content();
+        let look = Look {
+            palette,
+            colors: content.colors,
+            hover,
+        };
         let cols = t.columns();
         let rows = t.screen_lines();
         let display_offset = content.display_offset;
@@ -1096,88 +1350,29 @@ impl Session {
                 continue;
             };
             let selected = selection.is_some_and(|s| s.contains(indexed.point));
-            let inverse = cell.flags.contains(Flags::INVERSE);
-            let mut fg = palette.resolve(
-                cell.fg,
-                content.colors,
-                true,
-                cell.flags.contains(Flags::BOLD),
-            );
-            let mut bg = palette.resolve_bg(cell.bg, content.colors);
-            if inverse {
-                let b = bg.unwrap_or(palette.background);
-                bg = Some(fg);
-                fg = b;
-            }
-            if cell.flags.contains(Flags::DIM) {
-                fg = palette::dim(fg);
-            }
-            if cell.flags.contains(Flags::HIDDEN) {
-                fg = bg.unwrap_or(palette.background);
-            }
-            if !selected {
-                match search_highlight(visible, current, indexed.point, &mut match_idx) {
-                    Highlight::None => {}
-                    Highlight::Match => bg = Some(palette.search_match),
-                    Highlight::Current => {
-                        bg = Some(palette.search_current);
-                        fg = palette.search_current_text;
-                    }
-                }
-            }
-            let ch = if cell.c == '\0' { ' ' } else { cell.c };
-            let start = line.text.len();
-            line.text.push(ch);
-            if let Some(extra) = cell.zerowidth() {
-                if indexed.point.column.0 == 0 {
-                    line.mark = marks::cell_mark(cell);
-                }
-                // Mark sentinels are never drawn (TERM-010).
-                for z in extra.iter().filter(|z| !marks::is_sentinel(**z)) {
-                    line.text.push(*z);
-                }
-            }
-            let link = cell.hyperlink();
-            let link_hover = match (&link, &hover) {
-                (Some(l), Some(h)) => *l == h.0,
-                _ => false,
+            let highlight = if selected {
+                Highlight::None
+            } else {
+                search_highlight(visible, current, indexed.point, &mut match_idx)
             };
-            let len = line.text.len() - start;
-            let run = Run {
-                len,
-                fg,
-                bg,
-                bold: cell.flags.contains(Flags::BOLD),
-                italic: cell.flags.contains(Flags::ITALIC),
-                underline: cell.flags.intersects(Flags::ALL_UNDERLINES),
-                selected,
-                link: link.is_some(),
-                link_hover,
-            };
-            match line.runs.last_mut() {
-                Some(last)
-                    if last.fg == run.fg
-                        && last.bg == run.bg
-                        && last.bold == run.bold
-                        && last.italic == run.italic
-                        && last.underline == run.underline
-                        && last.selected == run.selected
-                        && last.link == run.link
-                        && last.link_hover == run.link_hover =>
-                {
-                    last.len += run.len
-                }
-                _ => line.runs.push(run),
-            }
+            let first = indexed.point.column.0 == 0;
+            look.cell(line, cell, first, selected, highlight);
         }
         let mode = content.mode;
+        if self.line_times() {
+            let top = -i32::try_from(display_offset).unwrap_or(0);
+            let bottom = top + i32::try_from(rows).unwrap_or(0) - 1;
+            for (line, time) in lines.iter_mut().zip(times::rows(&t, top, bottom)) {
+                line.time = time;
+            }
+        }
         let cursor_point = content.cursor.point;
         let cursor =
             alacritty_terminal::term::point_to_viewport(display_offset, cursor_point).map(|p| {
                 Cursor {
                     col: u16::try_from(p.column.0).unwrap_or(u16::MAX),
                     row: u16::try_from(p.line).unwrap_or(u16::MAX),
-                    visible: mode.contains(TermMode::SHOW_CURSOR),
+                    visible: mode.intersects(TermMode::SHOW_CURSOR | TermMode::VI),
                 }
             });
         Snapshot {
@@ -1190,13 +1385,19 @@ impl Session {
             app_cursor: mode.contains(TermMode::APP_CURSOR),
             bracketed_paste: mode.contains(TermMode::BRACKETED_PASTE),
             alt_screen: mode.contains(TermMode::ALT_SCREEN),
+            sideways: None,
+            copy_mode: mode.contains(TermMode::VI),
         }
     }
 
     /// Scrolls the view so the previous (`older`) or next OSC 133 prompt row is at the top (TERM-010). Returns
     /// whether the view moved.
     pub fn jump_prompt(&self, older: bool) -> bool {
-        marks::jump(&mut *self.term.lock(), older)
+        let mut t = self.term.lock();
+        if self.long.active(t.mode()) {
+            return long_lines::jump_prompt(&mut t, &mut self.long.state(), older);
+        }
+        marks::jump(&mut *t, older)
     }
 
     /// The output of the last command with OSC 133 marks, as plain text (TERM-010).
@@ -1216,6 +1417,54 @@ impl Session {
             row: t.grid().history_size() as i64 + i64::from(p.line.0),
             col: p.column.0,
         })
+    }
+
+    /// TERM-147: whether exactly `typed` stands between the end of a marked prompt (OSC 133 B) and the cursor. That
+    /// also says the shell echoes it, no full-screen program runs and the cursor is at the end of what was typed.
+    /// `None` when it doesn't. One lock and no allocation; reads the cells of `typed` and the cursor's row.
+    pub fn at_prompt(&self, typed: &str) -> Option<AtPrompt> {
+        let t = self.term.lock();
+        if t.mode().contains(TermMode::ALT_SCREEN) || !marks::typed_is(&*t, typed) {
+            return None;
+        }
+        let p = t.grid().cursor.point;
+        Some(AtPrompt {
+            col: p.column.0,
+            row: usize::try_from(p.line.0).ok()?,
+            room: if t.grid().cursor.input_needs_wrap {
+                0
+            } else {
+                t.columns() - p.column.0
+            },
+            text_after: marks::text_after_cursor(&*t),
+        })
+    }
+
+    /// TERM-147: the command line at a marked prompt as the screen shows it, up to the end of the cursor's row (a
+    /// right prompt too) and from at most `max_cells` cells before it. For what the keys alone don't tell (completion, the shell's history).
+    pub fn prompt_input(&self, max_cells: usize) -> Option<String> {
+        let t = self.term.lock();
+        if t.mode().contains(TermMode::ALT_SCREEN) {
+            return None;
+        }
+        marks::input_line(&*t, max_cells)
+    }
+
+    /// The visible screen's text without any spaces or line ends, in one piece: to look whether something is shown,
+    /// wherever it wraps (TERM-118).
+    pub fn screen_squeezed(&self) -> String {
+        let t = self.term.lock();
+        let (grid, columns) = (t.grid(), t.columns());
+        let mut out = String::new();
+        for line in 0..t.screen_lines() {
+            let row = &grid[Line(line as i32)];
+            let cells = (0..columns).map(|c| &row[Column(c)]);
+            for cell in cells.filter(|c| !c.c.is_whitespace() && !marks::is_sentinel(c.c)) {
+                out.push(cell.c);
+                out.extend(cell.zerowidth().into_iter().flatten());
+            }
+        }
+        out
     }
 
     /// TERM-125: the text before the cursor on its line, soft-wrapped rows above it joined, with each character's
@@ -1294,10 +1543,39 @@ impl Session {
         Some(out)
     }
 
+    /// The last `max` characters of the cursor's line, soft wraps joined, with the last cell of a full row (the cursor
+    /// waits on it). `None` on the alternate screen.
+    fn typed_line(&self, max: usize) -> Option<String> {
+        let mut line = self.line_before_cursor(max)?.text;
+        let t = self.term.lock();
+        let cursor = &t.grid().cursor;
+        if cursor.input_needs_wrap {
+            let cell = &t.grid()[cursor.point];
+            if !cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                line.push(cell.c);
+            }
+        }
+        Some(line)
+    }
+
     /// The OSC 8 link at a viewport cell, its target resolved and validated again (TERM-008). `None` for no link,
     /// an evicted target, or one that fails validation.
     pub fn link_at(&self, col: u16, row: u16) -> Option<LinkHit> {
-        let t = self.term.lock();
+        let mut t = self.term.lock();
+        if self.long.active(t.mode()) {
+            let view = long_lines::view(&mut t, &mut self.long.state());
+            let (p, _) = view.point(&t, col.into(), row.into(), Side::Left);
+            let (link, text, start_col, end_col) = Self::long_link(&t, &view, row.into(), p)?;
+            drop(t);
+            return Some(LinkHit {
+                uri: links::resolve(link.uri(), self.links.as_deref())?,
+                key: LinkKey(link),
+                text,
+                row,
+                start_col,
+                end_col,
+            });
+        }
         let p = viewport_point(&t, col, row);
         let link = t.grid()[p.line][p.column].hyperlink()?;
         let line = &t.grid()[p.line];
@@ -1328,8 +1606,28 @@ impl Session {
     /// access to links, TERM-008 acceptance 1). One pass under one lock; bounded by the screen size.
     pub fn visible_links(&self) -> Vec<LinkHit> {
         let mut runs = Vec::new();
-        {
-            let t = self.term.lock();
+        let mut t = self.term.lock();
+        if self.long.active(t.mode()) {
+            let view = long_lines::view(&mut t, &mut self.long.state());
+            for (i, line) in view.lines.iter().enumerate() {
+                let mut last = None;
+                for (row, from) in view.rows(&t, *line) {
+                    for col in view.visible(&t, row, from) {
+                        let p = Point::new(Line(row), Column(col));
+                        let link = t.grid()[p].hyperlink();
+                        if link.is_some()
+                            && link != last
+                            && let Some((link, text, a, b)) = Self::long_link(&t, &view, i, p)
+                        {
+                            runs.push((i, a.into(), b.into(), link, text));
+                        }
+                        last = link;
+                    }
+                }
+            }
+            drop(t);
+        } else {
+            let t = t;
             let (rows, cols) = (t.screen_lines(), t.columns());
             for row in 0..rows {
                 let p = viewport_point(&t, 0, u16::try_from(row).unwrap_or(u16::MAX));
@@ -1412,6 +1710,95 @@ impl Session {
     }
 }
 
+/// What the cells of one frame are drawn with.
+struct Look<'a> {
+    palette: &'a Palette,
+    colors: &'a alacritty_terminal::term::color::Colors,
+    hover: Option<LinkKey>,
+}
+
+impl Look<'_> {
+    /// Adds a cell to the end of `line`; `first`: it is the first of its row, where the marks are.
+    #[inline(always)]
+    fn cell(
+        &self,
+        line: &mut SnapshotLine,
+        cell: &Cell,
+        first: bool,
+        selected: bool,
+        highlight: Highlight,
+    ) {
+        let inverse = cell.flags.contains(Flags::INVERSE);
+        let mut fg =
+            self.palette
+                .resolve(cell.fg, self.colors, true, cell.flags.contains(Flags::BOLD));
+        let mut bg = self.palette.resolve_bg(cell.bg, self.colors);
+        if inverse {
+            let b = bg.unwrap_or(self.palette.background);
+            bg = Some(fg);
+            fg = b;
+        }
+        if cell.flags.contains(Flags::DIM) {
+            fg = palette::dim(fg);
+        }
+        if cell.flags.contains(Flags::HIDDEN) {
+            fg = bg.unwrap_or(self.palette.background);
+        }
+        match highlight {
+            Highlight::None => {}
+            Highlight::Match => bg = Some(self.palette.search_match),
+            Highlight::Current => {
+                bg = Some(self.palette.search_current);
+                fg = self.palette.search_current_text;
+            }
+        }
+        let ch = if cell.c == '\0' { ' ' } else { cell.c };
+        let start = line.text.len();
+        line.text.push(ch);
+        if let Some(extra) = cell.zerowidth() {
+            if first {
+                line.mark = marks::cell_mark(cell);
+            }
+            // Mark sentinels are never drawn (TERM-010).
+            for z in extra.iter().filter(|z| !marks::is_sentinel(**z)) {
+                line.text.push(*z);
+            }
+        }
+        let link = cell.hyperlink();
+        let link_hover = match (&link, &self.hover) {
+            (Some(l), Some(h)) => *l == h.0,
+            _ => false,
+        };
+        let len = line.text.len() - start;
+        let run = Run {
+            len,
+            fg,
+            bg,
+            bold: cell.flags.contains(Flags::BOLD),
+            italic: cell.flags.contains(Flags::ITALIC),
+            underline: cell.flags.intersects(Flags::ALL_UNDERLINES),
+            selected,
+            link: link.is_some(),
+            link_hover,
+        };
+        match line.runs.last_mut() {
+            Some(last)
+                if last.fg == run.fg
+                    && last.bg == run.bg
+                    && last.bold == run.bold
+                    && last.italic == run.italic
+                    && last.underline == run.underline
+                    && last.selected == run.selected
+                    && last.link == run.link
+                    && last.link_hover == run.link_hover =>
+            {
+                last.len += run.len
+            }
+            _ => line.runs.push(run),
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Highlight {
     None,
@@ -1446,13 +1833,9 @@ impl Session {
     /// closed. The screen and scrollback stay readable; nothing more is read or written. Safe to call twice.
     pub fn shut_down(&self) {
         match &self.io {
-            // Ends the I/O thread; dropping the PTY hangs up the child (no orphans, REG-024).
-            Io::Pty { sender, io } => {
+            // Ends the I/O thread, which drops the PTY and so hangs up the child (no orphans, REG-024).
+            Io::Pty { sender } => {
                 let _ = sender.send(Msg::Shutdown);
-                // Detach: the thread returns the PTY as it ends and, with no handle left to collect it, drops it.
-                if let Ok(mut io) = io.lock() {
-                    drop(io.take());
-                }
             }
             // Ends both stream threads; the backend's `close` unblocks a pending read.
             Io::Stream(h) => h.shutdown(),
@@ -1533,6 +1916,17 @@ impl From<CellSide> for Side {
         match side {
             CellSide::Left => Side::Left,
             CellSide::Right => Side::Right,
+        }
+    }
+}
+
+impl From<SelectKind> for SelectionType {
+    fn from(kind: SelectKind) -> SelectionType {
+        match kind {
+            SelectKind::Simple => SelectionType::Simple,
+            SelectKind::Word => SelectionType::Semantic,
+            SelectKind::Line => SelectionType::Lines,
+            SelectKind::Block => SelectionType::Block,
         }
     }
 }
@@ -2088,6 +2482,75 @@ mod tests {
             !snap.lines.iter().any(|l| l.text.contains("file://")),
             "OSC 7 is not printed"
         );
+    }
+
+    /// TERM-147 with real line editors (readline, zle) and the lines docs/user/COMMAND_SUGGESTIONS.md gives: what is
+    /// typed at the prompt is known, at a no-echo question it isn't, and at the next prompt it is again.
+    #[test]
+    fn a_real_shell_with_the_guides_lines_is_followed() {
+        let guide = include_str!("../../../docs/user/COMMAND_SUGGESTIONS.md");
+        let dir = tempfile::tempdir().expect("dir");
+        for (shell, ask) in [
+            ("bash", "read -r -s -p 'Password: ' x\r"),
+            ("zsh", "read -r -s 'x?Password: '\r"),
+        ] {
+            let program = format!("/bin/{shell}");
+            if !std::path::Path::new(&program).exists() {
+                continue;
+            }
+            let lines = (guide.split(&format!("```{shell}\n")).nth(1))
+                .and_then(|s| s.split("```").next())
+                .expect("the shell's lines");
+            // `.zshrc` is the name zsh looks for in ZDOTDIR.
+            let rc = dir.path().join(format!(".{shell}rc"));
+            std::fs::write(&rc, format!("PS1='lab$ '\n{lines}")).expect("write");
+            let rc = rc.display().to_string();
+            follow_a_shell(
+                &Command {
+                    program: Some(program),
+                    args: match shell {
+                        "bash" => vec!["--noprofile".into(), "--rcfile".into(), rc, "-i".into()],
+                        _ => vec!["-i".into()],
+                    },
+                    env: vec![("ZDOTDIR".into(), dir.path().display().to_string())],
+                    ..Default::default()
+                },
+                ask,
+            );
+        }
+    }
+
+    fn follow_a_shell(cmd: &Command, ask: &str) {
+        let s = Session::spawn(cmd, size(), |_| {}).expect("spawn");
+        let until = |what: &str, ok: &dyn Fn() -> bool| {
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !ok() {
+                assert!(Instant::now() < deadline, "{what}: {}", s.transcript());
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        };
+        until("the first prompt", &|| s.at_prompt("").is_some());
+        // Long enough to wrap (80 columns), and a character taken back.
+        let long = format!("echo {}", "0123456789".repeat(9));
+        s.write(format!("{long}x\x7f").into_bytes());
+        until("typed", &|| s.at_prompt(&long).is_some());
+        assert_eq!(s.prompt_input(500).as_deref(), Some(long.as_str()));
+        s.write(b"\r".to_vec());
+        until("the next prompt", &|| s.at_prompt("").is_some());
+        s.write(ask.as_bytes().to_vec());
+        until("the question", &|| {
+            s.line_before_cursor(80)
+                .is_some_and(|l| l.text.ends_with("Password: ") && !l.text.contains("read"))
+        });
+        s.write(b"hunter2".to_vec());
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(s.at_prompt("hunter2"), None);
+        assert_eq!(s.at_prompt(""), None);
+        s.write(b"\r".to_vec());
+        until("a prompt again", &|| s.at_prompt("").is_some());
+        assert_eq!(s.at_prompt("").map(|a| a.text_after), Some(false));
+        // The report beside the marks names the host.
+        assert!(s.take_cwd().is_some_and(|wd| !wd.host.is_empty()));
     }
 
     /// TERM-125: the text before the cursor is what the terminal echoed, joined across a soft wrap, and nothing of a

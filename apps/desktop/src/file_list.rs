@@ -28,7 +28,7 @@ use myxterm_files::FileEntry;
 use myxterm_l10n::{tr, trn};
 use std::borrow::Cow;
 use std::cmp::Ordering;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -168,6 +168,16 @@ pub(crate) trait ListHost: Sized + 'static {
         window: &mut Window,
         cx: &mut Context<Self>,
     );
+    /// The right button went down on a row (the dock: select it and open its menu).
+    fn row_menu(
+        &mut self,
+        _side: Side,
+        _index: usize,
+        _at: gpui::Point<gpui::Pixels>,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+    }
     /// Files from the OS were dropped on folder row `dir_name` (dock: upload into it).
     fn external_drop(
         &mut self,
@@ -233,6 +243,10 @@ pub(crate) struct FileList {
     /// plain click replaces them, Cmd/Ctrl+click toggles, Shift+click selects a range from [`FileList::anchor`].
     /// Off (the Commander): Total Commander marks, the cursor drawn as the selection.
     pub explorer: bool,
+    /// The list is of drives: what is shown after each row's name, instead of the columns.
+    pub captions: Option<HashMap<String, String>>,
+    /// Drive letters exist here: every folder, a drive's root too, has the `..` row (it leads to the drives).
+    pub roots_lead_up: bool,
     /// Where a Shift range starts: an entry's name (rows move with sorting, hidden files and refreshes).
     pub anchor: Option<String>,
 }
@@ -261,6 +275,8 @@ impl FileList {
             scroll: UniformListScrollHandle::new(),
             cursor_on_open: false,
             explorer: false,
+            captions: None,
+            roots_lead_up: false,
             anchor: None,
         }
     }
@@ -280,7 +296,11 @@ impl FileList {
         } else {
             None
         };
-        self.has_parent = has_parent_dir(&path);
+        self.has_parent = if self.roots_lead_up {
+            !path.is_empty() && path != myxterm_files::drives::PLACE
+        } else {
+            has_parent_dir(&path)
+        };
         self.path = path;
         self.entries = entries;
         if same_dir {
@@ -392,6 +412,15 @@ impl FileList {
         // A mark never applies to something the user can't see.
         self.marked.retain(|m| visible.contains(m));
         self.relayout();
+    }
+
+    /// Where a menu opened by the keyboard goes: under the cursor's row, or at the top of the list.
+    pub(crate) fn menu_point(&self) -> gpui::Point<gpui::Pixels> {
+        let base = &self.scroll.0.borrow().base_handle;
+        let (b, off) = (base.bounds(), base.offset());
+        let y = self.selected.map_or(0.0, |i| (i + 1) as f32 * ROW_H) + f32::from(off.y);
+        let max = f32::from(b.size.height).max(0.0);
+        b.origin + gpui::point(px(24.0), px(y.clamp(0.0, max)))
     }
 
     /// Moves the cursor to `i` (clamped), scrolling it into view.
@@ -724,7 +753,7 @@ impl FileList {
         width: f32,
         cx: &mut Context<V>,
     ) -> AnyElement {
-        uniform_list(
+        let list = uniform_list(
             id,
             self.row_count(),
             cx.processor(
@@ -740,8 +769,9 @@ impl FileList {
             ),
         )
         .track_scroll(&self.scroll)
-        .size_full()
-        .into_any_element()
+        .size_full();
+        crate::page_scroll::tracked_rows(id, div().size_full(), &self.scroll, list)
+            .into_any_element()
     }
 
     /// An empty folder's state message, under the `..` row when there is a parent (so `..`, Enter and double-click go
@@ -817,6 +847,12 @@ impl FileList {
                     host.row_pressed(side, row, ev.click_count, ev.modifiers, window, cx);
                 }),
             )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |host: &mut V, ev: &MouseDownEvent, window, cx| {
+                    host.row_menu(side, row, ev.position, window, cx);
+                }),
+            )
     }
 
     /// How a row shows the cursor and the selection. Commander: the cursor is the selection (fill when focused,
@@ -859,7 +895,7 @@ impl FileList {
     ) -> Vec<AnyElement> {
         let host = cx.entity().downgrade();
         let now = now_secs();
-        let cols = Columns::for_width(width);
+        let cols = Columns::for_width(if self.captions.is_some() { 0.0 } else { width });
         let name_cols = ((width - cols.fixed()) / UI_CHAR_PX).max(6.0) as usize;
         range
             .filter_map(|vi| {
@@ -889,7 +925,10 @@ impl FileList {
                 let e = self.entry_at(vi)?;
                 let marked = self.marked.contains(&e.name);
                 let hidden = e.name.starts_with('.');
-                let shown = display_name(&e.name);
+                let shown = match self.captions.as_ref().and_then(|c| c.get(&e.name)) {
+                    Some(caption) => Cow::Owned(format!("{}  {caption}", display_name(&e.name))),
+                    None => display_name(&e.name),
+                };
                 let short = middle_ellipsis(&shown, name_cols);
                 let shortened = short.is_some();
                 let (kind, kind_col) = if e.is_dir {
@@ -1100,7 +1139,20 @@ pub(crate) fn build_view(
 /// (FTP_COMMANDER_R1 m5). The real name is kept for every operation.
 pub(crate) fn display_name(name: &str) -> Cow<'_, str> {
     let bidi = |ch: char| matches!(ch, '\u{200E}' | '\u{200F}' | '\u{061C}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
-    let needs = name.chars().any(|ch| ch.is_control() || bidi(ch))
+    // Drawn as nothing at all. The two joiners are part of some scripts' and emoji's spelling: only one that follows
+    // an ASCII letter (or nothing) is out of place.
+    let nothing = |ch: char| {
+        matches!(
+            ch,
+            '\u{AD}' | '\u{180E}' | '\u{200B}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}'
+        )
+    };
+    let joiner = |i: usize, ch: char| {
+        matches!(ch, '\u{200C}' | '\u{200D}')
+            && name[..i].chars().next_back().is_none_or(|p| p.is_ascii())
+    };
+    let odd = |i: usize, ch: char| ch.is_control() || bidi(ch) || nothing(ch) || joiner(i, ch);
+    let needs = name.char_indices().any(|(i, ch)| odd(i, ch))
         || name.starts_with(' ')
         || name.ends_with(' ');
     if !needs {
@@ -1113,7 +1165,7 @@ pub(crate) fn display_name(name: &str) -> Cow<'_, str> {
         let edge_space = ch == ' ' && (i < lead || i >= name.len() - trail);
         if edge_space {
             out.push('␠');
-        } else if ch.is_control() || bidi(ch) {
+        } else if odd(i, ch) {
             out.push_str(&format!("\\u{{{:X}}}", ch as u32));
         } else {
             out.push(ch);
@@ -1308,6 +1360,9 @@ pub(crate) fn crumbs(path: &str) -> Vec<(String, String)> {
 
 /// Breadcrumbs of a local path (`C:\` style roots on Windows, `/` elsewhere).
 pub(crate) fn local_crumbs(path: &std::path::Path) -> Vec<(String, String)> {
+    if cfg!(windows) {
+        return windows_crumbs(&path.to_string_lossy());
+    }
     let mut out = Vec::new();
     let mut acc = PathBuf::new();
     for comp in path.components() {
@@ -1321,6 +1376,41 @@ pub(crate) fn local_crumbs(path: &std::path::Path) -> Vec<(String, String)> {
     }
     if out.is_empty() {
         out.push(("/".into(), "/".into()));
+    }
+    out
+}
+
+/// A drive or a share is one step: `C:` alone means the current folder of that drive, and `\\?\C:` is no folder at all
+/// (BUG-242). By text, so that it is tested on every system.
+fn windows_crumbs(path: &str) -> Vec<(String, String)> {
+    let (lead, rest) = match (path.strip_prefix(r"\\?\UNC\"), path.strip_prefix(r"\\?\")) {
+        (Some(rest), _) => (r"\\?\UNC\", rest),
+        (None, Some(rest)) => (r"\\?\", rest),
+        (None, None) => match path.strip_prefix(r"\\") {
+            Some(rest) => (r"\\", rest),
+            None => ("", path),
+        },
+    };
+    let share = lead == r"\\" || lead.ends_with(r"UNC\");
+    let mut names = rest.split(['\\', '/']).filter(|n| !n.is_empty());
+    let mut root: Vec<&str> = names.next().into_iter().collect();
+    if share {
+        root.extend(names.next());
+    }
+    let root = root.join(r"\");
+    let label = if share {
+        format!(r"\\{root}")
+    } else {
+        root.clone()
+    };
+    let mut acc = format!(r"{lead}{root}\");
+    let mut out = vec![(label, acc.clone())];
+    for name in names {
+        if !acc.ends_with('\\') {
+            acc.push('\\');
+        }
+        acc.push_str(name);
+        out.push((name.to_string(), acc.clone()));
     }
     out
 }
@@ -1755,6 +1845,10 @@ mod tests {
         assert_eq!(display_name(" lead"), "␠lead");
         assert_eq!(display_name("trail  "), "trail␠␠");
         assert_eq!(display_name("evil\u{202E}txt.exe"), "evil\\u{202E}txt.exe");
+        assert_eq!(display_name("a\u{200B}b"), "a\\u{200B}b");
+        assert_eq!(display_name("a\u{200D}b"), "a\\u{200D}b");
+        let family = "\u{1F468}\u{200D}\u{1F467}";
+        assert_eq!(display_name(family), family, "one emoji of two");
         assert_eq!(display_name("line\nbreak"), "line\\u{A}break");
         assert_eq!(display_name("esc\u{1b}[31m"), "esc\\u{1B}[31m");
     }
@@ -1772,6 +1866,34 @@ mod tests {
         );
         let tiny = Columns::for_width(150.0);
         assert!(!tiny.size && !tiny.modified && !tiny.perms, "{tiny:?}");
+    }
+
+    /// BUG-242: the first step of the Commander's local path was `\\?\C:`, and a click on it said "Incorrect function".
+    #[test]
+    fn windows_breadcrumbs_start_at_a_drive_or_a_share() {
+        let c = |p: &str| {
+            let all = windows_crumbs(p);
+            all.iter()
+                .map(|(l, to)| format!("{l} > {to}"))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            c(r"C:\Users\me"),
+            [r"C: > C:\", r"Users > C:\Users", r"me > C:\Users\me"]
+        );
+        assert_eq!(c(r"C:\"), [r"C: > C:\"]);
+        assert_eq!(c(r"\\?\C:\a."), [r"C: > \\?\C:\", r"a. > \\?\C:\a."]);
+        assert_eq!(
+            c(r"\\nas\share\x"),
+            [r"\\nas\share > \\nas\share\", r"x > \\nas\share\x"]
+        );
+        assert_eq!(
+            c(r"\\?\UNC\nas\share\nul"),
+            [
+                r"\\nas\share > \\?\UNC\nas\share\",
+                r"nul > \\?\UNC\nas\share\nul"
+            ]
+        );
     }
 
     #[test]

@@ -1,11 +1,14 @@
-//! `myxterm --self-check [--keep] [--registry-probe]`: a launch diagnostic with no window (ADR-0012). The MSIX job in
-//! `.github/workflows/release-build.yml` runs it through the app execution alias of the installed, test-signed
+//! `myxterm --self-check [--keep] [--registry-probe] [--x-server]`: a launch diagnostic with no window (ADR-0012).
+//! The MSIX job in `.github/workflows/release-build.yml` runs it through the app execution alias of the installed, test-signed
 //! package, so every check below runs with the package's identity, from `C:\Program Files\WindowsApps\…`:
 //!
 //! - the executable path the app uses for its helpers is the real one, inside the package folder;
 //! - that path is accepted as a system-OpenSSH `ProxyCommand` program (`--proxy-connect` / `--proxy-exec`);
 //! - the app can start itself again (`--version`), and through `--proxy-exec` (decode, then start with no shell);
 //! - the RDP helper next to it starts (run without `--engine` it refuses with exit code 2, which proves the launch);
+//! - Windows only, with `--x-server`: MyXterm's X server lies next to it, starts in its cage, lets a made-up program in and
+//!   leaves no container behind. It opens no window, but needs a visible desktop: over ssh this check fails. Only when asked,
+//!   because the server is off until somebody switches it on;
 //! - the config and cache folders from `myxterm-paths` can be written and read back;
 //! - Windows only: Credential Manager stores, returns and deletes a test entry (`org.myxterm.MyXterm/myxterm-self-check`);
 //! - Windows only, with `--registry-probe`: a child process (`reg.exe`, the way a shell in a tab would) writes
@@ -37,6 +40,7 @@ pub const CHILD_FILE: &str = "MyXtermSelfCheckChild.txt";
 struct Options {
     keep: bool,
     registry_probe: bool,
+    x_server: bool,
 }
 
 fn parse(args: &[String]) -> Option<Options> {
@@ -45,6 +49,7 @@ fn parse(args: &[String]) -> Option<Options> {
         match a.as_str() {
             "--keep" if !o.keep => o.keep = true,
             "--registry-probe" if !o.registry_probe => o.registry_probe = true,
+            "--x-server" if !o.x_server => o.x_server = true,
             _ => return None,
         }
     }
@@ -74,10 +79,11 @@ pub fn main(args: &[String]) -> i32 {
     let Some(Options {
         keep,
         registry_probe,
+        x_server,
     }) = parse(args)
     else {
         // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
-        eprintln!("usage: myxterm --self-check [--keep] [--registry-probe]");
+        eprintln!("usage: myxterm --self-check [--keep] [--registry-probe] [--x-server]");
         return 2;
     };
     let mut r = Report::default();
@@ -136,6 +142,10 @@ pub fn main(args: &[String]) -> i32 {
             "no"
         }
     );
+    if let Some(offer) = crate::admin_launch::current() {
+        let offer = offer.row().map_or_else(|why| why, |()| "offered"); // l10n: not-ui read by the release job
+        println!("administrator shell: {offer}"); // l10n: not-ui read by the release job
+    }
     println!("data: {}", myxterm_paths::layout().summary());
 
     // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
@@ -145,6 +155,15 @@ pub fn main(args: &[String]) -> i32 {
     // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
     r.check("relaunch through --proxy-exec", proxy_exec(&exe));
     r.check("RDP helper", rdp_engine());
+    if x_server {
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
+        const NONE: &str = "there is none beside this MyXterm";
+        let x = crate::own_x::self_check().unwrap_or(Err(NONE.into()));
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
+        let x = x.map(|()| "starts in its cage, lets a program in, leaves nothing".into());
+        // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
+        r.check("X server", x);
+    }
     let l = myxterm_paths::layout();
     for (what, dir) in [
         // l10n: not-ui command-line diagnostic output that the release job reads: English in every language
@@ -494,9 +513,13 @@ mod tests {
             parse(&s(&["--registry-probe", "--keep"])),
             Some(Options {
                 keep: true,
-                registry_probe: true
+                registry_probe: true,
+                x_server: false
             })
         );
+        assert!(!parse(&[]).unwrap().x_server, "starts no server unasked");
+        assert!(parse(&s(&["--x-server"])).unwrap().x_server);
+        assert_eq!(parse(&s(&["--x-server", "--x-server"])), None);
     }
 
     #[test]
