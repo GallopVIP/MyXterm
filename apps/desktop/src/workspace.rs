@@ -5242,9 +5242,6 @@ impl Workspace {
     /// BUG-282: a pressed button that goes away, such as Run when it becomes Stop, had the keyboard, and then no key
     /// reached anything. The page it was on takes it. Only pages: a terminal never gets the keyboard by itself.
     fn keep_on_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(near) = window.focus_lost_restore_target(cx) else {
-            return;
-        };
         let page = matches!(
             self.tabs.get(self.active_in(window)),
             Some(
@@ -5257,9 +5254,18 @@ impl Workspace {
                     | Tab::Workspaces
             )
         );
-        if page && near != self.root_focus(window) && !self.asks_in(window) {
-            window.focus(&near, cx);
+        if !page || self.asks_in(window) {
+            return;
         }
+        // A click quicker than a frame: the button was never drawn with the keyboard, so what GPUI names is what lies
+        // around the place that had it before, which may be the root. Then the page itself takes it.
+        match window.focus_lost_restore_target(cx) {
+            Some(near) if near != self.root_focus(window) => window.focus(&near, cx),
+            _ => self.refocus_active(window, cx),
+        }
+        // GPUI doesn't draw again for this, and tells of a lost keyboard only against a frame that had it: without the
+        // frame a second quick click, on the Stop that took Run's place, would go unseen.
+        window.defer(cx, |window, _| window.refresh());
     }
 
     /// Where `window`'s keyboard rests when no tab content has it: the main window's root, or a detached window's.

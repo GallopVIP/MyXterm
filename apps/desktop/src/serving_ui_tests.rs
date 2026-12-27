@@ -140,6 +140,35 @@ fn pressed_child(cx: &mut TestAppContext) {
     click("serve-stop", cx);
     until(&ws, cx, "it stopped", |ws, cx| ws.serving(cx).is_none());
     assert!(on_page(cx), "after Stop");
+    // Press and release before the next frame, as a tap on a touch pad does, while the page has the keyboard.
+    let quick = |id: &'static str, cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        let position = cx.debug_bounds(id).expect("the button").center();
+        cx.update(|w, cx| {
+            let down = gpui::MouseDownEvent {
+                position,
+                click_count: 1,
+                ..Default::default()
+            };
+            let up = gpui::MouseUpEvent {
+                position,
+                click_count: 1,
+                ..Default::default()
+            };
+            w.dispatch_event(gpui::PlatformInput::MouseDown(down), cx);
+            w.dispatch_event(gpui::PlatformInput::MouseUp(up), cx);
+        });
+    };
+    quick("serve-start", cx);
+    until(&ws, cx, "it listens again", |ws, cx| {
+        ws.serving(cx).is_some()
+    });
+    assert!(on_page(cx), "after a quick Start");
+    quick("serve-stop", cx);
+    until(&ws, cx, "it stopped again", |ws, cx| {
+        ws.serving(cx).is_none()
+    });
+    assert!(on_page(cx), "after a quick Stop");
 }
 
 /// REG-278: closing the tab, or MyXterm, while a device gets its firmware asks first.
