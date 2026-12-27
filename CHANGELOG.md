@@ -6,6 +6,12 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-27
+
+### Highlights
+
+- **Windows portable: the update from inside the program works.** From 1.0.0 and older it stopped and kept the old version.
+
 ### Fixed
 
 - **Windows portable: the update from inside the program works (BUG-288, issue #435)**: updating a portable copy to 1.0.0 stopped with "… LICENSE is missing" and kept the old version, because the folder in which the new files wait was emptied before each of them. Going back to the previous version had the same fault. Nothing was lost: program and data stayed as they were. The update to this version works from 0.1.3 and later, because it is installed by the new version. The .msi, macOS, Linux and Scoop were not affected.

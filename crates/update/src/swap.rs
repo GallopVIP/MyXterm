@@ -635,7 +635,7 @@ pub(crate) mod tests {
                         new_id: None,
                     });
                 }
-                let journal = d.path().join("journal.json");
+                let journal = d.path().join("swap.json");
                 if execute(&journal, &mut plan, &mut |st| st == at) == Ok(()) {
                     continue; // no such step for an added file
                 }
