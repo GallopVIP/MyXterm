@@ -5241,6 +5241,11 @@ src = "Show in the status bar"
 tgt = "在状态栏中显示"
 draft = "machine"
 
+[msg.2b32e9a3aa94c11e]
+src = "What you typed while tmux was connecting was not sent. Stop for a moment, then type it again."
+tgt = "tmux 连接期间输入的内容没有发送。请稍等片刻，然后重新输入。"
+draft = "machine"
+
 [msg.2b36498da341a17a]
 ctx = "key size"
 src_one = "{n} bit"

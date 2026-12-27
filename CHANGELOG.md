@@ -151,6 +151,7 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ### Fixed
 - **What you type stays in the open window (BUG-276)**: after the command box was used over an open card, a question or *Edit session*, the keyboard went to the terminal behind it. The command box no longer opens over them, and the window's other shortcuts (new tab, split, going to another tab or pane) wait until it is answered.
+- **Typing while a session connects (BUG-279)**: in a session with its own remote command the first letters were dropped and the rest was sent, so `echo rm x` could run as `rm x`. Now the rest of such a line is dropped too, until you stop for half a second or click.
 - **Remote Desktop: Ctrl+V sometimes pasted nothing (BUG-303)**: the key reached the server while it was still taking over the new
   clipboard text. The key now waits for the server's answer, a few hundredths of a second as a rule and never more than 0.3 seconds.
 - **A VNC session opened together with others, by *Connect all*, in a restored window or with `--session` showed the Remote Desktop sign-in and couldn't connect (BUG-301)**: it opens as VNC now, as it always did from a click on the session. Open VNC tabs are also kept in saved workspaces and in the last session, like the others.

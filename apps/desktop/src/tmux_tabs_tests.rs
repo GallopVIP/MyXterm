@@ -1125,6 +1125,45 @@ fn same_numbers_child(cx: &mut TestAppContext) {
 }
 
 #[test]
+fn the_rest_of_a_line_that_was_dropped_is_dropped_too() {
+    in_profile(&format!("{CHILD}cut_line_child"));
+}
+
+#[gpui::test]
+#[ignore = "runs in a throw-away profile, started by the_rest_of_a_line_that_was_dropped_is_dropped_too"]
+fn cut_line_child(cx: &mut TestAppContext) {
+    let (ws, cx) = open(cx, 1);
+    // The connection has threads of its own.
+    cx.executor().allow_parking();
+    let host = Host::new(&[&[1]]);
+    ws.update_in(cx, |ws, window, cx| {
+        open_with(ws, host.spec(), None, window, cx)
+    });
+    let kind = |ws: &mut Workspace, text: &str, cx: &mut Context<Workspace>| {
+        let v = ws.term_tab(1).expect("tab").pane().view.clone();
+        v.update(cx, |v, cx| v.type_for_test(text.as_bytes(), cx));
+    };
+    // tmux is there, and this window hasn't looked yet whether it is the right session.
+    for _ in 0..500 {
+        let ready = ws.update(cx, |ws, _| ws.tmux[0].client.model().ready);
+        if ready {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    ws.update(cx, |ws, cx| {
+        assert!(!ws.tmux[0].client.accepted());
+        kind(ws, "echo ", cx);
+    });
+    until(&ws, cx, "open", |ws, _| ws.tmux[0].client.accepted());
+    act(&ws, cx, |ws, _, cx| kind(ws, "rm x\r", cx));
+    std::thread::sleep(crate::auth_card::TYPE_AHEAD_GRACE + Duration::from_millis(100));
+    assert!(!host.told().join("\n").contains("send-keys"));
+    act(&ws, cx, |ws, _, cx| kind(ws, "ls", cx));
+    heard(&host, "send-keys");
+}
+
+#[test]
 fn two_windows_with_one_session_come_to_rest() {
     in_profile(&format!("{CHILD}windows_rest_child"));
 }

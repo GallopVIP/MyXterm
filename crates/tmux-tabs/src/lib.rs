@@ -454,6 +454,11 @@ impl Client {
         self.inner().accepted.store(true, Ordering::Release);
     }
 
+    /// Whether [`Client::accept`] was called.
+    pub fn accepted(&self) -> bool {
+        self.inner().accepted.load(Ordering::Acquire)
+    }
+
     /// Leaves tmux, and says why in every pane.
     pub fn leave(&self, why: impl Into<String>) {
         self.inner().finish(End::new(EndKind::Failed, why));

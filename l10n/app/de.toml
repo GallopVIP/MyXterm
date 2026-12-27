@@ -5298,6 +5298,11 @@ src = "Show in the status bar"
 tgt = "In der Statusleiste anzeigen"
 draft = "machine"
 
+[msg.2b32e9a3aa94c11e]
+src = "What you typed while tmux was connecting was not sent. Stop for a moment, then type it again."
+tgt = "Was Sie getippt haben, während tmux sich verband, wurde nicht gesendet. Warten Sie einen Moment und tippen Sie es dann noch einmal."
+draft = "machine"
+
 [msg.2b36498da341a17a]
 ctx = "key size"
 src_one = "{n} bit"

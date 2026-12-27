@@ -6705,6 +6705,19 @@ status = "fixed"
 notes = "Test: a_panel_left_open_shows_its_snippets_after_a_start (apps/desktop/src/sidebar_snippets_tests.rs). Nothing was lost: the file was whole."
 
 [[bug]]
+id = "BUG-279"
+title = "Typing while a pane connects: the first letters were dropped and the rest of the line ran, 'echo x' as 'ho x'"
+source = "Hand test of tmux tabs with 1.0.0-rc.17 on Windows (2026-12-27)"
+report_date = "2026-12-27"
+affected_version = "0.1.5"
+verification = "confirmed"
+severity = "high"
+status = "fixed"
+# Root cause: what is typed for a session with a remote command, a PROD session that reconnects or a tmux session that nobody has
+# checked is dropped until the connection is there; the next letter was sent, whatever had come before it.
+notes = "The rest is dropped too until typing pauses for half a second, or a click. Tests: a_reconnecting_prod_pane_keeps_no_keys, the_rest_of_a_line_that_was_dropped_is_dropped_too. Seen by hand in a tmux tab; for the other two found in the code. A pane that gets its keys from another one (multi-input) isn't covered."
+
+[[bug]]
 id = "BUG-290"
 title = "tmux windows as tabs: a live pane opened as disconnected, 'closed in tmux'; the panes of the other windows said 'connecting' for good"
 source = "Hand tests of 1.0.0-rc.14 on Linux and Windows (2026-12-26)"
