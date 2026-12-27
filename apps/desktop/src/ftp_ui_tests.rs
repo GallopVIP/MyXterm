@@ -2111,8 +2111,10 @@ fn s3_left_child(cx: &mut TestAppContext) {
     ui.upload(&v, "small.txt", 0);
     ui.until("the last step", || mock.s3().count("PutObject") == 1);
     mock.s3().fail_n("UploadPart", 0, 1000, Silence);
+    let before = mock.s3().count("UploadPart");
     ui.upload(&v, "second.bin", 20 << 20);
-    ui.until("parts", || mock.s3().count("CreateMultipartUpload") == 2);
+    // A part on its way, not only the server's word that it began: before that nobody here knows the upload's name.
+    ui.until("parts", || mock.s3().count("UploadPart") > before);
     again(&mut ui);
     ui.wait(&v, "a row for the second", |c| {
         (left(c).iter()).any(|l| l.upload.path == "/bucket/second.bin" && l.failed.is_some())
