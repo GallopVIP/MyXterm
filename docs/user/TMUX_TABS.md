@@ -84,4 +84,4 @@ It doesn't reconnect by itself.
   be answered there: open the session in one terminal.
 - ZMODEM transfers don't work inside tmux.
 
-The connection to tmux was tried against tmux 3.2a and 3.8 on Linux hosts.
+Tried by hand from Windows with tmux 3.2a and from Linux with 3.2a and 3.8.

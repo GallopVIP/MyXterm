@@ -41,5 +41,5 @@ is missing:
   then sudo has to allow `kill` without a password too. So each capture shows twice in the host's sudo log. If sudo there keeps what
   programs print (`log_output`), the host keeps a copy of the capture.
 
-Tried on Linux and with Linux hosts over SSH, with sudo 1.9.16 and 1.9.17. Not yet tried by hand: this page as a whole, **Open in Wireshark**, Windows, and a Mac
-with ChmodBPF.
+Tried by hand from Windows and Linux with a Linux host over SSH, with and without sudo (1.9.16 and 1.9.17). Not yet tried by hand:
+**Open in Wireshark**, the network cards of a Windows computer, and a Mac with ChmodBPF.

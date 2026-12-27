@@ -54,6 +54,6 @@ says the whole way from the host on: `host › cluster › namespace/pod › con
 
 Not in this version: port forwarding, files of a pod, init and debug containers, deployments and other objects, metrics.
 
-The commands were tried by a test against k3s 1.37 on Linux: the list, a shell, logs, restart, a cluster that doesn't answer. The
-window has automated tests and has not been tried by hand. Clusters of cloud providers, sign-in programs of real clusters and
+Tried by hand from Windows and Linux with k3s 1.37 through an SSH host: the list, a shell, logs, restart, a cluster that doesn't
+answer. Clusters of cloud providers, sign-in programs of real clusters and
 kubectl on Windows have not been tried.
