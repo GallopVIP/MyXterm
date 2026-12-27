@@ -108,6 +108,7 @@ mod shell_idle;
 mod shells;
 mod snippet_sheet;
 mod splits;
+mod ssh_inside;
 mod ssh_tab;
 mod strip_fit;
 mod strip_trust;

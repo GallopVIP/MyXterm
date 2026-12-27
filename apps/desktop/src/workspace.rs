@@ -3154,7 +3154,12 @@ impl Workspace {
         }
         // The tunnel session, looked up now and again at every edit (its environment counts: review VNC-TUNNEL-R1 M8).
         let via = self.vnc_via(entry).cloned();
-        let view = cx.new(|cx| crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx));
+        let jumps = (via.as_ref()).map_or_else(Vec::new, |v| self.jump_sessions_of(v));
+        let view = cx.new(|cx| {
+            let mut v = crate::vnc_view::VncView::new(entry, via.as_ref(), window, cx);
+            v.set_jumps(jumps);
+            v
+        });
         let last = self.watch_last(&view, &entry.id, crate::vnc_view::VncView::link_now, cx);
         self._subs.push(last);
         self.vnc_ids.insert(view.entity_id(), entry.id.clone());
@@ -6775,12 +6780,38 @@ impl Workspace {
         crate::telnet_via::of(e, &self.via_session_of(e))
     }
 
-    /// The saved session `e` names as its way in.
+    /// The saved session `e` names as its way in, and those of its jump hosts (for their key files).
     fn via_session_of(&self, e: &Entry) -> Vec<Entry> {
-        (e.desktop.tunnel_via.as_deref())
-            .and_then(|id| self.entry_by_id(id))
+        let Some(v) = (e.desktop.tunnel_via.as_deref()).and_then(|id| self.entry_by_id(id)) else {
+            return Vec::new();
+        };
+        let mut all = vec![v.clone()];
+        all.extend(self.jump_sessions_of(v));
+        all
+    }
+
+    /// The saved SSH sessions at the addresses of `v`'s jump hosts.
+    fn jump_sessions_of(&self, v: &Entry) -> Vec<Entry> {
+        let Some(jump) = v.jump.as_deref().filter(|j| !j.trim().is_empty()) else {
+            return Vec::new();
+        };
+        let hosts: Vec<&str> = (jump.split(','))
+            .map(|h| h.rsplit_once('@').map_or(h, |(_, h)| h).trim())
+            .collect();
+        let at = |e: &Entry| {
+            let host = e.host.trim();
+            !host.is_empty()
+                && hosts.iter().any(|h| {
+                    h.strip_prefix('[')
+                        .unwrap_or(h)
+                        .get(..host.len())
+                        .is_some_and(|s| s.eq_ignore_ascii_case(host))
+                })
+        };
+        (self.store.iter().flat_map(|s| s.entries()))
+            .chain(&self.imported)
+            .filter(|e| e.kind == Kind::Ssh && e.id != v.id && at(e))
             .cloned()
-            .into_iter()
             .collect()
     }
 
@@ -14397,7 +14428,11 @@ impl Workspace {
         }
         // The whole edited session: Reconnect in an open VNC tab dials the new host, port and Require TLS.
         for (view, entry, via) in vnc_desktops {
-            view.update(cx, |v, cx| v.set_entry(&entry, via.as_ref(), cx));
+            let jumps = (via.as_ref()).map_or_else(Vec::new, |v| self.jump_sessions_of(v));
+            view.update(cx, |v, cx| {
+                v.set_jumps(jumps);
+                v.set_entry(&entry, via.as_ref(), cx)
+            });
         }
         // A web tab's name, class and user follow the session; its address only while no page is loaded.
         for (view, entry) in webs {
