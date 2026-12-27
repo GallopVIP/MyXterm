@@ -39691,11 +39691,11 @@ fact = true
 src = "MyXterm writes a file. It has no live view of the packets; for that, use the command above or sshdump."
 tgt = "MyXterm 写入文件，没有数据包的实时视图；需要实时查看时，请用上面的命令或 sshdump。"
 
-[segments.35c3eecc8cfd]
+[segments.a0687f0c4b95]
 pages = ["articles/packet-capture-remote-server-wireshark"]
 fact = true
-src = "Tried by hand from Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac."
-tgt = "已从 Windows 和 Linux 上对一台 Linux 主机手动试过，使用和不使用 sudo 都试过。尚未手动试过：“在 Wireshark 中打开”按钮、Windows 电脑的网卡，以及 Mac 的网卡。"
+src = "Tried by hand from macOS, Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac."
+tgt = "已从 macOS、Windows 和 Linux 上对一台 Linux 主机手动试过，使用和不使用 sudo 都试过。尚未手动试过：“在 Wireshark 中打开”按钮、Windows 电脑的网卡，以及 Mac 的网卡。"
 
 [segments.ca490881e3ec]
 pages = ["articles/packet-capture-remote-server-wireshark"]

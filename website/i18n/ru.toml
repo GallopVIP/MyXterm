@@ -39735,11 +39735,11 @@ fact = true
 src = "MyXterm writes a file. It has no live view of the packets; for that, use the command above or sshdump."
 tgt = "MyXterm пишет файл. Живого просмотра пакетов в нём нет; для этого подойдут команда выше или sshdump."
 
-[segments.35c3eecc8cfd]
+[segments.a0687f0c4b95]
 pages = ["articles/packet-capture-remote-server-wireshark"]
 fact = true
-src = "Tried by hand from Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac."
-tgt = "Проверено вручную из Windows и Linux с хостом на Linux, с sudo и без него. Вручную ещё не проверены: кнопка «Открыть в Wireshark», сетевые карты компьютера с Windows и сетевые карты Mac."
+src = "Tried by hand from macOS, Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac."
+tgt = "Проверено вручную из macOS, Windows и Linux с хостом на Linux, с sudo и без него. Вручную ещё не проверены: кнопка «Открыть в Wireshark», сетевые карты компьютера с Windows и сетевые карты Mac."
 
 [segments.ca490881e3ec]
 pages = ["articles/packet-capture-remote-server-wireshark"]

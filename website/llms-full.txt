@@ -4950,7 +4950,7 @@ Everything that went over the card, passwords of unencrypted logins too. Keep th
 
 - The host needs a Unix shell, OpenSSH or Dropbear, and tcpdump or dumpcap. Windows hosts, switches and routers are not offered.
 - MyXterm writes a file. It has no live view of the packets; for that, use the command above or sshdump.
-- Tried by hand from Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac.
+- Tried by hand from macOS, Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac.
 
 Related: [find devices and open ports in your network](https://myxterm.org/articles/find-devices-open-ports-network), [watch the load of a server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh), [all network tools](https://myxterm.org/features#network).
 
