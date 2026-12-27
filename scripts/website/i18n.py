@@ -147,6 +147,8 @@ TEMPLATES = {
     "articles/kubernetes-pod-shell-without-kubectl": ("articles/kubernetes-pod-shell-without-kubectl", "articles/kubernetes-pod-shell-without-kubectl.html"),
     "articles/proxmox-client-mac-windows-linux": ("articles/proxmox-client-mac-windows-linux", "articles/proxmox-client-mac-windows-linux.html"),
     "articles/tmux-windows-as-tabs": ("articles/tmux-windows-as-tabs", "articles/tmux-windows-as-tabs.html"),
+    "articles/team-folders-shared-ssh-sessions": ("articles/team-folders-shared-ssh-sessions", "articles/team-folders-shared-ssh-sessions.html"),
+    "articles/packet-capture-remote-server-wireshark": ("articles/packet-capture-remote-server-wireshark", "articles/packet-capture-remote-server-wireshark.html"),
     "articles/rd-gateway-client-mac-windows-linux": ("articles/rd-gateway-client-mac-windows-linux", "articles/rd-gateway-client-mac-windows-linux.html"),
     "articles/rdp-multiple-monitors-mac-windows": ("articles/rdp-multiple-monitors-mac-windows", "articles/rdp-multiple-monitors-mac-windows.html"),
     "articles/free-rdp-client-mac": ("articles/free-rdp-client-mac", "articles/free-rdp-client-mac.html"),
