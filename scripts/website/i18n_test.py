@@ -476,7 +476,7 @@ class Direction(unittest.TestCase):
         self.assertEqual(got["he"].dir, "rtl")
         self.assertEqual(got["ar"].dir, "rtl")
         self.assertEqual(got["zh-CN"].dir, "ltr")
-        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
+        self.assertEqual({l.code for l in i18n.languages(i18n.CATALOGS)}, {"ar", "de", "es", "fr", "he", "ja", "pt-BR", "ru", "th", "uk", "vi", "zh-CN"})
 
     def test_latin_runs_are_isolated_in_rtl_text(self):
         self.assertEqual(i18n.isolate_ltr("נתחבר ל Windows 11."), 'נתחבר ל <bdi dir="ltr">Windows 11</bdi>.')
@@ -590,7 +590,7 @@ class Publishing(SiteCopy):
     def test_shipped_scaffolds_check_clean(self):
         problems, plan = i18n.check_problems(TODAY, self.site)
         self.assertEqual(problems, [])
-        self.assertEqual({l.code for l in plan.langs}, {"ar", "de", "es", "fr", "he", "pt-BR", "ru", "uk", "zh-CN"})
+        self.assertEqual({l.code for l in plan.langs}, {"ar", "de", "es", "fr", "he", "ja", "pt-BR", "ru", "th", "uk", "vi", "zh-CN"})
         for code in ("zh-CN", "he", "ar"):
             self.assertTrue((self.site / "i18n" / f"{code}.toml").exists())
 

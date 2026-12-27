@@ -13,8 +13,9 @@
 code = "vi"
 name = "Tiếng Việt"
 og_locale = "vi_VN"
-published = false
-indexable = false
+published = true
+indexable = true
+approved_by = { name = "Pavel Stegnii", url = "https://github.com/adramelech", date = 2026-12-27 }
 pages = [
   "index",
   "features",

@@ -13,8 +13,9 @@
 code = "ja"
 name = "日本語"
 og_locale = "ja_JP"
-published = false
-indexable = false
+published = true
+indexable = true
+approved_by = { name = "Pavel Stegnii", url = "https://github.com/adramelech", date = 2026-12-27 }
 pages = [
   "index",
   "features",

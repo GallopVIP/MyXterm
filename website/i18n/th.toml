@@ -13,8 +13,9 @@
 code = "th"
 name = "ไทย"
 og_locale = "th_TH"
-published = false
-indexable = false
+published = true
+indexable = true
+approved_by = { name = "Pavel Stegnii", url = "https://github.com/adramelech", date = 2026-12-27 }
 pages = [
   "index",
   "features",
