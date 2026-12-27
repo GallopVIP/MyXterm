@@ -3250,6 +3250,13 @@ impl TerminalView {
         self.cut.is_some()
     }
 
+    /// The user still types the line that was cut, however long a busy machine took since the last key.
+    #[cfg(test)]
+    pub(crate) fn still_typing_for_test(&mut self) {
+        assert!(self.cut.is_some(), "a line was cut");
+        self.cut = Some(std::time::Instant::now());
+    }
+
     /// Writes user input to this pane's PTY and, while it is a multi-input member, reports it for the other members.
     fn typed(&mut self, bytes: Vec<u8>, cx: &mut Context<Self>) {
         self.bar_guard.typed(std::time::Instant::now());
@@ -11383,6 +11390,7 @@ mod type_ahead_tests {
         settle(cx);
         assert_eq!(wire.text(), "");
         // The rest of that line is no command of its own; after a pause, or a click, typing goes on.
+        term.update(cx, |t, _| t.still_typing_for_test());
         type_line(&term, cx, "rm x", true);
         settle(cx);
         assert_eq!(wire.text(), "");
