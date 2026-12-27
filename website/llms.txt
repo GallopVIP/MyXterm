@@ -71,7 +71,9 @@ All of them: https://myxterm.org/faq
 
 **Can I open a shell in a Kubernetes pod?** Yes. “Kubernetes pods…” in the search box lists the pods of a cluster through kubectl on the SSH host in front or on your computer. A shell or the log of a container opens in a tab. You choose the cluster yourself, and in one marked PROD you type the name of a pod before it is deleted. [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 
-**Can tmux windows open as tabs?** Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine.
+**Can tmux windows open as tabs?** Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine. [Step by step](https://myxterm.org/articles/tmux-windows-as-tabs).
+
+**How do I keep an SSH session running after a disconnect?** Work in tmux on the server: its sessions go on when the connection drops. In MyXterm, “tmux sessions of this host…” in the search box starts one or opens it again, in one tab or with every window in a tab of its own. Production tabs never reconnect by themselves. [Step by step](https://myxterm.org/articles/tmux-windows-as-tabs#keep).
 
 **Can I capture packets on a remote server?** Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
 
@@ -183,6 +185,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 - [Tailscale devices as a list to connect to by SSH, without an API key](https://myxterm.org/articles/tailscale-devices-ssh-client): Connect to the devices of your Tailscale network by SSH: the command, the names and addresses, and a list of all devices beside your saved sessions.
 - [A shell in a Kubernetes pod without kubectl on your computer: through a host over SSH](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl): Open a shell or the log of a Kubernetes pod through a host that already has kubectl, over SSH: the commands, the traps, and the same with a click.
 - [Proxmox client for Mac, Windows and Linux: API token with few rights, certificate, start, stop and connect](https://myxterm.org/articles/proxmox-client-mac-windows-linux): See the virtual machines and containers of a Proxmox server beside your SSH tabs: an API token with few rights, the certificate, start, stop and connect.
+- [tmux windows as tabs on Windows, macOS and Linux: tmux -CC, what each action does in tmux, closing, reconnecting, limits](https://myxterm.org/articles/tmux-windows-as-tabs): Open every tmux window of a server in a tab of its own, with native scrolling and no prefix key: what tmux -CC does, the steps, and the limits.
 - [RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux): How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors.
 - [One RDP session on two or more monitors, on a Mac or a Windows PC](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows): Use one Remote Desktop session on two or more monitors, on a Mac or a Windows PC: step by step, with scaling, unplugging, limits and Microsoft's own way.
 - [Free RDP client for Mac next to your SSH sessions (Windows App alternative)](https://myxterm.org/articles/free-rdp-client-mac): Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, with Remote Desktop Gateway and several monitors, beside your SSH tabs.
@@ -213,6 +216,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 
 ## News
 
+- [tmux windows as tabs in MyXterm 1.0](https://myxterm.org/news/tmux-windows-as-tabs) (2026-12-27): MyXterm 1.0 opens every window of a tmux session in a tab of its own, with native scrolling and no prefix key, on macOS, Windows and Linux.
 - [Remote Desktop Gateway and several monitors in MyXterm 1.0](https://myxterm.org/news/rd-gateway-and-several-monitors) (2026-12-27): MyXterm 1.0 reaches Windows desktops through a Remote Desktop Gateway and spreads one of them over all your monitors, free and open source.
 - [MyXterm 1.0, the stable release: what is new](https://myxterm.org/news/myxterm-1-0-0) (2026-12-27): MyXterm 1.0 is the stable release: free, open source, for macOS, Windows and Linux. What is new, how to update, what isn't tested, and common questions.
 - [MyXterm is in the Microsoft Store](https://myxterm.org/news/myxterm-in-the-microsoft-store) (2026-12-22): MyXterm is now in the Microsoft Store, free. It has 0.1.2 today; 0.1.5 is in certification and will arrive as an update.

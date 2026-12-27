@@ -46,10 +46,10 @@
 &lt;h3 id=&quot;مراقبة-خوادمك&quot;&gt;مراقبة خوادمك&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;مراقب المضيف&lt;/strong&gt;: المعالج والذاكرة والقرص والشبكة لخادم Linux أسفل النافذة بينما تعمل في طرفيته. وتفتح نقرة واحدة اللوحة التي تعرض الحِمل وكل الأقراص وأكثر العمليات استهلاكًا. &lt;a href=&quot;https://myxterm.org/ar/articles/monitor-linux-server-over-ssh&quot;&gt;لا يُثبَّت أي شيء على الخادم&lt;/a&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;الحاويات وtmux&lt;/strong&gt;: أصداف وسجلات حاويات docker وpodman، وجلسات tmux على المضيف، كل منها في علامة تبويب.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;الحاويات&lt;/strong&gt;: أصداف وسجلات حاويات docker وpodman، كل منها في علامة تبويب.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;فحص الشبكة&lt;/strong&gt;: أي المضيفين والمنافذ يستجيب في شبكتك أنت. ونقرة على منفذ تفتح جلسة (&lt;a href=&quot;https://myxterm.org/ar/articles/find-devices-open-ports-network&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kubernetes&lt;/strong&gt;: أصداف وسجلات الـ pods عبر مضيف من خلال SSH، من دون kubectl على حاسوبك (&lt;a href=&quot;https://myxterm.org/ar/articles/kubernetes-pod-shell-without-kubectl&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;نوافذ tmux كعلامات تبويب&lt;/strong&gt;: كل نافذة من الجلسة في علامة تبويب خاصة بها، وأجزاؤها شاشة مقسّمة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;نوافذ tmux كعلامات تبويب&lt;/strong&gt;: كل نافذة من الجلسة في علامة تبويب خاصة بها، وأجزاؤها شاشة مقسّمة (&lt;a href=&quot;https://myxterm.org/ar/articles/tmux-windows-as-tabs&quot;&gt;كيف&lt;/a&gt;، &lt;a href=&quot;https://myxterm.org/ar/news/tmux-windows-as-tabs&quot;&gt;خبر&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;التقاط الحزم&lt;/strong&gt; على هذا الحاسوب أو على مضيف عبر SSH، محفوظًا في ملف لبرنامج Wireshark.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Proxmox&lt;/strong&gt;: الأجهزة الافتراضية والحاويات على خادم. شغّل واحدًا منها أو أطفئه أو افتح جلسة إليه (&lt;a href=&quot;https://myxterm.org/ar/articles/proxmox-client-mac-windows-linux&quot;&gt;كيف&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;وحدة تحكم Proxmox&lt;/strong&gt;: شاشة جهاز افتراضي في علامة تبويب، حتى من دون شبكة.&lt;/li&gt;
@@ -123,6 +123,44 @@
 &lt;h3 id=&quot;هل-تثبيت-myxterm-آمن&quot;&gt;هل تثبيت MyXterm آمن؟&lt;/h3&gt;
 &lt;p&gt;ملفات macOS موقّعة وموثّقة من Apple. أما ملفات Windows وLinux على GitHub فليست موقّعة رقميًا بعد، لذا قد يحذّرك Windows؛ ونسخة Microsoft Store موقّعة من Microsoft. ولكل ملف مجموع SHA-256: &lt;a href=&quot;https://myxterm.org/ar/articles/is-myxterm-safe-to-install&quot;&gt;كيف تتحقق منه&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;هل هناك خطأ أو نقص؟ اكتب في &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; أو &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;افتح issue&lt;/a&gt;. ونصلح الأمور عادةً خلال ساعات إلى أيام.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>نوافذ tmux كعلامات تبويب في MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:ar/news/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ar/news/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>يفتح MyXterm 1.0 كل نافذة من جلسة tmux في علامة تبويب خاصة بها، بتمرير عادي ومن دون مفتاح بادئة، على macOS وWindows وLinux.</summary>
+    <content type="html">&lt;p&gt;يُبقي tmux برامجك تعمل على الخادم حين ينقطع الاتصال. وفي &lt;a href=&quot;https://myxterm.org/ar/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; يمكن أن تُفتح كل نافذة من جلسة tmux في &lt;strong&gt;علامة تبويب خاصة بها&lt;/strong&gt;، وأجزاؤها هي تقسيم علامة التبويب تلك. تمرّر وتبحث وتنسخ كما في أي علامة تبويب أخرى، من دون مفتاح البادئة. ويعمل ذلك على macOS وWindows وLinux، وهو مجاني ككل شيء في MyXterm.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;نوافذ جلسة tmux واحدة في علامات تبويب MyXterm، وأجزاء النافذة التي في الواجهة كشاشة مقسّمة.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;فتح-جلسة&quot;&gt;فتح جلسة&lt;/h2&gt;
+&lt;p&gt;عندما تكون علامة تبويب SSH في الواجهة، اكتب “tmux” في مربع البحث واختر &lt;strong&gt;tmux sessions of this host…&lt;/strong&gt;. كل جلسة واردة مرتين في القائمة:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;اسمها&lt;/strong&gt; يفتح علامة تبويب واحدة فيها tmux كما تعرفه، بسطر حالته ومفاتيحه الخاصة.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;every window a tab&lt;/strong&gt; يفتح علامة تبويب لكل نافذة.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;والصفوف الأخيرة تبدأ جلسة جديدة. وكل شيء يمر عبر الاتصال الذي لديك أصلًا.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;جلسات tmux على مضيف في MyXterm: تُفتح كل واحدة في علامة تبويب واحدة، أو كل نافذة كعلامة تبويب.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;التغييرات-تنتقل-في-الاتجاهين&quot;&gt;التغييرات تنتقل في الاتجاهين&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;قسّم علامة تبويب، فيقسّم tmux الجزء. كرّر علامة تبويب، فيفتح tmux نافذة. أعد تسمية علامة تبويب، فتحمل النافذة الاسم الجديد.&lt;/li&gt;
+&lt;li&gt;اسحب الخط بين جزأين، أو انقر عليه نقرًا مزدوجًا لأحجام متساوية. ويعمل &lt;strong&gt;Change split layout&lt;/strong&gt; والتكبير أيضًا.&lt;/li&gt;
+&lt;li&gt;النافذة التي يفتحها زميل أو برنامج تصبح علامة تبويب خلف الأخرى. ولا تأخذ منك لوحة المفاتيح أبدًا.&lt;/li&gt;
+&lt;li&gt;لكل جزء شريط يحمل اسم المضيف. وعلى مضيف معلَّم بعلامة PROD يكون كل جزء PROD.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;لا-شيء-ينتهي-بالخطأ&quot;&gt;لا شيء ينتهي بالخطأ&lt;/h2&gt;
+&lt;p&gt;إغلاق علامة تبويب لا يفعل سوى وضعها جانبًا: تستمر النافذة وبرامجها على الخادم. ويسأل MyXterm قبل أن ينهي جزءًا أو نافذة. وحين ينقطع الاتصال، اضغط &lt;strong&gt;Reconnect&lt;/strong&gt; في علامة تبويب واحدة، فتعود كل علامات تبويب الجلسة، مع ما حدث في هذه الأثناء.&lt;/p&gt;
+&lt;h2 id=&quot;ما-وراء-ذلك-في-tmux&quot;&gt;ما وراء ذلك في tmux&lt;/h2&gt;
+&lt;p&gt;في tmux وضع تحكم، &lt;code&gt;tmux -CC&lt;/code&gt;، للبرامج التي تعرض نوافذه بطريقتها. ويستخدمه iTerm2 على macOS. أما MyXterm فيستخدمه على macOS وWindows وLinux، ويبدؤه نيابةً عنك.&lt;/p&gt;
+&lt;h2 id=&quot;ما-الذي-يلزم-والحدود&quot;&gt;ما الذي يلزم، والحدود&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;tmux 3.2 أو أحدث على المضيف، ومحرك SSH الخاص بـ MyXterm. يبدأ macOS وLinux بـ OpenSSH الخاص بالنظام: غيّر ذلك في Edit session ثم Advanced SSH.&lt;/li&gt;
+&lt;li&gt;مفاتيح tmux نفسه لا تفعل شيئًا في علامات التبويب هذه، ولا يوجد سطر حالة. وإذا أردتهما فافتح الجلسة باسمها.&lt;/li&gt;
+&lt;li&gt;تُفتح 40 نافذة على الأكثر كعلامات تبويب، وفي كل منها 32 جزءًا على الأكثر. ولا يعيد MyXterm اتصال علامات التبويب هذه من تلقاء نفسه.&lt;/li&gt;
+&lt;li&gt;جرّبناه يدويًا من macOS وWindows 11 مع tmux 3.2a، ومن Linux مع 3.2a و3.8، لا عبر خط بطيء.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ar/articles/tmux-windows-as-tabs&quot;&gt;خطوة بخطوة، مع جدول يبيّن ما يقابل كل فعل في tmux&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;‏MyXterm 1.0.0 متاح في &lt;a href=&quot;https://myxterm.org/ar/download&quot;&gt;صفحة التنزيل&lt;/a&gt;. هل يتصرف tmux لديك بشكل مختلف؟ اكتب في &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; أو &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;افتح issue&lt;/a&gt; مع إصدار tmux. ونصلح الأمور عادةً خلال ساعات إلى أيام.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>Remote Desktop Gateway وعدة شاشات في MyXterm 1.0</title>

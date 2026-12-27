@@ -19,7 +19,7 @@ MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, 
 - [Remote Desktop Gateway](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux) Windows desktops inside a company network, without a VPN
 - [Several monitors](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows) one remote desktop on every monitor of your Mac or Windows PC
 - [Host monitor](https://myxterm.org/articles/monitor-linux-server-over-ssh) CPU, memory, disks and network of a Linux server beside its terminal
-- [Containers and tmux](https://myxterm.org/features#watch) docker and podman shells and logs, tmux sessions in a tab
+- [Containers and tmux](https://myxterm.org/features#watch) docker and podman shells and logs, [tmux windows as tabs](https://myxterm.org/articles/tmux-windows-as-tabs)
 - [FTP, FTPS and S3](https://myxterm.org/articles/ftp-s3-client-with-ssh) in the two-panel Commander, next to SFTP
 - [SSH certificates and one-time codes](https://myxterm.org/features#ssh) the code waits in your keychain until you press the button
 - [Snippets](https://myxterm.org/features#many) commands you keep, with fields that are asked for each time
@@ -93,7 +93,7 @@ The status bar shows how a Linux server is doing while you work in its terminal.
 - CPU, memory, fullest disk and network at the bottom of the window
 - Load, swap, uptime, every disk and the busiest processes in the panel
 - docker and podman containers: shell, logs, start and stop
-- tmux sessions, opened in a tab
+- tmux sessions, [with every window in a tab](https://myxterm.org/articles/tmux-windows-as-tabs)
 
 [Servers and containers](https://myxterm.org/features#watch)
 
@@ -316,7 +316,7 @@ These functions use the connection of the SSH tab in front. Nothing is installed
 - **Containers**: “Containers of this host…” in the search box lists the docker and podman containers of the host. Open a shell or the logs in a tab, start, stop or restart one.
 - **Kubernetes pods built-in SSH engine**: “Kubernetes pods…” lists the pods of a cluster through the kubectl of the host, so you need none on your computer; your own kubectl works too. Open a shell or the log of a container in a tab, restart or delete a pod. In a cluster marked PROD you type the name of the pod before it is deleted. [Step by step](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl).
 - **tmux sessions built-in SSH engine**: “tmux sessions of this host…” lists them and opens one in a tab. After a dropped connection the tab can open the same session again.
-- **tmux windows as tabs built-in SSH engine**: The same list opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host. The host needs tmux 3.2 or later.
+- **tmux windows as tabs built-in SSH engine**: The same list opens every window of a tmux session in a tab of its own, with its panes as a split. You scroll, search and copy as in any tab, without the prefix key. New windows, splits and names go both ways. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later. [Step by step](https://myxterm.org/articles/tmux-windows-as-tabs).
 
 ### Tunnels and network tools
 
@@ -499,6 +499,14 @@ Yes. “Kubernetes pods…” in the search box lists the pods of a cluster thro
 
 Yes. “tmux sessions of this host…” in the search box opens every window of a tmux session in a tab of its own, with its panes as a split. Closing a tab ends nothing on the host, and Reconnect brings all of them back. The host needs tmux 3.2 or later, and the session uses the built-in SSH engine.
 
+[Step by step](https://myxterm.org/articles/tmux-windows-as-tabs).
+
+#### How do I keep an SSH session running after a disconnect?
+
+Work in tmux on the server: its sessions go on when the connection drops. In MyXterm, “tmux sessions of this host…” in the search box starts one or opens it again, in one tab or with every window in a tab of its own. Production tabs never reconnect by themselves.
+
+[Step by step](https://myxterm.org/articles/tmux-windows-as-tabs#keep).
+
 #### Can I capture packets on a remote server?
 
 Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
@@ -602,7 +610,7 @@ In short; [the tour](https://myxterm.org/features) says where to find each funct
 
 #### [Servers and networks](https://myxterm.org/features#watch)
 
-- Host monitor for Linux hosts, containers (docker, podman) and tmux sessions.
+- Host monitor for Linux hosts, containers (docker, podman) and tmux sessions, also with [every tmux window as a tab](https://myxterm.org/articles/tmux-windows-as-tabs).
 - Tunnels, forwards per session, ping, traceroute, DNS, port check, Wake-on-LAN and the ports in use on this computer.
 - Run command on hosts, multi-input and snippets.
 
@@ -1858,7 +1866,7 @@ WindTerm column: its GitHub repository, README and releases, read on 1 December 
 | Release state | 2.7.0, published 11 March 2025 [2] | Stable release v1.0.0; signed on macOS only |
 | Protocols | SSH v2, Telnet, raw TCP, serial and local shell [1] | SSH, serial, Telnet, mosh, local shells. RDP and VNC in a tab, or in the program of your system. RDP works through a Remote Desktop Gateway and, on macOS and Windows, on several monitors; it has clipboard, and sound and shared folders when you switch them on; VNC has no clipboard and no file transfer yet |
 | Files | Integrated SFTP and SCP client; XModem, YModem and ZModem [1] | SFTP panel and a Commander with two panels on the tab's own connection, with pause, resume and preview; SCP for devices without SFTP; FTP, FTPS and S3; ZMODEM |
-| tmux | tmux integration [1] | Lists the tmux sessions of a host and opens one in a tab, or every window in a tab of its own with its panes as a split |
+| tmux | tmux integration [1] | Lists the tmux sessions of a host and opens one in a tab, or [every window in a tab of its own](https://myxterm.org/articles/tmux-windows-as-tabs) with its panes as a split |
 | Getting hosts in | No importer is listed in the README | Imports from MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm and others, CSV tables and `~/.ssh/config` |
 
 ### What MyXterm gives you
@@ -4614,6 +4622,129 @@ All read on 26 December 2026. Hosts and addresses in the examples are documentat
 3. Proxmox VE documentation, certificate management: [pve.proxmox.com, chapter-sysadmin](https://pve.proxmox.com/pve-docs/chapter-sysadmin.html)
 4. Proxmox VE wiki, QEMU guest agent: [pve.proxmox.com/wiki/Qemu-guest-agent](https://pve.proxmox.com/wiki/Qemu-guest-agent)
 5. MyXterm user guide, Proxmox: [docs/user/PROXMOX.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/PROXMOX.md)
+
+## tmux windows as tabs on Windows, macOS and Linux: tmux -CC, what each action does in tmux, closing, reconnecting, limits: tmux windows as native tabs, on Windows, macOS and Linux
+
+URL: https://myxterm.org/articles/tmux-windows-as-tabs · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** tmux keeps your programs running on the server when the connection drops. With its control mode, `tmux -CC`, a terminal program can show the windows of tmux as its own tabs, so you scroll, copy and split without the prefix key. MyXterm 1.0.0 does this on macOS, Windows and Linux: you choose the session from a list, and every window becomes a tab.
+
+### Keep an SSH session after a disconnect
+
+A program that you start in a plain SSH session usually ends with the connection. In tmux it goes on: each tmux session is persistent and survives an accidental disconnection [1]. This works with every SSH client:
+
+```
+ssh admin@web-02.example.com
+
+# opens the session "work", or starts it if it isn't there
+tmux new-session -A -s work
+
+# leave it running: press Ctrl+B, then d
+# later, also from another computer: the same command again
+tmux new-session -A -s work
+```
+
+The price is a second set of habits. Every tmux command begins with a prefix key, Ctrl+B by default, and to scroll back you first enter the copy mode of tmux [1].
+
+### What tmux -CC does
+
+Control mode is a text protocol between tmux and another program [2]. tmux no longer draws its windows and its status line itself. It reports what happens in each window, and the terminal program shows it in its own way. iTerm2 on macOS, for which control mode was designed, opens the windows of tmux as its own windows or tabs [2] [3].
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager. It does the same on macOS, Windows and Linux, from version 1.0.0 on [4]. You don't type `-CC`: MyXterm starts it for you.
+
+### With MyXterm, step by step
+
+1. Open an SSH tab to the host.
+2. Type “tmux” in the search box and choose **tmux sessions of this host…**. MyXterm asks the host over the connection of the tab and lists its sessions, with the number of windows and whether somebody else has them open.
+3. Choose how the session opens. Each one is in the list twice, as the table shows.
+4. No session yet? The last rows of the list start a new one, again in both ways.
+
+| Row | What opens |
+|---|---|
+| The name of the session | One tab that shows tmux as any terminal does, with its status line and its own keys |
+| The name and “every window a tab” | A tab for each window; the panes of a window are the split of its tab |
+
+### What you do in MyXterm, and what tmux does
+
+| In MyXterm | In tmux |
+|---|---|
+| Split right, Split down | Splits the pane |
+| Duplicate tab | Opens a new window behind this one |
+| Rename tab | Renames the window |
+| Drag the line between two panes | Resizes the panes |
+| Double-click that line | Makes the panes the same size |
+| Change split layout | Goes to its next arrangement |
+| tmux: zoom pane on or off | Zooms the pane, or ends the zoom |
+| Scroll, select, search, copy | Nothing. MyXterm does it, for each pane by itself, with up to 5,000 lines of what was there before |
+
+You reach zoom and the other tmux commands by typing “tmux” in the search box. The keys of tmux itself, such as Ctrl+B, do nothing in these tabs.
+
+### Closing a tab ends nothing
+
+- **Close a tab** and you only put it away. The window and its programs go on, on the host. The same row of the list opens it again.
+- **Close one pane** of a split and it ends on the host, with its program. MyXterm always asks first.
+- **tmux: end this window…** ends the window in front, after a question.
+- **A window that ends on the host** takes its tab with it. Only the tab in front of you stays and says so, so you never go on typing into another one.
+
+### When the connection drops
+
+tmux and the programs in it go on. Press **Reconnect** in one tab, and all tabs of the session come back, with what happened meanwhile. If tmux was started anew on the host, the tabs follow the new windows of the session with that name. If tmux offers a session with another name, the tabs stop and say so, and nothing you type gets there. **Disconnect** in one tab disconnects all tabs of the session, and the session goes on.
+
+### Colleagues and production hosts
+
+- What somebody else, or a program, changes in the session changes your tabs too. A new window opens a tab behind the others, and the keyboard stays where you are.
+- A split or a window you asked for gets the keyboard, unless you typed or clicked elsewhere before it was there.
+- Every pane has a bar with the name of the host. On a host marked PROD, every pane is PROD.
+
+### What it needs
+
+- **tmux 3.2 or newer** on the host. `tmux -V` prints the version. The row with only the name of the session doesn't need it.
+- **MyXterm's own SSH engine** for the SSH tab. macOS and Linux start with the system's OpenSSH: change it under Edit session, Advanced SSH.
+
+### Limits
+
+- At most 40 windows open as tabs, with at most 32 panes each. Panes can't be moved to other tabs.
+- MyXterm doesn't reconnect these tabs by itself. A saved workspace keeps one ordinary tab of the host for them.
+- If somebody has the session open in a smaller terminal, tmux may make the windows as small as that one. The tab then has a free margin.
+- If a program prints more than a slow connection can carry, the scrollback in MyXterm can have a gap. tmux on the host has it all.
+- What you type before tmux has answered is dropped, not kept for later. The bar says “connecting” until then.
+- ZMODEM transfers don't work inside tmux.
+- It was tried by hand from macOS and Windows 11 with tmux 3.2a, and from Linux with 3.2a and 3.8. A slow line was not tried.
+
+Related: [how not to run a command on the wrong server](https://myxterm.org/articles/wrong-production-server-ssh), [one command on many servers](https://myxterm.org/articles/run-command-on-multiple-servers) and [the load of a Linux server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh).
+
+### FAQ
+
+#### Can I use tmux -CC on Windows or Linux?
+
+Yes, with a program that understands control mode. MyXterm does, on Windows, Linux and macOS. You don't type the command: choose the session in the list, in the row “every window a tab”.
+
+#### Do I still need the prefix key?
+
+Not in these tabs. You split, rename, resize and zoom with the menus and shortcuts of MyXterm. If you want the keys of tmux, open the session by its name in one tab.
+
+#### Does closing a tab end my tmux session?
+
+No. The window and its programs go on, on the host. MyXterm asks before it ends a pane or a window.
+
+#### Do I have to install something on the server?
+
+Only tmux itself, version 3.2 or newer. MyXterm installs nothing there.
+
+#### Can a colleague work in the same session?
+
+Yes. Both see the same windows, and what one changes appears in the tabs of the other, without taking the keyboard.
+
+### Sources
+
+All read on 27 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. tmux manual page (sessions, the prefix key, copy mode, `new-session -A`): [man.openbsd.org/tmux](https://man.openbsd.org/tmux)
+2. tmux wiki, control mode: [github.com/tmux/tmux/wiki/Control-Mode](https://github.com/tmux/tmux/wiki/Control-Mode)
+3. iTerm2 documentation, tmux integration: [iterm2.com/documentation-tmux-integration.html](https://iterm2.com/documentation-tmux-integration.html)
+4. MyXterm user guide, tmux sessions and their windows as tabs: [docs/user/TMUX_TABS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/TMUX_TABS.md)
 
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 

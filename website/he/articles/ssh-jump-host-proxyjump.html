@@ -79,7 +79,7 @@
       <p class="i18n-note" role="note">הממשק של האפליקציה ומעקב ה־issues ב־GitHub הם באנגלית. אנחנו קוראים דיווחים באנגלית.</p>
       <p class="breadcrumbs"><a href="/he/">דף הבית</a> / <a href="/he/articles/">מאמרים</a> / <bdi dir="ltr">SSH jump hosts</bdi></p>
       <article class="doc guide">
-      <h1><bdi dir="ltr">SSH jump hosts</bdi> ו־<bdi dir="ltr">ProxyJump</bdi>: -<bdi dir="ltr">J</bdi>, <bdi dir="ltr">~/.ssh/config</bdi> והשגיאות שתיתקלו בהן</h1>
+      <h1><bdi dir="ltr">SSH jump hosts</bdi> ו־<bdi dir="ltr">ProxyJump: -J</bdi>, <bdi dir="ltr">~/.ssh/config</bdi> והשגיאות שתיתקלו בהן</h1>
       <p class="guide-meta">מאת <bdi dir="ltr">Pavel Stegnii</bdi> · פורסם ב־<time datetime="2026-12-07">07.12.2026</time> · <a href="/he/articles/">כל המאמרים</a></p>
       <div class="tldr">
         <p><strong>תשובה קצרה.</strong> כדי להגיע לשרת שנמצא מאחורי <bdi dir="ltr">bastion</bdi>, השתמשו ב־<code>ssh -J user@bastion user@target</code>, או הוסיפו <code>ProxyJump bastion</code> ל־<code>~/.ssh/config</code>. ה־<bdi dir="ltr">bastion</bdi> רק מעביר הלאה בתים מוצפנים: המחשב שלכם מתחבר לשני המחשבים ובודק את שני ה־<bdi dir="ltr">host keys</bdi>, והמפתח הפרטי שלכם לעולם לא עוזב את המחשב שלכם. אל תשתמשו בהפניית <bdi dir="ltr">agent</bdi> (<code>-A</code>) רק כדי לעבור דרך <bdi dir="ltr">bastion</bdi>.</p>
@@ -87,9 +87,9 @@
 
       <p><bdi dir="ltr">jump host</bdi>, שנקרא גם <bdi dir="ltr">bastion</bdi>, הוא שרת ה־<bdi dir="ltr">SSH</bdi> היחיד שמותר לכם להגיע אליו מחוץ לרשת פרטית. כל השאר נמצא מאחוריו. הדרך הישנה לעבור דרכו הייתה שתי התחברויות: <bdi dir="ltr">SSH</bdi> אל ה־<bdi dir="ltr">bastion</bdi>, ואז <bdi dir="ltr">SSH</bdi> נוסף מתוך ה־<bdi dir="ltr">shell</bdi> שלו. זה עובד, אבל דורש את המפתח או ה־<bdi dir="ltr">agent</bdi> שלכם על ה־<bdi dir="ltr">bastion</bdi>, וההקפצה השנייה סומכת על כל <code>known_hosts</code> שיש ל־<bdi dir="ltr">bastion</bdi>. המאמר מראה את הדרך המודרנית עם <code>ProxyJump</code> של <bdi dir="ltr">OpenSSH</bdi>, איך לשמור אותה, איך להעתיק קבצים דרכה, את הודעות השגיאה שאנשים מחפשים, ואיך <bdi dir="ltr">MyXterm</bdi> מטפל ב־<bdi dir="ltr">jump hosts</bdi>.</p>
 
-      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#j"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi></a></li><li><a href="#config"><bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#agent">למה לא הפניית <bdi dir="ltr">agent</bdi></a></li><li><a href="#files"><bdi dir="ltr">scp</bdi>, <bdi dir="ltr">sftp</bdi> ו־<bdi dir="ltr">rsync</bdi></a></li><li><a href="#errors">שגיאות ופתרונות</a></li><li><a href="#bastion">הצד של ה־<bdi dir="ltr">bastion</bdi></a></li><li><a href="#myxterm"><bdi dir="ltr">Jump hosts</bdi> ב־<bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">מגבלות</a></li><li><a href="#telnet"><bdi dir="ltr">Telnet</bdi> דרך <bdi dir="ltr">jump host</bdi></a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#j"><bdi dir="ltr">ssh -J</bdi></a></li><li><a href="#config"><bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#agent">למה לא הפניית <bdi dir="ltr">agent</bdi></a></li><li><a href="#files"><bdi dir="ltr">scp</bdi>, <bdi dir="ltr">sftp</bdi> ו־<bdi dir="ltr">rsync</bdi></a></li><li><a href="#errors">שגיאות ופתרונות</a></li><li><a href="#bastion">הצד של ה־<bdi dir="ltr">bastion</bdi></a></li><li><a href="#myxterm"><bdi dir="ltr">Jump hosts</bdi> ב־<bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">מגבלות</a></li><li><a href="#telnet"><bdi dir="ltr">Telnet</bdi> דרך <bdi dir="ltr">jump host</bdi></a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
 
-      <h2 id="j">פקודה אחת: <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi></h2>
+      <h2 id="j">פקודה אחת: <bdi dir="ltr">ssh -J</bdi></h2>
       <p><bdi dir="ltr">OpenSSH 7.3</bdi> הוסיפה את האפשרות <code>-J</code> <a class="src" href="#s-73">[1]</a>. היא מתחברת תחילה ל־<bdi dir="ltr">jump host</bdi> ואז מבקשת ממנו לפתוח חיבור <bdi dir="ltr">TCP</bdi> אל היעד, אותו סוג הפניה כמו ב־<code>-W</code>. ה־<bdi dir="ltr">session</bdi> שלכם אל היעד רץ בתוך החיבור הזה, מקצה לקצה <a class="src" href="#s-ssh">[2]</a>:</p>
       <pre data-i18n="skip"><code>ssh -J admin@bastion.example.com ops@10.20.0.15</code></pre>
       <p>כמה <bdi dir="ltr">jump hosts</bdi> מופרדים בפסיקים ונעברים לפי הסדר. לכל אחד יכולים להיות משתמש ופורט משלו:</p>
@@ -179,7 +179,7 @@ ssh -t admin@jump.example.com telnet sw-old.example.com</code></pre>
       <h2 id="faq">שאלות נפוצות</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-1">
         <h3 id="faq-jh-1">מה ההבדל בין <bdi dir="ltr">ProxyJump</bdi> ל־<bdi dir="ltr">ProxyCommand</bdi>?</h3>
-        <p>שניהם מעבירים את חיבור ה־<bdi dir="ltr">SSH</bdi> שלכם דרך <bdi dir="ltr">host</bdi> אחר. <bdi dir="ltr">ProxyJump</bdi>, מ־<bdi dir="ltr">OpenSSH 7.3</bdi>, מקבל רשימה של <bdi dir="ltr">jump hosts</bdi> ועושה את ההפניה עבורכם. <bdi dir="ltr">ProxyCommand</bdi> מריץ כל פקודה שתתנו לו, כמו <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">W</bdi> %<bdi dir="ltr">h:%p bastion</bdi>, ולכן הוא עובד גם עם גרסאות ישנות יותר ועם <bdi dir="ltr">proxies</bdi> שאינם <bdi dir="ltr">SSH</bdi>.</p>
+        <p>שניהם מעבירים את חיבור ה־<bdi dir="ltr">SSH</bdi> שלכם דרך <bdi dir="ltr">host</bdi> אחר. <bdi dir="ltr">ProxyJump</bdi>, מ־<bdi dir="ltr">OpenSSH 7.3</bdi>, מקבל רשימה של <bdi dir="ltr">jump hosts</bdi> ועושה את ההפניה עבורכם. <bdi dir="ltr">ProxyCommand</bdi> מריץ כל פקודה שתתנו לו, כמו <bdi dir="ltr">ssh -W</bdi> %<bdi dir="ltr">h:%p bastion</bdi>, ולכן הוא עובד גם עם גרסאות ישנות יותר ועם <bdi dir="ltr">proxies</bdi> שאינם <bdi dir="ltr">SSH</bdi>.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-2">
         <h3 id="faq-jh-2">האם המפתח הפרטי שלי חייב להיות על ה־<bdi dir="ltr">jump host</bdi>?</h3>
@@ -191,7 +191,7 @@ ssh -t admin@jump.example.com telnet sw-old.example.com</code></pre>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-jh-4">
         <h3 id="faq-jh-4">איך מעתיקים קבצים דרך <bdi dir="ltr">jump host</bdi>?</h3>
-        <p><bdi dir="ltr">scp</bdi> ו־<bdi dir="ltr">sftp</bdi> מקבלים -<bdi dir="ltr">J</bdi> כמו <bdi dir="ltr">ssh</bdi>, ו־<bdi dir="ltr">rsync</bdi> יכול להשתמש ב־<bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">J</bdi> כ־<bdi dir="ltr">remote shell</bdi> שלו. עם שורת <bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi>, כל כלי שמריץ <bdi dir="ltr">ssh</bdi> משתמש ב־<bdi dir="ltr">jump host</bdi> בלי אפשרויות נוספות.</p>
+        <p><bdi dir="ltr">scp</bdi> ו־<bdi dir="ltr">sftp</bdi> מקבלים -<bdi dir="ltr">J</bdi> כמו <bdi dir="ltr">ssh</bdi>, ו־<bdi dir="ltr">rsync</bdi> יכול להשתמש ב־<bdi dir="ltr">ssh -J</bdi> כ־<bdi dir="ltr">remote shell</bdi> שלו. עם שורת <bdi dir="ltr">ProxyJump</bdi> ב־<bdi dir="ltr">~/.ssh/config</bdi>, כל כלי שמריץ <bdi dir="ltr">ssh</bdi> משתמש ב־<bdi dir="ltr">jump host</bdi> בלי אפשרויות נוספות.</p>
       </section>
 
       <h2 id="sources">מקורות</h2>

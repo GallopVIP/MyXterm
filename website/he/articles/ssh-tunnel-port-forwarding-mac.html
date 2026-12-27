@@ -87,7 +87,7 @@
 
       <p><bdi dir="ltr">tunnel</bdi> של <bdi dir="ltr">SSH</bdi> ב־<bdi dir="ltr">Mac</bdi> הוא שורה אחת ב־<bdi dir="ltr">Terminal</bdi>, עד שצריך חמישה מהם, צריך לזכור איזה רץ, וצריך למצוא את תהליך ה־<code>ssh</code> התועה שעדיין תופס את פורט 8080. המאמר מסביר את שלושת סוגי ה־<bdi dir="ltr">forwarding</bdi> עם דוגמאות פשוטות, איך לשמור אותם, הטעויות שחושפות יותר ממה שהתכוונתם, ואיך הלשונית <bdi dir="ltr">Tunnels</bdi> של <bdi dir="ltr">MyXterm</bdi> מטפלת בהם בלי שורת פקודה.</p>
 
-      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#local">מקומי: -<bdi dir="ltr">L</bdi></a></li><li><a href="#remote">מרוחק: -<bdi dir="ltr">R</bdi></a></li><li><a href="#dynamic"><bdi dir="ltr">SOCKS</bdi>: -<bdi dir="ltr">D</bdi></a></li><li><a href="#config">שמירה ב־<bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#pitfalls">מלכודות</a></li><li><a href="#myxterm"><bdi dir="ltr">Tunnels</bdi> ב־<bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">מגבלות</a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#local">מקומי: -<bdi dir="ltr">L</bdi></a></li><li><a href="#remote">מרוחק: -<bdi dir="ltr">R</bdi></a></li><li><a href="#dynamic"><bdi dir="ltr">SOCKS: -D</bdi></a></li><li><a href="#config">שמירה ב־<bdi dir="ltr">~/.ssh/config</bdi></a></li><li><a href="#pitfalls">מלכודות</a></li><li><a href="#myxterm"><bdi dir="ltr">Tunnels</bdi> ב־<bdi dir="ltr">MyXterm</bdi></a></li><li><a href="#limits">מגבלות</a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
 
       <h2 id="local"><bdi dir="ltr">Local forwarding</bdi> (-<bdi dir="ltr">L</bdi>): פורט מרוחק ב־<bdi dir="ltr">Mac</bdi> שלכם</h2>
       <p>אפשר להגיע ל־<bdi dir="ltr">bastion</bdi> דרך <bdi dir="ltr">SSH</bdi>, ומאחוריו יושבת קונסולת ווב שאי אפשר להגיע אליה ישירות. <bdi dir="ltr">local forward</bdi> גורם לקונסולה הזו להופיע במחשב שלכם <a class="src" href="#s-ssh">[1]</a>:</p>
@@ -181,7 +181,7 @@
         <p>ל־<bdi dir="ltr">macOS</bdi> עצמו אין: הדרך המובנית היא הפקודה <bdi dir="ltr">ssh</bdi> או <bdi dir="ltr">~/.ssh/config</bdi>. ל־<bdi dir="ltr">MyXterm</bdi>, שהוא חינמי ובקוד פתוח, יש לשונית <bdi dir="ltr">Tunnels</bdi> ששומרת הפניות <bdi dir="ltr">local</bdi>, <bdi dir="ltr">remote</bdi> ו־<bdi dir="ltr">SOCKS</bdi> ומפעילה ועוצרת אותן בלחצן.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-st-2">
-        <h3 id="faq-st-2">מה ההבדל בין <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">L</bdi>, -<bdi dir="ltr">R</bdi> ו־-<bdi dir="ltr">D</bdi>?</h3>
+        <h3 id="faq-st-2">מה ההבדל בין <bdi dir="ltr">ssh -L</bdi>, -<bdi dir="ltr">R</bdi> ו־-<bdi dir="ltr">D</bdi>?</h3>
         <p>-<bdi dir="ltr">L</bdi> מאזין במחשב שלכם ושולח חיבורים ליעד שהשרת <bdi dir="ltr">SSH</bdi> יכול להגיע אליו. -<bdi dir="ltr">R</bdi> מאזין בשרת ה־<bdi dir="ltr">SSH</bdi> ושולח חיבורים חזרה ליעד שהמחשב שלכם יכול להגיע אליו. -<bdi dir="ltr">D</bdi> מאזין במחשב שלכם כ־<bdi dir="ltr">SOCKS proxy</bdi>, כך שכל תוכנה בוחרת יעד בעצמה.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-st-3">

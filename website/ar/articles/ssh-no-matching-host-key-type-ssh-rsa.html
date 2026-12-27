@@ -157,7 +157,7 @@ ssh -G old-switch | grep -i -E 'kexalgorithms|hostkeyalgorithms|ciphers'</code><
       <h2 id="faq">الأسئلة الشائعة</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-1">
         <h3 id="faq-hk-1">كيف أصلح الخطأ “<bdi dir="ltr">no matching host key type found. Their offer: ssh-rsa</bdi>”؟</h3>
-        <p>أضِف <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi> لذلك المضيف وحده، في كتلة <bdi dir="ltr">Host</bdi> ضمن <bdi dir="ltr">~/.ssh/config</bdi> أو بالخيار <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">o</bdi>. وإذا كنت تسجّل الدخول بمفتاح <bdi dir="ltr">RSA</bdi> فأضِف كذلك <bdi dir="ltr">PubkeyAcceptedAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi>. تُبقي علامة الجمع الإعدادات الافتراضية الحديثة في المقدمة. لا تضع هذه الأسطر تحت <bdi dir="ltr">Host</bdi> *.</p>
+        <p>أضِف <bdi dir="ltr">HostKeyAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi> لذلك المضيف وحده، في كتلة <bdi dir="ltr">Host</bdi> ضمن <bdi dir="ltr">~/.ssh/config</bdi> أو بالخيار <bdi dir="ltr">ssh -o</bdi>. وإذا كنت تسجّل الدخول بمفتاح <bdi dir="ltr">RSA</bdi> فأضِف كذلك <bdi dir="ltr">PubkeyAcceptedAlgorithms</bdi> +<bdi dir="ltr">ssh-rsa</bdi>. تُبقي علامة الجمع الإعدادات الافتراضية الحديثة في المقدمة. لا تضع هذه الأسطر تحت <bdi dir="ltr">Host</bdi> *.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-hk-2">
         <h3 id="faq-hk-2">هل يمكنني إعادة تفعيل <bdi dir="ltr">ssh-dss</bdi> على <bdi dir="ltr">macOS 26</bdi>؟</h3>

@@ -88,7 +88,7 @@
 echo $DISPLAY        # on the server: something like localhost:10.0
 xclock               # or xeyes: a window should open on the Mac</code></pre>
 
-      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#setup">מפעילים אותו, צעד אחר צעד</a></li><li><a href="#xy"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> או <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi></a></li><li><a href="#problems">בעיות נפוצות ותיקונים</a></li><li><a href="#tahoe">מה נשבר ב־<bdi dir="ltr">Tahoe</bdi>, ומתי תוקן</a></li><li><a href="#myxterm">הפניית <bdi dir="ltr">X11</bdi> ב־<bdi dir="ltr">MyXterm</bdi> על <bdi dir="ltr">macOS</bdi></a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
+      <nav class="on-this-page" aria-label="בדף הזה"><strong>בדף הזה</strong><ul><li><a href="#setup">מפעילים אותו, צעד אחר צעד</a></li><li><a href="#xy"><bdi dir="ltr">ssh -X</bdi> או <bdi dir="ltr">ssh -Y</bdi></a></li><li><a href="#problems">בעיות נפוצות ותיקונים</a></li><li><a href="#tahoe">מה נשבר ב־<bdi dir="ltr">Tahoe</bdi>, ומתי תוקן</a></li><li><a href="#myxterm">הפניית <bdi dir="ltr">X11</bdi> ב־<bdi dir="ltr">MyXterm</bdi> על <bdi dir="ltr">macOS</bdi></a></li><li><a href="#faq">שאלות נפוצות</a></li><li><a href="#sources">מקורות</a></li></ul></nav>
 
       <h2 id="setup">מפעילים אותו, צעד אחר צעד</h2>
       <ol data-i18n="fact">
@@ -100,7 +100,7 @@ xclock               # or xeyes: a window should open on the Mac</code></pre>
         <li><strong>התחברו עם <code>ssh -X</code></strong> והפעילו תוכנית <bdi dir="ltr">X</bdi> קטנה כמו <code>xclock</code>. אם <code>echo $DISPLAY</code> על השרת לא מדפיס כלום, ההפניה לא הוגדרה; ראו את הטבלה למטה.</li>
       </ol>
 
-      <h2 id="xy"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> או <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi></h2>
+      <h2 id="xy"><bdi dir="ltr">ssh -X</bdi> או <bdi dir="ltr">ssh -Y</bdi></h2>
       <p data-i18n="fact"><code>ssh -X</code> מבקש הפניה <strong>לא מהימנה</strong>. תוכניות מרוחקות מטופלות כלקוחות <bdi dir="ltr">X</bdi> לא מהימנים ואינן יכולות לקרוא או לשבש את מה ששייך לחלונות האחרים שלכם, ואסימון הגישה שלהן פג אחרי 20 דקות; אחר כך חלונות חדשים נדחים עד שמתחברים מחדש <a class="src" href="#s-man">[4]</a>. <code>ssh -Y</code> מבקש הפניה <strong>מהימנה</strong>: תוכניות מרוחקות מקבלות גישה מלאה לתצוגה שלכם, בדיוק כמו תוכניות מקומיות <a class="src" href="#s-man">[4]</a>.</p>
       <p>התחילו עם <code>-X</code>. חלק מהתוכניות, לרוב אלה שמשתמשות ב־<bdi dir="ltr">OpenGL</bdi> או בערכות כלים מסוימות, לא פועלות תחת ההגבלות ויוצאות עם שגיאת <bdi dir="ltr">X</bdi>; עבורן השתמשו ב־<code>-Y</code>, ורק מול שרתים שאתם סומכים עליהם, כי תוכנית מרוחקת מהימנה יכולה לצפות במקשים שאתם מקלידים בחלונות <bdi dir="ltr">X</bdi> אחרים. אם 20 הדקות מפריעות, הגדירו <code>ForwardX11Timeout</code> עבור אותו <bdi dir="ltr">host</bdi> <a class="src" href="#s-man">[4]</a>:</p>
       <pre data-i18n="skip"><code>Host build-server.example.com
@@ -149,15 +149,15 @@ xclock               # or xeyes: a window should open on the Mac</code></pre>
       <h2 id="faq">שאלות נפוצות</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-1">
         <h3 id="faq-x11-1">האם עדיין צריך <bdi dir="ltr">XQuartz</bdi> ב־<bdi dir="ltr">macOS 26</bdi>?</h3>
-        <p>כן. ל־<bdi dir="ltr">macOS</bdi> אין שרת <bdi dir="ltr">X</bdi> משלו, ולכן תוכנות שמופנות עם <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> או <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi> צריכות <bdi dir="ltr">XQuartz</bdi> כדי לצייר את החלונות שלהן. <bdi dir="ltr">XQuartz 2.8.7</bdi> יצא ב־7 בדצמבר 2026. אחרי התקנה ראשונה, התנתקו והתחברו מחדש כדי ש־<bdi dir="ltr">DISPLAY</bdi> יוגדר.</p>
+        <p>כן. ל־<bdi dir="ltr">macOS</bdi> אין שרת <bdi dir="ltr">X</bdi> משלו, ולכן תוכנות שמופנות עם <bdi dir="ltr">ssh -X</bdi> או <bdi dir="ltr">ssh -Y</bdi> צריכות <bdi dir="ltr">XQuartz</bdi> כדי לצייר את החלונות שלהן. <bdi dir="ltr">XQuartz 2.8.7</bdi> יצא ב־7 בדצמבר 2026. אחרי התקנה ראשונה, התנתקו והתחברו מחדש כדי ש־<bdi dir="ltr">DISPLAY</bdi> יוגדר.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-2">
         <h3 id="faq-x11-2">למה חלונות <bdi dir="ltr">X11</bdi> שחורים ב־<bdi dir="ltr">macOS Tahoe</bdi>?</h3>
         <p>ב־<bdi dir="ltr">macOS 26.0</bdi> עד 26.4 היה באג שהשאיר חלונות <bdi dir="ltr">X11</bdi> שחורים או לא מרועננים אחרי שינוי גודל. <bdi dir="ltr">Apple</bdi> תיקנה אותו ב־<bdi dir="ltr">macOS 26.5</bdi>. שגיאת <bdi dir="ltr">OpenGL</bdi> נפרדת מהרחבת <bdi dir="ltr">Apple-DRI</bdi> תוקנה ב־<bdi dir="ltr">macOS 26.6</bdi>. עדכנו קודם את <bdi dir="ltr">macOS</bdi>; הגדרת <bdi dir="ltr">SSH</bdi> לא תעזור.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-x11-3">
-        <h3 id="faq-x11-3"><bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi> או <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi>?</h3>
-        <p>התחילו עם <bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">X</bdi>, הפניית <bdi dir="ltr">untrusted</bdi>: תוכניות מרוחקות מוגבלות והגישה נגמרת אחרי 20 דקות, אלא אם משנים את <bdi dir="ltr">ForwardX11Timeout</bdi>. השתמשו ב־<bdi dir="ltr">ssh</bdi> -<bdi dir="ltr">Y</bdi>, הפניית <bdi dir="ltr">trusted</bdi>, רק בתוכניות שנכשלות תחת ההגבלות האלה, ורק מול שרתים שאתם סומכים עליהם.</p>
+        <h3 id="faq-x11-3"><bdi dir="ltr">ssh -X</bdi> או <bdi dir="ltr">ssh -Y</bdi>?</h3>
+        <p>התחילו עם <bdi dir="ltr">ssh -X</bdi>, הפניית <bdi dir="ltr">untrusted</bdi>: תוכניות מרוחקות מוגבלות והגישה נגמרת אחרי 20 דקות, אלא אם משנים את <bdi dir="ltr">ForwardX11Timeout</bdi>. השתמשו ב־<bdi dir="ltr">ssh -Y</bdi>, הפניית <bdi dir="ltr">trusted</bdi>, רק בתוכניות שנכשלות תחת ההגבלות האלה, ורק מול שרתים שאתם סומכים עליהם.</p>
       </section>
 
       <h2 id="sources">מקורות</h2>

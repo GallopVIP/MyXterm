@@ -46,10 +46,10 @@
 &lt;h3 id=&quot;наблюдение-за-серверами&quot;&gt;Наблюдение за серверами&lt;/h3&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;strong&gt;Монитор хоста&lt;/strong&gt;: процессор, память, диск и сеть сервера Linux внизу окна, пока вы работаете в его терминале. Щелчок открывает панель с нагрузкой, всеми дисками и самыми прожорливыми процессами. &lt;a href=&quot;https://myxterm.org/ru/articles/monitor-linux-server-over-ssh&quot;&gt;На сервер ничего не устанавливается&lt;/a&gt;.&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Контейнеры и tmux&lt;/strong&gt;: оболочки и логи контейнеров docker и podman и сессии tmux на хосте, каждая во вкладке.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Контейнеры&lt;/strong&gt;: оболочки и логи контейнеров docker и podman, каждый во вкладке.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Сканер сети&lt;/strong&gt;: какие хосты и порты отвечают в вашей собственной сети. Щелчок по порту открывает сессию (&lt;a href=&quot;https://myxterm.org/ru/articles/find-devices-open-ports-network&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Kubernetes&lt;/strong&gt;: оболочки и логи подов через хост по SSH, без kubectl на вашем компьютере (&lt;a href=&quot;https://myxterm.org/ru/articles/kubernetes-pod-shell-without-kubectl&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
-&lt;li&gt;&lt;strong&gt;Окна tmux во вкладках&lt;/strong&gt;: каждое окно сессии в своей вкладке, а его панели разделяют экран.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Окна tmux во вкладках&lt;/strong&gt;: каждое окно сессии в своей вкладке, а его панели разделяют экран (&lt;a href=&quot;https://myxterm.org/ru/articles/tmux-windows-as-tabs&quot;&gt;как это сделать&lt;/a&gt;, &lt;a href=&quot;https://myxterm.org/ru/news/tmux-windows-as-tabs&quot;&gt;новость&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Захват пакетов&lt;/strong&gt; на этом компьютере или на хосте по SSH, с сохранением в файл для Wireshark.&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Proxmox&lt;/strong&gt;: виртуальные машины и контейнеры сервера. Запустите, выключите или откройте сессию (&lt;a href=&quot;https://myxterm.org/ru/articles/proxmox-client-mac-windows-linux&quot;&gt;как это сделать&lt;/a&gt;).&lt;/li&gt;
 &lt;li&gt;&lt;strong&gt;Консоль Proxmox&lt;/strong&gt;: экран виртуальной машины во вкладке, даже без сети.&lt;/li&gt;
@@ -123,6 +123,44 @@
 &lt;h3 id=&quot;безопасно-ли-устанавливать-myxterm&quot;&gt;Безопасно ли устанавливать MyXterm?&lt;/h3&gt;
 &lt;p&gt;Файлы для macOS подписаны и нотаризованы Apple. Файлы для Windows и Linux на GitHub пока не подписаны, поэтому Windows может предупреждать; версию из Microsoft Store подписывает Microsoft. У каждого файла есть сумма SHA-256: &lt;a href=&quot;https://myxterm.org/ru/articles/is-myxterm-safe-to-install&quot;&gt;как её проверить&lt;/a&gt;.&lt;/p&gt;
 &lt;p&gt;Что-то не так или чего-то не хватает? Напишите в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; или &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;создайте задачу (issue)&lt;/a&gt;. Обычно мы исправляем за несколько часов или дней.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>Окна tmux во вкладках в MyXterm 1.0</title>
+    <id>tag:myxterm.org,2026-12-27:ru/news/tmux-windows-as-tabs</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/ru/news/tmux-windows-as-tabs"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>MyXterm 1.0 открывает каждое окно сессии tmux в своей вкладке, с обычной прокруткой и без клавиши-префикса, в macOS, Windows и Linux.</summary>
+    <content type="html">&lt;p&gt;tmux сохраняет ваши программы работающими на сервере, когда связь обрывается. В &lt;a href=&quot;https://myxterm.org/ru/docs/changelog#v1.0.0&quot;&gt;MyXterm 1.0.0&lt;/a&gt; каждое окно сессии tmux может открываться в &lt;strong&gt;своей вкладке&lt;/strong&gt;, а его панели разделяют экран этой вкладки. Вы прокручиваете, ищете и копируете как в любой другой вкладке, без клавиши-префикса. Это работает в macOS, Windows и Linux, и это бесплатно, как и всё в MyXterm.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-tabs-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Окна одной сессии tmux во вкладках MyXterm, панели переднего окна разделяют экран.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;как-открыть-сессию&quot;&gt;Как открыть сессию&lt;/h2&gt;
+&lt;p&gt;Когда впереди SSH-вкладка, введите «tmux» в поле поиска и выберите &lt;strong&gt;Сеансы tmux на этом хосте…&lt;/strong&gt;. Каждая сессия есть в списке дважды:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Её &lt;strong&gt;имя&lt;/strong&gt; открывает одну вкладку с привычным tmux, с его строкой состояния и его клавишами.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Каждое окно во вкладке&lt;/strong&gt; открывает по вкладке на каждое окно.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Последние строки запускают новую сессию. Всё идёт по подключению, которое у вас уже есть.&lt;/p&gt;
+&lt;figure class=&quot;detail-figure post-figure post-shot&quot;&gt;&lt;a class=&quot;zoom detail-frame&quot; href=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot;&gt;&lt;picture&gt;&lt;source type=&quot;image/webp&quot; srcset=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.webp&quot;&gt;&lt;img src=&quot;https://myxterm.org/assets/shots1120/v1-tmux-list-dark.png&quot; width=&quot;1120&quot; height=&quot;700&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot; alt=&quot;Сессии tmux хоста в MyXterm: каждая открывается в одной вкладке или каждым окном в своей вкладке.&quot;&gt;&lt;/picture&gt;&lt;/a&gt;&lt;/figure&gt;
+&lt;h2 id=&quot;изменения-действуют-в-обе-стороны&quot;&gt;Изменения действуют в обе стороны&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Разделите вкладку, и tmux разделит панель. Продублируйте вкладку, и tmux откроет окно. Переименуйте вкладку, и окно получит новое имя.&lt;/li&gt;
+&lt;li&gt;Перетащите линию между двумя панелями или дважды щёлкните по ней, чтобы сделать их одинаковыми. &lt;strong&gt;Изменить раскладку панелей&lt;/strong&gt; и разворачивание панели тоже работают.&lt;/li&gt;
+&lt;li&gt;Окно, которое открыл коллега или программа, становится вкладкой позади остальных. Оно никогда не отбирает у вас клавиатуру.&lt;/li&gt;
+&lt;li&gt;У каждой панели есть полоса с именем хоста. На хосте с пометкой PROD каждая панель помечена PROD.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;ничего-не-завершается-случайно&quot;&gt;Ничего не завершается случайно&lt;/h2&gt;
+&lt;p&gt;Закрывая вкладку, вы только убираете её: окно и его программы продолжают работать на сервере. MyXterm спрашивает, прежде чем завершить панель или окно. Когда связь обрывается, нажмите &lt;strong&gt;Переподключиться&lt;/strong&gt; в одной вкладке, и все вкладки сессии вернутся, вместе с тем, что произошло за это время.&lt;/p&gt;
+&lt;h2 id=&quot;что-за-этим-стоит-в-tmux&quot;&gt;Что за этим стоит в tmux&lt;/h2&gt;
+&lt;p&gt;У tmux есть режим управления, &lt;code&gt;tmux -CC&lt;/code&gt;, для программ, которые показывают его окна по-своему. iTerm2 использует его в macOS. MyXterm использует его в macOS, Windows и Linux и запускает за вас.&lt;/p&gt;
+&lt;h2 id=&quot;что-нужно-и-какие-есть-ограничения&quot;&gt;Что нужно и какие есть ограничения&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;tmux 3.2 или новее на хосте и собственный SSH-движок MyXterm. macOS и Linux начинают с системного OpenSSH: смените его в разделе «Изменить сессию», «Расширенные настройки SSH».&lt;/li&gt;
+&lt;li&gt;Клавиши самого tmux в этих вкладках ничего не делают, и строки состояния нет. Если они нужны, откройте сессию по имени.&lt;/li&gt;
+&lt;li&gt;Во вкладках открывается не больше 40 окон, не больше 32 панелей в каждом. Сам MyXterm эти вкладки не переподключает.&lt;/li&gt;
+&lt;li&gt;Мы опробовали это вручную из macOS и Windows 11 с tmux 3.2a и из Linux с 3.2a и 3.8, но не на медленной линии.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;a href=&quot;https://myxterm.org/ru/articles/tmux-windows-as-tabs&quot;&gt;Шаг за шагом, с таблицей соответствий между MyXterm и tmux&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;MyXterm 1.0.0 доступен на &lt;a href=&quot;https://myxterm.org/ru/download&quot;&gt;странице загрузки&lt;/a&gt;. Ваш tmux ведёт себя иначе? Напишите в &lt;a href=&quot;https://github.com/adramelech/MyXterm/discussions&quot;&gt;GitHub Discussions&lt;/a&gt; или &lt;a href=&quot;https://github.com/adramelech/MyXterm/issues&quot;&gt;создайте задачу (issue)&lt;/a&gt; и укажите версию tmux. Обычно мы исправляем за несколько часов или дней.&lt;/p&gt;</content>
   </entry>
   <entry>
     <title>RD Gateway и несколько мониторов в MyXterm 1.0</title>

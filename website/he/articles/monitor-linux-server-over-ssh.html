@@ -149,7 +149,7 @@
       <h2 id="faq">שאלות נפוצות</h2>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-mlso-1">
         <h3 id="faq-mlso-1">איך בודקים שימוש ב־<bdi dir="ltr">CPU</bdi> בשרת <bdi dir="ltr">Linux</bdi> מרוחק?</h3>
-        <p>הריצו <bdi dir="ltr">ssh user@host</bdi> '<bdi dir="ltr">top</bdi> -<bdi dir="ltr">b</bdi> -<bdi dir="ltr">n 1</bdi> | <bdi dir="ltr">head</bdi> -<bdi dir="ltr">n 15</bdi>' וקראו את שורת ה־<bdi dir="ltr">CPU</bdi>, או פתחו את ה־<bdi dir="ltr">session</bdi> והפעילו <bdi dir="ltr">top</bdi>. הערך <bdi dir="ltr">id</bdi> הוא זמן הבטלה, ולכן 100 פחות <bdi dir="ltr">id</bdi> הוא החלק שבשימוש.</p>
+        <p>הריצו <bdi dir="ltr">ssh user@host</bdi> '<bdi dir="ltr">top -b -n 1</bdi> | <bdi dir="ltr">head -n 15</bdi>' וקראו את שורת ה־<bdi dir="ltr">CPU</bdi>, או פתחו את ה־<bdi dir="ltr">session</bdi> והפעילו <bdi dir="ltr">top</bdi>. הערך <bdi dir="ltr">id</bdi> הוא זמן הבטלה, ולכן 100 פחות <bdi dir="ltr">id</bdi> הוא החלק שבשימוש.</p>
       </section>
       <section data-i18n="fact" class="faq" aria-labelledby="faq-mlso-2">
         <h3 id="faq-mlso-2">מה נכון, זיכרון <bdi dir="ltr">free</bdi> או <bdi dir="ltr">available</bdi>?</h3>
