@@ -24,6 +24,14 @@
     <summary>Load firmware into a router or switch by TFTP or HTTP from a Mac, Windows or Linux computer: commands, ports, firewalls, and the checksum at the end.</summary>
   </entry>
   <entry>
+    <title>Share SSH sessions with your team, without sharing passwords</title>
+    <id>tag:myxterm.org,2026-12-27:articles/team-folders-shared-ssh-sessions</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/team-folders-shared-ssh-sessions"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>One list of servers for the whole team: an ssh config in git, or team folders in MyXterm. What is shared, what never is, the questions, and the limits.</summary>
+  </entry>
+  <entry>
     <title>Connect to your Tailscale devices by SSH, from a list</title>
     <id>tag:myxterm.org,2026-12-27:articles/tailscale-devices-ssh-client</id>
     <link rel="alternate" type="text/html" href="https://myxterm.org/articles/tailscale-devices-ssh-client"/>
@@ -54,6 +62,14 @@
     <published>2026-12-27T00:00:00Z</published>
     <updated>2026-12-27T00:00:00Z</updated>
     <summary>See the virtual machines and containers of a Proxmox server beside your SSH tabs: an API token with few rights, the certificate, start, stop and connect.</summary>
+  </entry>
+  <entry>
+    <title>Packet capture on a remote server, for Wireshark on your computer</title>
+    <id>tag:myxterm.org,2026-12-27:articles/packet-capture-remote-server-wireshark</id>
+    <link rel="alternate" type="text/html" href="https://myxterm.org/articles/packet-capture-remote-server-wireshark"/>
+    <published>2026-12-27T00:00:00Z</published>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary>Record the traffic of a Linux server over SSH and open it in Wireshark: the tcpdump command, sshdump, the steps in MyXterm, the rights and the limits.</summary>
   </entry>
   <entry>
     <title>Open a shell in a Kubernetes pod without kubectl on your computer</title>

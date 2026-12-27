@@ -28,7 +28,7 @@ MyXterm 1.0 is the stable release, complete for daily work. It opens SSH, SFTP, 
 - [Proxmox](https://myxterm.org/articles/proxmox-client-mac-windows-linux) virtual machines and containers: start, shut down, open a session
 - [Nine more imports](https://myxterm.org/features#sessions) among them Xshell, WindTerm, mRemoteNG, Remmina and Tabby
 
-Also new: transfers that pause and resume, comparison of two folders, a background picture, your own keyboard shortcuts, backups. [MyXterm 1.0 in detail](https://myxterm.org/news/myxterm-1-0-0), with what isn't tested.
+Also new: transfers that pause and resume, comparison of two folders, [team folders](https://myxterm.org/articles/team-folders-shared-ssh-sessions), [packet capture](https://myxterm.org/articles/packet-capture-remote-server-wireshark), a background picture, your own keyboard shortcuts, backups. [MyXterm 1.0 in detail](https://myxterm.org/news/myxterm-1-0-0), with what isn't tested.
 
 ### Coming from MobaXterm, PuTTY or SecureCRT?
 
@@ -327,7 +327,7 @@ Under Tools.
 - **Which program holds a port**: Network tools, Local ports lists the listening ports of this computer and the program behind each.
 - **File server off by default**: Network tools, File server offers one folder to switches, routers and other devices, over TFTP or HTTP. Devices can send files too, if you allow it. It ends by itself after an hour or a time you choose. [How to load firmware with it](https://myxterm.org/articles/tftp-server-router-switch-firmware).
 - **Network scan**: Which addresses of your network answer, on which ports, with name and hardware address. Click a port to open SSH, Telnet, RDP, VNC or a web page, or save the list as CSV. It asks before it scans more than 256 addresses or a network that isn't yours. [Step by step](https://myxterm.org/articles/find-devices-open-ports-network).
-- **Packet capture built-in SSH engine**: Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark.
+- **Packet capture built-in SSH engine**: Records the traffic of a network card with the tcpdump or dumpcap that is already there, on this computer or on a host over its SSH tab. It always ends at a time and a size you choose, and the file opens in Wireshark. [Step by step](https://myxterm.org/articles/packet-capture-remote-server-wireshark).
 - **Ping, traceroute, DNS, port check, Wake-on-LAN**: The everyday checks, in a tab, without leaving the program.
 
 ### Work on many hosts at once
@@ -364,7 +364,7 @@ Neither one ever contains a password.
 
 - **Backups**: MyXterm keeps the 20 newest copies of your sessions and settings and one a day for 30 more days. Restore one under Settings, Backups. Deleted sessions can be brought back there for 30 days.
 - **Sync through a folder off by default**: Keep sessions, folders, labels and snippets the same on your computers through a folder you choose, such as iCloud Drive, OneDrive, Dropbox, Syncthing or a network share. The files are encrypted, and there is no account and no server of ours. It was tried with ordinary folders, not yet with the real cloud programs.
-- **Team folders off by default**: Settings, Teams: share sessions through a folder the team already has. There is no account and no server. Passwords, keys and commands are never shared, and a new or moved session asks before its first connection.
+- **Team folders off by default**: Settings, Teams: share sessions through a folder the team already has. There is no account and no server. Passwords, keys and commands are never shared, and a new or moved session asks before its first connection. [Step by step](https://myxterm.org/articles/team-folders-shared-ssh-sessions).
 - **Export**: One file with everything, or a CSV table of your sessions. Neither is encrypted.
 
 ### Let an AI agent run a command
@@ -447,6 +447,12 @@ From the [download page](https://myxterm.org/download), which links to files on 
 
 Only in your operating system's keychain: the macOS Keychain, Windows Credential Manager or the Linux Secret Service. MyXterm never writes a password to a file; without a keychain nothing is saved. Private keys stay in their own files. Passwords from 1Password, Bitwarden or KeePassXC can't be used at sign-in yet.
 
+#### Can MyXterm send one-time codes at sign-in?
+
+Yes. In Edit session, under Sign in with, you store the setup key of a server's authenticator code. It stays in your system's keychain. When the server asks, one press sends the code, and nothing is sent without that press. It needs MyXterm's own SSH engine.
+
+[More on the features page](https://myxterm.org/features#ssh).
+
 #### Does MyXterm collect telemetry?
 
 No. There is no telemetry, no account and no cloud service, and it works offline. The update check is on by default and can be turned off in Settings; it looks for signed release information on GitHub at launch and once a day, with no tracking and no identifiers. Offline mode, in Settings, Security, stops everything that MyXterm would do on its own.
@@ -468,6 +474,32 @@ Yes, on a Mac or a Windows PC. Press “Use monitors” above the connected desk
 #### Which programs have a Remote Desktop Gateway and several monitors?
 
 MyXterm and several others. MobaXterm runs on Windows, Remmina on Linux, and Remote Desktop Manager and Royal TS are not open source. MyXterm is the only free, open-source program we found that does both itself, in its own windows, on macOS and on Windows, beside SSH, SFTP and VNC. Checked on 26 December 2026: [table with sources](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux#compare).
+
+### Terminals, tabs and files
+
+#### Can I put a picture behind the terminal?
+
+Yes. Settings, Terminal, Background image takes a PNG, JPEG, GIF, WebP or BMP file for all sessions, and Edit session one for a single session. You choose the size and how strong it is, and the text stays readable. A PROD session never has a picture behind it.
+
+[Step by step](https://myxterm.org/articles/terminal-background-image-ssh).
+
+#### Does MyXterm open FTP servers and S3 storage?
+
+Yes, in a tab with your computer on the left and the server on the right. FTP starts encrypted (FTPS); plain FTP is a choice of its own and is marked as unencrypted. S3 was tested with four S3-compatible servers, not with Amazon S3 itself.
+
+[Step by step](https://myxterm.org/articles/ftp-s3-client-with-ssh).
+
+#### Does MyXterm reconnect after the connection drops?
+
+Press R in the pane: it connects again in the same place, and the output above stays. It can also try by itself for up to 10 minutes. That is off until you switch it on in Settings, Workspaces, works with a key or an agent, and needs MyXterm's own SSH engine. PROD sessions never reconnect by themselves.
+
+[More on the features page](https://myxterm.org/features#ssh).
+
+#### Can a tab have a window of its own?
+
+Yes. Drag a terminal tab out of the window, or use Move or split tab, Move tab to new window in its menu. The session goes on without a new connection. Dropped on another terminal, a tab becomes a split. File, remote desktop and settings tabs stay in the main window. Dragging out was tried by hand on Windows 11.
+
+[More on the features page](https://myxterm.org/features#terminal).
 
 ### Servers and networks
 
@@ -507,13 +539,35 @@ Work in tmux on the server: its sessions go on when the connection drops. In MyX
 
 [Step by step](https://myxterm.org/articles/tmux-windows-as-tabs#keep).
 
+#### Can I see the load of a server?
+
+Yes, for Linux hosts in an SSH tab: processor, memory, disks and network in the status bar, and the busiest processes in a panel. Nothing is installed on the server. It needs MyXterm's own SSH engine. You can switch it off for one session or for all.
+
+[Step by step](https://myxterm.org/articles/monitor-linux-server-over-ssh).
+
+#### Can I open a shell in a docker or podman container?
+
+Yes. “Containers of this host…” in the search box lists the containers of the host in the SSH tab in front. Open a shell or the log in a tab, or start, stop and restart one. On a PROD host you type its name before it stops. It needs MyXterm's own SSH engine, and was tried by hand with podman, not with docker.
+
+[More on the features page](https://myxterm.org/features#watch).
+
+#### Do I need VcXsrv for X11 programs on Windows?
+
+Not necessarily. MyXterm for Windows has an X server of its own. It is experimental and off until you switch it on for a session, under Edit session, Advanced, X11 forwarding. A program on that server can then see your screen, so use it only with servers you trust. VcXsrv and other X servers still work.
+
+[Step by step](https://myxterm.org/articles/x-server-windows-x11-forwarding#myxterm).
+
 #### Can I capture packets on a remote server?
 
 Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
 
+[Step by step](https://myxterm.org/articles/packet-capture-remote-server-wireshark).
+
 #### Can a team share sessions?
 
 Yes, through a folder the team already has, without an account or a server. You set it up in Settings, Teams; until then it is off. Passwords, keys and commands are never shared, so everybody signs in with their own. A new session, and one that now leads elsewhere, asks before it connects.
+
+[Step by step](https://myxterm.org/articles/team-folders-shared-ssh-sessions).
 
 #### Can MyXterm manage Proxmox virtual machines?
 
@@ -612,6 +666,7 @@ In short; [the tour](https://myxterm.org/features) says where to find each funct
 
 - Host monitor for Linux hosts, containers (docker, podman) and tmux sessions, also with [every tmux window as a tab](https://myxterm.org/articles/tmux-windows-as-tabs).
 - Tunnels, forwards per session, ping, traceroute, DNS, port check, Wake-on-LAN and the ports in use on this computer.
+- Network scan, [packet capture](https://myxterm.org/articles/packet-capture-remote-server-wireshark) for Wireshark, and a file server for devices.
 - Run command on hosts, multi-input and snippets.
 
 #### [Safety](https://myxterm.org/features#safety)
@@ -624,7 +679,7 @@ In short; [the tour](https://myxterm.org/features) says where to find each funct
 #### [Look, backups and agents](https://myxterm.org/features#look)
 
 - Themes, background images, your own shortcuts, eight interface languages, 100 to 200 % size.
-- Backups on this computer; sync through a folder of yours (off by default).
+- Backups on this computer; sync through a folder of yours and [team folders](https://myxterm.org/articles/team-folders-shared-ssh-sessions) (both off by default).
 - AI agents over MCP: a preview on macOS and Linux, off by default, never on PROD hosts.
 - Portable mode for the Windows `.zip` and the Linux `.tar.gz`.
 
@@ -799,7 +854,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 | Saved passwords | Stored, protected by a master password. [download page](https://mobaxterm.mobatek.net/download.html) | In the keychain of your system: macOS Keychain, Windows Credential Manager or the Linux Secret Service |
 | Network tools | Command-line network tools in the local terminal. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | Ping, traceroute, DNS, TCP port check, Wake-on-LAN, and which program holds a port of this computer |
 | Network scanner | A network scanner and a ports scanner. [changelog v7.0](https://mobaxterm.mobatek.net/download-home-edition.html) | Hosts and TCP ports of an IPv4 network, up to 4,096 addresses at a time; a click opens a session |
-| Packet capture | TCPCapture. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | With tcpdump or dumpcap, on this computer or on a host over SSH; a .pcap file for Wireshark |
+| Packet capture | TCPCapture. [documentation §2.3](https://mobaxterm.mobatek.net/documentation.html#2_3) | With tcpdump or dumpcap, on this computer or [on a host over SSH](https://myxterm.org/articles/packet-capture-remote-server-wireshark); a .pcap file for Wireshark |
 | Text editor | MobaTextEditor. [documentation §2.4](https://mobaxterm.mobatek.net/documentation.html#2_4) | Not built in. F4 opens a remote file in your own editor and offers to upload it when you save |
 | Embedded servers | Network servers such as TFTP; in the Home edition, TFTP, NFS and Cron stop after 360 s. [download page](https://mobaxterm.mobatek.net/download.html) | TFTP and HTTP for one folder, off until you start it, for as long as you choose |
 | Remote monitoring | Monitoring bar under SSH terminals. [changelog v10.6, v25.2](https://mobaxterm.mobatek.net/download-home-edition.html) | CPU, memory, disks, network and processes of a Linux host, in a panel and in the status bar; it can be turned off for each session. Docker and podman containers and tmux sessions of the host |
@@ -829,7 +884,7 @@ MobaXterm column: what Mobatek's own pages say, each cell linked to its page, as
 
 ### On a Mac or on Linux
 
-Mobatek makes MobaXterm for Windows. MyXterm is a native program on macOS, Windows and Linux with the same windows and panels, and with `⌘` on a Mac where the others use `Ctrl+Shift`. A team with mixed computers can use one program and one session file format. [MobaXterm for Mac: alternatives compared](https://myxterm.org/articles/mobaxterm-for-mac) looks at other programs for macOS as well; [MobaXterm alternatives for Windows](https://myxterm.org/articles/mobaxterm-alternative-windows) does it for Windows.
+Mobatek makes MobaXterm for Windows. MyXterm is a native program on macOS, Windows and Linux with the same windows and panels, and with `⌘` on a Mac where the others use `Ctrl+Shift`. A team with mixed computers can use one program and [share its sessions through a folder](https://myxterm.org/articles/team-folders-shared-ssh-sessions), without the passwords. [MobaXterm for Mac: alternatives compared](https://myxterm.org/articles/mobaxterm-for-mac) looks at other programs for macOS as well; [MobaXterm alternatives for Windows](https://myxterm.org/articles/mobaxterm-alternative-windows) does it for Windows.
 
 ### Questions
 
@@ -1224,7 +1279,7 @@ The importer was written from the published format and tried with files made for
 ### What Termius has and MyXterm lacks
 
 - Apps for iOS and Android. For MyXterm they are planned, with no date.
-- A vault shared by a team.
+- A vault shared by a team. MyXterm shares sessions through [a folder the team already has](https://myxterm.org/articles/team-folders-shared-ssh-sessions), never passwords.
 - Sync that includes a phone. MyXterm syncs desktop computers through a folder you choose, without passwords; we have not tried it with real cloud apps between two computers.
 - AI autocomplete. MyXterm completes from the commands you ran before; no AI is involved.
 - **Project facts.** Stable releases exist since December 2026. Windows and Linux builds are not code-signed yet, and there has been no third-party security audit.
@@ -4746,6 +4801,187 @@ All read on 27 December 2026. Hosts and addresses in the examples are documentat
 3. iTerm2 documentation, tmux integration: [iterm2.com/documentation-tmux-integration.html](https://iterm2.com/documentation-tmux-integration.html)
 4. MyXterm user guide, tmux sessions and their windows as tabs: [docs/user/TMUX_TABS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/TMUX_TABS.md)
 
+## Share SSH sessions with a team without passwords: an ssh config in git, MyXterm's team folders, what is shared, limits: Share SSH sessions with your team, without sharing passwords
+
+URL: https://myxterm.org/articles/team-folders-shared-ssh-sessions · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** Share the list of servers, not the way in: names, addresses, folders and jump hosts for everybody, while each person signs in with their own key or password. A small team can keep an ssh config in git. MyXterm 1.0.0 has team folders: signed session files in a folder the team already has, without an account or a server.
+
+### With nothing new: an ssh config in git
+
+```
+# ~/.ssh/config, first lines
+Include ~/work/ssh-hosts/config
+
+# ~/work/ssh-hosts/config, in the team's private repository
+Host web-02
+    HostName web-02.example.com
+    ProxyJump bastion.example.com
+```
+
+`Include` reads another file into your own config [1]. This works with every program that uses OpenSSH. It has two weak points: it knows only SSH, and whoever may write to the repository can run programs on your computer, because `ProxyCommand` and `Match exec` run commands there [1].
+
+### Team folders in MyXterm, step by step
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for macOS, Windows and Linux. Team folders are off until you make or join a team in Settings, Teams [2].
+
+1. **Make a team…** and choose a folder that only the team can open. MyXterm makes a key for you and keeps it in the keychain of this computer.
+2. Put sessions into the new folder in your session list, and press **Publish** for each one. Nothing goes out before that.
+3. **Copy the invitation** and send it over a chat you trust. It holds no secret. It proves that the folder is the right one, so don't put it into the folder itself.
+4. Your colleagues choose **Join a team…**, the folder, and paste the invitation.
+5. Add a second owner. If every owner's key is lost, the team has to be made again.
+
+### What is shared, and what never is
+
+| Shared | What |
+|---|---|
+| Always | Name, folder, type (SSH, Mosh, Telnet, RDP, VNC, web), host, port, jump hosts, the environment, the PROD mark, and settings such as the terminal type |
+| Only when you tick it | User name, notes, and what stands after `?` in a web address |
+| Never | Passwords, keys, one-time codes, start commands, proxy commands, port forwards and session logs |
+
+The files are signed, not encrypted. Whoever can open the folder can read the names and addresses in it, so never use a public git host.
+
+### When an address changes
+
+A shared list is a risk when somebody changes an address in it without you noticing. So MyXterm asks at two moments. Before the first connection to a new session it shows where the session leads and who signed it. When a session now leads to another host, port or jump host, it shows the old and the new place, and you choose. If you take the new one, what you had added for the old host is switched off for that session: the saved password, start commands, forwards.
+
+Changes that wait for you are counted in the status bar. The PROD mark of the team can't be taken off on your computer.
+
+### Who may change what
+
+- **Everybody** who can open the folder can use the sessions, and add their own sign-in, colour or port forwards. That part stays on their computer.
+- **Editors** publish and remove sessions.
+- **Owners** also change the list of people. When somebody leaves, take them off the list and take away their access to the folder.
+
+### Limits
+
+- Tried by hand on Windows and Linux with a folder on one computer. A network share between computers, a git server, Dropbox, OneDrive and Nextcloud have not been tried yet.
+- With git, you pull and push yourself. MyXterm never runs git.
+- Local shells, serial lines, FTP and S3 can't be shared, nor sessions that go through a proxy, a gateway or another session.
+- Portable copies of MyXterm have no team folders. On Linux you need a keychain (Secret Service) to make a team or to edit.
+- A new member's computer can't notice that a file is old. Read the address before the first connection.
+- A copy is your own session and doesn't ask, for example one that you export and import again.
+- Passwords that a whole team uses belong in a password manager for teams. MyXterm doesn't share them.
+
+Related: [what a connection manager is](https://myxterm.org/articles/what-is-a-connection-manager), [how not to work on the wrong production server](https://myxterm.org/articles/wrong-production-server-ssh), [backups and sync](https://myxterm.org/features#backup).
+
+### FAQ
+
+#### How do I share SSH sessions with colleagues?
+
+Put the names and addresses in one place that the whole team reads, and leave the passwords out. That can be an ssh config in a private git repository, or a team folder in MyXterm, where the files are signed and a changed address asks before it connects.
+
+#### Does a team folder contain passwords?
+
+No. Passwords, keys and one-time codes stay on each computer, in the keychain of the system. Everybody signs in with their own.
+
+#### Do we need a server or an account?
+
+No. MyXterm uses a folder the team already has, and there is no account.
+
+#### What happens when a colleague leaves?
+
+An owner takes them off the list, and their changes don't count any more. Take away their access to the folder too. What they know and what is on their computer stays with them, so replace the keys and passwords they used.
+
+### Sources
+
+All read on 27 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. OpenBSD manual, ssh_config(5): `Include`, `ProxyCommand`, `ProxyJump` and `Match exec`: [man.openbsd.org/ssh_config](https://man.openbsd.org/ssh_config)
+2. MyXterm user guide, team folders: [docs/user/TEAM_FOLDERS.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/TEAM_FOLDERS.md)
+
+## Packet capture on a remote server for Wireshark: tcpdump over SSH, sshdump, the steps in MyXterm, rights, limits: Packet capture on a remote server, for Wireshark on your computer
+
+URL: https://myxterm.org/articles/packet-capture-remote-server-wireshark · Last updated: 2026-12-27
+
+By Pavel Stegnii · Published 2026-12-27 · [All articles](https://myxterm.org/articles/)
+
+**Short answer.** A server without a screen can still record its traffic: `tcpdump` runs there, the packets come to you over SSH, and Wireshark reads the file on your computer. You can type the command, use the sshdump part of Wireshark, or fill in a form in MyXterm 1.0.0, which also ends the capture by itself.
+
+### One command: tcpdump over SSH into Wireshark
+
+```
+# live, in the window of Wireshark
+ssh netops@web-02.example.com "sudo tcpdump -i eth0 -U -w - port 53" | wireshark -k -i -
+
+# into a file on your computer; Ctrl+C ends it
+ssh netops@web-02.example.com "sudo tcpdump -i eth0 -U -w - port 53" > dns.pcap
+```
+
+`-w -` writes the raw packets to the standard output, `-U` writes each one at once [1], and `wireshark -k -i -` starts to read from the pipe [2]. Two things go wrong often:
+
+- **sudo asks for a password.** There is no terminal for the question here, so the rule in sudoers has to allow tcpdump without one.
+- **The capture records itself.** Without a filter, your own SSH connection carries every packet and is recorded too. Add `not port 22`, or name what you look for.
+
+### sshdump, the way inside Wireshark
+
+sshdump is a part of Wireshark. It starts tcpdump, dumpcap or a command of yours on another computer over SSH. It has fields for the filter and for sudo or doas, and its default filter leaves out your own SSH connection [3]. If you live in Wireshark, this is a good way.
+
+### With MyXterm, step by step
+
+MyXterm is a free, open-source (Apache-2.0) SSH client and connection manager for macOS, Windows and Linux. From version 1.0.0 on it starts the capture over the SSH tab that is open already, so you don't sign in again [5].
+
+1. Open an SSH tab to the host with MyXterm's own SSH engine. Windows starts with it; on macOS and Linux you choose it under Edit session, Advanced SSH.
+2. Open **Network tools**, **Packet capture** and choose the host. This computer is in the list too.
+3. Choose the network card. **List cards** asks the host; on Linux, `any` means all of them.
+4. Enter a filter in the language of tcpdump, for example `host 192.0.2.1 and port 53`. MyXterm leaves out its own SSH connection.
+5. Choose when it stops: after 1 to 60 minutes or 10 MB to 1 GB, whichever comes first.
+6. Press **Start…** and choose the file. On a PROD host you press twice.
+7. The page counts the packets. **Stop** ends the capture, **Open in Wireshark** opens the file.
+
+If the connection breaks or the disk is full, the file keeps the whole packets up to then. The program on the host ends too, at the latest ten seconds after the time you chose.
+
+### Rights on the server
+
+Reading from a network card may need special rights [1]. On Linux, tcpdump usually runs as root. MyXterm installs nothing and changes no rights. You have two ways:
+
+- Sign in as a user who may capture.
+- Switch on **Use sudo there**. sudo has to allow `tcpdump` without a password, and on some hosts `kill` as well. MyXterm tests this first and starts nothing if it doesn't work, so each capture is in the sudo log twice.
+
+To capture on your own computer, Linux distributions use a `wireshark` group, macOS needs access to its BPF devices, and Windows needs the Npcap driver [4].
+
+### What is in the file
+
+Everything that went over the card, passwords of unencrypted logins too. Keep the file out of folders that sync to a cloud, and delete it when you are done. “Only the first 128 bytes of each packet” keeps less of the contents. Capture only where you are allowed to. Open files from a host you don't trust with care: Wireshark takes every packet apart.
+
+### Limits
+
+- The host needs a Unix shell, OpenSSH or Dropbear, and tcpdump or dumpcap. Windows hosts, switches and routers are not offered.
+- MyXterm writes a file. It has no live view of the packets; for that, use the command above or sshdump.
+- Tried by hand from Windows and Linux with a Linux host, with and without sudo. Not tried by hand yet: the button Open in Wireshark, the network cards of a Windows computer, and the network cards of a Mac.
+
+Related: [find devices and open ports in your network](https://myxterm.org/articles/find-devices-open-ports-network), [watch the load of a server over SSH](https://myxterm.org/articles/monitor-linux-server-over-ssh), [all network tools](https://myxterm.org/features#network).
+
+### FAQ
+
+#### Can Wireshark capture on a remote server?
+
+Yes, with sshdump, a part of Wireshark that starts tcpdump or dumpcap on the server over SSH. You can also pipe tcpdump into Wireshark yourself, or let a program such as MyXterm write the file and open that.
+
+#### Do I have to install Wireshark on the server?
+
+No. The server only needs tcpdump, a small command-line program, or dumpcap. Wireshark itself runs on your computer.
+
+#### How do I keep my own SSH connection out of the capture?
+
+With a filter such as “not port 22”, or one that names only the traffic you look for. MyXterm and sshdump leave out their own connection by themselves.
+
+#### Can I capture without root?
+
+Only if your user on that computer has the right to read from the network card. Otherwise tcpdump has to run with sudo. MyXterm never asks for a sudo password for this: the rule must work without one.
+
+### Sources
+
+All read on 27 December 2026. Hosts and addresses in the examples are documentation addresses and `example.com`. MyXterm facts are from its changelog, user guide and [features.toml](https://github.com/adramelech/MyXterm/blob/main/docs/features.toml) for version 1.0.0.
+
+1. tcpdump manual page: `-w`, `-U`, `-i` and the note on special privileges: [man7.org, tcpdump(1)](https://man7.org/linux/man-pages/man1/tcpdump.1.html)
+2. Wireshark manual page: `-k` and `-i`: [wireshark.org, wireshark(1)](https://www.wireshark.org/docs/man-pages/wireshark.html)
+3. Wireshark manual page of sshdump: [wireshark.org, sshdump(1)](https://www.wireshark.org/docs/man-pages/sshdump.html)
+4. Wireshark wiki, capture privileges: [wiki.wireshark.org](https://wiki.wireshark.org/CaptureSetup/CapturePrivileges)
+5. MyXterm user guide, packet capture: [docs/user/PACKET_CAPTURE.md](https://github.com/adramelech/MyXterm/blob/main/docs/user/PACKET_CAPTURE.md)
+
 ## RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it: Connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client
 
 URL: https://myxterm.org/articles/rd-gateway-client-mac-windows-linux · Last updated: 2026-12-27
@@ -7216,7 +7452,7 @@ For interactive work, multi-input (⌘⌥I on macOS, Ctrl+Shift+I on Windows and
 - **SSH on the built-in engine only.** Run command on hosts leaves out sessions that use the system OpenSSH engine, hosts that would need a typed sign-in, and Telnet and serial sessions. They appear in the Preview as excluded.
 - **One line.** Multi-line commands are not supported, and neither are waves: it runs the canary, then the rest.
 - **Switches and routers.** The command is sent without a terminal, which suits servers. Network devices differ in how they handle that, and we have not tested it against real ones.
-- **Multi-input stays inside one tab.** You can't choose panes one by one, or sessions across tabs. It was checked by hand with three panes on a lab VM.
+- **Multi-input stays inside one tab.** You can take a pane out or bring it in on its identity strip, but you can't choose sessions across tabs. It was checked by hand with three panes on a lab VM.
 - **Not checked on screen** in the three themes, and there is no record of a hand test on Windows or Linux yet.
 - **No scripting.** If you need loops, conditions or templates, that is Ansible's job, not a terminal's.
 

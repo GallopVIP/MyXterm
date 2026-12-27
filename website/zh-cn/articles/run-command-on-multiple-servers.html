@@ -154,7 +154,7 @@ tmux set-option -w synchronize-panes off</code></pre>
       <h3 id="multi-input">同步输入</h3>
       <p data-i18n="fact">做交互式操作时，同步输入（macOS 上为 ⌘⌥I，Windows 和 Linux 上为 Ctrl+Shift+I）会把你的输入发送到一个标签页中的所有窗格。每个参与的窗格都会有轮廓线和“同步输入”（MULTI-INPUT）徽章，因此这种模式绝不会不为人察觉。PROD 窗格会被排除在外，直到你再点一次把它们纳入；而带换行的粘贴内容如果被镜像到 PROD 窗格，仍会在该窗格中询问确认。</p>
 
-      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/remote/rdp-linux.png"><img src="/assets/remote/rdp-linux.png" width="1434" height="925" loading="lazy" decoding="async" alt="Linux 桌面上的 MyXterm：同步输入已开启，横幅提示输入会发送到 2 个窗格中的 2 个，每个窗格都有“同步输入”（MULTI-INPUT）徽章。"></a><figcaption>Linux 上的 MyXterm 同步输入，通过 Mac 上的远程桌面查看。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-split-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-split-prod-dark.webp"><img src="/assets/shots1120/v1-split-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="一个 MyXterm 标签页中的四个终端窗格，每个都有标明主机的身份栏；其中一个标为 PROD。"></picture></a><figcaption>一个标签页中的四台主机。这里没有打开同步输入；打开后，PROD 窗格不参与。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
 
       <figure data-i18n="fact" class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-snippets-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-snippets-dark.webp"><img src="/assets/shots1120/v1-snippets-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm 中的片段列表，带有已保存的命令和一个待填的空位。"></picture></a><figcaption>已保存的命令。单行片段可以送到“在多台主机上运行命令”。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
 
@@ -163,7 +163,7 @@ tmux set-option -w synchronize-panes off</code></pre>
         <li><strong>仅支持内置引擎上的 SSH。</strong>“在多台主机上运行命令”会排除使用系统 OpenSSH 引擎的会话、需要手动输入登录信息的主机，以及 Telnet 和串口会话。它们会在预览中显示为已排除。</li>
         <li><strong>仅限一行。</strong>不支持多行命令，也不支持分批：它先运行金丝雀，再运行其余主机。</li>
         <li><strong>交换机和路由器。</strong>命令是在没有终端的情况下发送的，这适合服务器。网络设备对此的处理方式各不相同，我们没有在真实设备上测试过。</li>
-        <li><strong>同步输入只限于一个标签页内。</strong>无法逐个选择窗格，或跨标签页选择会话。已在一台实验室虚拟机上用三个窗格手动检查过。</li>
+        <li><strong>同步输入只限于一个标签页内。</strong>可以在窗格的身份栏上将其移出或重新加入，但不能跨标签页选择会话。已在一台实验室虚拟机上用三个窗格手动检查过。</li>
         <li><strong>尚未在三种主题下实际查看界面</strong>，也还没有在 Windows 或 Linux 上手动测试的记录。</li>
         <li><strong>不支持脚本。</strong>如果你需要循环、条件或模板，那是 Ansible 的工作，不是终端的工作。</li>
       </ul>

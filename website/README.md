@@ -404,6 +404,8 @@ keywords in visible text. The facts stay as they are: no claim gets stronger to 
 | `/articles/kubernetes-pod-shell-without-kubectl` | Kubernetes pod shell without kubectl | kubectl exec over SSH; kubectl exec through jump host; Kubernetes GUI shell into pod; pod logs over SSH |
 | `/articles/proxmox-client-mac-windows-linux` | Proxmox client for Mac (also Windows and Linux) | Proxmox desktop app; Proxmox API token PVEAuditor; Proxmox VM IP address not shown; start Proxmox VM from desktop |
 | `/articles/tmux-windows-as-tabs` | tmux windows as tabs (also on Windows and Linux) | tmux -CC on Windows; tmux control mode terminal Linux; tmux native scrolling; tmux without the prefix key; keep an SSH session after a disconnect |
+| `/articles/team-folders-shared-ssh-sessions` | Share SSH sessions with a team, without passwords | share ssh sessions with team; shared ssh config git; ssh connection manager for teams; mobaxterm shared sessions |
+| `/articles/packet-capture-remote-server-wireshark` | Packet capture on a remote server, for Wireshark | wireshark remote capture ssh; tcpdump over ssh wireshark; capture packets on remote linux server; sshdump |
 | `/articles/rd-gateway-client-mac-windows-linux` | RD Gateway client for Mac (also Windows and Linux) | connect to RDP through a gateway; free RDP client with RD Gateway; 0x800759DB; 0x800759DA; which RDP clients have a gateway and several monitors |
 | `/articles/rdp-multiple-monitors-mac-windows` | RDP multiple monitors Mac (also Windows) | Remote Desktop dual monitor; mstsc /multimon vs /span; selectedmonitors; RDP scaling per monitor |
 | `/articles/free-rdp-client-mac` | free RDP client for Mac | Microsoft Remote Desktop Mac alternative; Windows App alternative; open-source RDP client for Mac |
