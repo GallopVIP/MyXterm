@@ -5,10 +5,10 @@ Proxmox VE server or cluster with their state, node and address, opens a session
 
 ## Add a server
 
-1. In Proxmox: *Datacenter > Permissions > API Tokens > Add*. Proxmox shows the secret once.
+1. In Proxmox: **Datacenter > Permissions > API Tokens > Add**. Proxmox shows the secret once.
    Leave **Privilege Separation** switched on: without it the token may do everything its user may. Don't make it for
    `root@pam`; a user of its own is better.
-2. Give the token only the rights it needs (*Permissions > Add > API Token Permission*), and its user at least the same: the
+2. Give the token only the rights it needs (**Permissions > Add > API Token Permission**), and its user at least the same: the
    role `PVEAuditor` on `/` to look. To start and stop machines, make a role that has only `VM.Audit`, `VM.GuestAgent.Audit` and
    `VM.PowerMgmt` and give it on `/vms` or on single machines. (In Proxmox a permission further down replaces the one from above,
    so a role with `VM.PowerMgmt` alone would hide the machines.) Add `VM.Console` for the machines whose screen you want to see.
@@ -17,13 +17,13 @@ Proxmox VE server or cluster with their state, node and address, opens a session
 
 The secret is kept in your system's keychain and is sent to this server only. It isn't a login: it
 doesn't appear among your saved passwords and no session can use it. To delete it, remove the server here, or press
-**Forget** beside *Proxmox server …* on the Credentials page. The list of servers is kept
+**Forget** beside **Proxmox server …** on the Credentials page. The list of servers is kept
 without it and isn't part of backups or sync.
 
 ## The certificate
 
 Proxmox makes its own certificate, which your computer doesn't know. The first time, MyXterm shows its fingerprint and sends
-nothing before you trust it. Compare it with *Node > System > Certificates* or with `pvenode cert info` on the server. If the
+nothing before you trust it. Compare it with **Node > System > Certificates** or with `pvenode cert info` on the server. If the
 certificate changes later, MyXterm stops and doesn't offer to trust the new one. That also happens when Proxmox renews its
 certificate or the server joins a cluster. After a real change, remove the old line from `cert_pins.txt` in MyXterm's data
 folder: it begins with `proxmox` and the server's address and port, for example `proxmox pve.example.com:8006`. Removing a
@@ -50,7 +50,7 @@ session. So far only tried on a machine in text mode, by an automatic test: its 
 desktop, the clipboard and the special keys were not tried. If the screen says nothing for 20 seconds, the tab ends and says so:
 try **Reconnect**, and if it stays so, look at the machine's console in Proxmox itself.
 
-Addresses come from the machines themselves: a virtual machine needs the *QEMU guest agent*, running and switched on in its
+Addresses come from the machines themselves: a virtual machine needs the **QEMU guest agent**, running and switched on in its
 options, and the token the right to ask it (on Proxmox VE 9 a part of `PVEAuditor`). A machine can claim an address that isn't
 its own; check the host key question as always.
 
