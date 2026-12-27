@@ -6,6 +6,24 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+### Highlights
+
+- **The first 1.0**: MyXterm 1.0 is stable and complete for daily work on macOS, Windows and Linux. Free, open source, no account.
+- **Security fix, please update**: a saved sign-in could be offered to another server than its own. See Security below.
+- **Host monitor**: CPU, memory, disks, network and processes of a Linux host in the sidebar and the status bar, without installing anything there.
+- **Containers, Kubernetes and tmux**: shells and logs of Docker and Podman containers and of pods, and tmux windows as MyXterm tabs.
+- **Team folders**: one signed list of servers for the whole team, in a folder you already share. Passwords are never in it.
+- **Remote Desktop**: through a Remote Desktop Gateway, on several monitors (macOS, Windows), with sound and shared folders.
+- **FTP, FTPS and S3** beside SFTP, with transfers that pause and resume, folder compare, and files as root through sudo.
+- **Network tools**: scan of your network, packet capture on a host, a file server for switches (TFTP and HTTP), Tailscale devices.
+- **Imports**: Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, KiTTY, SuperPuTTY and CSV, and saved passwords from MobaXterm.
+- **At the keyboard**: snippets, command suggestions, your own shortcuts, highlighting, a drop-down terminal, background pictures.
+- **Looking after your data**: backups, recently deleted sessions, sync through your own folder, one-time codes, SSH certificates.
+- **Windows**: an X server of its own, experimental and off by default.
+- Everything that is new, changed and fixed follows. What was not tested is under Known limitations.
+
 ### Added
 
 - **Team folders (TEAM-001)**: Settings > **Teams**, off by default. One list of servers for the whole team, in a folder the team already has: a network share, Nextcloud, Dropbox or a git checkout. No account and no server. Passwords, keys, one-time codes, start commands and port forwards are never shared: everybody signs in with their own. Every session file and the list of people are signed, so somebody who can only write to the folder can't change a server's address. The first connection to a new session asks, and so does the next one after the team has moved a session to another host; whatever you had added that would give the new host power, such as a saved password, then goes off until you put it back. When more than the place has changed, such as the PROD mark, the question leads to Settings instead of taking it. Port forwards, agent forwarding and Kerberos delegation from your own ssh config don't reach a team's host. Owners say who may edit. Whoever can open the folder can read the addresses in it. Once a session of a team is saved, older versions can't read the sessions file. See [docs/user/TEAM_FOLDERS.md](docs/user/TEAM_FOLDERS.md). Tried by hand on Windows and Linux with a folder on one computer; not with Samba, a git server or cloud apps.
@@ -239,6 +257,31 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 - Windows: programs that MyXterm starts in a terminal tab, and libraries it loads, are looked for in the system's folders and `PATH`, never in the folder MyXterm was started from. A program path with a space is no longer cut at it.
 - A Telnet tab that goes through a PROD SSH session is PROD too.
 - Windows: the update helper never runs as administrator; when MyXterm runs as administrator, updates install at the next normal start.
+
+### Known limitations
+
+- **What was tried**: most of what is new was tried in the running app on Windows 11, and the main functions on macOS and Linux. The rest has automated tests on all three. The interface was looked through in all languages, but native speakers haven't checked most of them. Screen readers and Linux desktops on Wayland have not been checked by hand in this release.
+- **Going back to an older version**: 0.1.5 and older can't read a sessions file that holds things they don't know, such as an FTP session, an RDP account without a password or environment variables. Backups of your files are under Settings > Backups.
+- **X server for Windows (SSH-018)**: experimental, off by default. A program on the server can see your screen, so use it only with servers you trust. Tried on Windows 11 and Windows 10 (1809) from the .zip with xterm, xeyes and xclock, not with large programs or several screens, and not with a real session from the Microsoft Store version (its package is installed and the server started from it in every release build).
+- **"Open as administrator" on Windows (TERM-112)**: tried on Windows 11 with the Microsoft Store version, with an administrator's and a standard account. Windows shows "Unknown publisher". Removing MyXterm ends an open administrator window. Windows' Administrator protection was not tried.
+- **Portable copy on Windows (#435)**: the update from inside the program has automated tests and was not tried in a real update. If nothing happens, download 1.0.0 yourself.
+- **FTP and S3 (PROTO-006, PROTO-007)**: tested with vsftpd and ProFTPD, and with RustFS, SeaweedFS, Garage and Versity S3 Gateway. IIS, FileZilla Server and Amazon S3 itself are not verified.
+- **Imports**: MobaXterm and Remote Desktop Connection Manager were tried with files those programs wrote, the others with files made for the tests.
+- **Sync (SYNC-001)**: tried with two copies of the program and an ordinary folder, not with the programs of cloud services and not between two real computers.
+- **Remote Desktop, sound and shared folders (PROTO-107)**: tried with one computer, Windows 10 1809, from macOS and Windows 11; nobody has judged the sound by ear. xrdp, other Windows versions and Linux as your own computer are not tested for these two.
+- **Remote Desktop Gateway (PROTO-106)**: tried with one real gateway, Windows Server 2022. Accounts of a domain, other Windows versions and a gateway behind a proxy are not tested. Gateways that need Kerberos, a smart card, Microsoft Entra ID or a second factor don't work.
+- **Several monitors (PROTO-105)**: on macOS and Windows, not on Linux. The remote computer must be Windows 8.1, Windows Server 2012 R2 or later; tried with Windows Server 2022, from Windows 11 with two monitors; on a Mac nobody has tried it with two real monitors yet.
+- **Containers (CONT-001)**: tried with podman, not with docker.
+- **File servers (SRV-001)**: tried by hand on macOS and Linux with whole downloads by TFTP and HTTP over the network, and on Windows 11 with HTTP on the computer itself. Receiving files has automated tests only. On Windows the firewall asks for an administrator before other devices can reach the server. A TFTP client behind address translation may refuse the answers. Not tried with a real router or switch.
+- **Network scan (TOOL-101)**: tried on macOS, Windows 11 and Linux. It finds what answers; a silent computer may be missing. Windows VPN cards are not recognised by name.
+- **Tailscale (SESS-110)**: the page was tried by hand on Linux with the saved answer of a Mac's Tailscale program, not on macOS and Windows and not connecting by a `.ts.net` name.
+- **Kubernetes (CONT-001, PROTO-104)**: tried by hand with k3s through an SSH host, from Linux and Windows; not tried by hand from macOS. A MyXterm started from the Dock doesn't see a PATH or KUBECONFIG that only your login shell sets.
+- **Packet capture (TOOL-102)**: tried from Linux and Windows on a Linux host over SSH, with and without sudo. Versions of sudo older than the tested one may refuse. Capturing on a Mac itself needs Wireshark's ChmodBPF and was not tried.
+- **tmux windows as tabs (TERM-113)**: needs tmux 3.2 or later on the host. Tried from Windows 11 with tmux 3.2a and from Linux with 3.2a and 3.8; not tried by hand from macOS or over a slow line.
+- **Team folders (TEAM-001)**: tried by hand on Windows 11 and Linux with two copies of the program on one computer and an ordinary folder. Not tried by hand on macOS, on a shared network folder, with git or the programs of cloud services, or with several people publishing at the same moment. The files are signed, not encrypted: whoever can open the folder can read names and addresses (never passwords or keys). A newcomer's computer can't notice that somebody put back an old file, so read the address when it asks. Exporting sessions as CSV and importing them, or putting a backup back, can turn a session you haven't confirmed into one of your own that opens without the question. The safety questions are in English.
+- **Serial ports** were not tried with a real adapter.
+- **Input methods**: Chinese, Japanese and Korean input in terminals on Windows and Linux is not tested.
+- The Windows and Linux builds are not code-signed; check them against `SHA256SUMS`. No outside security audit has been done.
 
 ## [0.1.5] - 2026-12-20
 
