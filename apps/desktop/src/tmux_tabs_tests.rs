@@ -1156,7 +1156,11 @@ fn cut_line_child(cx: &mut TestAppContext) {
         kind(ws, "echo ", cx);
     });
     until(&ws, cx, "open", |ws, _| ws.tmux[0].client.accepted());
-    act(&ws, cx, |ws, _, cx| kind(ws, "rm x\r", cx));
+    act(&ws, cx, |ws, _, cx| {
+        let v = ws.term_tab(1).expect("tab").pane().view.clone();
+        v.update(cx, |v, _| v.still_typing_for_test());
+        kind(ws, "rm x\r", cx);
+    });
     std::thread::sleep(crate::auth_card::TYPE_AHEAD_GRACE + Duration::from_millis(100));
     assert!(!host.told().join("\n").contains("send-keys"));
     act(&ws, cx, |ws, _, cx| kind(ws, "ls", cx));

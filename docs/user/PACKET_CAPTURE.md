@@ -32,7 +32,7 @@ a host that you don't trust.
 Listening on a network card needs a right that systems don't give to everybody. MyXterm never asks for it by itself; it says what
 is missing:
 
-- **macOS**: Wireshark's installer has *ChmodBPF*, which allows it for your user.
+- **macOS**: Wireshark's installer has **ChmodBPF**, which allows it for your user.
 - **Linux**: be in the group `wireshark` (Debian and Ubuntu: first `sudo dpkg-reconfigure wireshark-common`), then sign in again.
 - **Windows**: Wireshark with Npcap, not installed "for administrators only".
 - **On a host**: sign in as a user who may, or switch on **Use sudo there**. It works only if sudo

@@ -7,7 +7,7 @@ kubectl on …** switch between the two.
 With a tab of another computer in front that can't be asked, the list says why and stays empty: MyXterm doesn't ask this
 computer instead by itself, because its clusters may be other ones. Press **Use kubectl on this computer** if that is what you want. An
 SSH tab can't be asked before the sign-in, after the connection ended, or when it uses the system's `ssh` (on Linux that is the
-default): choose MyXterm's own SSH engine under *Edit session > Advanced SSH*. In Telnet, serial and Mosh tabs it is the same,
+default): choose MyXterm's own SSH engine under **Edit session > Advanced SSH**. In Telnet, serial and Mosh tabs it is the same,
 and in tabs without a terminal: files, remote desktops, web pages. MyXterm reads no cluster passwords and changes nothing in kubectl's settings.
 
 On this computer it takes the first `kubectl` in the `PATH` that MyXterm itself was started with, then one in the usual places
