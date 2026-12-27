@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row">Відкрити</th><td data-label="Що вона робить">Відкриває SSH-сесію, яку ви зберегли для цієї адреси</td></tr>
             <tr><th scope="row">SSH…, RDP…, VNC…</th><td data-label="Що вона робить">Нова сесія, де назва, адреса й середовище вже заповнені</td></tr>
+            <tr><th scope="row">Консольний</th><td data-label="Що вона робить">Показує екран запущеної віртуальної машини у вкладці, навіть коли в неї немає мережі. Токену потрібне право <code>VM.Console</code></td></tr>
             <tr><th scope="row">Запустити…</th><td data-label="Що вона робить">Запускає машину, після запитання</td></tr>
             <tr><th scope="row">Вимкнути…</th><td data-label="Що вона робить">Просить систему всередині машини завершити роботу</td></tr>
             <tr><th scope="row">Зупинити…</th><td data-label="Що вона робить">Вимикає живлення, після запитання</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">У кожному запитанні названо машину, її номер і вузол. Машина з тегом <code>prod</code> вважається PROD, хоч яке середовище має сервер. MyXterm звертається до сервера, коли ви відкриваєте або оновлюєте список, і до та після зміни, але ніколи за таймером.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm просить ввести назву машини PROD, перш ніж зупинити її."></picture></a><figcaption>Перш ніж машина PROD зупиниться, ви вводите її назву. Демонстраційні дані. <span class="view-hint">Відкрити вікно повністю</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="Консоль віртуальної машини у вкладці MyXterm: її власний екран, над ним назва машини."></picture></a><figcaption>Консоль віртуальної машини. Демонстраційні дані. <span class="view-hint">Відкрити вікно повністю</span></figcaption></figure>
 
       <h2 id="address">Коли адреси немає</h2>
       <p>Proxmox дізнається адресу віртуальної машини від QEMU guest agent. Встановіть його в машині й увімкніть у її параметрах <a class="src" href="#s-qga">[4]</a>. У Debian або Ubuntu:</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">Обмеження</h2>
       <ul data-i18n="fact">
-      <li>Власної консолі машини в MyXterm немає. Для машини без мережі користуйтеся вебсторінкою.</li>
+      <li>У контейнерів немає консолі в MyXterm: використовуйте SSH або вебсторінку.</li>
       <li>Створення й зміна машин, знімки, резервні копії та сховища залишаються на вебсторінці.</li>
       <li>Випробувано з Proxmox VE 9.3 і одним вузлом. Кластери з кількох вузлів і старіші версії не перевірені.</li>
       </ul>

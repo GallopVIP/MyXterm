@@ -304,6 +304,7 @@ The session list is on the left; the Hosts page shows the same sessions as cards
 - **External tools**: Start your own programs, such as Wireshark or WinSCP, with the host, port and user of a session filled in.
 - **Tailscale devices**: “Tailscale devices…” in the search box lists the devices of your Tailscale network, their system and address, and which are online. Connect by SSH or save one as a session. MyXterm asks the Tailscale program on your computer; it needs no key and changes nothing. [Step by step](https://myxterm.org/articles/tailscale-devices-ssh-client).
 - **Proxmox virtual machines**: “Proxmox virtual machines…” in the search box lists the machines and containers of a Proxmox VE server with state and address. Open a session to one, start it, shut it down or stop it, each after a question. MyXterm uses an API token and keeps its secret in your keychain. [Step by step](https://myxterm.org/articles/proxmox-client-mac-windows-linux).
+- **Console of a Proxmox machine**: “Console” in the list of machines shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right `VM.Console`. Containers have no such button: use SSH.
 - **Serial and Telnet**: Serial consoles with line settings, BREAK, DTR and RTS, and presets for Cisco, Juniper, Arista and FortiGate; a slow paste for devices that lose text. Telnet tabs are marked as unencrypted and can go through an SSH server. Serial was not tested with a real USB adapter.
 
 ### See what a server is doing
@@ -4468,6 +4469,7 @@ If the server shows another certificate later, MyXterm stops. That also happens 
 |---|---|
 | Open | Opens the SSH session you have saved for this address |
 | SSH…, RDP…, VNC… | A new session with name, address and label filled in |
+| Console | Shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right `VM.Console` |
 | Start… | Starts the machine, after a question |
 | Shut down… | Asks the system in the machine to shut down |
 | Stop… | Cuts the power, after a question |
@@ -4487,7 +4489,7 @@ Then shut the machine down and start it again from Proxmox, so that the new opti
 
 ### Limits
 
-- The machine's own console is not in MyXterm. Use the web page for a machine without a network.
+- Containers have no console in MyXterm: use SSH or the web page.
 - Creating or changing machines, snapshots, backups and storage stay in the web page.
 - It was tried against Proxmox VE 9.3 with one node. Clusters of several nodes, and older versions, are not tested.
 

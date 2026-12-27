@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row"><bdi dir="ltr">Open</bdi></th><td data-label="מה הוא עושה">פותח את ה־<bdi dir="ltr">session</bdi> של <bdi dir="ltr">SSH</bdi> ששמרתם לכתובת הזאת</td></tr>
             <tr><th scope="row"><bdi dir="ltr">SSH</bdi>…, <bdi dir="ltr">RDP</bdi>…, <bdi dir="ltr">VNC</bdi>…</th><td data-label="מה הוא עושה"><bdi dir="ltr">session</bdi> חדש שבו השם, הכתובת והסביבה כבר מלאים</td></tr>
+            <tr><th scope="row">קונסולה</th><td data-label="מה הוא עושה">מציג בלשונית את המסך של מכונה וירטואלית פעילה, גם כשאין לה רשת. לאסימון צריכה להיות ההרשאה <code>VM.Console</code></td></tr>
             <tr><th scope="row"><bdi dir="ltr">Start</bdi>…</th><td data-label="מה הוא עושה">מפעיל את המכונה, אחרי שאלה</td></tr>
             <tr><th scope="row"><bdi dir="ltr">Shut down</bdi>…</th><td data-label="מה הוא עושה">מבקש מהמערכת שבתוך המכונה להיכבות</td></tr>
             <tr><th scope="row"><bdi dir="ltr">Stop</bdi>…</th><td data-label="מה הוא עושה">מנתק את החשמל, אחרי שאלה</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">כל שאלה מציינת את המכונה, המספר שלה והצומת שלה. מכונה עם התג <code>prod</code> נחשבת <bdi dir="ltr">PROD</bdi>, לא משנה איזו סביבה יש לשרת. <bdi dir="ltr">MyXterm</bdi> פונה לשרת כשאתם פותחים או מרעננים את הרשימה ולפני ואחרי שינוי, אף פעם לא לפי שעון.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm מבקש את השם של מכונת PROD לפני שהוא עוצר אותה."></picture></a><figcaption>לפני שמכונת <bdi dir="ltr">PROD</bdi> נעצרת, מקלידים את השם שלה. נתוני הדגמה. <span class="view-hint">הצגת החלון המלא</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="הקונסולה של מכונה וירטואלית בלשונית של MyXterm: המסך שלה עצמה, ומעליו שם המכונה."></picture></a><figcaption>הקונסולה של מכונה וירטואלית. נתוני הדגמה. <span class="view-hint">הצגת החלון המלא</span></figcaption></figure>
 
       <h2 id="address">כשלא מוצגת כתובת</h2>
       <p><bdi dir="ltr">Proxmox</bdi> לומד את הכתובת של מכונה וירטואלית מה־<bdi dir="ltr">QEMU guest agent</bdi>. התקינו אותו במכונה והפעילו אותו באפשרויות שלה <a class="src" href="#s-qga">[4]</a>. ב־<bdi dir="ltr">Debian</bdi> או ב־<bdi dir="ltr">Ubuntu</bdi>:</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">מגבלות</h2>
       <ul data-i18n="fact">
-      <li>הקונסולה של המכונה עצמה לא נמצאת ב־<bdi dir="ltr">MyXterm</bdi>. למכונה בלי רשת השתמשו בדף האינטרנט.</li>
+      <li>ל־<bdi dir="ltr">containers</bdi> אין קונסולה ב־<bdi dir="ltr">MyXterm</bdi>: השתמשו ב־<bdi dir="ltr">SSH</bdi> או בדף האינטרנט.</li>
       <li>יצירה ושינוי של מכונות, <bdi dir="ltr">snapshots</bdi>, גיבויים ואחסון נשארים בדף האינטרנט.</li>
       <li>נוסה מול <bdi dir="ltr">Proxmox VE 9.3</bdi> עם צומת אחד. אשכולות של כמה צמתים וגרסאות ישנות יותר לא נבדקו.</li>
       </ul>

@@ -2335,6 +2335,18 @@ fact = true
 src = '''“Proxmox virtual machines…” in the search box lists the machines and containers of a Proxmox VE server with state and address. Open a session to one, start it, shut it down or stop it, each after a question. MyXterm uses an API token and keeps its secret in your keychain. <a href="/articles/proxmox-client-mac-windows-linux">Step by step</a>.'''
 tgt = '''يعرض “Proxmox virtual machines…” في مربع البحث الأجهزة والحاويات على خادم Proxmox VE مع حالتها وعنوانها. افتح جلسة إلى أحدها، أو شغّله أو أطفئه أو أوقفه، وفي كل مرة بعد سؤال. يستخدم MyXterm رمز API ويحفظ سرّه في سلسلة المفاتيح لديك. <a href="/articles/proxmox-client-mac-windows-linux">خطوة بخطوة</a>.'''
 
+[segments.1c3681300b5c]
+pages = ["features"]
+fact = true
+src = "Console of a Proxmox machine"
+tgt = "وحدة تحكم جهاز على Proxmox"
+
+[segments.aa5f6a11669a]
+pages = ["features"]
+fact = true
+src = "“Console” in the list of machines shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right <code>VM.Console</code>. Containers have no such button: use SSH."
+tgt = "يعرض “Console” في قائمة الأجهزة شاشة جهاز افتراضي يعمل في علامة تبويب، حتى حين لا تكون له شبكة. ويحتاج الرمز إلى الصلاحية <code>VM.Console</code>. ليس لدى الحاويات هذا الزر: استخدم SSH."
+
 [segments.65865354d693]
 pages = ["features", "tabby-alternative", "articles/free-ssh-client-windows", "articles/securecrt-alternatives-network-engineers", "articles/mobaxterm-alternative-windows"]
 fact = true
@@ -7818,11 +7830,11 @@ fact = true
 src = "Containers and virtualisation"
 tgt = "الحاويات والمحاكاة الافتراضية"
 
-[segments.d9a2ccac04dd]
+[segments.49f272243c42]
 pages = ["roadmap"]
 fact = true
-src = '''Hyper-V and VMware, and the consoles of virtual machines <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
-tgt = '''Hyper-V وVMware، ووحدات التحكم للأجهزة الافتراضية <span class="st st-in_progress">قيد التنفيذ</span> <span class="id">VIRT-001</span>'''
+src = '''Hyper-V and VMware <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
+tgt = '''Hyper-V وVMware <span class="st st-in_progress">قيد التنفيذ</span> <span class="id">VIRT-001</span>'''
 
 [segments.61d2afe23499]
 pages = ["roadmap"]
@@ -21630,6 +21642,12 @@ fact = true
 src = "<strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them."
 tgt = "<strong>مجلدات الفريق:</strong> اختُبرت مع مجلدات عادية، لا مع مشاركة شبكة أو خادم git أو برنامج سحابي. ولا توجد في النسخ المحمولة."
 
+[segments.d86da8fb6f9b]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested."
+tgt = "<strong>وحدة تحكم جهاز على Proxmox:</strong> جرّب اختبار آلي الصورة والكتابة مع جهاز في وضع النص. ولم يُختبر سطح مكتب رسومي ولا الفأرة ولا الحافظة ولا المفاتيح الخاصة."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21821,6 +21839,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001)."
 tgt = "<strong>مجلدات الفريق،</strong> متوقفة افتراضيًا: جلسات مشتركة عبر مجلد لدى فريقك أصلًا، دون كلمات مرور أو مفاتيح أو أوامر (TEAM-001)."
+
+[segments.8b47a522eaf0]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Console of a Proxmox machine:</strong> the screen of a running virtual machine in a tab, also when it has no network (VIRT-001)."
+tgt = "<strong>وحدة تحكم جهاز على Proxmox:</strong> شاشة جهاز افتراضي يعمل في علامة تبويب، حتى حين لا تكون له شبكة (VIRT-001)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -25152,7 +25176,8 @@ src = "cable"
 tgt = "كابل"
 
 [segments.29a40861bafe]
-pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
+pages = ["docs/guides/network-engineer-ssh-serial-telnet", "articles/proxmox-client-mac-windows-linux"]
+fact = true
 src = "Console"
 tgt = "وحدة التحكم"
 
@@ -37961,6 +37986,12 @@ fact = true
 src = "A new session with name, address and label filled in"
 tgt = "جلسة جديدة فيها الاسم والعنوان والبيئة مملوءة مسبقًا"
 
+[segments.6e74a7e546a9]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+fact = true
+src = "Shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right <code>VM.Console</code>"
+tgt = "يعرض شاشة جهاز افتراضي يعمل في علامة تبويب، حتى حين لا تكون له شبكة. ويحتاج الرمز إلى الصلاحية <code>VM.Console</code>"
+
 [segments.ceb2a118fb06]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 fact = true
@@ -38013,6 +38044,16 @@ pages = ["articles/proxmox-client-mac-windows-linux"]
 src = '''Before a PROD machine stops, you type its name. Demo data. <span class="view-hint">View full window</span>'''
 tgt = '''قبل أن يتوقف جهاز PROD تكتب اسمه. بيانات تجريبية. <span class="view-hint">عرض النافذة كاملة</span>'''
 
+[segments.341a528de115]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+src = "The console of a virtual machine in a MyXterm tab: its own screen, with the name of the machine above it."
+tgt = "وحدة تحكم جهاز افتراضي في علامة تبويب من MyXterm: شاشته نفسها، وفوقها اسم الجهاز."
+
+[segments.84a44f19e385]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+src = '''The console of a virtual machine. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''وحدة تحكم جهاز افتراضي. بيانات تجريبية. <span class="view-hint">عرض النافذة كاملة</span>'''
+
 [segments.7c80f492b59f]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 src = "When no address is shown"
@@ -38028,11 +38069,11 @@ pages = ["articles/proxmox-client-mac-windows-linux"]
 src = "Then shut the machine down and start it again from Proxmox, so that the new option takes effect."
 tgt = "ثم أطفئ الجهاز وشغّله من جديد من Proxmox، ليسري الخيار الجديد."
 
-[segments.2db00ec07477]
+[segments.9721e55827b0]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 fact = true
-src = "The machine's own console is not in MyXterm. Use the web page for a machine without a network."
-tgt = "وحدة التحكم الخاصة بالجهاز نفسه ليست في MyXterm. لجهاز بلا شبكة استخدم صفحة الويب."
+src = "Containers have no console in MyXterm: use SSH or the web page."
+tgt = "ليس للحاويات وحدة تحكم في MyXterm: استخدم SSH أو صفحة الويب."
 
 [segments.cf857b2914e8]
 pages = ["articles/proxmox-client-mac-windows-linux"]

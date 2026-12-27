@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row"><bdi dir="ltr">Open</bdi></th><td data-label="ما يفعله">يفتح جلسة <bdi dir="ltr">SSH</bdi> التي حفظتها لهذا العنوان</td></tr>
             <tr><th scope="row"><bdi dir="ltr">SSH</bdi>…, <bdi dir="ltr">RDP</bdi>…, <bdi dir="ltr">VNC</bdi>…</th><td data-label="ما يفعله">جلسة جديدة فيها الاسم والعنوان والبيئة مملوءة مسبقًا</td></tr>
+            <tr><th scope="row">وحدة التحكم</th><td data-label="ما يفعله">يعرض شاشة جهاز افتراضي يعمل في علامة تبويب، حتى حين لا تكون له شبكة. ويحتاج الرمز إلى الصلاحية <code>VM.Console</code></td></tr>
             <tr><th scope="row"><bdi dir="ltr">Start</bdi>…</th><td data-label="ما يفعله">يشغّل الجهاز، بعد سؤال</td></tr>
             <tr><th scope="row"><bdi dir="ltr">Shut down</bdi>…</th><td data-label="ما يفعله">يطلب من النظام داخل الجهاز أن يُطفئ نفسه</td></tr>
             <tr><th scope="row"><bdi dir="ltr">Stop</bdi>…</th><td data-label="ما يفعله">يقطع الطاقة، بعد سؤال</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">كل سؤال يذكر الجهاز ورقمه وعقدته. والجهاز الذي يحمل الوسم <code>prod</code> يُعامل كـ <bdi dir="ltr">PROD</bdi>، أيًا كانت بيئة الخادم. يسأل <bdi dir="ltr">MyXterm</bdi> الخادم حين تفتح القائمة أو تحدّثها وعند إجراء تغيير، ولا يسأله أبدًا بمؤقّت.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="يطلب MyXterm اسم جهاز PROD قبل أن يوقفه."></picture></a><figcaption>قبل أن يتوقف جهاز <bdi dir="ltr">PROD</bdi> تكتب اسمه. بيانات تجريبية. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="وحدة تحكم جهاز افتراضي في علامة تبويب من MyXterm: شاشته نفسها، وفوقها اسم الجهاز."></picture></a><figcaption>وحدة تحكم جهاز افتراضي. بيانات تجريبية. <span class="view-hint">عرض النافذة كاملة</span></figcaption></figure>
 
       <h2 id="address">حين لا يظهر عنوان</h2>
       <p>يعرف <bdi dir="ltr">Proxmox</bdi> عنوان الجهاز الافتراضي من <bdi dir="ltr">QEMU guest agent</bdi>. ثبّته داخل الجهاز وفعّله في خياراته <a class="src" href="#s-qga">[4]</a>. على <bdi dir="ltr">Debian</bdi> أو <bdi dir="ltr">Ubuntu</bdi>:</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">القيود</h2>
       <ul data-i18n="fact">
-      <li>وحدة التحكم الخاصة بالجهاز نفسه ليست في <bdi dir="ltr">MyXterm</bdi>. لجهاز بلا شبكة استخدم صفحة الويب.</li>
+      <li>ليس للحاويات وحدة تحكم في <bdi dir="ltr">MyXterm</bdi>: استخدم <bdi dir="ltr">SSH</bdi> أو صفحة الويب.</li>
       <li>إنشاء الأجهزة وتغييرها واللقطات والنسخ الاحتياطية والتخزين تبقى في صفحة الويب.</li>
       <li>جُرّب مع <bdi dir="ltr">Proxmox VE 9.3</bdi> بعقدة واحدة. لم تُختبر العناقيد متعددة العقد ولا الإصدارات الأقدم.</li>
       </ul>

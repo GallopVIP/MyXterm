@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row">Abrir</th><td data-label="O que faz">Abre a sessão SSH que você salvou para este endereço</td></tr>
             <tr><th scope="row">SSH…, RDP…, VNC…</th><td data-label="O que faz">Uma sessão nova com o nome, o endereço e o ambiente já preenchidos</td></tr>
+            <tr><th scope="row">Porta de</th><td data-label="O que faz">Mostra a tela de uma máquina virtual ligada em uma aba, mesmo quando ela não tem rede. O token precisa da permissão <code>VM.Console</code></td></tr>
             <tr><th scope="row">Iniciar…</th><td data-label="O que faz">Inicia a máquina, depois de uma pergunta</td></tr>
             <tr><th scope="row">Desligar…</th><td data-label="O que faz">Pede ao sistema da máquina que se desligue</td></tr>
             <tr><th scope="row">Parar…</th><td data-label="O que faz">Corta a energia, depois de uma pergunta</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">Toda pergunta diz a máquina, o número e o nó. Uma máquina com a tag <code>prod</code> conta como PROD, seja qual for o ambiente do servidor. O MyXterm consulta o servidor quando você abre ou atualiza a lista e em volta de uma mudança, nunca por um temporizador.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="O MyXterm pede o nome de uma máquina PROD antes de pará-la."></picture></a><figcaption>Antes que uma máquina PROD pare, você digita o nome dela. Dados de demonstração. <span class="view-hint">Ver a janela completa</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="O console de uma máquina virtual em uma aba do MyXterm: a própria tela dela, com o nome da máquina acima."></picture></a><figcaption>O console de uma máquina virtual. Dados de demonstração. <span class="view-hint">Ver a janela completa</span></figcaption></figure>
 
       <h2 id="address">Quando não aparece endereço</h2>
       <p>O Proxmox descobre o endereço de uma máquina virtual pelo agente convidado do QEMU. Instale-o na máquina e ative-o nas opções dela <a class="src" href="#s-qga">[4]</a>. No Debian ou Ubuntu:</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">Limites</h2>
       <ul data-i18n="fact">
-      <li>O console da própria máquina não está no MyXterm. Para uma máquina sem rede, use a página web.</li>
+      <li>Os contêineres não têm console no MyXterm: use SSH ou a página web.</li>
       <li>Criar ou alterar máquinas, snapshots, backups e armazenamento ficam na página web.</li>
       <li>Foi experimentado com o Proxmox VE 9.3 e um único nó. Clusters de vários nós e versões mais antigas não foram testados.</li>
       </ul>

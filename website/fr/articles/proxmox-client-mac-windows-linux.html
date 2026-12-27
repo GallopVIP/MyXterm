@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row">Ouvrir</th><td data-label="Ce qu’il fait">Ouvre la session SSH que vous avez enregistrée pour cette adresse</td></tr>
             <tr><th scope="row">SSH…, RDP…, VNC…</th><td data-label="Ce qu’il fait">Une nouvelle session avec le nom, l’adresse et l’environnement déjà remplis</td></tr>
+            <tr><th scope="row">Port</th><td data-label="Ce qu’il fait">Affiche l’écran d’une machine virtuelle en marche dans un onglet, même quand elle n’a pas de réseau. Le jeton a besoin du droit <code>VM.Console</code></td></tr>
             <tr><th scope="row">Démarrer…</th><td data-label="Ce qu’il fait">Démarre la machine, après une question</td></tr>
             <tr><th scope="row">Éteindre…</th><td data-label="Ce qu’il fait">Demande au système de la machine de s’éteindre</td></tr>
             <tr><th scope="row">Arrêter…</th><td data-label="Ce qu’il fait">Coupe le courant, après une question</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">Chaque question nomme la machine, son numéro et son nœud. Une machine avec l’étiquette <code>prod</code> compte comme PROD, quel que soit l’environnement du serveur. MyXterm interroge le serveur quand vous ouvrez ou actualisez la liste et autour d’un changement, jamais avec une minuterie.</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm demande le nom d’une machine PROD avant de l’arrêter."></picture></a><figcaption>Avant l’arrêt d’une machine PROD, vous tapez son nom. Données de démonstration. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="La console d’une machine virtuelle dans un onglet de MyXterm&nbsp;: son propre écran, avec le nom de la machine au-dessus."></picture></a><figcaption>La console d’une machine virtuelle. Données de démonstration. <span class="view-hint">Voir la fenêtre entière</span></figcaption></figure>
 
       <h2 id="address">Quand aucune adresse ne s’affiche</h2>
       <p>Proxmox apprend l’adresse d’une machine virtuelle par l’agent invité QEMU. Installez-le dans la machine et activez-le dans les options de celle-ci <a class="src" href="#s-qga">[4]</a>. Sous Debian ou Ubuntu&nbsp;:</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">Limites</h2>
       <ul data-i18n="fact">
-      <li>La console de la machine elle-même n’est pas dans MyXterm. Pour une machine sans réseau, utilisez la page web.</li>
+      <li>Les conteneurs n’ont pas de console dans MyXterm&nbsp;: utilisez SSH ou la page web.</li>
       <li>La création et la modification de machines, les instantanés, les sauvegardes et le stockage restent dans la page web.</li>
       <li>Il a été essayé avec Proxmox VE 9.3 et un seul nœud. Les clusters de plusieurs nœuds et les versions plus anciennes ne sont pas testés.</li>
       </ul>

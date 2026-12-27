@@ -2336,6 +2336,18 @@ fact = true
 src = '''“Proxmox virtual machines…” in the search box lists the machines and containers of a Proxmox VE server with state and address. Open a session to one, start it, shut it down or stop it, each after a question. MyXterm uses an API token and keeps its secret in your keychain. <a href="/articles/proxmox-client-mac-windows-linux">Step by step</a>.'''
 tgt = '''«Máquinas virtuales Proxmox…» en el cuadro de búsqueda enumera las máquinas y los contenedores de un servidor Proxmox VE con su estado y dirección. Permite abrir una sesión en una, iniciarla, apagarla o detenerla, siempre tras una pregunta. MyXterm usa un token de API y guarda su secreto en el llavero. <a href="/articles/proxmox-client-mac-windows-linux">Paso a paso</a>.'''
 
+[segments.1c3681300b5c]
+pages = ["features"]
+fact = true
+src = "Console of a Proxmox machine"
+tgt = "Consola de una máquina de Proxmox"
+
+[segments.aa5f6a11669a]
+pages = ["features"]
+fact = true
+src = "“Console” in the list of machines shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right <code>VM.Console</code>. Containers have no such button: use SSH."
+tgt = "“Consola”, en la lista de máquinas, muestra la pantalla de una máquina virtual en marcha en una pestaña, también cuando no tiene red. El token necesita el permiso <code>VM.Console</code>. Los contenedores no tienen ese botón: use SSH."
+
 [segments.65865354d693]
 pages = ["features", "tabby-alternative", "articles/free-ssh-client-windows", "articles/securecrt-alternatives-network-engineers", "articles/mobaxterm-alternative-windows"]
 fact = true
@@ -7819,11 +7831,11 @@ fact = true
 src = "Containers and virtualisation"
 tgt = "Contenedores y virtualización"
 
-[segments.d9a2ccac04dd]
+[segments.49f272243c42]
 pages = ["roadmap"]
 fact = true
-src = '''Hyper-V and VMware, and the consoles of virtual machines <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
-tgt = '''Hyper-V y VMware, y las consolas de las máquinas virtuales <span class="st st-in_progress">en curso</span> <span class="id">VIRT-001</span>'''
+src = '''Hyper-V and VMware <span class="st st-in_progress">in progress</span> <span class="id">VIRT-001</span>'''
+tgt = '''Hyper-V y VMware <span class="st st-in_progress">en curso</span> <span class="id">VIRT-001</span>'''
 
 [segments.61d2afe23499]
 pages = ["roadmap"]
@@ -21631,6 +21643,12 @@ fact = true
 src = "<strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them."
 tgt = "<strong>Carpetas de equipo:</strong> probadas con carpetas normales, no con un recurso compartido de red, un servidor git ni un programa de nube. Las copias portátiles no las tienen."
 
+[segments.d86da8fb6f9b]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested."
+tgt = "<strong>Consola de una máquina de Proxmox:</strong> una prueba automática comprobó la imagen y la escritura con una máquina en modo texto. Un escritorio gráfico, el ratón, el portapapeles y las teclas especiales no están probados."
+
 [segments.9a7732f40a7a]
 pages = ["docs/changelog"]
 fact = true
@@ -21822,6 +21840,12 @@ pages = ["docs/changelog"]
 fact = true
 src = "<strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001)."
 tgt = "<strong>Carpetas de equipo,</strong> desactivadas de forma predeterminada: sesiones compartidas mediante una carpeta que el equipo ya tiene, sin contraseñas, claves ni comandos (TEAM-001)."
+
+[segments.8b47a522eaf0]
+pages = ["docs/changelog"]
+fact = true
+src = "<strong>Console of a Proxmox machine:</strong> the screen of a running virtual machine in a tab, also when it has no network (VIRT-001)."
+tgt = "<strong>Consola de una máquina de Proxmox:</strong> la pantalla de una máquina virtual en marcha en una pestaña, también cuando no tiene red (VIRT-001)."
 
 [segments.64aae9b11a67]
 pages = ["docs/changelog"]
@@ -25153,7 +25177,8 @@ src = "cable"
 tgt = "rollover"
 
 [segments.29a40861bafe]
-pages = ["docs/guides/network-engineer-ssh-serial-telnet"]
+pages = ["docs/guides/network-engineer-ssh-serial-telnet", "articles/proxmox-client-mac-windows-linux"]
+fact = true
 src = "Console"
 tgt = "Puerto de"
 
@@ -37962,6 +37987,12 @@ fact = true
 src = "A new session with name, address and label filled in"
 tgt = "Una sesión nueva con el nombre, la dirección y el entorno ya puestos"
 
+[segments.6e74a7e546a9]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+fact = true
+src = "Shows the screen of a running virtual machine in a tab, also when it has no network. The token needs the right <code>VM.Console</code>"
+tgt = "Muestra la pantalla de una máquina virtual en marcha en una pestaña, también cuando no tiene red. El token necesita el permiso <code>VM.Console</code>"
+
 [segments.ceb2a118fb06]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 fact = true
@@ -38014,6 +38045,16 @@ pages = ["articles/proxmox-client-mac-windows-linux"]
 src = '''Before a PROD machine stops, you type its name. Demo data. <span class="view-hint">View full window</span>'''
 tgt = '''Antes de detener una máquina PROD hay que escribir su nombre. Datos de demostración. <span class="view-hint">Ver la ventana completa</span>'''
 
+[segments.341a528de115]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+src = "The console of a virtual machine in a MyXterm tab: its own screen, with the name of the machine above it."
+tgt = "La consola de una máquina virtual en una pestaña de MyXterm: su propia pantalla, con el nombre de la máquina encima."
+
+[segments.84a44f19e385]
+pages = ["articles/proxmox-client-mac-windows-linux"]
+src = '''The console of a virtual machine. Demo data. <span class="view-hint">View full window</span>'''
+tgt = '''La consola de una máquina virtual. Datos de demostración. <span class="view-hint">Ver la ventana completa</span>'''
+
 [segments.7c80f492b59f]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 src = "When no address is shown"
@@ -38029,11 +38070,11 @@ pages = ["articles/proxmox-client-mac-windows-linux"]
 src = "Then shut the machine down and start it again from Proxmox, so that the new option takes effect."
 tgt = "Después, apagar la máquina e iniciarla de nuevo desde Proxmox, para que la opción surta efecto."
 
-[segments.2db00ec07477]
+[segments.9721e55827b0]
 pages = ["articles/proxmox-client-mac-windows-linux"]
 fact = true
-src = "The machine's own console is not in MyXterm. Use the web page for a machine without a network."
-tgt = "La consola propia de la máquina no está en MyXterm. Para una máquina sin red, usar la página web."
+src = "Containers have no console in MyXterm: use SSH or the web page."
+tgt = "Los contenedores no tienen consola en MyXterm: use SSH o la página web."
 
 [segments.cf857b2914e8]
 pages = ["articles/proxmox-client-mac-windows-linux"]

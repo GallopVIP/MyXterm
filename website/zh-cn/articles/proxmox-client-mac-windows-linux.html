@@ -121,6 +121,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
           <tbody>
             <tr><th scope="row">打开</th><td data-label="作用">打开你为这个地址保存的 SSH 会话</td></tr>
             <tr><th scope="row">SSH…, RDP…, VNC…</th><td data-label="作用">新建会话，名称、地址和环境已经填好</td></tr>
+            <tr><th scope="row">Console</th><td data-label="作用">在标签页里显示运行中虚拟机的屏幕，即使它没有网络。令牌需要 <code>VM.Console</code> 权限</td></tr>
             <tr><th scope="row">启动…</th><td data-label="作用">询问之后启动机器</td></tr>
             <tr><th scope="row">关机…</th><td data-label="作用">请求机器里的系统关机</td></tr>
             <tr><th scope="row">停止…</th><td data-label="作用">询问之后切断电源</td></tr>
@@ -129,6 +130,7 @@ pveum acl modify /vms -token 'myxterm@pve!desktop' -role MyXtermPower</code></pr
       </div>
       <p data-i18n="fact">每次询问都会写明机器、编号和节点。带有 <code>prod</code> 标签的机器按 PROD 处理，无论服务器设置了什么环境。MyXterm 只在你打开或刷新列表时以及更改前后查询服务器，从不定时查询。</p>
       <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-stop-prod-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-stop-prod-dark.webp"><img src="/assets/shots1120/v1-proxmox-stop-prod-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm 在停止 PROD 机器之前要求输入它的名称。"></picture></a><figcaption>停止 PROD 机器之前，需要输入它的名称。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
+      <figure class="detail-figure post-figure post-shot"><a class="zoom detail-frame" href="/assets/shots1120/v1-proxmox-console-dark.png"><picture><source type="image/webp" srcset="/assets/shots1120/v1-proxmox-console-dark.webp"><img src="/assets/shots1120/v1-proxmox-console-dark.png" width="1120" height="700" loading="lazy" decoding="async" alt="MyXterm 标签页中的虚拟机控制台：虚拟机自己的屏幕，上方是它的名称。"></picture></a><figcaption>虚拟机的控制台。演示数据。<span class="view-hint">查看完整窗口</span></figcaption></figure>
 
       <h2 id="address">不显示地址时</h2>
       <p>Proxmox 通过 QEMU guest agent 得知虚拟机的地址。请在虚拟机里安装它，并在虚拟机的选项中启用 <a class="src" href="#s-qga">[4]</a>。在 Debian 或 Ubuntu 上：</p>
@@ -138,7 +140,7 @@ sudo systemctl start qemu-guest-agent</code></pre>
 
       <h2 id="limits">限制</h2>
       <ul data-i18n="fact">
-      <li>MyXterm 中没有机器自身的控制台。对于没有网络的机器，请使用网页。</li>
+      <li>MyXterm 中没有容器的控制台：请使用 SSH 或网页。</li>
       <li>创建或更改机器、快照、备份和存储仍在网页上进行。</li>
       <li>在单节点的 Proxmox VE 9.3 上试过。多节点集群和更早的版本没有测试。</li>
       </ul>
