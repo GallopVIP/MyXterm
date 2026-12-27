@@ -6,6 +6,10 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Fixed
+
+- Team folders: a session whose jump hosts have tabs, line breaks or runs of spaces around them is refused, so nothing can push part of the address out of sight.
+
 ## [1.0.0] - 2026-12-27
 
 ### Highlights
