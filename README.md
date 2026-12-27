@@ -63,8 +63,12 @@ Packages for macOS (Apple silicon and Intel), Windows 10 and 11 (x64) and Linux 
 |---|---|
 | ![An SSH terminal with a dim anime drawing behind the text; the load of the server in the status bar](website/assets/shots1120/v1-background-anime-dark.png) | ![Remote Desktop to Windows 11 in a MyXterm tab, with MyXterm running inside it](website/assets/remote/rdp-windows-1-0.png) |
 | **A background of your own**, for all terminals or one session, and the server's load at the bottom | **Remote Desktop in a tab** with the built-in RDP client |
-| ![Four hosts in one tab, one of them marked PROD on its strip, the tab and the status bar](docs/screenshots/prod-strip-dark.png) | ![Command palette with a PROD host highlighted](docs/screenshots/palette-dark.png) |
-| **Production is marked** on the strip, the tab and the status bar | **Command palette**: hosts and commands from the keyboard |
+| ![Four hosts in one tab, one of them marked PROD on its strip, the tab and the status bar](docs/screenshots/prod-strip-dark.png) | ![The monitor in the sidebar: processor, load, memory, network and disks of a Linux server beside its terminal](website/assets/shots1120/v1-monitor-dark.png) |
+| **Production is marked** on the strip, the tab and the status bar | **Host monitor**: nothing to install on the server |
+| ![The pods of a Kubernetes namespace with buttons for a shell and logs](website/assets/shots1120/v1-kubernetes-dark.png) | ![Proxmox virtual machines and containers with their state and buttons for SSH, RDP, VNC and the console](website/assets/shots1120/v1-proxmox-dark.png) |
+| **Kubernetes pods**: shell, logs, restart; docker and podman work the same way | **Proxmox**: open, start and stop virtual machines |
+| ![tmux windows of a server as tabs of MyXterm, with their panes as splits](website/assets/shots1120/v1-tmux-tabs-dark.png) | ![Devices and open ports found by a scan of the network](website/assets/shots1120/v1-network-scan-dark.png) |
+| **tmux windows as tabs**, still there after a lost connection | **Network scan**: devices and their open ports |
 
 ![One Windows Server 2022 desktop on two monitors, each under a MyXterm strip that names the gateway and the computer](website/assets/remote/rdp-two-monitors-1-0.png)
 
