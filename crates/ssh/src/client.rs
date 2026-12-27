@@ -1870,6 +1870,7 @@ async fn offer_key_certificate(
             }
             h
         }
+        RsaSig::Unlisted => Some(HashAlg::Sha256),
         // The plain key says so right after.
         RsaSig::Sha1Refused => return Ok(Step::Continue),
     };
@@ -2039,20 +2040,36 @@ pub async fn agent_identities(
 enum RsaSig {
     NotRsa,
     Hash(Option<HashAlg>),
+    /// SHA-256, although the server doesn't say which RSA signatures it accepts (OpenSSH before 7.2 doesn't, and
+    /// takes only SHA-1).
+    Unlisted,
     Sha1Refused,
 }
+
+/// `listed`: the best RSA signature in the server's `server-sig-algs`; `None` when it sent no list.
+fn rsa_signature_for(listed: Option<Option<HashAlg>>, sha1_allowed: bool) -> RsaSig {
+    match listed {
+        Some(Some(h)) => RsaSig::Hash(Some(h)),
+        // The server lists only SHA-1 `ssh-rsa`, or it lists nothing and the user says it is that old (as OpenSSH's
+        // `PubkeyAcceptedAlgorithms +ssh-rsa` does): legacy, never silent (BUG-310).
+        _ if sha1_allowed => RsaSig::Hash(None),
+        Some(None) => RsaSig::Sha1Refused,
+        // Without the switch: assume a modern server rather than fall back to SHA-1.
+        None => RsaSig::Unlisted,
+    }
+}
+
+/// What the "tried" line says after a key that was signed for as [`RsaSig::Unlisted`].
+const MAYBE_SHA1_ONLY: &str = ": signed with SHA-256, an old server may accept only SHA-1 RSA signatures (legacy opt-in needed)";
 
 async fn rsa_signature(handle: &SshHandle, alg: &Algorithm, hop: &HopConfig) -> RsaSig {
     if !matches!(alg, Algorithm::Rsa { .. }) {
         return RsaSig::NotRsa;
     }
     match handle.best_supported_rsa_hash().await {
-        Ok(Some(Some(h))) => RsaSig::Hash(Some(h)),
-        // The server lists only SHA-1 `ssh-rsa`: legacy, never silent.
-        Ok(Some(None)) if hop.legacy.rsa_sha1_user_sig => RsaSig::Hash(None),
-        Ok(Some(None)) => RsaSig::Sha1Refused,
-        // No server-sig-algs: assume a modern server rather than fall back to SHA-1.
-        _ => RsaSig::Hash(Some(HashAlg::Sha256)),
+        Ok(listed) => rsa_signature_for(listed, hop.legacy.rsa_sha1_user_sig),
+        // The connection is gone; the sign-in says so.
+        Err(_) => RsaSig::Hash(Some(HashAlg::Sha256)),
     }
 }
 
@@ -2258,6 +2275,10 @@ async fn offer_agent_key(
                     .push(format!("SHA-1 RSA signature (agent key {id_fp})"));
             }
             h
+        }
+        RsaSig::Unlisted => {
+            st.tried.push(format!("agent key {id_fp}{MAYBE_SHA1_ONLY}"));
+            Some(HashAlg::Sha256)
         }
         RsaSig::Sha1Refused => {
             st.tried.push(format!(
@@ -2540,6 +2561,7 @@ async fn auth_key_file(
         return Ok(Step::Continue);
     }
     let key = Arc::new(key);
+    let mut note = "";
     let hash = match rsa_signature(handle, &key.algorithm(), hop).await {
         RsaSig::NotRsa => None,
         RsaSig::Hash(h) => {
@@ -2549,6 +2571,10 @@ async fn auth_key_file(
             }
             h
         }
+        RsaSig::Unlisted => {
+            note = MAYBE_SHA1_ONLY;
+            Some(HashAlg::Sha256)
+        }
         RsaSig::Sha1Refused => {
             st.tried.push(format!(
                 "key {}: server accepts only SHA-1 RSA signatures (legacy opt-in needed)",
@@ -2557,7 +2583,7 @@ async fn auth_key_file(
             return Ok(Step::Continue);
         }
     };
-    st.tried.push(format!("key {}", display_name(path)));
+    st.tried.push(format!("key {}{note}", display_name(path)));
 
     let mut certs = st.take_chosen(key.public_key().key_data());
     if hop.certificate_files.is_empty() {
@@ -2884,6 +2910,29 @@ mod tests {
             .unwrap();
         assert!(ecdh < ext, "{names:?}");
         assert!(!names.iter().any(|n| n.contains("sha1")), "{names:?}");
+    }
+
+    /// BUG-310: a server that doesn't list its signatures gets SHA-1 with the switch on, and only then.
+    #[test]
+    fn a_server_without_a_signature_list_gets_sha1_only_with_the_switch() {
+        for modern in [HashAlg::Sha256, HashAlg::Sha512] {
+            for on in [false, true] {
+                assert!(
+                    matches!(rsa_signature_for(Some(Some(modern)), on), RsaSig::Hash(Some(h)) if h == modern),
+                    "a modern server never gets SHA-1"
+                );
+            }
+        }
+        assert!(matches!(rsa_signature_for(None, true), RsaSig::Hash(None)));
+        assert!(matches!(rsa_signature_for(None, false), RsaSig::Unlisted));
+        assert!(matches!(
+            rsa_signature_for(Some(None), true),
+            RsaSig::Hash(None)
+        ));
+        assert!(matches!(
+            rsa_signature_for(Some(None), false),
+            RsaSig::Sha1Refused
+        ));
     }
 
     fn all_legacy() -> LegacyAlgorithms {

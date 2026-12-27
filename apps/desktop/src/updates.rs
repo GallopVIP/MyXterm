@@ -510,6 +510,16 @@ pub fn method_when(m: Method, elevated: bool) -> Method {
     }
 }
 
+/// Whether the page offers the file in the browser: a copy that only tells about updates, or one that would install
+/// them itself but runs elevated (with UAC off MyXterm always does, so "the next normal start" never comes).
+/// `method`: how this copy installs, before [`method_when`].
+pub fn offers_browser(kind: &InstallKind, method: &Method, elevated: bool) -> bool {
+    match method {
+        Method::NotifyOnly { .. } => target::offers_browser_download(kind),
+        m => elevated && m.downloads(),
+    }
+}
+
 /// The card's primary install label.
 pub fn install_label() -> &'static str {
     tr!("Download and install when I quit")
@@ -2942,6 +2952,25 @@ mod tests {
 
     /// M2: an elevated MyXterm hands nothing to the helper at quit: a staged update and an armed revert are dropped
     /// with the notice and a log line, no helper folder is made, and the Updates page says why it doesn't install.
+    /// BUG-311: with UAC off MyXterm always runs elevated. The page shows the reason and the file, not a button that
+    /// does nothing.
+    #[test]
+    fn an_elevated_myxterm_offers_the_file_instead_of_a_dead_button() {
+        let kind = InstallKind::WindowsPortable {
+            dir: PathBuf::from("x"),
+        };
+        for m in [Method::SelfReplace, Method::MsiAfterQuit] {
+            assert!(!method_when(m.clone(), true).downloads());
+            assert!(offers_browser(&kind, &m, true));
+            assert!(method_when(m.clone(), false).downloads());
+            assert!(!offers_browser(&kind, &m, false));
+        }
+        for elevated in [false, true] {
+            assert!(!offers_browser(&kind, &Method::Blocked("why"), elevated));
+            assert!(!offers_browser(&kind, &Method::Managed("why"), elevated));
+        }
+    }
+
     #[test]
     fn an_elevated_myxterm_starts_no_helper_at_quit_and_says_why() {
         let m = Machine::new("elevated-quit");
