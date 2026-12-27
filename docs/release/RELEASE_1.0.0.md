@@ -51,7 +51,7 @@ Highlights, most visible first (the full list is in `CHANGELOG.md`, section `## 
   file server on all three.
   tmux windows as tabs with tmux 3.2a (Windows 11, Linux) and 3.8 (Linux), rc.16 to rc.20. Team folders with two copies of the
   program on one computer, Windows 11 and Linux, rc.17; on Linux with a packet watcher: a session nobody has confirmed
-  contacts nothing.
+  contacts nothing. Proxmox with one Proxmox VE 9.3 server and an API token, rc.20, from macOS.
 - Remote Desktop Gateway and several monitors against a real Windows Server 2022: rc.7. Sign-in through the gateway,
   refusals of the gateway and wrong passwords on Windows 11; sign-in, mouse and typing also on Linux. Two monitors on
   Windows 11: input and dragging on both, back to one window, a monitor unplugged while connected.

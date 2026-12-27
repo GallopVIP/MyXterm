@@ -6818,3 +6818,15 @@ severity = "high"
 status = "fixed"
 # Root cause: tabs that are open were looked for by address only.
 notes = "Only tabs of the same saved session are shown again; another one opens its own. Test: reg_281_closing_a_tab_leaves_the_window_running."
+
+[[bug]]
+id = "BUG-284"
+title = "Proxmox: a machine that was just started or stopped stayed in the list with its old state"
+source = "Hand test of 1.0.0-rc.20 on macOS (2026-12-27)"
+report_date = "2026-12-27"
+affected_version = "unreleased"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+# Root cause: Proxmox collects the states of its cluster list only every few seconds.
+notes = "The machines that were started or stopped here are asked themselves with every refresh. Tests: a_guest_that_was_touched_is_asked_itself, nothing_is_sent_before_the_certificate_is_trusted."

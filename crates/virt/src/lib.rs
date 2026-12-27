@@ -293,8 +293,14 @@ impl Client {
     }
 
     pub fn inventory(&self) -> Result<Inventory, Trouble> {
+        self.inventory_after(&[])
+    }
+
+    /// The list, with the guests of `touched` (and their names) asked one by one for how they do now: a server collects
+    /// the states of its list only every few seconds, so a guest that was just started is still "stopped" there.
+    pub fn inventory_after(&self, touched: &[(GuestId, String)]) -> Result<Inventory, Trouble> {
         match self.at.kind {
-            Kind::Proxmox => proxmox::inventory(&self.at, &self.token),
+            Kind::Proxmox => proxmox::inventory(&self.at, &self.token, touched),
         }
     }
 

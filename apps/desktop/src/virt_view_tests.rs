@@ -24,7 +24,8 @@ fn server(name: &str, env: Option<&str>) -> Server {
     }
 }
 
-/// VM 165 "web" runs until it is stopped; container 166 "dns" with the tag prod is off.
+/// VM 165 "web" runs until it is stopped; container 166 "dns" with the tag prod is off. The list never hears of a change:
+/// a real one is up to ten seconds late.
 fn proxmox() -> Fake {
     let runs = Mutex::new(true);
     fake(move |what| {
@@ -32,11 +33,11 @@ fn proxmox() -> Fake {
         let data = |d: &str| (200, format!("{{\"data\":{d}}}"));
         let state = if *runs { "running" } else { "stopped" };
         match what {
-            w if w.starts_with(LIST) => data(&format!(
-                r#"[{{"type":"node","node":"pve-1","status":"online"}},
-                 {{"type":"qemu","node":"pve-1","vmid":165,"name":"web","status":"{state}","maxcpu":2,"maxmem":1073741824}},
-                 {{"type":"lxc","node":"pve-1","vmid":166,"name":"dns","status":"stopped","tags":"lab;prod"}}]"#
-            )),
+            w if w.starts_with(LIST) => data(
+                r#"[{"type":"node","node":"pve-1","status":"online"},
+                 {"type":"qemu","node":"pve-1","vmid":165,"name":"web","status":"running","maxcpu":2,"maxmem":1073741824},
+                 {"type":"lxc","node":"pve-1","vmid":166,"name":"dns","status":"stopped","tags":"lab;prod"}]"#,
+            ),
             w if w.contains("/agent/network-get-interfaces") => data(
                 r#"{"result":[{"name":"eth0","ip-addresses":[{"ip-address":"192.0.2.7","ip-address-type":"ipv4"}]}]}"#,
             ),
@@ -195,6 +196,14 @@ fn guests_child(cx: &mut TestAppContext) {
 
     // A guest with the tag prod: its name is typed first.
     until(&v, cx, |v| !v.s.asking);
+    let is = |v: &View, i: usize| v.s.inventory.guests[i].state.clone();
+    v.read_with(cx, |v, _| {
+        assert_eq!(
+            [is(v, 0), is(v, 1)],
+            [State::Stopped, State::Stopped],
+            "BUG-284"
+        );
+    });
     keys("down", cx);
     press("virt-start", cx);
     until(&v, cx, |v| v.checked());
@@ -211,6 +220,7 @@ fn guests_child(cx: &mut TestAppContext) {
 
     // The list and the addresses after the start are asked for over the trusted connection: they are in before the count.
     until(&v, cx, |v| !v.s.asking && !v.s.addresses.is_empty());
+    v.read_with(cx, |v, _| assert_eq!(is(v, 1), State::Running, "BUG-284"));
 
     // Another certificate than the trusted one: a stop, and no way to trust it here.
     let pins = crate::rdp_view::pins_path().expect("a pin file");
