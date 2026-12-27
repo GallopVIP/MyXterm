@@ -146,7 +146,7 @@ fn bytes_text(n: u64) -> String {
 /// what the pane itself knows.
 pub fn names_for(identity: &Identity, entry: Option<&Entry>, title: &str) -> Names {
     let (host, user) = match identity {
-        Identity::Local { .. } => ("local".to_string(), String::new()),
+        Identity::Local { .. } | Identity::Pod { .. } => ("local".to_string(), String::new()),
         Identity::Ssh(t) => (t.host.clone(), t.user.clone().unwrap_or_default()),
         Identity::Serial { port, .. } => (
             port.rsplit(['/', '\\']).next().unwrap_or(port).to_string(),
@@ -163,9 +163,9 @@ pub fn names_for(identity: &Identity, entry: Option<&Entry>, title: &str) -> Nam
         Identity::Ssh(t) => t.port.unwrap_or(22).to_string(),
         Identity::Telnet { port, .. } => port.to_string(),
         Identity::Mosh { .. } => entry.and_then(|e| e.port).unwrap_or(22).to_string(),
-        Identity::Local { .. } | Identity::Serial { .. } => String::new(),
+        Identity::Local { .. } | Identity::Pod { .. } | Identity::Serial { .. } => String::new(),
     };
-    match entry {
+    let mut names = match entry {
         Some(e) => Names {
             folder: e.folder.join("/"),
             host: if e.host.trim().is_empty() {
@@ -189,7 +189,12 @@ pub fn names_for(identity: &Identity, entry: Option<&Entry>, title: &str) -> Nam
             session: title.to_string(),
             port,
         },
+    };
+    // A container's log is never mixed up with its host's (CONTAINERS_R1 M4).
+    if let Some(p) = identity.container() {
+        names.host = format!("{}+{}", names.host, p.name);
     }
+    names
 }
 
 /// The logging part of an administrator policy (UI_SPEC §8: "policy can force logging for PROD"). There is no
@@ -225,6 +230,8 @@ mod tests {
             identity_file: None,
             options: Default::default(),
             term: None,
+            container: None,
+            team: false,
         })
     }
 

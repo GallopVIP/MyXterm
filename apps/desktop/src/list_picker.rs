@@ -54,6 +54,8 @@ pub enum PickerEvent {
 pub struct ListPicker {
     /// "Terminal font", "Colour scheme": the list's name.
     name: &'static str,
+    /// The name is drawn above the list: a picker that doesn't hang under the button it belongs to.
+    titled: bool,
     search: Option<Entity<TextInput>>,
     items: Vec<PickItem>,
     /// Indexes into `items` that match the search, in order.
@@ -144,6 +146,7 @@ impl ListPicker {
         });
         let mut p = ListPicker {
             name,
+            titled: false,
             search,
             items,
             shown: Vec::new(),
@@ -158,6 +161,17 @@ impl ListPicker {
         };
         p.refilter(cx);
         p
+    }
+
+    #[cfg(test)]
+    pub(crate) fn name(&self) -> &'static str {
+        self.name
+    }
+
+    /// Draws the list's name above it.
+    pub fn titled(mut self) -> ListPicker {
+        self.titled = true;
+        self
     }
 
     fn query(&self, cx: &App) -> String {
@@ -293,6 +307,7 @@ impl ListPicker {
                 Some(
                     div()
                         .id(("pick-row", pos))
+                        .w_full()
                         .h(px(ROW_H))
                         .px(px(8.0))
                         .flex()
@@ -382,6 +397,17 @@ impl Render for ListPicker {
             .border_color(c(color::BORDER))
             .shadow(theme::elevation(2))
             .text_size(px(size::UI_TEXT))
+            .when(self.titled, |d| {
+                d.child(
+                    div()
+                        .debug_selector(|| "list-picker-title".into())
+                        .px(px(8.0))
+                        .text_size(px(size::UI_SECONDARY))
+                        .font_weight(gpui::FontWeight::MEDIUM)
+                        .text_color(c(color::TEXT_SECONDARY))
+                        .child(self.name),
+                )
+            })
             .children(self.search.clone())
             .when_some(self.status.clone(), |d, s| {
                 d.child(
@@ -402,7 +428,10 @@ impl Render for ListPicker {
                 )
             })
             .when(n > 0, |d| {
-                d.child(
+                d.child(crate::page_scroll::tracked_rows(
+                    "pick-list-bar",
+                    div().w_full().min_h_0().flex().flex_col(),
+                    &self.scroll,
                     uniform_list(
                         "pick-list",
                         n,
@@ -411,8 +440,10 @@ impl Render for ListPicker {
                         }),
                     )
                     .track_scroll(&self.scroll)
-                    .h(px(list_h)),
-                )
+                    .w_full()
+                    .h(px(list_h))
+                    .when(n > VISIBLE_ROWS, |d| d.pr(px(crate::page_scroll::ROOM))),
+                ))
             })
             .when_some(self.only_note.clone(), |d, s| {
                 d.child(

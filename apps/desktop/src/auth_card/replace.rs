@@ -5,7 +5,9 @@
 //!    possible (a marker line, a wildcard line, a read-only file) is refused here, with the reason.
 //! 2. The confirm step shows both keys and every line of known_hosts that goes, changes or stays, and asks for the last
 //!    6 characters of the presented fingerprint (PROD, or the setting "Always type the fingerprint"), or else for a tick.
-//! 3. **Replace key and connect**, not before the step has been visible in the focused window for [`MIN_CONFIRM`].
+//! 3. **Replace key and connect**, not before the warning has been visible in the focused window for [`MIN_CONFIRM`]:
+//!    counted from the step itself where the characters are typed, elsewhere from the stop, plus [`MIN_STEP`] of the step
+//!    (FEWER_STEPS_R1, P2).
 //!
 //! No key does act 3 by itself: Enter and Space act only on a button that Tab focused, never repeated, never in the
 //! field. Each failure starts over ([`Stop::new`]): nothing typed, ticked or waited for carries over (M4). Only the key
@@ -18,8 +20,11 @@ use myxterm_ssh::{
     HostKey, KnownHosts, ReplaceError, ReplaceLine, ReplaceOutcome, ReplacePlan, ReplaceRefusal,
 };
 
-/// UI_SPEC §5: act 3 is refused until the confirm step has been visible in the focused window this long.
+/// UI_SPEC §5: act 3 is refused until the confirm step (PROD, "Always type the fingerprint") or this failure's stop
+/// (every other host) has been visible in the focused window this long.
 pub(super) const MIN_CONFIRM: Duration = Duration::from_secs(5);
+/// And in every case until the confirm step has been visible there this long.
+const MIN_STEP: Duration = Duration::from_secs(1);
 /// How much of the fingerprint's end is typed.
 const TYPED: usize = 6;
 
@@ -61,6 +66,8 @@ pub(super) struct Stop {
     /// The keyboard focus is where Tab put it (not a click, not the app).
     tabbed: bool,
     pub(super) refused: Option<ReplaceErrorText>,
+    /// When this failure's stop was first drawn in the focused window.
+    seen: Option<Instant>,
     tick_focus: FocusHandle,
     _task: Option<Task<()>>,
 }
@@ -154,7 +161,7 @@ fn recorded_key(algorithm: &str, fingerprint: &str, line: usize) -> String {
 }
 
 /// The last characters of a fingerprint, as typed in act 2.
-fn end_of(fingerprint: &str) -> String {
+pub(super) fn end_of(fingerprint: &str) -> String {
     let n = fingerprint.chars().count();
     fingerprint.chars().skip(n.saturating_sub(TYPED)).collect()
 }
@@ -291,6 +298,7 @@ impl Stop {
             guard: KeyGuard::new(cx.background_executor().now()),
             tabbed: false,
             refused: None,
+            seen: None,
             tick_focus: cx.focus_handle(),
             _task: None,
         }
@@ -436,15 +444,22 @@ impl AuthPane {
         }
     }
 
+    /// From when on act 3 may run; `None`: the step or the stop hasn't been seen yet.
+    fn confirm_from(&self, c: &Confirm, cx: &App) -> Option<Instant> {
+        let step = c.seen?;
+        if self.stop_types(cx) {
+            return Some(step + MIN_CONFIRM);
+        }
+        Some((step + MIN_STEP).max(self.stop.seen? + MIN_CONFIRM))
+    }
+
     /// Whether act 3 may run now, or why not.
     fn check_confirm(&self, cx: &App) -> Result<(), Why> {
         let (Some(c), Some((_, key, _))) = (self.stop.confirm(), self.replaceable()) else {
             return Err(Why::TooSoon);
         };
         let now = cx.background_executor().now();
-        if c.seen
-            .is_none_or(|t| now.saturating_duration_since(t) < MIN_CONFIRM)
-        {
+        if self.confirm_from(c, cx).is_none_or(|t| now < t) {
             return Err(Why::TooSoon);
         }
         match &c.typed {
@@ -639,6 +654,11 @@ impl AuthPane {
     /// PROD meanwhile (or the setting) asks for the stricter step, from its start.
     pub(super) fn stop_drawn(&mut self, window: &Window, cx: &mut Context<Self>) {
         let types = self.stop_types(cx);
+        let now = cx.background_executor().now();
+        let active = window.is_window_active();
+        if active {
+            self.stop.seen.get_or_insert(now);
+        }
         let Stage::Confirm(c) = &mut self.stop.stage else {
             return;
         };
@@ -647,14 +667,20 @@ impl AuthPane {
             self.show_confirm(plan, cx);
             return self.stop_drawn(window, cx);
         }
-        if c.seen.is_none() && window.is_window_active() {
-            c.seen = Some(cx.background_executor().now());
-            // One repaint when the button becomes usable.
-            let timer = cx.background_executor().timer(MIN_CONFIRM);
-            c._ready = Some(cx.spawn(async move |this, cx| {
-                timer.await;
-                let _ = this.update(cx, |_, cx| cx.notify());
-            }));
+        if c.seen.is_some() || !active {
+            return;
+        }
+        c.seen = Some(now);
+        let from = self.stop.confirm().and_then(|c| self.confirm_from(c, cx));
+        // One repaint when the button becomes usable.
+        let wait = from.map_or(MIN_CONFIRM, |t| t.saturating_duration_since(now));
+        let timer = cx.background_executor().timer(wait);
+        let ready = cx.spawn(async move |this, cx| {
+            timer.await;
+            let _ = this.update(cx, |_, cx| cx.notify());
+        });
+        if let Stage::Confirm(c) = &mut self.stop.stage {
+            c._ready = Some(ready);
         }
     }
 
@@ -737,6 +763,7 @@ impl AuthPane {
                 got,
                 line,
                 presented: key,
+                certificate,
                 ..
             } => (
                 tr!(safety, "Host key changed: not connecting"),
@@ -751,7 +778,13 @@ impl AuthPane {
                         Some(k) => format!("{} {got}", k.algorithm()),
                         None => got.clone(),
                     }),
-                ],
+                ]
+                .into_iter()
+                .chain(certificate.as_ref().map(|p| {
+                    note_line(&super::authority::problem_text(p))
+                        .debug_selector(|| "stop-certificate".into())
+                }))
+                .collect(),
             ),
             HardStop::Revoked { fingerprint } => (
                 tr!(safety, "Host key revoked: not connecting"),
@@ -839,6 +872,16 @@ impl AuthPane {
         );
         let expected = end_of(&fingerprint);
         let typing = confirm.typed.is_some();
+        // Why the button can't be used yet, said before it is pressed (usability review 2026-12-25, finding 6).
+        let why = self.check_confirm(cx).err().map(|w| {
+            // The line under the field also says what to type into it, until something is typed.
+            let empty = (confirm.typed.as_ref()).is_some_and(|t| t.read(cx).text().is_empty());
+            if empty && confirm.why.is_none() {
+                Why::Mismatch
+            } else {
+                w
+            }
+        });
         // A confirmation: an unreviewed translation shows with its English original under it (l10n/README.md).
         let m = myxterm_l10n::modal(|| {
             (
@@ -875,11 +918,16 @@ impl AuthPane {
                         tr!(safety, "I know why this host's key changed").into()
                     },
                 ],
-                match confirm.why {
+                match why {
                     None => String::new(),
-                    Some(Why::TooSoon) => tr!(
+                    Some(Why::TooSoon) if self.stop_types(cx) => tr!(
                         safety,
                         "Read the card first: the key can be replaced 5 seconds after this step is shown."
+                    )
+                    .into(),
+                    Some(Why::TooSoon) => tr!(
+                        safety,
+                        "Read the card first: the key can be replaced 5 seconds after the warning appeared."
                     )
                     .into(),
                     Some(Why::Mismatch) => tr!(
@@ -949,29 +997,18 @@ impl AuthPane {
             all.push(error);
             parts = parts.body(crate::lang::original_block(Some(title.into()), all));
         }
+        // Next to the buttons, outside the part that scrolls: in a low window the act was below the fold.
         parts = match &confirm.typed {
             Some(t) => parts
                 .body(div().child(super::mono_part(prompt, &expected)))
-                .field(Some(
-                    div()
-                        .child(t.clone())
-                        .debug_selector(|| "hk-typed".into())
-                        .into_any_element(),
-                )),
-            None => parts.field(Some(self.tick_row(confirm.ticked, prompt, cx))),
+                .footer(div().child(t.clone()).debug_selector(|| "hk-typed".into())),
+            None => parts.footer(self.tick_row(confirm.ticked, prompt, cx)),
         };
-        let ready = self.check_confirm(cx).is_ok();
+        let ready = why.is_none();
+        let pressed = confirm.why.is_some();
         use crate::workspace::ButtonKind;
         Some(
             parts
-                .footer_some((!error.is_empty()).then(|| {
-                    div()
-                        .id("hk-why")
-                        .role(Role::Status)
-                        .text_color(c(color::ERROR))
-                        .child(error)
-                        .debug_selector(|| "hk-why".into())
-                }))
                 .footer(
                     div()
                         .flex()
@@ -1000,13 +1037,29 @@ impl AuthPane {
                             .when(!ready, |d| d.opacity(0.6)),
                         ),
                 )
-                .footer(hint(
-                    tr!(
-                        safety,
-                        "No default: no key replaces the host key by itself · Esc: back"
+                .footer(if error.is_empty() {
+                    hint(
+                        tr!(
+                            safety,
+                            "No default: no key replaces the host key by itself · Esc: back"
+                        )
+                        .into(),
                     )
-                    .into(),
-                )),
+                    .into_any_element()
+                } else {
+                    div()
+                        .id("hk-why")
+                        .role(Role::Status)
+                        .text_size(px(size::UI_SECONDARY))
+                        .text_color(c(if pressed {
+                            color::ERROR
+                        } else {
+                            color::TEXT_SECONDARY
+                        }))
+                        .child(error)
+                        .debug_selector(|| "hk-why".into())
+                        .into_any_element()
+                }),
         )
     }
 
@@ -1116,6 +1169,7 @@ mod tests {
                 got: key(NEW).fingerprint(),
                 line: 1,
                 presented: presented.map(|k| Box::new(key(k))),
+                certificate: None,
                 files: vec![file.to_path_buf()],
             },
         }
@@ -1486,6 +1540,82 @@ mod tests {
         assert_eq!(s.said(), ["replaced"]);
     }
 
+    /// FEWER_STEPS_R1 P2: outside PROD the 5 s count from when the stop was first seen, plus 1 s of the step; where the
+    /// characters are typed, from the step. A new failure starts over.
+    #[gpui::test]
+    fn outside_prod_the_time_counts_from_the_stop(cx: &mut TestAppContext) {
+        // The stop on screen for `read` ms, then act 1 and the tick; act 3 `step` ms after the step came up.
+        for (read, step, replaced) in [
+            (5_000, 700, false),
+            (5_000, 1_000, true),
+            (2_000, 2_900, false),
+            (2_000, 3_000, true),
+        ] {
+            rule(cx, &[], false);
+            let mut s = stopped(cx, false, &plain_line(), |f| changed(hop(), f, Some(NEW)));
+            s.draw();
+            s.wait(read);
+            s.click("hk-replace");
+            assert_eq!(s.stage(), "confirm");
+            s.draw();
+            s.wait(600);
+            s.click("hk-tick");
+            s.wait(step - 600);
+            s.click("hk-confirm");
+            if replaced {
+                assert_eq!(s.said(), ["replaced"], "{read} + {step}");
+            } else {
+                s.untouched("too soon");
+                assert_eq!(s.why(), Some(Why::TooSoon), "{read} + {step}");
+            }
+        }
+        for (prod, always) in [(true, false), (false, true)] {
+            rule(cx, &[], always);
+            let mut s = stopped(cx, prod, &plain_line(), |f| changed(hop(), f, Some(NEW)));
+            s.draw();
+            s.wait(10_000);
+            s.click("hk-replace");
+            s.draw();
+            s.type_text(&end());
+            s.wait(4_900);
+            s.click("hk-confirm");
+            s.untouched("5 s from the step");
+            s.wait(100);
+            s.click("hk-confirm");
+            assert_eq!(s.said(), ["replaced"]);
+        }
+    }
+
+    /// The same, for a second failure under the card, and for a stop that came up in a window without the focus.
+    #[gpui::test]
+    fn the_stops_time_starts_when_it_is_seen_and_with_each_failure(cx: &mut TestAppContext) {
+        rule(cx, &[], false);
+        let mut s = stopped(cx, false, &plain_line(), |f| changed(hop(), f, Some(NEW)));
+        s.draw();
+        s.wait(10_000);
+        s.cx.deactivate_window();
+        let again = changed(hop(), &s.file.clone(), Some(NEW));
+        s.tx.try_send(Request::Failed(again)).expect("queue");
+        s.wait(10_000);
+        let seen = |s: &Setup| s.pane.read_with(s.cx, |p, _| p.stop.seen);
+        assert_eq!(seen(&s), None, "not in the focused window");
+        s.cx.update(|window, _| window.activate_window());
+        s.cx.run_until_parked();
+        s.draw();
+        assert!(seen(&s).is_some());
+        s.wait(600);
+        s.click("hk-replace");
+        s.draw();
+        s.wait(600);
+        s.click("hk-tick");
+        s.wait(1_000);
+        s.click("hk-confirm");
+        s.untouched("the first failure's time doesn't count");
+        s.wait(3_000);
+        s.click("hk-confirm");
+        assert_eq!(s.said(), ["replaced"]);
+    }
+
     /// Test 12: before 5 s, or with anything but the exact characters, act 3 is refused with its reason. The time
     /// counts only from when the step is visible in the focused window.
     #[gpui::test]
@@ -1527,8 +1657,10 @@ mod tests {
         assert_eq!(s.said(), ["replaced"]);
     }
 
+    /// The stop was seen, then the window lost the focus before the step came up: the step's own second still counts from
+    /// when it is seen.
     #[gpui::test]
-    fn the_five_seconds_start_when_the_window_is_focused(cx: &mut TestAppContext) {
+    fn the_steps_time_starts_when_the_window_is_focused(cx: &mut TestAppContext) {
         rule(cx, &[], false);
         let mut s = stopped(cx, false, &plain_line(), |f| changed(hop(), f, Some(NEW)));
         s.wait(600);
@@ -1543,10 +1675,10 @@ mod tests {
         s.cx.update(|window, _| window.activate_window());
         s.cx.run_until_parked();
         s.draw();
-        s.wait(4_000);
+        s.wait(900);
         s.click("hk-confirm");
-        s.untouched("4 seconds after the window got the focus");
-        s.wait(1_100);
+        s.untouched("0.9 seconds after the window got the focus");
+        s.wait(100);
         s.click("hk-confirm");
         assert_eq!(s.said(), ["replaced"]);
     }
@@ -1854,7 +1986,8 @@ mod tests {
                         ids.extend(if step == "stop" {
                             vec!["hk-replace"]
                         } else {
-                            vec!["hk-back", "hk-confirm"]
+                            // The act itself too: it was below the fold in a low window.
+                            vec!["hk-back", "hk-confirm", "hk-typed", "hk-why"]
                         });
                         for id in ids {
                             let b = s.bounds(id).unwrap_or_else(|| panic!("{what}: {id}"));
@@ -1872,6 +2005,30 @@ mod tests {
                 }
             });
         }
+    }
+
+    /// Usability review 2026-12-25, finding 6: the tick is in view with the buttons in a low window, and the reason
+    /// why the button can't be used yet is there before anyone presses it.
+    #[gpui::test]
+    fn the_tick_and_the_reason_are_in_view_before_a_press(cx: &mut TestAppContext) {
+        rule(cx, &[], false);
+        let mut s = stopped(cx, false, &plain_line(), |f| changed(hop(), f, Some(NEW)));
+        s.cx.simulate_resize(gpui::size(px(533.0), px(320.0)));
+        s.open_step();
+        let card = s.bounds("auth-card-frame").expect("card");
+        for id in ["hk-tick", "hk-why", "hk-confirm"] {
+            let b = s.bounds(id).unwrap_or_else(|| panic!("{id}"));
+            assert!(
+                b.top() >= card.top() && b.bottom() <= card.bottom() + px(0.5),
+                "{id}: {b:?}"
+            );
+        }
+        assert_eq!(s.why(), None, "nothing was pressed yet");
+        s.click("hk-tick");
+        s.wait(5_100);
+        assert!(s.bounds("hk-why").is_none(), "ready: no reason left");
+        s.click("hk-confirm");
+        assert_eq!(s.said(), ["replaced"]);
     }
 
     /// Test 16: both steps draw in every theme, with colours of the theme only.

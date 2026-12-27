@@ -17,7 +17,8 @@
 //! (0700, the file 0600 on Unix), holds only address, user name and screen mode, and is deleted after launch.
 
 use myxterm_l10n::tr;
-use myxterm_sessions::{Entry, Kind, RDP_PORT, VNC_PORT};
+use myxterm_sessions::{Entry, Kind, RDP_PORT, RdpGateway, VNC_PORT};
+use myxterm_spawn_lock::SpawnAlone as _;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +64,8 @@ pub struct Target {
     pub user: Option<String>,
     pub fullscreen: bool,
     pub cert_tofu: bool,
+    /// RDP: the Remote Desktop Gateway (PROTO-106). A client that can't be told about it isn't started.
+    pub gateway: Option<RdpGateway>,
 }
 
 impl Target {
@@ -131,7 +134,7 @@ const FORBIDDEN_IN_DESKTOP_USER: &[char] = &[
 ];
 
 /// Invisible characters that could make a user name look like another one in the identity strip, or end a line.
-fn invisible(c: char) -> bool {
+pub(crate) fn invisible(c: char) -> bool {
     matches!(
         c,
         '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}'
@@ -163,10 +166,23 @@ pub(crate) fn valid_desktop_user(u: &str) -> bool {
 
 /// The validated target of a saved RDP/VNC session; the error names the field.
 pub fn target(e: &Entry) -> Result<Target, String> {
+    crate::connect::seen_once(e)?;
+    checked(e)
+}
+
+/// [`target`] for the session editor, which connects to nothing.
+pub(crate) fn checked(e: &Entry) -> Result<Target, String> {
     let protocol = match e.kind {
         Kind::Rdp => Protocol::Rdp,
         Kind::Vnc => Protocol::Vnc,
-        Kind::Ssh | Kind::Local | Kind::Serial | Kind::Telnet | Kind::Mosh | Kind::Web => {
+        Kind::Ssh
+        | Kind::Local
+        | Kind::Serial
+        | Kind::Telnet
+        | Kind::Mosh
+        | Kind::Web
+        | Kind::Ftp
+        | Kind::S3 => {
             return Err(tr!("not a remote desktop session").into());
         }
     };
@@ -193,6 +209,19 @@ pub fn target(e: &Entry) -> Result<Target, String> {
     {
         return Err(tr!("tunnel: pick a saved SSH session").into());
     }
+    let gateway = e
+        .desktop
+        .gateway
+        .clone()
+        .filter(|_| protocol == Protocol::Rdp);
+    if let Some(g) = &gateway {
+        if e.desktop.tunnel_via.is_some() {
+            return Err(tr!("it has an SSH tunnel and a Remote Desktop Gateway, and only one of them can be used").into());
+        }
+        if g.validate().is_err() || !g.user.as_deref().is_none_or(valid_desktop_user) {
+            return Err(tr!("The gateway's address, port or user name can't be used.").into());
+        }
+    }
     Ok(Target {
         protocol,
         host: host.to_string(),
@@ -203,10 +232,11 @@ pub fn target(e: &Entry) -> Result<Target, String> {
         user,
         fullscreen: e.desktop.fullscreen,
         cert_tofu: e.desktop.cert_tofu,
+        gateway,
     })
 }
 
-/// Content of the temporary `.rdp` file: address, user name and screen mode only (CRLF; the user name as typed, spaces
+/// Content of the temporary `.rdp` file: address, user name, screen mode and the gateway only (CRLF; the user name as typed, spaces
 /// included: a `.rdp` value runs to the end of its line). Never a password. Written by [`rdp_file_bytes`].
 pub fn rdp_file(t: &Target) -> String {
     // l10n: not-ui the .rdp file's own text
@@ -219,6 +249,16 @@ pub fn rdp_file(t: &Target) -> String {
         "screen mode id:i:{}\r\n",
         if t.fullscreen { 2 } else { 1 }
     ));
+    if let Some(g) = &t.gateway {
+        // Always this gateway (1), with these settings and not the computer's own (1); one question for both sign-ins
+        // only where the person chose the same user for both.
+        s.push_str(&format!(
+            // l10n: not-ui the .rdp file's own text
+            "gatewayhostname:s:{}\r\ngatewayusagemethod:i:1\r\ngatewayprofileusagemethod:i:1\r\npromptcredentialonce:i:{}\r\n",
+            g.address(),
+            u8::from(g.same_user)
+        ));
+    }
     s
 }
 
@@ -583,6 +623,7 @@ pub fn rdp_client_available(os: Os, probe: &Probe) -> bool {
         user: None,
         fullscreen: false,
         cert_tofu: false,
+        gateway: None,
     };
     plan(os, &t, probe, Path::new("probe.rdp")).is_ok()
 }
@@ -600,6 +641,7 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
                 .iter()
                 .find(|app| probe.app_dirs.iter().any(|d| (probe.exists)(&d.join(app))));
             if ms_app.is_none()
+                && t.gateway.is_none()
                 && let Some(l) = freerdp(t, probe)
             {
                 return Ok(l);
@@ -698,6 +740,11 @@ pub fn plan(os: Os, t: &Target, probe: &Probe, rdp_path: &Path) -> Result<Launch
                 hands_off: false,
             })
         }
+        // They would connect without it, maybe to another computer of that name.
+        (Os::Linux, Protocol::Rdp) if t.gateway.is_some() => Err(tr!(
+            "MyXterm can't tell Remmina or FreeRDP about the session's Remote Desktop Gateway. Open it in a MyXterm tab."
+        )
+        .into()),
         (Os::Linux, Protocol::Rdp) => {
             remmina(t, probe)
                 .or_else(|| freerdp(t, probe))
@@ -1338,14 +1385,17 @@ fn run(
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped());
     if l.hands_off {
-        let out = cmd.output().map_err(|e| {
-            remove_now(&file);
-            LaunchError::Failed(tr!(
-                "couldn't run {program}: {e}",
-                program = l.program.display(),
-                e = e
-            ))
-        })?;
+        let run = cmd.spawn_alone();
+        let out = run
+            .and_then(std::process::Child::wait_with_output)
+            .map_err(|e| {
+                remove_now(&file);
+                LaunchError::Failed(tr!(
+                    "couldn't run {program}: {e}",
+                    program = l.program.display(),
+                    e = e
+                ))
+            })?;
         if !out.status.success() {
             remove_now(&file);
             return Err(open_failure(&String::from_utf8_lossy(&out.stderr), t));
@@ -1353,7 +1403,7 @@ fn run(
         delete_later(file);
         return Ok(l.client);
     }
-    let child = cmd.spawn().map_err(|e| {
+    let child = cmd.spawn_alone().map_err(|e| {
         remove_now(&file);
         LaunchError::Failed(tr!(
             "couldn't start {client}: {e}",
@@ -1435,6 +1485,7 @@ fn launch_is_prod(e: &Entry, via: Option<&Entry>, protocol: Protocol) -> bool {
 /// The SSH carrier for an RDP/VNC tunnel through saved session `via`. A session with a proxy is refused: the tunnel
 /// runner can't use proxies yet, and connecting to its host directly would bypass the proxy (SSH_PROXIES_R1 B4).
 fn tunnel_carrier(via: &myxterm_sessions::Entry) -> Result<SshVia, String> {
+    crate::connect::seen_once(via)?;
     crate::connect::asks_each_time(via)?;
     if via.ssh.proxy.is_some() || !via.ssh.proxy_command.is_empty() {
         return Err(tr!(
@@ -1442,7 +1493,7 @@ fn tunnel_carrier(via: &myxterm_sessions::Entry) -> Result<SshVia, String> {
             name = via.name
         ));
     }
-    Ok(SshVia::from_entry(via))
+    SshVia::from_entry(via).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -1490,6 +1541,7 @@ mod tests {
             user: None,
             fullscreen: false,
             cert_tofu: false,
+            gateway: None,
         };
         let missing = open_failure("No application knows how to open URL file:///tmp/x.rdp", &t);
         assert!(missing.is_no_client(Os::Mac, Protocol::Rdp));
@@ -1516,6 +1568,23 @@ mod tests {
             credential: None,
         });
         assert!(tunnel_carrier(&e).is_err());
+    }
+
+    /// REG-294, review R3 G1: an RDP or VNC session of one's own through a team's session that nobody has opened here.
+    #[test]
+    fn a_teams_session_carries_no_tunnel_before_its_answer() {
+        let mut e = myxterm_sessions::entry("gw", "gw.example", Some("ops"), None);
+        for (ask, ok) in [
+            (myxterm_sessions::Ask::New, false),
+            (myxterm_sessions::Ask::Changed, true),
+            (myxterm_sessions::Ask::No, true),
+        ] {
+            e.team = Some(myxterm_sessions::TeamMark {
+                ask,
+                ..Default::default()
+            });
+            assert_eq!(tunnel_carrier(&e).is_ok(), ok, "{ask:?}");
+        }
     }
 
     fn rdp(host: &str, user: Option<&str>) -> Target {
@@ -1762,6 +1831,41 @@ mod tests {
             rdp_file(&t),
             "full address:s:[2001:db8::5]:3389\r\nscreen mode id:i:2\r\n"
         );
+    }
+
+    /// PROTO-106: a system client gets the gateway, or isn't started.
+    #[test]
+    fn a_gateway_is_never_left_out() {
+        let mut e = myxterm_sessions::entry("win", "desk01", Some("me"), None);
+        e.kind = Kind::Rdp;
+        e.desktop.gateway = Some(RdpGateway {
+            host: "GW.example".into(),
+            same_user: true,
+            ..RdpGateway::default()
+        });
+        let t = target(&e).expect("valid");
+        let all = |_: &str| Some(PathBuf::from("/usr/bin/x"));
+        let file = Path::new("/x.rdp");
+        for (os, exists) in [(Os::Mac, false), (Os::Mac, true), (Os::Windows, true)] {
+            let l = plan(os, &t, &probe(&all, &|_| exists), file).expect("plan");
+            let text = l.rdp_file.expect("a file, not FreeRDP");
+            assert!(
+                text.contains("\r\ngatewayhostname:s:gw.example:443\r\n"),
+                "{text}"
+            );
+            assert!(text.contains("\r\ngatewayusagemethod:i:1\r\n"), "{text}");
+            assert!(text.contains("\r\npromptcredentialonce:i:1\r\n"), "{text}");
+        }
+        let linux = plan(Os::Linux, &t, &probe(&all, &|_| true), file);
+        assert!(matches!(linux, Err(LaunchError::Failed(_))));
+        let with = |f: fn(&mut Entry)| {
+            let mut e = e.clone();
+            f(&mut e);
+            target(&e)
+        };
+        assert!(with(|e| e.desktop.tunnel_via = Some("hop".into())).is_err());
+        assert!(with(|e| e.desktop.gateway.as_mut().unwrap().host = "a\r\nb".into()).is_err());
+        assert!(with(|e| e.kind = Kind::Vnc).is_ok_and(|t| t.gateway.is_none()));
     }
 
     /// User feedback 2026-12-03: a Windows local account `John Smith` was refused with "invalid user name". RDP/VNC

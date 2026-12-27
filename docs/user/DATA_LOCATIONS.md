@@ -4,15 +4,25 @@ MyXterm never writes a password to a file. Everything else lives in one folder p
 `data` folder next to the program (on macOS: a `MyXterm Data` folder next to `MyXterm.app`). The About page and Settings › Security show which applies and the exact path;
 `myxterm --paths` prints it.
 
+**Help > Where is my data?** lists every file and folder with its real place on this computer, its size, and a button that
+shows it in the file manager. The page reads names and sizes only and connects to nothing.
+
 ## Installed (the .msi, Microsoft Store, .deb, .rpm, AppImage, .dmg, and the macOS .zip)
 
 | What | macOS | Windows | Linux |
 |---|---|---|---|
-| Settings, saved sessions, tunnels, credential list, workspaces, window size and position (`settings.toml`, `sessions.toml`, `tunnels.toml`, `credentials.toml`, `workspaces.toml`, `window.toml`, and `last-session.toml` only while "Restore last session on start" is on) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+| Settings, changed keyboard shortcuts, saved sessions, tunnels, credential list, workspaces, window size and position (`settings.toml`, `keys.toml`, `sessions.toml`, `removed-sessions.toml` with the sessions deleted in the last 30 days, `tunnels.toml`, `credentials.toml`, `workspaces.toml`, `window.toml`, `last-connections.toml` with when each saved session was last used and how it went (no addresses, no user names), `snippets.toml`, `environments.toml`, `one-time-codes.toml` with names only, `last-session.toml` only while "Restore last session on start" is on, and `ftp-plain-consent.toml` once you agreed to an unencrypted FTP or S3 (http) connection) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+| Folders you agreed to share with a remote desktop (`rdp_folders.txt`) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+| [Backups](BACKUP.md) of the settings files (never passwords) | `history` in the folder above | `history` in the folder above | `history` in the folder above |
+| What this computer knows about its [sync](SYNC.md) folder, only while sync is on: host names, user names and snippets as last seen, never the passphrase or the key (`sync-state.json`, `sync.lock`) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+| What this computer knows about its [teams](TEAM_FOLDERS.md), only while you are in one: hosts and names of people as last seen, never a key (`teams.json`, `teams.lock`) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
 | Session logs (default folder) | `…/MyXterm/logs` | `%APPDATA%\MyXterm\logs` | `~/.config/myxterm/logs` |
-| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
+| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`; in the Microsoft Store version a copy of the X server's program, in `xserver-program`) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
 | Known SSH hosts | `~/.ssh/known_hosts` | `%USERPROFILE%\.ssh\known_hosts` | `~/.ssh/known_hosts` |
 | Saved passwords | macOS Keychain | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
+
+Beside some of these files there is one ending in `.bak`, the version before the last change, and one ending in `.lock`, which
+is empty and keeps two windows of MyXterm from writing at once.
 
 Files you copy in an RDP tab and paste on this computer are first downloaded into `rdp-clipboard` in the
 temporary folder. They stay there while MyXterm runs (so a paste in Finder or Explorer can still find them) and
@@ -41,6 +51,18 @@ The Store version uses exactly the Windows folders in the table above: the real 
 - Portable mode does not exist in the Store version: a `MyXterm.portable` file is ignored.
 - `myxterm --paths` in a terminal prints the folders and `package: <the Store package name>`.
 
+## Offline mode
+
+**Settings > Security > Offline mode** is for computers without internet, or where nothing may leave by itself. While it is
+on, the status bar says **OFFLINE** and MyXterm connects to nothing you didn't open:
+
+- no update check or download, by timer or with **Check now**;
+- its own web links (help, About, release notes) copy the address instead of starting the browser.
+
+Sessions, tunnels, web sessions and file transfers you open work as always, and so do links you click in a terminal. When
+you connect to a server with a certificate, Windows and macOS may ask the certificate's issuer whether it is still valid;
+that is the system's own check, and offline mode doesn't change it.
+
 ## Portable (the Windows .zip and the Linux .tar.gz)
 
 These archives contain a file named `MyXterm.portable` next to the program. While it is there, MyXterm keeps
@@ -52,6 +74,7 @@ MyXterm\
   MyXterm.portable       the switch; its contents don't matter
   data\
     config\              settings.toml, sessions.toml, tunnels.toml, credentials.toml, workspaces.toml, window.toml
+    config\history\      backups of these files
     logs\                session logs (default folder)
     cache\               temporary RDP launch files
     ssh\known_hosts      hosts trusted by MyXterm's own SSH engine
@@ -69,7 +92,8 @@ MyXterm\
   two, copy the contents of `data\config` to or from the installed settings folder above.
 - A log folder you type yourself in Settings › Logging is used as typed, even in portable mode.
 - Windows may still note that a program ran (Explorer's recent-programs lists, Prefetch); no program can prevent that.
-  MyXterm itself writes nothing to the registry.
+  MyXterm itself writes nothing to the registry. (That is why system notifications are off in portable mode, see
+  [Alerts](ALERTS.md).)
 
 ### Installed with Scoop (Windows)
 
@@ -139,5 +163,5 @@ delete `MyXterm.portable` to go back to `~/Library/Application Support/MyXterm`)
   with the banner, as on the other systems.
 - An update replaces `MyXterm.app` only; `MyXterm.portable` and `MyXterm Data` stay.
 
-Not checked by hand yet: a signed and notarized `MyXterm.app` in portable mode on a real Mac, on a USB stick, and
-from the mounted `.dmg`. The rules above are covered by unit tests.
+The signed and notarized `MyXterm.app` of 0.1.5 was started in portable mode on a real Mac. Not checked yet: on a USB stick,
+and from the mounted `.dmg`. The rules above are covered by unit tests.

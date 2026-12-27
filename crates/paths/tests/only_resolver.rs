@@ -41,9 +41,39 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "reads PuTTY's own session folder for import (read-only, another program's files)",
     ),
     (
+        "apps/desktop/src/import_view.rs",
+        "\"APPDATA\"",
+        "finds MobaXterm's own ini to offer it for import (read-only, another program's file)",
+    ),
+    (
+        "apps/desktop/src/import_view.rs",
+        "Library/Application Support",
+        "text only: tells the user where Tabby keeps its file",
+    ),
+    (
+        "apps/desktop/src/ftp_ui_tests.rs",
+        "var_os(\"HOME\")",
+        "tests only: the throw-away home folder the test process was started with, for sample files",
+    ),
+    (
+        "crates/x-launch/src/win.rs",
+        "\"LOCALAPPDATA\"",
+        "a variable the caged X server gets, whose own folder Windows derives from it; MyXterm writes nothing there",
+    ),
+    (
         "apps/desktop/src/shells.rs",
         "\"LOCALAPPDATA\"",
         "finds per-user installed programs (Git Bash, WSL) to offer as local shells; read-only",
+    ),
+    (
+        "crates/local-tool/src/lib.rs",
+        "\"LOCALAPPDATA\"",
+        "where winget links the programs it installed (kubectl); read-only",
+    ),
+    (
+        "apps/desktop/src/desktop_shortcut.rs",
+        "\"LOCALAPPDATA\"",
+        "where Windows keeps the start command of a Store app, for a shortcut to it; read-only",
     ),
     (
         "crates/elevation/src/env.rs",

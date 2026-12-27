@@ -7,6 +7,7 @@
 
 use crate::args::{ArgOptions, build, command_line};
 use crate::{Bind, Kind, SshVia, Tunnel, ValidationError, host_port, parse_bind_host};
+use myxterm_spawn_lock::SpawnAlone as _;
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Read};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
@@ -298,8 +299,8 @@ impl Tunnels {
         self.start_with(t, via, policy)
     }
 
-    /// The tunnel's carrier became PROD while it runs: no automatic reconnect from now on (UI_SPEC §5; TUN-004 code
-    /// review S1). It stays so until the tunnel is started again.
+    /// The tunnel's carrier became PROD while it runs, or leads to another place now (SYNC-001): no automatic reconnect
+    /// from now on (UI_SPEC §5; TUN-004 code review S1). It stays so until the tunnel is started again.
     pub fn hold_reconnect(&self, id: &str) {
         if let Some(h) = self.running.get(id) {
             h.no_reconnect
@@ -363,6 +364,7 @@ impl Tunnels {
             bind,
             bind_host: t.bind_host.clone(),
             bind_port: t.bind_port,
+            team: via.team.then(|| crate::args::allowed(t)),
             args,
             display: command_line(t, via).unwrap_or_default(),
             destination,
@@ -535,7 +537,7 @@ fn clear_control_socket(ssh: &Path, cp: &Path, destination: &str) {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-        if let Ok(child) = cmd.spawn() {
+        if let Ok(child) = cmd.spawn_alone() {
             let mut g = ChildGuard(Some(child));
             g.wait_for_exit(Duration::from_secs(3));
         }
@@ -638,6 +640,8 @@ struct Ctx {
     bind: Bind,
     bind_host: String,
     bind_port: u16,
+    /// The carrier's host was chosen by a team: what of ssh's answer is this tunnel's own (TEAM-001).
+    team: Option<crate::config_check::Allowed>,
     args: Vec<String>,
     display: String,
     destination: String,
@@ -786,7 +790,7 @@ fn spawn_ssh(ctx: &Ctx) -> std::io::Result<Child> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
-    cmd.spawn()
+    cmd.spawn_alone()
 }
 
 fn run_once(ctx: &Ctx, rx: &Receiver<Msg>, generation: u64) -> Outcome {
@@ -794,6 +798,16 @@ fn run_once(ctx: &Ctx, rx: &Receiver<Msg>, generation: u64) -> Outcome {
         clear_control_socket(&ctx.opts.ssh_program, cp, &ctx.destination);
     }
     ctx.log(ctx.display.clone());
+    // Every time anew: the ssh config may have changed since. On this thread, at most `config_check::LIMIT`.
+    if let Some(allowed) = &ctx.team
+        && let Err(e) = crate::config_check::check(&ctx.opts.ssh_program, &ctx.args, &[], allowed)
+    {
+        return Outcome::Failed {
+            reason: e.to_string(),
+            permanent: true,
+            was_up: false,
+        };
+    }
     let mut child = match spawn_ssh(ctx) {
         Ok(c) => c,
         Err(e) => {
@@ -955,12 +969,13 @@ fn read_stderr(
 /// A user-facing reason from ssh's last stderr lines, and whether retrying can't help.
 fn classify(tail: &VecDeque<String>, status: Option<ExitStatus>, ctx: &Ctx) -> (String, bool) {
     let bind = host_port(&ctx.bind_host, ctx.bind_port);
-    for line in tail.iter().rev() {
+    let said = |l: &&String| !crate::config_check::no_kerberos(l);
+    for line in tail.iter().rev().filter(said) {
         if let Some(r) = classify_line(line, &bind, ctx.bind_port, ctx.kind) {
             return r;
         }
     }
-    let last = tail.back().cloned();
+    let last = tail.iter().rev().find(said).cloned();
     let reason = match (last, status.and_then(|s| s.code())) {
         (Some(l), _) => l,
         (None, Some(c)) => format!("ssh exited with status {c}"),

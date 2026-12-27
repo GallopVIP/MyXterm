@@ -11,6 +11,7 @@ use crate::admin_launch;
 use crate::tab_menu::{self, Action, Facts, Row, TabKind};
 use myxterm_elevation::shells::AdminShell;
 use myxterm_l10n::tr;
+use myxterm_spawn_lock::SpawnAlone as _;
 
 /// Issue #360: the administrator rows' state on this copy: `None` hides them (not Windows), `Err` greys them with the
 /// reason (found once per run, see [`admin_launch::current`]).
@@ -28,7 +29,7 @@ fn end_control_master(args: Vec<String>) {
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
-            .spawn();
+            .spawn_alone();
         if let Ok(mut c) = child {
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
             while std::time::Instant::now() < deadline {
@@ -122,7 +123,7 @@ impl Workspace {
         self.menu_password = match &target {
             MenuTarget::Tab(k) => self
                 .tab_index(*k)
-                .and_then(|i| self.tab_session(&self.tabs[i]))
+                .and_then(|i| self.password_tab(i, cx))
                 .filter(|id| self.session_password(id).is_some()),
             _ => None,
         };
@@ -137,6 +138,25 @@ impl Workspace {
         });
         window.focus(&self.menu_focus, cx);
         cx.notify();
+    }
+
+    /// The saved session whose password tab `i` may change: not when the session was edited to lead elsewhere, because the
+    /// password typed for the machine in this tab would replace the other one's.
+    pub(super) fn password_tab(&self, i: usize, cx: &App) -> Option<String> {
+        let t = &self.tabs[i];
+        let id = self.tab_session(t)?;
+        let here = match t {
+            Tab::Terminal(tt) => {
+                let e = self.entry_by_id(&id);
+                tt.panes
+                    .iter()
+                    .filter(|p| p.session.as_deref() == Some(&id))
+                    .all(|p| super::shows_session(p, &id, e, cx))
+            }
+            Tab::Rdp(v) => v.read(cx).leads_there(self.entry_by_id(&id)),
+            _ => true,
+        };
+        here.then_some(id)
     }
 
     /// Shift+F10 / the Menu key on a tab, and "Tab actions…": the menu opens under the tab (the Hosts tab: the
@@ -198,11 +218,36 @@ impl Workspace {
         self.open_tab_menu(MenuTarget::Plus(ids), at, keyboard, window, cx);
     }
 
+    /// The arrow after "+", or "+" itself with [`crate::app_settings::PlusOpens::Menu`].
+    pub(super) fn plus_menu_click(
+        &mut self,
+        ev: &gpui::ClickEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (at, keyboard) = match ev {
+            gpui::ClickEvent::Keyboard(k) => (k.bounds.bottom_left(), true),
+            _ => (ev.position(), false),
+        };
+        self.open_plus_menu(at, keyboard, window, cx);
+    }
+
+    /// Whether "+" has its own arrow: not when a click on it opens the same menu.
+    pub(super) fn plus_has_arrow(&self) -> bool {
+        self.plus_opens != crate::app_settings::PlusOpens::Menu
+    }
+
     /// A click on "+" (issue #356): what Settings → "New tab button" says. A saved session that is gone opens the
     /// host picker with a note, never something else in its place.
-    pub(super) fn plus_click(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn plus_click(
+        &mut self,
+        ev: &gpui::ClickEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         use crate::app_settings::PlusOpens;
         match self.plus_opens {
+            PlusOpens::Menu => self.plus_menu_click(ev, window, cx),
             PlusOpens::Local => self.open_local(window, cx),
             PlusOpens::NewSession => self.open_editor(None, Vec::new(), window, cx),
             PlusOpens::Connect => self.open_palette_with(connect_placeholder(), "", window, cx),
@@ -233,13 +278,17 @@ impl Workspace {
         match self.plus_opens {
             PlusOpens::Local => (
                 tr!(ctx = "plus button tooltip", "New local terminal").into(),
-                crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]), // l10n: not-ui key name
+                crate::keybinds::caps("a-local"),
             ),
             PlusOpens::NewSession => (
                 tr!(ctx = "plus button tooltip", "New session…").into(),
-                crate::platform::keys(&["⌘", "N"], &["Ctrl", "Shift", "N"]), // l10n: not-ui key name
+                crate::keybinds::caps("a-new"),
             ),
             PlusOpens::Connect => (tr!("Connect… (pick a host)").into(), &[]),
+            PlusOpens::Menu => (
+                tr!("Open a terminal, a new session, or a recent saved session").into(),
+                &[],
+            ),
             PlusOpens::Saved => (
                 match self
                     .plus_session
@@ -352,7 +401,7 @@ impl Workspace {
     }
 
     /// The saved session a tab shows: the focused pane's, or the RDP tab's.
-    fn tab_session(&self, tab: &Tab) -> Option<String> {
+    pub(super) fn tab_session(&self, tab: &Tab) -> Option<String> {
         match tab {
             Tab::Terminal(t) => t.pane().session.clone(),
             Tab::Rdp(v) => self.rdp_ids.get(&v.entity_id()).cloned(),
@@ -392,6 +441,13 @@ impl Workspace {
                 .as_ref()
                 .is_some_and(|e| self.menu_password.as_deref() == Some(e.id.as_str())),
             live_remote: false,
+            muted: None,
+            sharing: false,
+            typing: match &self.tabs[i] {
+                Tab::Rdp(v) => v.read(cx).can_type(),
+                Tab::Vnc(v) => v.read(cx).can_type(),
+                _ => false,
+            },
             others: tab_menu::others(n, i - base, is_home).len(),
             left: tab_menu::left_of(n, i - base, is_home).len(),
             can_left: tab_menu::step_target(n, i - base, true, is_home).is_some(),
@@ -470,6 +526,8 @@ impl Workspace {
                 f.kind = TabKind::Rdp;
                 f.address = true;
                 f.live_remote = v.read(cx).is_live();
+                f.muted = v.read(cx).muted();
+                f.sharing = v.read(cx).sharing();
             }
             Tab::Commander(_) => f.kind = TabKind::Commander,
             // R1 S12: a cold tab's menu has nothing that needs a live pane.
@@ -498,7 +556,7 @@ impl Workspace {
                 Identity::Ssh(target) => Some(target.host.clone()),
                 Identity::Telnet { host, .. } => Some(host.clone()),
                 Identity::Mosh { label, .. } => Some(tab_menu::host_only(label)),
-                Identity::Local { .. } | Identity::Serial { .. } => None,
+                Identity::Local { .. } | Identity::Pod { .. } | Identity::Serial { .. } => None,
             },
             Tab::Rdp(v) => Some(v.read(cx).host().to_string()),
             _ => None,
@@ -641,6 +699,22 @@ impl Workspace {
                 Some(Tab::Rdp(v)) => v.clone().update(cx, |v, cx| v.reconnect(cx)),
                 _ => self.reconnect_dropped(self.strip_of(i), cx),
             },
+            (Action::ToggleMute, Some(i)) => {
+                self.give_focus_back(window, cx);
+                if let Some(Tab::Rdp(v)) = self.tabs.get(i) {
+                    v.clone().update(cx, |v, cx| v.toggle_mute(cx));
+                }
+            }
+            (Action::TypeClipboard, Some(_)) => {
+                self.menu_return = None;
+                self.type_clipboard(window, cx);
+            }
+            (Action::StopSharing, Some(i)) => {
+                self.give_focus_back(window, cx);
+                if let Some(Tab::Rdp(v)) = self.tabs.get(i) {
+                    v.clone().update(cx, |v, cx| v.stop_sharing(cx));
+                }
+            }
             (Action::Duplicate, Some(i)) => {
                 self.menu_return = None;
                 self.duplicate_tab(i, window, cx);
@@ -656,7 +730,7 @@ impl Workspace {
                 }
             }
             (Action::ChangePassword, Some(i)) => {
-                if let Some(id) = self.tab_session(&self.tabs[i]) {
+                if let Some(id) = self.password_tab(i, cx) {
                     self.menu_return = None;
                     self.open_password_sheet(&id, window, cx);
                 }
@@ -848,6 +922,9 @@ impl Workspace {
             // Tab / Shift+Tab in a pane's menu (issue #391): its own rows, greyed ones skipped.
             return self.step_pane_menu(delta, cx);
         }
+        if matches!(target, MenuTarget::Files(..)) {
+            return self.step_files_menu(delta, cx);
+        }
         let n = self.menu_rows(&target, cx).len();
         if n == 0 {
             return;
@@ -997,7 +1074,7 @@ impl Workspace {
         let mut group = None;
         for (ri, r) in rows.iter().enumerate() {
             if group.is_some_and(|g| g != r.group) {
-                items = items.child(div().h(px(1.0)).my_1().bg(c(color::SEPARATOR)));
+                items = items.child(menu_line());
             }
             group = Some(r.group);
             let on = self.menu_cursor == Some(ri);
@@ -1022,7 +1099,7 @@ impl Workspace {
                         .text_ellipsis()
                         .child(r.label.clone()),
                 )
-                .when_some(r.shortcut, |d, s| d.child(Self::menu_shortcut(s)))
+                .when_some(r.shortcut, |d, s| d.child(menu_shortcut(s)))
                 .child(
                     div()
                         .w(px(12.0))
@@ -1067,18 +1144,20 @@ impl Workspace {
     }
 
     /// The live remote panes of tab `i` (what a Disconnect ends): views, for the terminal; the RDP view otherwise.
-    fn disconnect_targets(&self, i: usize, cx: &App) -> Vec<&Pane> {
-        match self.tabs.get(i) {
-            Some(Tab::Terminal(t)) => t
-                .panes
-                .iter()
-                .filter(|p| {
-                    let v = p.view.read(cx);
-                    !v.exited() && !matches!(v.identity(), Identity::Local { .. })
-                })
-                .collect(),
-            _ => Vec::new(),
-        }
+    /// The windows of a tmux session shown as tabs have one connection and end together (TERM-113).
+    pub(super) fn disconnect_targets(&self, i: usize, cx: &App) -> Vec<&Pane> {
+        self.tmux_siblings(i)
+            .into_iter()
+            .filter_map(|i| match self.tabs.get(i) {
+                Some(Tab::Terminal(t)) => Some(&t.panes),
+                _ => None,
+            })
+            .flatten()
+            .filter(|p| {
+                let v = p.view.read(cx);
+                !v.exited() && !matches!(v.identity(), Identity::Local { .. })
+            })
+            .collect()
     }
 
     /// What else rides on the sessions a Disconnect of tab `i` ends: the panes' Files panels, Commander tabs over
@@ -1149,6 +1228,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.reconnect_after = None;
         let live = self.disconnect_live(i, cx);
         if live.is_empty() {
             return;
@@ -1220,6 +1300,7 @@ impl Workspace {
             ended.push(key);
             end_control_master(args);
         }
+        self.tmux_detach(i);
         if let Some(Tab::Rdp(v)) = self.tabs.get(i) {
             v.clone().update(cx, |v, cx| v.disconnect(cx));
         }
@@ -1237,9 +1318,25 @@ impl Workspace {
         };
         self.pending_close = None;
         self.pending_window = None;
+        let again = self.reconnect_after.take();
+        if std::mem::take(&mut self.pending_tmux_kill) {
+            if let Some(&i) = tabs.first() {
+                self.tmux_kill(i, cx);
+            }
+            self.activate(self.active_in(window), window, cx);
+            return;
+        }
         if std::mem::take(&mut self.pending_disconnect) {
             if let Some(&i) = tabs.first() {
                 self.disconnect_now(i, cx);
+            }
+            // It was a Reconnect button that led here: once agreed, the pane connects again. A PROD pane's bar waits
+            // for the user, as after any other end.
+            if let Some(v) = again
+                && v.read(cx).link().is_down()
+                && !v.read(cx).link().prod()
+            {
+                v.update(cx, |v, cx| v.press(crate::reconnect::Ask::Reconnect, cx));
             }
             self.activate(self.active_in(window), window, cx);
             return;
@@ -1353,7 +1450,7 @@ impl Workspace {
             .tab_names
             .get(&key)
             .cloned()
-            .unwrap_or_else(|| self.tab_title(&self.tabs[i], cx));
+            .unwrap_or_else(|| self.shown_title(&self.tabs[i], cx));
         let input = cx.new(|cx| {
             TextInput::new(tr!("Tab name"), &current, cx)
                 .bare()
@@ -1388,9 +1485,13 @@ impl Workspace {
             return;
         };
         if commit && let Some(i) = self.tab_index(r.key) {
-            let auto = self.tab_title(&self.tabs[i], cx);
-            match tab_menu::custom_title(&r.input.read(cx).text()) {
-                Some(t) if t != auto => {
+            let auto = self.shown_title(&self.tabs[i], cx);
+            let name = tab_menu::custom_title(&r.input.read(cx).text()).filter(|n| *n != auto);
+            // The name of a tmux window is tmux's.
+            let there = self.tmux_rename(i, name.as_deref(), cx);
+            match name {
+                _ if there => {}
+                Some(t) => {
                     self.tab_names.insert(r.key, t);
                 }
                 _ => {
@@ -1411,6 +1512,22 @@ impl Workspace {
         self.tab_names
             .get(&tab.key())
             .cloned()
-            .unwrap_or_else(|| self.tab_title(tab, cx))
+            .unwrap_or_else(|| self.shown_title(tab, cx))
+    }
+
+    /// "Lock tab title" (TERM-110): the tab keeps the title it shows now as a name of its own, whatever the program
+    /// sets. Again, or an empty name in "Rename tab…": it follows its session again.
+    pub(super) fn toggle_title_lock(&mut self, i: usize, cx: &mut Context<Self>) {
+        let Some(tab @ Tab::Terminal(_)) = self.tabs.get(i) else {
+            return;
+        };
+        let key = tab.key();
+        if self.tab_names.remove(&key).is_none()
+            && let Some(name) = tab_menu::custom_title(&self.shown_title(tab, cx))
+        {
+            self.tab_names.insert(key, name);
+        }
+        self.tabs_changed(cx);
+        cx.notify();
     }
 }

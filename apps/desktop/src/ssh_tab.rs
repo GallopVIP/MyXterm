@@ -25,7 +25,7 @@ fn rejected() -> &'static Mutex<HashSet<String>> {
 /// A server refused the secret of `id`: it is not released again in this app run until it is rotated (no
 /// automatic retry with a rejected secret).
 pub fn mark_rejected(id: &str) {
-    AppVault.mark_rejected(id);
+    Vault::mark_rejected(&AppVault, id);
 }
 
 /// Whether a server rejected the secret of `id` in this app run (shown on the Credentials page).
@@ -49,15 +49,48 @@ pub fn clear_rejected(id: &str) {
 
 /// Releases a stored credential for an explicit destination (Telnet / serial: unencrypted), with the rejected marks.
 /// Blocks on the OS store: call it off the UI thread.
+///
+/// `still`: whether the session it is for still leads there ([`crate::place::still`]), asked once the store has answered.
 pub fn release_to(
     id: &str,
+    still: &myxterm_sshterm::broker::Still,
     to: &myxterm_vault::Destination<'_>,
-) -> Result<myxterm_vault::Release, myxterm_vault::Error> {
-    let store = opened_store()?;
-    store.release_to(id, to)
+) -> Result<myxterm_vault::Release, String> {
+    release_if(id, still, to).map_err(|e| match e {
+        Some(e) => e.to_string(),
+        None => tr!("the session changed meanwhile").to_owned(),
+    })
 }
 
-fn opened_store() -> Result<crate::credentials_view::Store, myxterm_vault::Error> {
+/// [`release_to`] with the vault's own reason; `None`: the session changed meanwhile.
+pub(crate) fn release_if(
+    id: &str,
+    still: &myxterm_sshterm::broker::Still,
+    to: &myxterm_vault::Destination<'_>,
+) -> Result<myxterm_vault::Release, Option<myxterm_vault::Error>> {
+    let released = opened_store().and_then(|store| store.release_to(id, to));
+    if !still.holds() {
+        return Err(None);
+    }
+    released.map_err(Some)
+}
+
+/// A server accepted the credential's secret: an imported one is like any other from now on (VAULT-103). Blocks on two
+/// files; call it off the UI thread and off the runtime's workers. A lost write only means one more question.
+pub(crate) fn credential_accepted(id: &str) {
+    // Without the lock first: nearly always there is nothing to write.
+    let waits =
+        |s: &crate::credentials_view::Store| s.get(id).is_some_and(|c| c.imported.is_some());
+    if !crate::credentials_view::open_store().is_ok_and(|s| waits(&s)) {
+        return;
+    }
+    let _one_at_a_time = crate::vault_io::write_lock();
+    if let Ok(mut store) = crate::credentials_view::open_store() {
+        let _ = store.accepted(id);
+    }
+}
+
+pub(crate) fn opened_store() -> Result<crate::credentials_view::Store, myxterm_vault::Error> {
     let mut store =
         crate::credentials_view::open_store().map_err(myxterm_vault::Error::Unavailable)?;
     let marks: Vec<String> = rejected()
@@ -92,6 +125,10 @@ impl Vault for AppVault {
             .insert(id.to_string());
     }
 
+    fn accepted(&self, id: &str) {
+        credential_accepted(id);
+    }
+
     fn remember(
         &self,
         held: myxterm_vault::remember::Held,
@@ -122,9 +159,73 @@ impl Vault for AppVault {
         Ok((id, label))
     }
 
+    fn release_code(
+        &self,
+        id: &str,
+        to: &myxterm_vault::otp::OtpDestination<'_>,
+        now: u64,
+        pressed: myxterm_vault::otp::Pressed,
+    ) -> Result<myxterm_vault::Secret, myxterm_vault::otp::NoCode> {
+        use myxterm_vault::otp::NoCode;
+        let refused = |why: String| NoCode::Store(myxterm_vault::Error::Unavailable(why));
+        if !crate::one_time_codes::allowed() {
+            return Err(refused(crate::one_time_codes::off_text().into()));
+        }
+        crate::one_time_codes::open_store()
+            .map_err(refused)?
+            .release_code(id, to, now, pressed)
+    }
+
     fn store_name(&self) -> String {
         crate::credentials_view::store_name().to_string()
     }
+}
+
+/// The app's vault for FTP sign-in: the same store and the same process-wide rejected marks.
+impl myxterm_files::ftp_signin::FtpVault for AppVault {
+    fn asks_first(
+        &self,
+        id: &str,
+    ) -> Result<Option<myxterm_files::ftp_signin::AskFirst>, myxterm_vault::Error> {
+        let store =
+            crate::credentials_view::open_store().map_err(myxterm_vault::Error::Unavailable)?;
+        Ok(store
+            .get(id)
+            .and_then(myxterm_files::ftp_signin::AskFirst::of))
+    }
+
+    /// From what was read off the UI thread before connecting ([`crate::vault_io::read_details_blocking`]).
+    fn login_name(&self, id: &str) -> myxterm_files::ftp_signin::LoginName {
+        use myxterm_files::ftp_signin::LoginName;
+        crate::vault_io::cached(id).map_or(LoginName::Unread, |c| LoginName::of(&c))
+    }
+
+    fn accepted(&self, id: &str) {
+        credential_accepted(id);
+    }
+
+    fn release_to(
+        &self,
+        id: &str,
+        to: &myxterm_vault::Destination<'_>,
+    ) -> Result<myxterm_vault::Release, myxterm_vault::Error> {
+        opened_store()?.release_to(id, to)
+    }
+
+    fn mark_rejected(&self, id: &str) {
+        mark_rejected(id);
+    }
+
+    fn remember(
+        &self,
+        held: myxterm_vault::remember::Held,
+    ) -> Result<(String, String), myxterm_vault::Error> {
+        Vault::remember(self, held)
+    }
+}
+
+pub(crate) fn login_vault() -> Arc<dyn myxterm_files::ftp_signin::FtpVault> {
+    Arc::new(AppVault)
 }
 
 /// The saved session's credential for an RDP tab: (id, label, its user name). No secret is read here. Credentials
@@ -148,7 +249,10 @@ fn restricts_hosts(hosts: &[String]) -> bool {
 
 /// A proxy's stored credential, read before connecting (no secret): its plan and whether its host scope is set. The
 /// keychain record's details come from [`crate::vault_io::cached`] (read off the UI thread before connecting).
-fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
+fn proxy_credential(
+    id: &str,
+    still: myxterm_sshterm::broker::Still,
+) -> Option<myxterm_sshterm::ProxyCredential> {
     let store = crate::credentials_view::open_store().ok()?;
     let row = store.get(id)?.clone();
     let details = crate::vault_io::cached(id)?;
@@ -156,11 +260,13 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
         scoped: restricts_hosts(&details.hosts),
         password: row.kind == myxterm_vault::Kind::Password,
         plan: CredentialPlan {
+            require_presence: row.asks_first(),
+            unproven: row.imported.is_some(),
             id: row.id,
             label: row.label,
             username: details.username.clone(),
-            require_presence: row.require_presence,
             external: row.provider.or_else(|| details.source.map(|s| s.kind())),
+            still,
         },
     })
 }
@@ -170,21 +276,28 @@ fn proxy_credential(id: &str) -> Option<myxterm_sshterm::ProxyCredential> {
 /// [`crate::vault_io::cached`], read off the UI thread before the connection was opened (BUG-019). Not cached yet
 /// (the read failed): the plan has no user name, and the vault re-reads the record at release anyway.
 fn plan_for(entry: &Entry) -> Option<CredentialPlan> {
+    // GHSA-46cm-f6wh-mw2h: the session may be edited while the sign-in is under way.
     if entry.ssh.ask_sign_in {
         return None; // issue #465: asked on every connect, the saved credential stays unused
     }
     let id = entry.credential.as_deref()?;
     let store = crate::credentials_view::open_store().ok()?;
-    let row = store.get(id)?.clone();
+    // A key's passphrase is no login: the vault refuses to send it, so nothing is offered either.
+    let row = store
+        .get(id)
+        .filter(|r| r.kind == myxterm_vault::Kind::Password)?
+        .clone();
     let details = crate::vault_io::cached(id);
     Some(CredentialPlan {
+        require_presence: row.asks_first(),
+        unproven: row.imported.is_some(),
         id: row.id,
         label: row.label,
         username: details.as_ref().and_then(|d| d.username.clone()),
-        require_presence: row.require_presence,
         external: row
             .provider
             .or_else(|| details.and_then(|d| d.source).map(|s| s.kind())),
+        still: crate::place::still(entry, id),
     })
 }
 
@@ -202,18 +315,21 @@ pub(crate) fn without_saved_sign_in(entry: &Entry) -> Entry {
     e
 }
 
-/// The saved SSH session that *is* this jump hop: same host (ASCII case-insensitive), port and login name. Its user
-/// is the session's own, else its credential's, else the local login name (as the engine would use). Two or more
-/// matching sessions are ambiguous: none is used (nothing is released, nothing remembered for that hop).
-fn jump_session<'a>(
-    hop: &myxterm_sshterm::Hop,
+/// The saved SSH sessions with the address of jump hop `i` of `t`: same host (ASCII case-insensitive), port and login
+/// name. A session's user is its own, else its credential's, else the local login name (as the engine would use).
+fn sessions_at_hop<'a>(
+    t: &myxterm_sshterm::Target,
+    i: usize,
     sessions: &'a [Entry],
     local: Option<&str>,
-) -> Option<(&'a Entry, Option<CredentialPlan>)> {
-    let mut found = sessions
+) -> Vec<(&'a Entry, Option<CredentialPlan>)> {
+    let hop = &t.jumps[i];
+    sessions
         .iter()
         .filter(|e| e.kind == Kind::Ssh && !e.id.is_empty())
         .filter(|e| e.host.trim().eq_ignore_ascii_case(&hop.host))
+        // Without a port 22 is meant, also for a session with the system's ssh, whose ~/.ssh/config may name another: this
+        // engine doesn't read that file, and the hop's host key is checked before anything is sent.
         .filter(|e| e.port.unwrap_or(22) == hop.port)
         .filter_map(|e| {
             let plan = plan_for(e);
@@ -223,20 +339,103 @@ fn jump_session<'a>(
                 .or_else(|| plan.as_ref().and_then(|p| p.username.clone()))
                 .or_else(|| local.map(str::to_string));
             (user.as_deref() == Some(hop.user.as_str())).then_some((e, plan))
-        });
+        })
+        .collect()
+}
+
+/// The saved SSH session that *is* jump hop `i` of `t`: its address, reached the same way. Two or more matching
+/// sessions are ambiguous: none is used (nothing is released, nothing remembered for that hop).
+fn jump_session<'a>(
+    t: &myxterm_sshterm::Target,
+    i: usize,
+    sessions: &'a [Entry],
+    local: Option<&str>,
+) -> Option<(&'a Entry, Option<CredentialPlan>)> {
+    let mut found = sessions_at_hop(t, i, sessions, local)
+        .into_iter()
+        .filter(|(e, _)| same_route(e, t, i, local));
     let first = found.next()?;
     found.next().is_none().then_some(first)
 }
 
+/// Whether saved session `e` is reached the way `t` reaches its jump hop `i`: through the same hops and the same proxy.
+/// The same private address behind another gateway is another machine (GHSA-46cm-f6wh-mw2h). Only the way is read, so a
+/// session that couldn't connect for another reason (agent forwarding, a bad timeout) keeps its login here.
+fn same_route(e: &Entry, t: &myxterm_sshterm::Target, i: usize, local: Option<&str>) -> bool {
+    use crate::place::Via;
+    let before = &t.jumps[..i];
+    let own: Vec<&str> = e
+        .jump
+        .as_deref()
+        .unwrap_or_default()
+        .split(',')
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+        .collect();
+    Via::of(&e.ssh) == Via::of_engine(t.proxy.as_ref())
+        && own.len() == before.len()
+        && own.iter().zip(before).all(|(own, hop)| {
+            connect::parse_destination(own).is_ok_and(|(user, host, port)| {
+                host.eq_ignore_ascii_case(&hop.host)
+                    && port.unwrap_or(22) == hop.port
+                    && user.as_deref().or(local) == Some(hop.user.as_str())
+            })
+        })
+}
+
+/// What to say in the pane about jump hosts whose saved login isn't used because their saved session is reached another
+/// way: else the question for its password has no visible reason.
+fn other_route_notes(t: &myxterm_sshterm::Target, sessions: &[Entry]) -> Vec<String> {
+    let local = connect::local_user();
+    (0..t.jumps.len())
+        .filter_map(|i| {
+            let at = sessions_at_hop(t, i, sessions, local.as_deref());
+            let e = unused_login(t, i, &at, local.as_deref())?;
+            Some(tr!(
+                "The saved sign-in of \u{201c}{name}\u{201d} isn't used for the jump host {host}: that session reaches this address another way, so it may be another machine.",
+                name = e.name,
+                host = t.jumps[i].host
+            ))
+        })
+        .collect()
+}
+
+/// The session among `at` (the ones with the address of hop `i`) whose login is left out, when none is that hop.
+fn unused_login<'a>(
+    t: &myxterm_sshterm::Target,
+    i: usize,
+    at: &[(&'a Entry, Option<CredentialPlan>)],
+    local: Option<&str>,
+) -> Option<&'a Entry> {
+    if at.iter().any(|(e, _)| same_route(e, t, i, local)) {
+        return None;
+    }
+    at.iter().find(|(_, plan)| plan.is_some()).map(|(e, _)| *e)
+}
+
 /// The key file each jump host's own saved session names is offered to that host, as when it is opened by itself
-/// (issue #460). Only [`jump_session`]'s single exact match counts; the target's key never goes to a jump host.
+/// (issue #460), or that of the only session with this address: a key is no secret that a server could keep, so the route
+/// doesn't have to be the same as for a password. The target's key never goes to a jump host.
 fn add_jump_keys(t: &mut myxterm_sshterm::Target, sessions: &[Entry]) {
     let local = connect::local_user();
-    for hop in &mut t.jumps {
-        let key = jump_session(hop, sessions, local.as_deref())
-            .and_then(|(e, _)| connect::from_entry(e).ok()?.identity_file);
-        if let Some(key) = key {
-            hop.identity_files.push(connect::expand_home(&key));
+    let own: Vec<Option<connect::SshTarget>> = (0..t.jumps.len())
+        .map(|i| {
+            let only = || {
+                let mut at = sessions_at_hop(t, i, sessions, local.as_deref());
+                at.pop().filter(|_| at.is_empty())
+            };
+            jump_session(t, i, sessions, local.as_deref())
+                .or_else(only)
+                .and_then(|(e, _)| connect::from_entry(e).ok())
+        })
+        .collect();
+    for (hop, own) in t.jumps.iter_mut().zip(own) {
+        let Some(own) = own else { continue };
+        if let Some(key) = &own.identity_file {
+            hop.identity_files.push(connect::expand_home(key));
+        }
+        if let Some(cert) = &own.options.certificate_file {
+            hop.certificate_files.push(connect::expand_home(cert));
         }
     }
 }
@@ -254,18 +453,31 @@ pub(crate) fn sign_in(
     let mut s = SignIn {
         target: plan,
         prod,
+        asks: entry.is_some_and(|e| !e.id.is_empty() && e.ssh.ask_sign_in),
         ..SignIn::default()
+    };
+    // Stored one-time codes of the hops that are saved sessions (OTP-001). A session that asks for its credentials
+    // on every connect uses nothing stored.
+    let codes = crate::one_time_codes::rows();
+    let code_for = |h: &myxterm_sshterm::Hop| {
+        (codes.iter())
+            .find(|r| r.is_for(&h.user, &h.host, h.port))
+            .cloned()
     };
     if let Some(e) = entry.filter(|e| remembers(e)) {
         s.remember.push(RememberSlot {
+            hop: t.jumps.len(),
             host: t.hop.host.clone(),
             port: t.hop.port,
             user: t.hop.user.clone(),
             session: e.id.clone(),
+            made_for: crate::place::of(e),
+            target: true,
         });
+        s.codes.extend(code_for(&t.hop));
     }
-    for hop in &t.jumps {
-        let Some((e, plan)) = jump_session(hop, sessions, local.as_deref()) else {
+    for (i, hop) in t.jumps.iter().enumerate() {
+        let Some((e, plan)) = jump_session(t, i, sessions, local.as_deref()) else {
             continue;
         };
         if entry.is_some_and(|t| t.id == e.id) {
@@ -273,14 +485,19 @@ pub(crate) fn sign_in(
         }
         if remembers(e) {
             s.remember.push(RememberSlot {
+                hop: i,
                 host: hop.host.clone(),
                 port: hop.port,
                 user: hop.user.clone(),
                 session: e.id.clone(),
+                made_for: crate::place::of(e),
+                target: false,
             });
+            s.codes.extend(code_for(hop));
         }
         if let Some(plan) = plan {
             s.jumps.push(JumpCredential {
+                hop: i,
                 host: hop.host.clone(),
                 port: hop.port,
                 user: hop.user.clone(),
@@ -380,14 +597,19 @@ pub fn system_sign_in(
     let mut plan = SignIn {
         target: entry.and_then(plan_for),
         prod,
+        asks: entry.is_some_and(|e| !e.id.is_empty() && e.ssh.ask_sign_in),
         ..SignIn::default()
     };
     if let Some(e) = entry.filter(|e| remembers(e)) {
         plan.remember.push(RememberSlot {
+            // One prompt, the target's: its jump hosts ask in the terminal.
+            hop: 0,
             host: target.host.clone(),
             port: target.port.unwrap_or(22),
             user: target.user.clone().unwrap_or_default(),
             session: e.id.clone(),
+            made_for: crate::place::of(e),
+            target: true,
         });
     }
     Ok(SystemPlan {
@@ -429,14 +651,41 @@ pub fn open(
     entry: Option<&Entry>,
     sessions: &[Entry],
     prod: bool,
+    tmux: Option<&myxterm_tmux_tabs::Client>,
     cx: &mut App,
 ) -> Result<(Entity<TerminalView>, EngineLink), String> {
     let link = EngineLink::default();
-    let (target, spec, requests) =
-        prepare(target, entry, sessions, (100, 30), link.clone(), false)?;
+    let (target, spec, requests) = prepare(
+        target,
+        entry,
+        sessions,
+        prod,
+        (100, 30),
+        link.clone(),
+        false,
+    )?;
+    Ok((started(target, spec, requests, prod, tmux, cx)?, link))
+}
+
+/// The terminal of a connection that starts now; `tmux`: it is the one of a session shown as tabs (TERM-113).
+fn started(
+    target: SshTarget,
+    spec: myxterm_terminal::StreamSpec,
+    requests: tokio::sync::mpsc::Receiver<myxterm_sshterm::Request>,
+    prod: bool,
+    tmux: Option<&myxterm_tmux_tabs::Client>,
+    cx: &mut App,
+) -> Result<Entity<TerminalView>, String> {
+    let spec = match tmux {
+        Some(client) => client.gateway(spec),
+        None => spec,
+    };
     let view = TerminalView::open_engine(spec, Identity::Ssh(target), requests, prod, cx)
         .map_err(|e| e.to_string())?;
-    Ok((view, link))
+    if let Some(client) = tmux {
+        view.update(cx, |v, cx| v.set_tmux(client.clone(), None, None, cx));
+    }
+    Ok(view)
 }
 
 /// A new built-in-engine connection to `target`, not yet started: the target with the credential's user name
@@ -448,6 +697,7 @@ pub fn prepare(
     target: &SshTarget,
     entry: Option<&Entry>,
     sessions: &[Entry],
+    prod: bool,
     size: (u16, u16),
     link: EngineLink,
     unattended: bool,
@@ -459,7 +709,7 @@ pub fn prepare(
     ),
     String,
 > {
-    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, unattended)?;
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, prod, unattended)?;
     let spec = myxterm_sshterm::stream_spec_linked(&t, broker, size, link);
     Ok((target, spec, requests))
 }
@@ -473,26 +723,27 @@ pub fn open_duplicate(
     sessions: &[Entry],
     prod: bool,
     shared: myxterm_sshterm::SharedConnection,
+    tmux: Option<&myxterm_tmux_tabs::Client>,
     cx: &mut App,
 ) -> Result<(Entity<TerminalView>, EngineLink), String> {
     let link = EngineLink::default();
     let size = (100, 30);
-    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, false)?;
+    let (target, t, broker, requests) = sign_in_parts(target, entry, sessions, prod, false)?;
     let fallback = myxterm_sshterm::stream_spec_linked(&t, broker.clone(), size, link.clone());
     let spec =
         myxterm_sshterm::stream_spec_shared(shared, &t, broker, size, link.clone(), fallback);
-    let view = TerminalView::open_engine(spec, Identity::Ssh(target), requests, prod, cx)
-        .map_err(|e| e.to_string())?;
-    Ok((view, link))
+    Ok((started(target, spec, requests, prod, tmux, cx)?, link))
 }
 
 /// The engine target, broker and sign-in request queue for a new connection to `target` (see [`prepare`]).
-/// `unattended`: nobody is there to answer (a tunnel's automatic attempt): the broker asks no question.
+/// `prod`: the tab is PROD, whatever the session says now. `unattended`: nobody is there to answer (a tunnel's automatic
+/// attempt): the broker asks no question.
 #[allow(clippy::type_complexity)]
 fn sign_in_parts(
     target: &SshTarget,
     entry: Option<&Entry>,
     sessions: &[Entry],
+    prod: bool,
     unattended: bool,
 ) -> Result<
     (
@@ -511,6 +762,9 @@ fn sign_in_parts(
     }
     let mut t = target.builtin(connect::local_user().as_deref())?;
     add_jump_keys(&mut t, sessions);
+    if let Some((mode, own)) = crate::own_x::chosen(&target.options, prod || is_prod(entry)) {
+        (t.x11, t.x11_own) = (Some(mode), Some(own));
+    }
     // Issue #327 (Fable M4, M5): an automatic reconnect signs in with keys and the agent only, asks nothing and
     // releases no stored secret; the broker reads this from the target.
     t.unattended = unattended;
@@ -544,9 +798,14 @@ fn sign_in_parts(
         && let Some(id) = p.credential.as_deref()
         && let Some(myxterm_ssh::Proxy::Server(server)) = t.proxy.as_mut()
     {
-        let cred = proxy_credential(id).ok_or(tr!("the proxy's credential no longer exists"))?;
+        let still = entry.map_or_else(Default::default, |e| crate::place::still_proxy(e, id));
+        let cred =
+            proxy_credential(id, still).ok_or(tr!("the proxy's credential no longer exists"))?;
         let auth = broker.proxy_auth(cred, p.username.as_deref(), server)?;
         server.auth = Some(auth);
+    }
+    for text in other_route_notes(&t, sessions) {
+        broker.note(NoteLevel::Info, text);
     }
     if target.options.compression {
         broker.note(
@@ -632,6 +891,7 @@ fn tunnel_ssh_target(
             e.ssh.agent_forwarding = false;
             e.ssh.x11 = false;
             e.ssh.x11_trusted = false;
+            e.ssh.x11_own = None;
             e.ssh.remote_command = None;
             e.ssh.forwards.clear();
             if e.user.is_none()
@@ -655,9 +915,12 @@ fn tunnel_ssh_target(
                 identity_file: v.identity_file.clone(),
                 options: myxterm_sessions::SshOptions {
                     engine: myxterm_sessions::Engine::Builtin,
+                    certificate_file: v.certificate_file.clone(),
                     ..Default::default()
                 },
                 term: None,
+                container: None,
+                team: false,
             })
         }
         (myxterm_tunnels::Via::Session(_), None) => {
@@ -737,9 +1000,10 @@ pub fn tunnel_plan(t: &myxterm_tunnels::Tunnel, sessions: &[Entry]) -> Result<Tu
         // Built now, after the credentials' details were read: the login name may come from one (C1).
         let target = tunnel_ssh_target(&tunnel, entry.as_ref())?;
         let (_, mut engine, broker, requests) =
-            sign_in_parts(&target, entry.as_ref(), &jumps, unattended)?;
+            sign_in_parts(&target, entry.as_ref(), &jumps, prod, unattended)?;
         engine.forwards.clear();
         engine.x11 = None;
+        engine.x11_own = None;
         engine.command = None;
         Ok(TunnelAttempt {
             attempt: myxterm_sshterm::tunnel::Attempt {
@@ -813,6 +1077,98 @@ mod tests {
         assert!(s.jumps.is_empty());
     }
 
+    /// GHSA-46cm-f6wh-mw2h case 4: the same address behind another gateway or proxy is another machine: the saved
+    /// session of the one is not the jump host of the other, so its password isn't offered there.
+    #[test]
+    fn a_jump_host_is_its_saved_session_only_on_the_same_route() {
+        let slots = |t: &myxterm_sshterm::Target, sessions: &[Entry]| {
+            sign_in(t, None, None, sessions, false)
+                .remember
+                .iter()
+                .map(|r| r.session.clone())
+                .collect::<Vec<_>>()
+        };
+        let mut a = ssh("site-a", "10.0.0.1", Some("ops"), None);
+        a.jump = Some("ops@gw-a.lab".into());
+        let direct = ssh("direct", "10.0.0.1", Some("ops"), None);
+        let through = |gw: &str| target(&[(gw, 22, "ops"), ("10.0.0.1", 22, "ops")]);
+        assert_eq!(slots(&through("gw-a.lab"), &[a.clone()]), ["site-a"]);
+        assert!(slots(&through("gw-b.lab"), &[a.clone()]).is_empty());
+        assert!(slots(&through("gw-b.lab"), std::slice::from_ref(&direct)).is_empty());
+        let first = target(&[("10.0.0.1", 22, "ops")]);
+        assert_eq!(slots(&first, std::slice::from_ref(&direct)), ["direct"]);
+        assert!(slots(&first, &[a.clone()]).is_empty());
+        // Two saved sessions with that address: the route says which.
+        let site_a = a.clone();
+        assert_eq!(
+            slots(&through("gw-a.lab"), &[a, direct.clone()]),
+            ["site-a"]
+        );
+        // The proxy in front of the first hop is part of the route.
+        let mut proxied = first.clone();
+        proxied.proxy = Some(myxterm_ssh::Proxy::Command(vec!["nc".into(), "%h".into()]));
+        assert!(slots(&proxied, std::slice::from_ref(&direct)).is_empty());
+        let mut same = direct;
+        same.ssh.proxy_command = vec!["nc".into(), "%h".into()];
+        assert_eq!(slots(&proxied, &[same.clone()]), ["direct"]);
+        // Another proxy server on the way, or the same one.
+        let server = |host: &str| {
+            myxterm_ssh::Proxy::Server(myxterm_ssh::ProxyServer {
+                kind: myxterm_ssh::ProxyKind::Socks5,
+                host: host.into(),
+                port: 1080,
+                auth: None,
+            })
+        };
+        same.ssh.proxy_command.clear();
+        same.ssh.proxy = Some(myxterm_sessions::Proxy {
+            kind: myxterm_sessions::ProxyKind::Socks5,
+            host: "proxy-a.lab".into(),
+            port: 1080,
+            username: None,
+            credential: Some("proxy-login".into()),
+        });
+        proxied.proxy = Some(server("proxy-a.lab"));
+        assert_eq!(slots(&proxied, &[same.clone()]), ["direct"]);
+        proxied.proxy = Some(server("proxy-b.lab"));
+        assert!(slots(&proxied, &[same]).is_empty());
+        // The pane says whose login was left out, only when there is one and no session is the hop.
+        let login = CredentialPlan {
+            still: Default::default(),
+            id: "c-1".into(),
+            label: "site a".into(),
+            username: None,
+            require_presence: false,
+            unproven: false,
+            external: None,
+        };
+        let through_b = through("gw-b.lab");
+        let of_a = |plan| vec![(&site_a, plan)];
+        let left_out = |t, at: &[(&Entry, Option<CredentialPlan>)]| {
+            unused_login(t, 1, at, None).map(|e| e.id.clone())
+        };
+        assert_eq!(
+            left_out(&through_b, &of_a(Some(login.clone()))).as_deref(),
+            Some("site-a")
+        );
+        assert_eq!(left_out(&through_b, &of_a(None)), None);
+        assert_eq!(left_out(&through("gw-a.lab"), &of_a(Some(login))), None);
+        // Two gateways: both, in order.
+        let mut deep = ssh("deep", "10.0.0.1", Some("ops"), None);
+        deep.jump = Some("ops@gw-a.lab, ops@gw-b.lab:2222".into());
+        // What has nothing to do with the way doesn't count.
+        deep.ssh.agent_forwarding = true;
+        deep.ssh.connect_timeout_secs = Some(0);
+        let two = |a: &str, b: &str, port| {
+            target(&[(a, 22, "ops"), (b, port, "ops"), ("10.0.0.1", 22, "ops")])
+        };
+        let deep = [deep];
+        assert_eq!(slots(&two("gw-a.lab", "gw-b.lab", 2222), &deep), ["deep"]);
+        assert!(slots(&two("gw-b.lab", "gw-a.lab", 2222), &deep).is_empty());
+        assert!(slots(&two("gw-a.lab", "gw-b.lab", 22), &deep).is_empty());
+        assert!(slots(&through("gw-a.lab"), &deep).is_empty());
+    }
+
     /// Issue #460: a jump host signs in with the key its own saved session names, never with the target's, and a tab
     /// and a tunnel do the same.
     #[test]
@@ -841,7 +1197,7 @@ mod tests {
         let target = connect::from_entry(&end).expect("target");
         for unattended in [false, true] {
             let (_, t, _, _) =
-                sign_in_parts(&target, Some(&end), &sessions, unattended).expect("parts");
+                sign_in_parts(&target, Some(&end), &sessions, false, unattended).expect("parts");
             assert_eq!(files(&t), want);
         }
         let tunnel = myxterm_tunnels::Tunnel::new(
@@ -856,7 +1212,7 @@ mod tests {
         // Two saved sessions match the first hop: neither key is used.
         let mut twice = sessions.clone();
         twice.push(key(ssh("a2", "bastion.lab", Some("ops"), None), "/keys/a2"));
-        let (_, t, _, _) = sign_in_parts(&target, Some(&end), &twice, false).expect("parts");
+        let (_, t, _, _) = sign_in_parts(&target, Some(&end), &twice, false, false).expect("parts");
         assert!(t.jumps[0].identity_files.is_empty());
     }
 
@@ -918,8 +1274,8 @@ mod tests {
         let sessions = [direct.clone(), via.clone()];
         let replaced = |e: &Entry, unattended| {
             let target = connect::from_entry(e).expect("target");
-            let (_, t, _, _) =
-                sign_in_parts(&target, Some(e), &sessions, unattended).expect("sign-in parts");
+            let (_, t, _, _) = sign_in_parts(&target, Some(e), &sessions, false, unattended)
+                .expect("sign-in parts");
             t.replaced
         };
         let tunnel = |e: &Entry, unattended| {

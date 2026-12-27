@@ -1,0 +1,430 @@
+//! Pictures of the program for a person to look at, drawn by the real renderer and fonts into files: no screen, no
+//! window, no permission to record the screen. Not a check: nothing is compared.
+//!
+//! ```sh
+//! MYXTERM_PICTURES=/some/folder cargo nextest run -p myxterm-desktop --features agents \
+//!     --run-ignored only -E 'test(picture_tests::draw)'
+//! ```
+//! `MYXTERM_PICTURE_LANG=de`, `MYXTERM_PICTURE_THEME=dark` (or `light`, `contrast`), `MYXTERM_PICTURE_SIZE=800x500`,
+//! `MYXTERM_PICTURE_ONLY=kube,proxmox`: only those whose names begin so.
+
+use super::*;
+use gpui::HeadlessAppContext;
+use std::sync::Arc;
+
+#[path = "picture_site_tests.rs"]
+mod site;
+
+pub(super) type Prepare = fn(&mut Workspace, &mut Window, &mut Context<Workspace>);
+
+/// What is drawn, by file name. Each starts from what the one before left, with its tab in front.
+const PICTURES: &[(&str, Prepare)] = &[
+    ("hosts", |_, _, _| {}),
+    ("about", |ws, w, cx| ws.open_about(w, cx)),
+    ("help", |ws, w, cx| ws.open_help(HelpAt::Pages, w, cx)),
+    ("my-data", |ws, w, cx| ws.open_help(HelpAt::Data, w, cx)),
+    ("licences", |ws, w, cx| {
+        ws.open_help(HelpAt::Licences, w, cx)
+    }),
+    ("settings", |ws, w, cx| ws.open_settings(w, cx)),
+    ("settings-sync", |ws, w, cx| {
+        ws.open_settings_words("sync", w, cx)
+    }),
+    ("settings-ssh", |ws, w, cx| {
+        ws.open_settings_words("clipboard", w, cx)
+    }),
+    ("updates", |ws, w, cx| ws.open_updates(w, cx)),
+    ("workspaces", |ws, w, cx| ws.open_workspaces_page(w, cx)),
+    ("credentials", |ws, w, cx| ws.open_credentials(w, cx)),
+    ("tunnels", |ws, w, cx| ws.open_tunnels(w, cx)),
+    ("nettools", |ws, w, cx| ws.open_nettools(w, cx)),
+    ("folder-menu", |ws, w, cx| ws.folder_menu_for_picture(w, cx)),
+    ("ports", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        let page = ws.tabs.iter().find_map(|t| match t {
+            Tab::NetTools(v) => Some(v.clone()),
+            _ => None,
+        });
+        if let Some(v) = page {
+            v.update(cx, |v, cx| v.show_ports_for_test(cx));
+        }
+    }),
+    ("network-scan", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        if let Some(v) = ws.nettools_page() {
+            let scan = v.update(cx, |v, cx| v.scan_for_test(w, cx));
+            scan.update(cx, |v, cx| v.show_for_test(cx));
+        }
+    }),
+    ("network-scan-asked", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        if let Some(v) = ws.nettools_page() {
+            let scan = v.update(cx, |v, cx| v.scan_for_test(w, cx));
+            scan.update(cx, |v, cx| v.ask_for_test(cx));
+        }
+    }),
+    ("packet-capture", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        if let Some(v) = ws.nettools_page() {
+            let page = v.update(cx, |v, cx| v.capture_for_test(w, cx));
+            page.update(cx, |v, cx| v.show_for_test(false, cx));
+        }
+    }),
+    ("packet-capture-saved", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        if let Some(v) = ws.nettools_page() {
+            let page = v.update(cx, |v, cx| v.capture_for_test(w, cx));
+            page.update(cx, |v, cx| v.show_for_test(true, cx));
+        }
+    }),
+    ("file-server", |ws, w, cx| {
+        ws.open_nettools(w, cx);
+        if let Some(v) = ws.nettools_page() {
+            v.update(cx, |v, cx| {
+                v.show_servers(w, cx);
+                v.serve_for_test()
+                    .update(cx, |v, cx| v.show_for_test(false, cx));
+            });
+        }
+    }),
+    ("file-server-on", |ws, _, cx| {
+        if let Some(v) = ws.nettools_page() {
+            let v = v.read(cx).serve_for_test();
+            v.update(cx, |v, cx| v.show_for_test(true, cx));
+        }
+    }),
+    ("keys", |ws, w, cx| {
+        // The mark of the file server's picture goes.
+        if let Some(v) = ws.nettools_page() {
+            let v = v.read(cx).serve_for_test();
+            let end = myxterm_net_servers::Event::Ended(myxterm_net_servers::End::Stopped);
+            v.update(cx, |v, cx| v.handle(end, cx));
+        }
+        ws.open_keys(w, cx)
+    }),
+    ("run-on", |ws, w, cx| ws.open_run_on(w, cx)),
+    ("commander", |ws, w, cx| ws.open_commander(w, cx)),
+    ("terminal", |ws, w, cx| {
+        let out = b"$ ls -l\r\ntotal 2\r\n-rw-r--r-- 1 me me 120 notes.txt\r\n\x1b[32m$\x1b[0m ";
+        let a = super::pane_menu_ui_tests::parked(out, cx);
+        let b = super::pane_menu_ui_tests::parked(b"second pane\r\n$ ", cx);
+        let pa = ws.wire_pane(a, None, w, cx);
+        let pb = ws.wire_pane(b, None, w, cx);
+        let tab = TermTab::new(next_tab_uid(cx), vec![pa, pb], 0, Layout::Columns);
+        let i = ws.push_tab(MAIN_STRIP, Tab::Terminal(tab));
+        ws.activate(i, w, cx);
+    }),
+    ("compose", |ws, w, cx| ws.open_compose(w, cx)),
+    ("copy-mode", |ws, w, cx| {
+        let out = b"$ ip -br address\r\neth0  UP  192.0.2.17/24 2001:db8::17/64\r\n$ git log --oneline -2\r\n5743623e Fix the build\r\n47c408e3 See https://example.org/issues/12\r\n$ tail /var/log/syslog\r\n";
+        let pane =
+            |ws: &mut Workspace, labels: bool, w: &mut Window, cx: &mut Context<Workspace>| {
+                let v = super::pane_menu_ui_tests::parked(out, cx);
+                v.update(cx, |v, cx| v.copy_mode_for_test(labels, cx));
+                ws.wire_pane(v, None, w, cx)
+            };
+        let panes = vec![pane(ws, false, w, cx), pane(ws, true, w, cx)];
+        let tab = TermTab::new(next_tab_uid(cx), panes, 0, Layout::Columns);
+        let i = ws.push_tab(MAIN_STRIP, Tab::Terminal(tab));
+        ws.activate(i, w, cx);
+    }),
+    ("saved-searches", |ws, _, cx| {
+        for f in [
+            "env:prod kind:ssh",
+            "folder:\"Demo hosts\" -env:lab",
+            "is:favorite",
+            "kind:rdp",
+        ] {
+            ws.set_filter(f.into(), cx);
+            ws.toggle_saved_search(cx);
+        }
+        ws.set_filter("env:prod kind:ssh".into(), cx)
+    }),
+    ("notices", |ws, w, cx| {
+        ws.set_filter(String::new(), cx);
+        ws.saved_searches.clear();
+        for i in 0..5 {
+            ws.push_toast(
+                format!("Session host{i}.example.net saved in Lab / Racks"),
+                cx,
+            );
+        }
+        ws.push_lasting_toast("The network folder with the sessions can't be written: changes are kept only until MyXterm quits.".into(), cx);
+        ws.toasts.clear();
+        ws.open_notices(w, cx)
+    }),
+    ("own-rules", |ws, w, cx| {
+        ws.sheet = None;
+        ws.highlight_rules = [
+            ("BGP", "address"),
+            ("customer-7", "warning"),
+            ("flap(ping|ped)", "error"),
+        ]
+        .map(|(text, colour)| crate::app_settings::HighlightRule {
+            text: text.into(),
+            colour: colour.into(),
+            pattern: text.contains('('),
+            tell: colour != "warning",
+        })
+        .into();
+        ws.open_own_rules_for_picture(w, cx)
+    }),
+    ("external-tools", |ws, w, cx| {
+        ws.sheet = None;
+        ws.external_tools = [
+            ("Ping", "ping ${host}", true),
+            ("Wireshark", "wireshark -k -f \"host ${host}\"", false),
+            ("WinSCP", "winscp sftp://${user}@${host}:${port}/", false),
+        ]
+        .map(
+            |(name, command, in_tab)| crate::app_settings::ExternalTool {
+                name: name.into(),
+                command: command.into(),
+                in_tab,
+            },
+        )
+        .into();
+        let entry = Entry {
+            name: "fw-edge-01".into(),
+            host: "192.0.2.1".into(),
+            environment: Some("prod".into()),
+            ..Default::default()
+        };
+        ws.open_tools_for(entry, w, cx)
+    }),
+    ("add-many", |ws, w, cx| {
+        ws.sheet = None;
+        ws.open_add_many_for_picture(w, cx)
+    }),
+    ("type-clipboard", |ws, w, cx| {
+        ws.sheet = None;
+        cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+            "configure terminal\ninterface Gi0/1\n description uplink to core-sw-1\n no shutdown\nend".into(),
+        ));
+        ws.type_clipboard_for_picture(w, cx)
+    }),
+    ("port-lines", |ws, w, cx| {
+        ws.sheet = None;
+        ws.port_lines_for_picture(w, cx)
+    }),
+    ("palette", |ws, w, cx| {
+        ws.sheet = None;
+        ws.open_palette(w, cx)
+    }),
+    ("palette-find", |ws, w, cx| {
+        ws.open_palette_with(palette_placeholder(), "file", w, cx)
+    }),
+    ("editor", |ws, w, cx| {
+        ws.palette = None;
+        ws.open_editor(None, Vec::new(), w, cx)
+    }),
+    ("editor-saved", |ws, w, cx| {
+        let id = ws
+            .store
+            .as_ref()
+            .and_then(|s| Some(s.entries().first()?.id.clone()));
+        ws.open_editor(id, Vec::new(), w, cx)
+    }),
+    ("editor-telnet", |ws, w, cx| {
+        let made = ws.store.as_mut().and_then(|s| {
+            let first = |k| s.entries().iter().find(|e| e.kind == k).cloned();
+            let gate = first(Kind::Ssh)?;
+            let mut t = first(Kind::Telnet).unwrap_or_else(|| Entry {
+                kind: Kind::Telnet,
+                host: "192.0.2.7".into(),
+                name: "sw-7".into(),
+                ..Entry::default()
+            });
+            t.desktop.tunnel_via = Some(gate.id);
+            t.id = String::new();
+            s.add(t).ok()
+        });
+        ws.open_editor(made, Vec::new(), w, cx)
+    }),
+    ("paste-history", |ws, w, cx| {
+        ws.editor = None;
+        for t in [
+            "systemctl status nginx --no-pager",
+            "interface GigabitEthernet0/1\n description uplink to core\n no shutdown\n",
+            "journalctl -u sshd --since today",
+        ] {
+            cx.default_global::<crate::terminal_view::Kept>()
+                .0
+                .keep(t.into());
+        }
+        ws.open_paste_history(w, cx)
+    }),
+    ("editor-picture", |ws, w, cx| {
+        ws.paste_pick = None;
+        ws.open_editor(None, Vec::new(), w, cx);
+        // A picture of its own: bands of color, so that cuts and stretching show.
+        let file = std::env::temp_dir().join("myxterm-editor-picture.png");
+        let bands = |x: u32, y: u32| match (x / 80 + y / 80) % 3 {
+            0 => image::Rgba([230, 60, 60, 255]),
+            1 => image::Rgba([60, 160, 230, 255]),
+            _ => image::Rgba([240, 220, 90, 255]),
+        };
+        let _ = image::RgbaImage::from_fn(960, 540, bands).save(&file);
+        if let Some(ed) = &ws.editor {
+            ed.update(cx, |ed, cx| ed.show_picture_for_test(file, cx));
+        }
+    }),
+    ("editor-x11", |ws, w, cx| {
+        ws.editor = None;
+        ws.open_editor(None, Vec::new(), w, cx);
+        if let Some(ed) = &ws.editor {
+            ed.update(cx, |ed, cx| ed.show_x11_for_picture(cx));
+        }
+    }),
+    ("menu-session", |ws, _, cx| {
+        ws.editor = None;
+        if let Some(id) = ws
+            .store
+            .as_ref()
+            .and_then(|s| Some(s.entries().first()?.id.clone()))
+        {
+            ws.open_menu(
+                MenuTarget::Session(id),
+                gpui::point(px(120.0), px(240.0)),
+                cx,
+            )
+        }
+    }),
+    ("import", |ws, w, cx| {
+        ws.menu = None;
+        ws.import_sessions(ImportSource::Other, w, cx)
+    }),
+    ("import-moba", |ws, w, cx| {
+        ws.import_sessions(ImportSource::MobaXterm, w, cx)
+    }),
+    ("files", |ws, w, cx| {
+        ws.tree.confirm = None;
+        let key = super::close_guard_ui_tests::live_tab(ws, "web-1", None, cx);
+        let i = ws.tab_index(key).expect("a tab");
+        let files = crate::files_panel::panel_for_picture(cx);
+        if let Tab::Terminal(t) = &mut ws.tabs[i] {
+            t.pane_mut().files = Some(files);
+            t.pane_mut().dock = Some(true);
+        }
+        ws.files_open = true;
+        ws.activate(i, w, cx)
+    }),
+    ("kube-clusters", |ws, w, cx| {
+        ws.kube_for_picture("clusters", w, cx)
+    }),
+    ("kube-pods", |ws, w, cx| ws.kube_for_picture("pods", w, cx)),
+    ("kube-delete", |ws, w, cx| {
+        ws.kube_for_picture("delete", w, cx)
+    }),
+    ("proxmox-servers", |ws, w, cx| {
+        ws.virt_for_picture("servers", w, cx)
+    }),
+    ("proxmox-guests", |ws, w, cx| {
+        ws.virt_for_picture("guests", w, cx)
+    }),
+    ("proxmox-certificate", |ws, w, cx| {
+        ws.virt_for_picture("certificate", w, cx)
+    }),
+    ("tailscale", |ws, w, cx| ws.tailnet_for_picture(w, cx)),
+    ("monitor", |ws, _, cx| {
+        ws.toggle_side_panel(super::sidebar_history::Side::Monitor, cx)
+    }),
+];
+
+/// Starts itself again with a throw-away profile, so the user's sessions are never drawn.
+#[test]
+#[ignore = "draws pictures into MYXTERM_PICTURES"]
+fn draw() {
+    super::hosts_ui_tests::in_profile_with(
+        "workspace::picture_tests::draw_child",
+        &[("MYXTERM_DEMO", "1")],
+    );
+}
+
+#[test]
+#[ignore = "started by draw"]
+fn draw_child() {
+    super::hosts_ui_tests::profile(12);
+    draw_these(PICTURES);
+}
+
+/// Draws `pictures` with the profile of the test.
+pub(super) fn draw_these(pictures: &[(&str, Prepare)]) {
+    let (mut cx, window) = open_headless();
+    let only = var("MYXTERM_PICTURE_ONLY");
+    let wanted = |name: &str| (only.iter()).all(|o| o.split(',').any(|w| name.starts_with(w)));
+    for (name, prepare) in pictures.iter().filter(|p| wanted(p.0)) {
+        window
+            .update(&mut cx, |ws, w, cx| {
+                // The last picture's sheet would lie over this one.
+                ws.sheet = None;
+                prepare(ws, w, cx);
+            })
+            .expect("prepare");
+        cx.run_until_parked();
+        shoot(&mut cx, window, name);
+    }
+}
+
+fn var(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
+/// A window of the program that no screen shows, in the size, theme and language asked for.
+pub(super) fn open_headless() -> (HeadlessAppContext, gpui::WindowHandle<Workspace>) {
+    if let Some(l) = var("MYXTERM_PICTURE_LANG") {
+        myxterm_l10n::install(myxterm_l10n::Lang::from_code(&l).expect("a language"));
+    }
+    let size = var("MYXTERM_PICTURE_SIZE")
+        .and_then(|s| {
+            let (w, h) = s.split_once('x')?;
+            Some((w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or((1100.0, 720.0));
+    let look = var("MYXTERM_PICTURE_THEME").map(|t| match t.as_str() {
+        "light" => theme::Theme::Light,
+        "dark" => theme::Theme::Dark,
+        _ => theme::Theme::HighContrast,
+    });
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(gpui_apple::AppleTextSystem::new()),
+        Arc::new(crate::assets::Assets),
+        gpui_platform::current_headless_renderer,
+    );
+    cx.update(|cx| {
+        (cx.text_system().add_fonts(crate::assets::fonts())).expect("fonts");
+    });
+    let window = cx
+        .open_window(gpui::size(px(size.0), px(size.1)), |window, cx| {
+            cx.new(|cx| Workspace::new(window, cx))
+        })
+        .expect("a window");
+    if let Some(look) = look {
+        theme::set_theme(look);
+    }
+    (cx, window)
+}
+
+fn frame(cx: &mut HeadlessAppContext, window: gpui::WindowHandle<Workspace>) {
+    cx.update_window(window.into(), |_, window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    })
+    .expect("draw");
+    cx.run_until_parked();
+}
+
+/// Draws the window into `<name>.png` in MYXTERM_PICTURES, or in the temporary folder.
+pub(super) fn shoot(
+    cx: &mut HeadlessAppContext,
+    window: gpui::WindowHandle<Workspace>,
+    name: &str,
+) {
+    // The second frame has what the first one measured.
+    frame(cx, window);
+    frame(cx, window);
+    let picture = cx.capture_screenshot(window.into()).expect("a picture");
+    let to = std::env::var_os("MYXTERM_PICTURES")
+        .map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+    picture.save(to.join(format!("{name}.png"))).expect("save");
+}

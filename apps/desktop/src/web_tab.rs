@@ -90,6 +90,8 @@ pub(crate) enum WebTabEvent {
     CopyUser(String),
     Toast(String),
     EditSession(String),
+    /// The session has a question of its team folder open (TEAM-001): it comes before the page.
+    TeamAsks(String),
 }
 
 /// Something that waits in the page area.
@@ -261,6 +263,8 @@ impl Handles {
 
 pub(crate) struct WebTab {
     pub(crate) entry_id: String,
+    /// A question of the team folder comes before the page (TEAM-001).
+    team_asks: bool,
     name: String,
     env: Option<String>,
     prod: bool,
@@ -323,21 +327,13 @@ pub(crate) fn fit_identity(label: &str, max: usize) -> String {
     format!("…{tail}")
 }
 
-/// The chords that move between the page and the tab's controls, as the cards name them.
-fn controls_keys() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "F6 / ⌘L"
-    } else {
-        "F6 / Ctrl+L"
-    }
-}
-
 impl WebTab {
     /// A cold tab of `e` (nothing loads; W13). `supported`: whether this build has an engine.
     pub(crate) fn new(e: &Entry, supported: bool, cx: &mut Context<Self>) -> WebTab {
         let url = parse_url(&e.web.url).map_err(|why| crate::web_session::url_error_text(&why));
         WebTab {
             entry_id: e.id.clone(),
+            team_asks: crate::connect::team_settled(e).is_err(),
             name: clean_text(&e.name, 80),
             env: env_of(e),
             prod: e.is_prod(),
@@ -385,8 +381,14 @@ impl WebTab {
             self.url =
                 parse_url(&e.web.url).map_err(|why| crate::web_session::url_error_text(&why));
             self.armed = None;
+            self.team_asks = crate::connect::team_settled(e).is_err();
         }
         cx.notify();
+    }
+
+    /// The person has answered: the page may load.
+    pub(crate) fn team_answered(&mut self) {
+        self.team_asks = false;
     }
 
     /// The tab's label: the session's name (W6: never the page's title).
@@ -476,6 +478,10 @@ impl WebTab {
     /// Makes the page and loads the saved address (an Open press already went through `web_session::Opener`).
     pub(crate) fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_live() {
+            return;
+        }
+        if self.team_asks {
+            cx.emit(WebTabEvent::TeamAsks(self.entry_id.clone()));
             return;
         }
         let Ok(url) = self.url.clone() else {
@@ -1438,11 +1444,16 @@ impl WebTab {
         let row = || div().flex().flex_wrap().gap_2().justify_end();
         let text = |t: String| div().text_color(c(color::TEXT_SECONDARY)).child(t);
         // How the keyboard gets here from the page (M6); a card never takes it by itself (W3).
+        let keys = crate::keybinds::labels("web-tab-controls");
         let keys = chrome::note(
-            tr!(
-                "{keys}: between the page and this card · Esc: cancel",
-                keys = controls_keys()
-            ),
+            if keys.is_empty() {
+                tr!("Esc: cancel").to_string()
+            } else {
+                tr!(
+                    "{keys}: between the page and this card · Esc: cancel",
+                    keys = keys
+                )
+            },
             color::TEXT_TERTIARY,
         );
         let frame =
@@ -1490,7 +1501,7 @@ impl WebTab {
                     )))
                     .child(
                         row()
-                            .child(btn("web-card-stay", tr!(ctx = "web", "Stay").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                            .child(btn("web-card-stay", tr!(button, ctx = "leaving HTTPS", "Stay").into(), ButtonKind::Secondary, false, f_cancel, cx))
                             .child(btn("web-card-open", tr!(safety, "Continue over HTTP").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
@@ -1600,7 +1611,7 @@ impl WebTab {
                             // No default button (UI_SPEC §5): the keyboard comes to Cancel, Enter acts only on the
                             // focused button.
                             row()
-                                .child(btn("web-card-cancel", tr!(ctx = "web", "Cancel").into(), ButtonKind::Secondary, false, f_cancel, cx))
+                                .child(btn("web-card-cancel", tr!(button, ctx = "web certificate", "Cancel").into(), ButtonKind::Secondary, false, f_cancel, cx))
                                 .when(accept, |r| {
                                     r.child(btn(
                                         "web-card-trust",
@@ -1624,7 +1635,7 @@ impl WebTab {
                     .child(
                         row()
                             .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, f_cancel, cx))
-                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
+                            .child(btn("web-card-retry", tr!(ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
             Card::Crashed => frame(
@@ -1637,7 +1648,7 @@ impl WebTab {
                     .child(
                         row()
                             .child(btn("web-card-cancel", tr!(ctx = "web", "Dismiss").into(), ButtonKind::Secondary, false, f_cancel, cx))
-                            .child(btn("web-card-retry", tr!(button, ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
+                            .child(btn("web-card-retry", tr!(ctx = "web", "Retry").into(), ButtonKind::Secondary, true, f_ok, cx)),
                     ),
             ),
             Card::Repost => frame(

@@ -12,11 +12,14 @@
 //!   time, KILL) and reaps the child.
 //! - [`ssh_failure`] and [`StderrTail`]: ssh's last stderr lines (8 of at most 200 characters), read all the time,
 //!   matched by whole fixed lines where ssh's wording is fixed.
+//! - [`carry`]: the same stream for a client inside the app (Telnet, TUN-101): blocking reads with a time limit.
 //! - [`relay`]: the tab's whole tunnel lifetime: relay threads, the first-byte timer and how the tunnel ended.
 
+pub mod carry;
 pub mod relay;
 
 use crate::{SshVia, ValidationError, err, host_port, valid_host};
+use myxterm_spawn_lock::SpawnAlone as _;
 use std::collections::VecDeque;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -36,6 +39,8 @@ pub const STDIO_OPTIONS: &[&str] = &[
     "ClearAllForwardings=yes",
     "ForwardAgent=no",
     "ForwardX11=no",
+    // A Kerberos ticket of the user's config stays here too (TEAM-001, review R2 N1).
+    "GSSAPIDelegateCredentials=no",
     "PermitLocalCommand=no",
     "RemoteCommand=none",
     "RequestTTY=no",
@@ -116,6 +121,9 @@ pub fn stdio_args(
     if let Some(i) = &via.identity_file {
         args.extend(["-i".to_string(), i.clone()]);
     }
+    if let Some(c) = &via.certificate_file {
+        args.extend(["-o".to_string(), crate::certificate_option(c)?]);
+    }
     let target = target_host.trim();
     let target = target
         .strip_prefix('[')
@@ -192,7 +200,7 @@ pub fn spawn_stdio(program: &Path, args: &[String]) -> std::io::Result<StdioChil
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
-    let mut child = cmd.spawn()?;
+    let mut child = cmd.spawn_alone()?;
     // Windows: into the job before any relay thread or byte (review VNC-TUNNEL-R2 S5); a ProxyJump child started
     // later is in it too, and closing the guard's handle ends them all.
     #[cfg(windows)]
@@ -468,9 +476,10 @@ fn auth_line(l: &str) -> bool {
 }
 
 fn options_line(l: &str) -> bool {
-    l.starts_with("command-line line ")
-        || l.contains(": Bad configuration option: ")
-        || l.contains(": Unsupported option ")
+    !crate::config_check::no_kerberos(l)
+        && (l.starts_with("command-line line ")
+            || l.contains(": Bad configuration option: ")
+            || l.contains(": Unsupported option "))
 }
 
 /// Classifies a failed ssh end before any server byte from its stderr tail and exit status (`None`: killed or no
@@ -542,6 +551,8 @@ mod tests {
             destination: "admin@gw.example.test:2222".into(),
             jump: Some("hop1.example.test, hop2.example.test".into()),
             identity_file: Some("/home/u/.ssh/id_ed25519".into()),
+            certificate_file: None,
+            team: false,
         };
         let a = stdio_args(&v, "192.0.2.20", 5901, None).unwrap();
         let mut want: Vec<String> = vec!["-T".into()];
@@ -569,8 +580,9 @@ mod tests {
         }
         assert!(!a.iter().any(|x| x.contains("ExitOnForwardFailure")));
         // The 19 options the review lists, and the two host-key ones of review VNC-TUNNEL-GATE B5 right after
-        // UpdateHostKeys.
-        assert_eq!(STDIO_OPTIONS.len(), 21);
+        // UpdateHostKeys; the delegation of review TEAM_FOLDERS_R2 N1.
+        assert_eq!(STDIO_OPTIONS.len(), 22);
+        assert!(STDIO_OPTIONS.contains(&"GSSAPIDelegateCredentials=no"));
         assert_eq!(
             STDIO_OPTIONS[2..5],
             [
@@ -642,6 +654,13 @@ mod tests {
             "Host key verification failed.\r",
         ]);
         assert_eq!(ssh_failure(&changed, Some(255)), SshFailure::HostKeyChanged);
+        // An ssh without Kerberos goes on after that line: the failure is what the next one says.
+        let kerberos = "command-line line 0: Unsupported option \"gssapidelegatecredentials\"\r";
+        let refused = "ssh: connect to host h port 22: Connection refused\r";
+        assert_eq!(
+            ssh_failure(&lines(&[kerberos, refused]), Some(255)),
+            SshFailure::Unreachable(Unreachable::Refused)
+        );
         for denied in [
             "runner@127.0.0.1: Permission denied (publickey).\r",
             "runner@127.0.0.1: Permission denied (publickey,keyboard-interactive).\r",

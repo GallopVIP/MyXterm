@@ -1,0 +1,48 @@
+# Importing sessions
+
+Hosts > Import. MobaXterm, PuTTY, SecureCRT, Xshell, WindTerm and CSV tables have their own entries. For every other
+program choose **Other programs…** and pick its file or folder: MyXterm tells by the content which program wrote it.
+
+Nothing is saved before you have seen the summary and pressed Import. Importing the same file again adds nothing twice.
+Passwords and private keys are never read from these files; the summary says how many passwords were there. Programs,
+start commands, proxies and port forwardings of a file are not taken over; the summary names them.
+
+| Program | Where the file is | What comes over | What doesn't |
+|---|---|---|---|
+| mRemoteNG | `%APPDATA%\mRemoteNG\confCons.xml`, or File > Export to File (XML) | Folders, inherited settings; SSH (version 2), Telnet, RDP, VNC, HTTP and HTTPS; host, port, user (with domain for RDP), description; the RD gateway of an RDP entry | Rlogin, RAW and other kinds, SSH version 1, PuTTY session settings, SSH tunnels, external tools |
+| Remmina | Linux: `~/.local/share/remmina` (the whole folder, or one `.remmina` file) | Groups; SSH, SFTP (as SSH), RDP, VNC; server, port, user, domain, key path; the RD gateway of an RDP entry | SSH tunnels (a tunnel on the server itself: the whole entry), shared folders, commands |
+| Tabby | `config.yaml` in `%APPDATA%\tabby`, `~/.config/tabby` or `~/Library/Application Support/tabby` | SSH and Telnet profiles, groups, jump hosts, key file, agent and X11 forwarding | Serial and local profiles, defaults of groups and profiles, proxies, scripts, forwardings. With "Encrypt config file" on, nothing: turn it off in Settings > Vault |
+| electerm | The JSON file made by exporting the bookmarks | Groups; SSH (with jump hosts), Telnet, RDP, VNC, serial, web | FTP, SPICE and local bookmarks, keys kept inside the file, proxies, tunnels, commands |
+| Remote Desktop | A `.rdp` file, or a folder of them | Name of the file, computer, port, user and domain, full screen, RD gateway | Start programs, shared drives |
+| Remote Desktop Connection Manager (RDCMan) | The `.rdg` file you open in it | The file and its groups as folders; name, computer, port, user and domain, also when a group sets them; comment; RD gateway | Start programs, shared drives, Hyper-V consoles, smart groups, logins kept in RDCMan's own settings |
+| KiTTY | A registry export of `HKCU\Software\9bis.com\KiTTY`, or the portable `Sessions` folder | As PuTTY, plus KiTTY's folder | The automatic command, the password |
+| SuperPuTTY | `Sessions.XML` in SuperPuTTY's settings folder | Folders; SSH, Telnet, RDP, VNC; host, port, user | Settings of the PuTTY session it names, extra arguments |
+| Termius and other lists | A CSV table (see Hosts > Import > CSV table) | Columns such as `Groups`, `Label`, `Hostname/IP`, `Protocol`, `Port`, `Username` | Tags, keys kept in the table, passwords |
+
+Not imported: Remote Desktop Manager (its export format is not published) and Royal TS (its documents are not a
+published format; its JSON format is for importing into Royal TS only).
+
+The importers were written from each program's published source code or documentation and tried with files made for
+the tests, **not with files written by the programs themselves**, except
+one from Remote Desktop Connection Manager 3.23. Termius publishes no list of its CSV columns.
+
+## A plain list of hosts
+
+**Add many sessions…** (in the command box) and **Add many sessions here…** (right-click a folder) make sessions from a list you
+type or paste. The parts are separated by spaces, line breaks, commas or semicolons:
+
+| Written | Makes |
+|---|---|
+| `core1` | one session |
+| `admin@core2:2222` | a session with that user and port |
+| `10.0.0.1-20`, `10.0.0.250-10.0.1.5` | one session for each address |
+| `10.0.0.0/28` | the 14 addresses hosts can have there |
+| `sw-[01-24].example.org`, `r[1,3,7-9]` | numbered names; a leading zero stays |
+| `edge-[1-3]=192.0.2.[1-3]` | the name before the `=`, the address after it |
+
+Every session is shown before you press **Add**, and parts that can't be read are named. A session that is saved already (same
+type, host, user and port) isn't made twice. One list makes at most 500 sessions.
+
+With a session selected in the tree, **Settings and sign-in of “…”** gives the new ones its settings, its saved sign-in, its
+jump host and its environment. Its notes, port forwards and shared folders stay with it. A user written in the list never signs
+in with that session's saved password.

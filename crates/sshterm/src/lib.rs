@@ -27,6 +27,7 @@
 pub mod broker;
 pub mod files;
 pub mod forwards;
+pub mod own_x;
 pub mod replaced;
 pub mod seen_keys;
 pub mod shell;
@@ -36,11 +37,11 @@ pub mod target;
 pub mod tunnel;
 
 pub use broker::{
-    Ask, Card, Connected, CredentialPlan, Failure, HardStop, HopSummary, JumpCredential, Note,
-    NoteAction, NoteLevel, ProxyCredential, Refusal, RememberOffer, RememberSlot, Reply, Request,
-    SignIn, Step, UiBroker, Vault,
+    Ask, Card, CodeOffer, Connected, CredentialPlan, Failure, HardStop, HopSummary, JumpCredential,
+    Note, NoteAction, NoteLevel, ProxyCredential, Refusal, RememberOffer, RememberSlot, Reply,
+    Request, SignIn, Step, UiBroker, Vault,
 };
-pub use files::{EngineLink, SharedConnection};
+pub use files::{EngineLink, NoRoot, SharedConnection};
 pub use forwards::{
     ForwardCommand, ForwardControl, ForwardProbe, ForwardRule, ForwardState, ForwardStatus,
     Forwards, Listening, RuleKind,

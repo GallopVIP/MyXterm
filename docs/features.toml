@@ -954,7 +954,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "M10 T10.2"
-notes = "2026-11-30 (review X11_R1): session option x11 + x11_trusted (old x11=true = untrusted; trusted written only when set), editor checkbox + Trusted checkbox (PROD confirm when turned trusted). System OpenSSH: -o ForwardX11=yes -o ForwardX11Trusted=yes|no, DISPLAY from detection in the child env, own ControlPath per X11 mode+display (no untrusted tab on a trusted master), one dim notice line. Built-in engine (crates/ssh/src/x11): x11-req between pty and shell with a random fake MIT-MAGIC-COOKIE-1; untrusted cookie from `xauth generate … untrusted timeout` (absolute xauth path, private temp file, refused without xauth, never upgraded to trusted); trusted cookie parsed from Xauthority (bounded parser, hostname/Wild/loopback matching); inbound gate refuses every server-opened channel on every hop except x11 on the target while the requesting shell lives (also fixes russh's accept-all defaults); setup packet checked (48 bytes max, constant-time cookie) before connecting to the local X server; Unix X socket peer uid check; per-channel caps 64 KiB pre-auth / 4 MiB after (2026-12-02, F-COR-1: after authentication a stalled local X server now stalls the remote X client through the SSH window instead of the channel being closed; 4 MiB is only a backstop); 32 X connections per shell; 20-min untrusted window with one note; grant revoked and X connections cut when the shell ends. Tests: crates/ssh unit (DISPLAY, Xauthority, setup packet, gate, detection) + tests/x11.rs against the in-process server and a fake X server (cookie swap both byte orders, wrong cookies never reach the X server, 7 refused channel types, shell-end revocation, refused x11-req, missing xauth, 200-connection churn) + connect.rs argv/ControlPath tests. 2026-11-30 CI end to end (Linux, ci.yml step \"X11 forwarding end to end\", scripts/ci/x11-e2e-setup.sh): real OpenSSH sshd (X11Forwarding, xauth) + real Xvfb with cookie access control; the built-in engine and the exact system-OpenSSH argv each run xdpyinfo remotely: both modes reach the Xvfb screen, untrusted hides XTEST (SECURITY enforced on Xvfb), trusted shows it. Flood tests: unauthenticated floods never reach the X server, the channel cap holds, an authenticated channel to a stalled X server stalls the X client through the SSH window (2026-12-02, F-COR-1; it used to be cut at its byte cap). 2026-11-30 by hand (docs/testing/LAB_2026-11-30.md): macOS 26 client with XQuartz to an Ubuntu 24.04 server, untrusted, both engines: remote DISPLAY set and a test X client opened a window on the Mac. Not verified: XQuartz, Xorg/XWayland desktops, VcXsrv, X410, WSLg; SECURITY enforcement on those; macOS and Windows clients; the system engine on Windows; an X server that resets when its last client leaves (bare Xvfb without -noreset) drops untrusted cookies; the pane note/editor on screen. 2026-11-30 follow-ups (live test PR #50, review X11_R3): macOS without DISPLAY uses the lowest live user-owned /tmp/.X11-unix/X<n> (probed X0..X63 by name, links never followed, stale sockets skipped) as :n, XAUTHORITY=~/.Xauthority (real home) for system ssh; Start XQuartz offer (note button + palette, open -g); built-in engine notes moved from the overlay over the terminal to a one-line bar under the identity strip with a focusable close button and a palette command; X11_R2 F4 closed (russh drains its priority queue before other messages) with a test that runs the revoke-after-accept path and an in-handler close 20 times. Verified live on macOS 26 + XQuartz 2.8.6 against a local OpenSSH sshd with DISPLAY unset: built-in engine untrusted + trusted and the system-ssh argv both modes reached XQuartz (xdpyinfo vendor The X.Org Foundation). Not verified: the note bar and Start XQuartz on screen. 2026-12-26: MyXterm's own X server for Windows, experimental, off by default (session option x11_own: limited|full; never imported or synced; built-in engine only). crates/x-server (channel check, one server per connection, start block), crates/x-launch (app container launcher, unsafe Windows calls), crates/spawn-lock (every program start in the process goes through one lock); PROD asks in the tab; off-switch x_server.stop_up_to in the signed update metadata. Launcher and server tested on Windows 10 1809 over ssh on a stand-in desktop; the app itself was tried with it on 2026-12-26 on visible desktops of Windows 11 and Windows 10 1809 (xterm, xeyes, xclock; Limited on both, Full, PROD, a killed server, a wrong program and a FAT32 drive on Windows 11); not from the .msi, no larger programs. BUG-267 (warning in a low pane) fixed, not seen again yet. 2026-12-26 (gate R2 of the cage, first round): program starts take turns with a time limit and nothing at all off Windows; an automatic reconnect never starts our X server again (note with Reconnect); the warning names frameless windows and a faked Windows sign-in; the off-switch number is a tracked file that only rises and a stop ends running servers; the option shows only with the program beside the app; Windows CI tests of the cage with a stand-in program (passed on Windows 10 1809). 2026-12-26 (gate R2, M9): release-build.yml builds the server from X.Org's pinned sources with our patches (packaging/windows/x-server, docs/release/X_SERVER.md); it is one file beside myxterm.exe in the .zip and the .msi, never in the Store package; the app carries its SHA-256 and starts no other file; the keymaps are in the app. Cage tests passed on Windows 11 26300 and Windows 10 1809. Open: a named reader for security notices."
+notes = "2026-11-30 (review X11_R1): session option x11 + x11_trusted (old x11=true = untrusted; trusted written only when set), editor checkbox + Trusted checkbox (PROD confirm when turned trusted). System OpenSSH: -o ForwardX11=yes -o ForwardX11Trusted=yes|no, DISPLAY from detection in the child env, own ControlPath per X11 mode+display (no untrusted tab on a trusted master), one dim notice line. Built-in engine (crates/ssh/src/x11): x11-req between pty and shell with a random fake MIT-MAGIC-COOKIE-1; untrusted cookie from `xauth generate … untrusted timeout` (absolute xauth path, private temp file, refused without xauth, never upgraded to trusted); trusted cookie parsed from Xauthority (bounded parser, hostname/Wild/loopback matching); inbound gate refuses every server-opened channel on every hop except x11 on the target while the requesting shell lives (also fixes russh's accept-all defaults); setup packet checked (48 bytes max, constant-time cookie) before connecting to the local X server; Unix X socket peer uid check; per-channel caps 64 KiB pre-auth / 4 MiB after (2026-12-02, F-COR-1: after authentication a stalled local X server now stalls the remote X client through the SSH window instead of the channel being closed; 4 MiB is only a backstop); 32 X connections per shell; 20-min untrusted window with one note; grant revoked and X connections cut when the shell ends. Tests: crates/ssh unit (DISPLAY, Xauthority, setup packet, gate, detection) + tests/x11.rs against the in-process server and a fake X server (cookie swap both byte orders, wrong cookies never reach the X server, 7 refused channel types, shell-end revocation, refused x11-req, missing xauth, 200-connection churn) + connect.rs argv/ControlPath tests. 2026-11-30 CI end to end (Linux, ci.yml step \"X11 forwarding end to end\", scripts/ci/x11-e2e-setup.sh): real OpenSSH sshd (X11Forwarding, xauth) + real Xvfb with cookie access control; the built-in engine and the exact system-OpenSSH argv each run xdpyinfo remotely: both modes reach the Xvfb screen, untrusted hides XTEST (SECURITY enforced on Xvfb), trusted shows it. Flood tests: unauthenticated floods never reach the X server, the channel cap holds, an authenticated channel to a stalled X server stalls the X client through the SSH window (2026-12-02, F-COR-1; it used to be cut at its byte cap). 2026-11-30 by hand (docs/testing/LAB_2026-11-30.md): macOS 26 client with XQuartz to an Ubuntu 24.04 server, untrusted, both engines: remote DISPLAY set and a test X client opened a window on the Mac. Not verified: XQuartz, Xorg/XWayland desktops, VcXsrv, X410, WSLg; SECURITY enforcement on those; macOS and Windows clients; the system engine on Windows; an X server that resets when its last client leaves (bare Xvfb without -noreset) drops untrusted cookies; the pane note/editor on screen. 2026-11-30 follow-ups (live test PR #50, review X11_R3): macOS without DISPLAY uses the lowest live user-owned /tmp/.X11-unix/X<n> (probed X0..X63 by name, links never followed, stale sockets skipped) as :n, XAUTHORITY=~/.Xauthority (real home) for system ssh; Start XQuartz offer (note button + palette, open -g); built-in engine notes moved from the overlay over the terminal to a one-line bar under the identity strip with a focusable close button and a palette command; X11_R2 F4 closed (russh drains its priority queue before other messages) with a test that runs the revoke-after-accept path and an in-handler close 20 times. Verified live on macOS 26 + XQuartz 2.8.6 against a local OpenSSH sshd with DISPLAY unset: built-in engine untrusted + trusted and the system-ssh argv both modes reached XQuartz (xdpyinfo vendor The X.Org Foundation). Not verified: the note bar and Start XQuartz on screen. 2026-12-26: MyXterm's own X server for Windows, experimental, off by default (session option x11_own: limited|full; never imported or synced; built-in engine only). crates/x-server (channel check, one server per connection, start block), crates/x-launch (app container launcher, unsafe Windows calls), crates/spawn-lock (every program start in the process goes through one lock); PROD asks in the tab; off-switch x_server.stop_up_to in the signed update metadata. Launcher and server tested on Windows 10 1809 over ssh on a stand-in desktop; the app itself was tried with it on 2026-12-26 on visible desktops of Windows 11 and Windows 10 1809 (xterm, xeyes, xclock; Limited on both, Full, PROD, a killed server, a wrong program and a FAT32 drive on Windows 11); not from the .msi, no larger programs. BUG-267 (warning in a low pane) fixed, not seen again yet. 2026-12-26 (gate R2 of the cage, first round): program starts take turns with a time limit and nothing at all off Windows; an automatic reconnect never starts our X server again (note with Reconnect); the warning names frameless windows and a faked Windows sign-in; the off-switch number is a tracked file that only rises and a stop ends running servers; the option shows only with the program beside the app; Windows CI tests of the cage with a stand-in program (passed on Windows 10 1809). 2026-12-26 (gate R2, M9): release-build.yml builds the server from X.Org's pinned sources with our patches (packaging/windows/x-server, docs/release/X_SERVER.md); it is one file beside myxterm.exe in the .zip, the .msi and (since 2026-12-26) the Store package; the app carries its SHA-256 and starts no other file; the keymaps are in the app. Cage tests passed on Windows 11 26300 and Windows 10 1809. Store package, 2026-12-26 (review X_SERVER_STORE_R1): started from the package's folder the server had the package's identity, so the Store version starts a checked copy from the cache folder with the breakaway policy, and the launcher refuses a process that has an identity; the package's own capability is accepted only for the package MyXterm runs from; the launcher's tests and its self-check pass on Windows 11 26300 unpackaged and from a test-signed package (MinGW build), myxterm.exe itself in a package not tried yet (docs/release/X_SERVER.md); --self-check starts the server and the release job demands it; a real session in the packaged app is not verified. Open: a named reader for security notices."
 acceptance = '''
 1. xclock/xeyes/xterm open through forwarding with both engines on macOS (XQuartz) and Linux (Xvfb in CI); untrusted is the default and a SECURITY-restricted request (e.g. XTEST or a root-window grab) fails untrusted and works trusted. [macos, linux]
 2. Untrusted never silently becomes trusted: without xauth X11 is not forwarded and the pane says why. [all]
@@ -1849,10 +1849,18 @@ id = "SRV-001"
 name = "Built-in servers (TFTP, HTTP; others only if justified), off by default"
 area = "servers"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "M11 T11.4"
+acceptance = '''
+Built 2026-12-26 (crates/net-servers, apps/desktop/src/nettools_serve.rs): TFTP with RFC 2347, 2348, 2349 and 7440, and HTTP
+GET/HEAD with ranges, for one folder on one address. Tried: tftp-hpa, BusyBox, curl and wget against Linux, also between two
+computers and with 5 % packet loss; the tftp of macOS and curl against macOS on its own address. By hand in 1.0.0-rc.11: macOS
+with whole downloads by TFTP on port 69 and HTTP over the network, checksums equal; Windows on loopback.
+Open: no real switch yet; Windows from another computer not tried (its firewall asks first); receiving files only by automatic
+tests; FTP and SSH servers not planned.
+'''
 
 [[feature]]
 id = "MON-001"
@@ -1864,12 +1872,12 @@ test_status = "partial"
 mobaxterm = "both"
 source = "M11 T11.2"
 acceptance = '''
-1. Nothing is sent to a host before Start was pressed for it; a PROD host waits for Start in each tab and after each new connection.
+1. The Linux host in front is asked by itself (owner, 2026-12-26); nothing is sent to it when its session says no, after Stop, or on PROD when Settings or a policy says so.
 2. Another tab in front, a minimized window, or neither the panel nor the figures in the status bar shown: the host is asked nothing.
 3. Figures are never drawn for another host than the one named in the panel's head or beside them in the status bar, and those in the status bar are never older than the last change of tab.
 4. A device that isn't a Linux host is told apart and not asked again by itself.
 '''
-notes = "2026-12-25: crates/monitor (one long-lived read-only shell command that answers questions, parsers for /proc and df) and the Monitor side of the panel under the session tree (apps/desktop/src/monitor.rs, sidebar_monitor.rs): CPU, load, memory, swap, network, uptime, disks, busiest processes of the front SSH tab's Linux host. Built-in engine only; asks only while shown; consent per saved session, per connection for PROD. The command ran against Rocky Linux and Alpine, Debian, fish and tcsh containers; the panel was tried on Windows 11 with a Linux host (figures as in free, df and uptime; nothing asked while hidden); the Linux build is not verified. Disks or processes that can't be read are left out and the rest goes on; tabs on one connection share one monitor. Not done: closing the monitor's channel when the server refuses another one, tests against the SSH test server, a fuzz target. A button in the status bar of SSH tabs opens the panel (sidebar_monitor::tests::the_status_bar_opens_the_monitor_and_asks_nothing). Figures in the status bar (setting monitor_bar, on by default, shown after Start; crates/monitor/src/brief.rs decides what may be shown, apps/desktop/src/status_monitor.rs draws): CPU, memory, fullest disk, network, for hosts the panel's rules allow; tests in status_monitor_tests.rs, cost in benchmarks/results/2026-12-25-monitor-bar, docs/user/HOST_MONITOR.md. Not in detached windows and not for container tabs. The figures were compared with top and df on Windows 11 with a Linux host."
+notes = "2026-12-25: crates/monitor (one long-lived read-only shell command that answers questions, parsers for /proc and df) and the Monitor side of the panel under the session tree (apps/desktop/src/monitor.rs, sidebar_monitor.rs): CPU, load, memory, swap, network, uptime, disks, busiest processes of the front SSH tab's Linux host. Built-in engine only; asks only while shown. Since 2026-12-26 without Start; each SSH session has a switch (ssh.no_monitor), which Stop sets. The command ran against Rocky Linux and Alpine, Debian, fish and tcsh containers; the panel was tried on Windows 11 with a Linux host (figures as in free, df and uptime; nothing asked while hidden); the Linux build is not verified. Disks or processes that can't be read are left out and the rest goes on; tabs on one connection share one monitor. Not done: closing the monitor's channel when the server refuses another one, tests against the SSH test server, a fuzz target. A button in the status bar of SSH tabs opens the panel (sidebar_monitor::tests::the_status_bar_opens_the_monitor). Figures in the status bar (setting monitor_bar, on by default; crates/monitor/src/brief.rs decides what may be shown, apps/desktop/src/status_monitor.rs draws): CPU, memory, fullest disk, network, for hosts the panel's rules allow; tests in status_monitor_tests.rs, cost in benchmarks/results/2026-12-25-monitor-bar, docs/user/HOST_MONITOR.md. Not in detached windows and not for container tabs. The figures were compared with top and df on Windows 11 with a Linux host."
 
 [[feature]]
 id = "INC-001"
@@ -2273,7 +2281,7 @@ status = "partial"
 test_status = "partial"
 mobaxterm = "both"
 source = "GitHub issue #360; https://mobaxterm.mobatek.net/download-home-edition.html"
-notes = "MobaXterm Tools menu: CMD / PowerShell as admin (8.0, 21.0). Customizer can disable it (24.3). 2026-12-18 (Windows, ADR-0015 decision B, amendment 2; 0.1.4): \"Open as administrator\" (local tab menu) and \"New terminal as administrator\" (New-tab menus) start myxterm-admin-shell.exe with the runas verb on a user gesture only, off the UI thread, never retried. It is a separate elevated window with a terminal view and ConPTY only. The shells come from a fixed list resolved from System32 and Program Files (never PATH) and start without profile code (-NoProfile, cmd /D). It refuses unless elevated and unless its own folder and the shell's folder pass the folder ACL check (also run before the launch). The window shows the ADMIN plate, the account, a dash-dot frame and ADMIN in the title, and uses strict paste. It follows light, dark and high contrast. MSI only: the zip and MSIX never carry it, and portable, zip and Scoop installs get an explanation. tests/deps.rs bans sessions, vault, network and profile crates. Known limitations: English only; per-user fonts can supply fallback glyphs; PowerShell module auto-load from the user's module folder. macOS/Linux sudo-aware part not done (no menu entry there). Windows runtime NOT verified by hand (lab tests T14-T17 pending)."
+notes = "MobaXterm Tools menu: CMD / PowerShell as admin (8.0, 21.0). Customizer can disable it (24.3). 2026-12-18 (Windows, ADR-0015 decision B, amendment 2; 0.1.4): \"Open as administrator\" (local tab menu) and \"New terminal as administrator\" (New-tab menus) start myxterm-admin-shell.exe with the runas verb on a user gesture only, off the UI thread, never retried. It is a separate elevated window with a terminal view and ConPTY only. The shells come from a fixed list resolved from System32 and Program Files (never PATH) and start without profile code (-NoProfile, cmd /D). It refuses unless elevated and unless its own folder and the shell's folder pass the folder ACL check (also run before the launch). The window shows the ADMIN plate, the account, a dash-dot frame and ADMIN in the title, and uses strict paste. It follows light, dark and high contrast. In the MSI and, since 1.0.0, in the Microsoft Store package (ADR-0015 amendment 4; CI starts it there): the zip never carries it, and portable, zip and Scoop installs get an explanation. tests/deps.rs bans sessions, vault, network and profile crates. Known limitations: English only; per-user fonts can supply fallback glyphs; PowerShell module auto-load from the user's module folder. macOS/Linux sudo-aware part not done (no menu entry there). By hand on Windows 11: the Store package on 2026-12-26 (yes, no, standard user, real writes). Not tried: another account at the prompt, Administrator protection."
 acceptance = '''
 1. On an MSI install, both menu rows open the matching shell elevated in its own window after the consent prompt; No shows a calm note and nothing is retried. [windows; by hand]
 2. Portable, zip and Scoop copies grey the rows with the reason; the Store package says not yet; macOS and Linux show no row. [all]
@@ -2520,7 +2528,7 @@ status = "planned"
 test_status = "none"
 mobaxterm = "both"
 source = "https://blog.mobatek.net/post/configure-shared-sessions/"
-notes = "MobaXterm shared sessions back ends: shared folder, HTTP(S), FTP(S), SSH/SFTP; auto-refresh + green refresh icon (docs §5.5, 23.1). We drop FTP."
+notes = "MobaXterm shared sessions back ends: shared folder, HTTP(S), FTP(S), SSH/SFTP; auto-refresh + green refresh icon (docs §5.5, 23.1). We drop FTP. 2026-12-26: the shared folder, signed, is TEAM-001; read-only sources over HTTPS and SFTP stay open here."
 
 [[feature]]
 id = "SESS-109"
@@ -2718,22 +2726,38 @@ id = "TOOL-101"
 name = "LAN host discovery and TCP port scanner (rate-limited, MAC-vendor lookup, policy-disableable)"
 area = "toolbox"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/download-home-edition.html"
 notes = "MobaXterm network scanner + ports scanner (7.0), MAC vendor lookup (26.0); Pro Customizer can disable both."
+acceptance = '''
+Built 2026-12-26: Network tools > Network scan (crates/nettools/src/scan.rs, crates/name-of,
+apps/desktop/src/nettools_scan.rs): up to 4096 IPv4 addresses and 32 TCP ports by whole TCP connections, ping and the ARP
+table; names by reverse DNS; hardware addresses with a list of ten makers; open as SSH, Telnet, RDP, VNC or web; CSV.
+Tried in the lab: from Linux on the same network (names, hardware addresses, five computers in 2.8 s) and from macOS
+through a routed connection.
+Open: not tried by hand on Windows; the full IEEE register of makers and IPv6 are left out; no policy switch yet.
+'''
 
 [[feature]]
 id = "TOOL-102"
 name = "Packet capture launcher (tcpdump/dumpcap/pktmon) to pcapng, local and remote over SSH"
 area = "toolbox"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 mobaxterm = "both"
 source = "https://mobaxterm.mobatek.net/documentation.html#2_3"
 notes = "MobaXterm TCPCapture (docs §2.3, 11.1, 21.0). Requires capture privileges (Npcap on Windows, BPF on macOS)."
+acceptance = '''
+Built 2026-12-26: Network tools > Packet capture (crates/nettools/src/capture.rs, apps/desktop/src/nettools_capture.rs):
+starts the dumpcap or tcpdump that is there, with checked arguments, and writes a pcap file of at most 1 GB and 60 minutes; on
+this computer, or on a host over the connection of its SSH tab. No driver is installed and no right is taken; what is missing is said.
+Tried in the lab: Linux on itself, and from macOS over MyXterm's own SSH engine on a Linux host: cards, no rights, sudo without a
+password, sudo that allows only tcpdump, filter, time limit, stop, unknown card, lost connection (nothing stays behind).
+Open: the page not tried by hand; Windows and macOS with ChmodBPF not tried; pktmon and pcapng are left out.
+'''
 
 [[feature]]
 id = "TOOL-103"
@@ -2834,10 +2858,10 @@ id = "SESS-110"
 name = "Dynamic inventory folders: read-only folder generated on demand from a command or file (CMDB/NetBox/Ansible), schema-validated"
 area = "sessions"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "in_progress"
+test_status = "partial"
 source = "docs/research/COMPETITIVE_ANALYSIS.md; T1.5"
-notes = "Royal TSX gap 2026-11-28: also accept RoyalJSON-shaped script output (same schema validation; secrets in the output are refused, never stored)"
+notes = "Royal TSX gap 2026-11-28: also accept RoyalJSON-shaped script output (same schema validation; secrets in the output are refused, never stored). 2026-12-26: the devices of this computer's Tailscale network (palette), to connect to or save as a session (crates/tailnet, `tailscale status --json`). Read on macOS; the page tried by hand on Linux with a saved answer, not on macOS and Windows. Not done: folders filled by a command or a file."
 
 [[feature]]
 id = "AUTO-101"
@@ -2911,9 +2935,10 @@ id = "TERM-113"
 name = "tmux control-mode integration: tmux windows/panes as native tabs and splits with per-pane identity"
 area = "terminal"
 tier = "P1"
-status = "planned"
-test_status = "none"
+status = "in_progress"
+test_status = "partial"
 source = "docs/research/COMPETITIVE_ANALYSIS.md; T1.5"
+notes = "2026-12-26: crates/tmux (protocol, layouts, pictures; fuzz targets), crates/tmux-tabs (the connection), tmux_tabs.rs in the app; REG-280..289. Tried against tmux 3.2a and 3.8 on Linux over SSH (tests, whole workspace drawn off screen). Needs tmux 3.2 on the host and the built-in SSH engine. Tried by hand 2026-12-27 from Windows (3.2a) and Linux (3.2a, 3.8), not from macOS. Not done: moving panes between tabs, tmux on the own computer."
 
 [[feature]]
 id = "TERM-114"
@@ -3034,7 +3059,7 @@ tier = "P1"
 status = "in_progress"
 test_status = "partial"
 source = "docs/research/COMPETITIVE_ANALYSIS.md; T1.5"
-notes = "2026-12-25: crates/containers (commands, parser, IDs; tried against podman 5.8 on a lab Linux host) and a shell in a docker or podman container of an SSH host in a tab of its own, with host › container in the strip, titles, logs and questions. Not done: Kubernetes, containers of this computer. Tried in the app on Windows 11 (list, shell, logs, Stop, Start), not against docker."
+notes = "2026-12-25: crates/containers (commands, parser, IDs; tried against podman 5.8 on a lab Linux host) and a shell in a docker or podman container of an SSH host in a tab of its own, with host › container in the strip, titles, logs and questions. Tried in the app on Windows 11 (list, shell, logs, Stop, Start), not against docker. 2026-12-26: a shell and the log of a Kubernetes pod's container, through kubectl of the SSH host or of this computer with a chosen context; the tab names the context, and only the picked pod (UID) is entered. The commands were tried against k3s 1.37; tried by hand with k3s through SSH from Windows and Linux. Not done: containers of this computer."
 
 # ---------- Added by ARCH-001 (requirements review, 2026-11-27) ----------
 
@@ -3534,10 +3559,10 @@ id = "PROTO-105"
 name = "RDP display handling: dynamic resolution on resize, DPI scaling, \"use all monitors\" / selected monitors, full-screen per monitor"
 area = "protocols"
 tier = "P1"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 source = "docs/research/USER_WANTS_2026-11-30.md"
-notes = "User research 2026-11-30: Top RDP complaint across Remmina (28 upvotes/93 notes) and mRemoteNG (#192, #1427, #1546, #321)"
+notes = "User research 2026-11-30: Top RDP complaint across Remmina (28 upvotes/93 notes) and mRemoteNG (#192, #1427, #1546, #321) 2026-12-26: one desktop on several monitors built (docs/user/RDP_MONITORS.md): layout rules in crates/rdp/src/monitors.rs, monitor positions in crates/displays, one full-screen window per monitor in apps/desktop/src/rdp_view/monitors.rs, choice per session (this window, all, selected; never synced), sent through Display Control only. Against a real Windows Server 2022 20348 through its gateway, with the engine and without a window (engines/rdp-engine/tests/real_gateway.rs several_monitors): two and three monitors, negative positions, 150 %. Window tests with simulated monitors. 1.0.0-rc.6 on Windows 11 24H2 in an RDP session with two monitors of 1280x800 at 100 %, through the gateway to the same server: opening by button and by the session's choice, strips, click, typing, menu, drag across, closing one window, Back to one window, a monitor taken away, Disconnect. NOT VERIFIED: macOS, physical monitors, mixed scales, xrdp and other servers, the cost of redrawing all windows. Not built: Linux (X11 gives GPUI one display, Wayland places no windows), the system client."
 acceptance = '''
 1. Resize sends a display-control update without reconnect (server permitting) and falls back to smart-sizing. [all]
 2. Correct scale on 100/150/200 % monitors. [all]
@@ -3549,10 +3574,10 @@ id = "PROTO-106"
 name = "RD Gateway (MS-TSGU) and RDP-over-SSH-jump in the tab"
 area = "protocols"
 tier = "P1"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 source = "docs/research/USER_WANTS_2026-11-30.md"
-notes = "User research 2026-11-30: mRemoteNG #420 34/84 comments; Remmina #3457; corporate RDP often requires a gateway. 2026-12-25: not built. ironrdp-mstsgu 0.1.0, the only version that fits the pinned IronRDP crates, opens its own TLS connection and doesn't check the gateway's certificate the way acceptance 2 needs; the plan is to write the WebSocket transport on MyXterm's own TLS"
+notes = "User research 2026-11-30: mRemoteNG #420 34/84 comments; Remmina #3457; corporate RDP often requires a gateway. 2026-12-26: built for the tab over WebSocket with NTLM (engines/rdp-engine/src/gateway.rs and gateway/, crates/sessions/src/gateway.rs, apps/desktop/src/rdp_view/gateway.rs; docs/user/RDP_GATEWAY.md): own password or the same as the computer's, its certificate checked and pinned apart, trust in the computer kept per gateway, consent message, idle limit and redirection policy honoured, import from .rdp, .rdg, mRemoteNG and Remmina. Review docs/reviews/security/RD_GATEWAY_CODE_R1.md: M1 and S1 to S6 done. 2026-12-26 run against a real gateway (Windows Server 2022 20348, local accounts, engines/rdp-engine/tests/real_gateway.rs, from macOS without a window): sign-in with NTLM and raw NTLM under Negotiate, 10 minutes, reconnect, wrong password, changed certificate, policies, consent, limits. 1.0.0-rc.6 in its window on Windows 11: fields, both sign-in cards, both certificate cards, a wrong password, a computer the policy refuses (Windows loses the reason behind a reset, so the card names the step). NOT VERIFIED: domain accounts, other Windows versions, a proxy or farm. Doesn't work: gateways that need Kerberos, a smart card, Entra ID or MFA, RPC over HTTP, HTTP with two connections, a proxy before the gateway. RDP over an SSH jump in the tab: not built (an SSH tunnel opens the system app)"
 acceptance = '''
 1. Gateway credentials via the auth broker (same-as-RDP option). [all]
 2. Gateway certificate checked like any TLS (changed = hard stop). [all]
@@ -3730,17 +3755,17 @@ tier = "P2"
 status = "in_progress"
 test_status = "partial"
 source = "ROADMAP.md (2026-12-07)"
-notes = "2026-12-25: list, log, start, stop and restart of an SSH host's docker and podman containers (palette). Not done: Kubernetes, port forwarding, containers of this computer. Containers and pods are listed per explicit host or cluster identity; nothing is inferred from prompt text."
+notes = "2026-12-25: list, log, start, stop and restart of an SSH host's docker and podman containers (palette). 2026-12-26: Kubernetes contexts, namespaces, pods with containers and state, logs, delete and restart of a pod behind a question; clusters can be marked PROD. The commands were tried against k3s 1.37; tried by hand with k3s through SSH from Windows and Linux. Not done: port forwarding, containers of this computer. Containers and pods are listed per explicit host or cluster identity; nothing is inferred from prompt text."
 
 [[feature]]
 id = "VIRT-001"
 name = "Hypervisor consoles and inventory: Proxmox, Hyper-V, VMware"
 area = "containers"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "in_progress"
+test_status = "partial"
 source = "ROADMAP.md (2026-12-07)"
-notes = "Planned, no date. Inventory and consoles through each platform's own API or console protocol."
+notes = "Not in 1.0.0: no way in from the program, because nobody has tried it by hand with a real token (taken out: palette row, shortcut, help page, now docs/later/PROXMOX.md). 2026-12-26: Proxmox VE: nodes, virtual machines and containers with state and address, start, shut down and stop behind a question, a session to one (crates/virt, API token in the keychain, certificate pinned by fingerprint). The crate was tried against Proxmox VE 9.3; not yet tried by hand in the app. The screen of a virtual machine in a VNC tab through the same API connection. Not done: the console of a container (Proxmox leaves a program behind that keeps its port), Hyper-V, VMware."
 
 [[feature]]
 id = "DB-001"
@@ -3815,10 +3840,20 @@ id = "TEAM-001"
 name = "Team connection sharing: shared session folders without sharing secrets"
 area = "teams"
 tier = "P2"
-status = "planned"
-test_status = "none"
+status = "partial"
+test_status = "partial"
 source = "ROADMAP.md (2026-12-07)"
-notes = "Planned, no date. Over storage the team owns (see SESS-108, SYNC-001); free like every other feature."
+notes = "2026-12-27 (partial; built and tested on macOS with automated tests only, REG-290 to REG-299): Settings > Teams, off by default: sessions through a folder the team owns, as signed readable files (crates/team, ADR-0020, docs/user/TEAM_FOLDERS.md). Owners sign the list of people, editors sign sessions; a new session and one that leads elsewhere ask before they connect. Three independent reviews of design and code; every must of them is built and was undone once to see a test fail. Open: forwards, proxies, gateways, tunnels, FTP, S3, portable mode. Tried by hand on Windows and Linux with a local folder. Not verified: Samba, a git server, Dropbox, OneDrive, Nextcloud, macOS by hand."
+acceptance = '''
+1. Off by default; nothing is published before a button is pressed. [all]
+2. No password, key, credential, code, command or forward gets into a team's files (a test sets every field and looks for it). [all]
+3. Without a key nobody can change a session or the list of people; an old file put back is noticed. [all]
+4. A new session, and one whose host, port, jump host or type changed, connects by no way before the person has answered. [all]
+5. After a new place is taken, saved sign-in, agent and X11 forwarding, commands and forwards of that session are off. [all]
+6. PROD comes as PROD and can't be taken off. AI agents get no session of a team nobody has checked. [all]
+7. Nothing runs while no team is set up; with one, no timer, and an unchanged folder writes nothing. [all]
+8. Tried by two people with Samba, a git server, Dropbox, OneDrive and Nextcloud. [all]
+'''
 
 [[feature]]
 id = "ENT-103"

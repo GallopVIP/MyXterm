@@ -64,18 +64,24 @@ pub struct CredInfo {
     pub label: String,
     pub username: Option<String>,
     pub require_presence: bool,
+    /// Imported and not accepted by a server yet (VAULT-103).
+    pub imported: bool,
     pub external: bool,
 }
 
 /// Reads a session's credential row and keychain-record details (never the secret). The details come from
 /// [`crate::vault_io::cached`]: the view reads them off the UI thread before it builds a plan (BUG-019).
 fn cred_info_in(store: &crate::credentials_view::Store, id: &str) -> Option<CredInfo> {
-    let row = store.get(id)?.clone();
+    let row = store
+        .get(id)
+        .filter(|r| r.kind == myxterm_vault::Kind::Password)?
+        .clone();
     let details = crate::vault_io::cached(id);
     Some(CredInfo {
         label: row.label,
         username: details.as_ref().and_then(|d| d.username.clone()),
         require_presence: row.require_presence,
+        imported: row.imported.is_some(),
         external: row.provider.is_some() || details.and_then(|d| d.source).is_some(),
     })
 }
@@ -112,7 +118,15 @@ fn resolve_inner(
     if e.ssh.engine != Engine::Builtin {
         return Err(Exclusion::SystemEngine);
     }
+    // A run connects straight to the address: on the direct route it may belong to another machine, which would get the
+    // password and the command (GHSA-46cm-f6wh-mw2h).
+    if e.ssh.proxy.is_some() || !e.ssh.proxy_command.is_empty() {
+        return Err(Exclusion::Invalid(
+            tr!("it connects through a proxy, which a run can't use yet").into(),
+        ));
+    }
     connect::asks_each_time(e).map_err(Exclusion::NeedsSignIn)?;
+    connect::team_settled(e).map_err(Exclusion::Invalid)?;
     let mut target = connect::from_entry(e).map_err(Exclusion::Invalid)?;
     if target.user.is_none() {
         target.user = cred.and_then(|c| c.username.clone());
@@ -145,6 +159,12 @@ fn resolve_inner(
             Some(c) if c.external => {
                 return Err(Exclusion::NeedsSignIn(tr!(
                     "\"{label}\" comes from a password manager, not used in runs yet",
+                    label = c.label
+                )));
+            }
+            Some(c) if c.imported => {
+                return Err(Exclusion::NeedsSignIn(tr!(
+                    "\"{label}\" was imported and hasn't been used yet: sign in with it once in a tab",
                     label = c.label
                 )));
             }
@@ -191,6 +211,7 @@ fn resolve_inner(
         endpoint,
         jumps,
         auth,
+        certificates: t.hop.certificate_files.clone(),
     })
 }
 
@@ -221,7 +242,30 @@ pub fn resolve_all(
 
 /// Stored passwords for a run: the same release rules as a terminal sign-in (scope, rejected marks), plus the user
 /// name check. Runs on the blocking pool.
-pub struct RunSecrets;
+///
+/// Only while a session of the run still leads to that host and names that login: a run can take minutes.
+#[derive(Default)]
+pub struct RunSecrets(Vec<(String, String, myxterm_sshterm::broker::Still)>);
+
+impl RunSecrets {
+    /// For the sessions the run was planned from.
+    pub fn of(ids: &[String], sessions: &[Entry]) -> RunSecrets {
+        let ids: std::collections::HashSet<&str> = ids.iter().map(String::as_str).collect();
+        let named = |e: &Entry| {
+            let login = e.credential.clone()?;
+            let still = crate::place::still(e, &login);
+            Some((login, e.host.trim().to_string(), still))
+        };
+        let mine = sessions.iter().filter(|e| ids.contains(e.id.as_str()));
+        RunSecrets(mine.filter_map(named).collect())
+    }
+
+    fn still_named(&self, login: &str, host: &str) -> bool {
+        self.0
+            .iter()
+            .any(|(l, h, still)| l == login && h.eq_ignore_ascii_case(host) && still.holds())
+    }
+}
 
 impl myxterm_runon::Secrets for RunSecrets {
     fn password(
@@ -232,13 +276,16 @@ impl myxterm_runon::Secrets for RunSecrets {
         prod: bool,
     ) -> Option<myxterm_ssh::Secret> {
         let to = myxterm_vault::Destination {
+            user: Some(user),
             host,
             encrypted: true,
             prod,
             exact_scope: false,
+            confirmed: false,
         };
-        let rel = crate::ssh_tab::release_to(credential, &to).ok()?;
-        if rel.username.as_deref().is_some_and(|u| u != user) {
+        let rel = crate::ssh_tab::release_to(credential, &Default::default(), &to).ok()?;
+        // Once the store has answered: that can take as long as its own question to the user.
+        if !self.still_named(credential, host) {
             return None;
         }
         std::str::from_utf8(rel.secret.expose())
@@ -279,12 +326,15 @@ mod tests {
     fn a_run_gets_no_saved_password_for_a_replaced_host_key() {
         use myxterm_runon::Secrets as _;
         const HOST: &str = "replaced-run-on.lab.example";
-        assert!(!RunSecrets.host_key_replaced(HOST, 2222));
+        assert!(!RunSecrets::default().host_key_replaced(HOST, 2222));
         assert!(myxterm_sshterm::replaced::note(HOST, 2222));
-        assert!(RunSecrets.host_key_replaced(HOST, 2222));
-        assert!(!RunSecrets.host_key_replaced(HOST, 22), "another key");
+        assert!(RunSecrets::default().host_key_replaced(HOST, 2222));
+        assert!(
+            !RunSecrets::default().host_key_replaced(HOST, 22),
+            "another key"
+        );
         myxterm_sshterm::replaced::withdraw(HOST, 2222);
-        assert!(!RunSecrets.host_key_replaced(HOST, 2222));
+        assert!(!RunSecrets::default().host_key_replaced(HOST, 2222));
     }
 
     fn entry(id: &str) -> Entry {
@@ -338,6 +388,30 @@ mod tests {
         ));
     }
 
+    /// GHSA-46cm-f6wh-mw2h case 5: a run connects straight to the address, so a session behind a proxy would reach (and
+    /// run the command on) whatever has that address on the direct route.
+    #[test]
+    fn a_session_behind_a_proxy_never_runs_on_the_direct_route() {
+        let mut e = entry("a");
+        e.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
+        assert!(
+            matches!(run(&e, &agent(), None), Err(Exclusion::Invalid(_))),
+            "the run would connect without the proxy"
+        );
+        let mut e = entry("a");
+        e.ssh.proxy = Some(myxterm_sessions::Proxy {
+            kind: myxterm_sessions::ProxyKind::Socks5,
+            host: "proxy.example".into(),
+            port: 1080,
+            username: None,
+            credential: None,
+        });
+        assert!(matches!(
+            run(&e, &agent(), None),
+            Err(Exclusion::Invalid(_))
+        ));
+    }
+
     #[test]
     fn one_method_is_chosen_and_sign_in_hosts_are_excluded() {
         let r = run(&entry("a"), &agent(), None).unwrap();
@@ -372,6 +446,7 @@ mod tests {
             label: "ops pw".into(),
             username: Some("ops".into()),
             require_presence: false,
+            imported: false,
             external: false,
         };
         assert_eq!(
@@ -384,6 +459,7 @@ mod tests {
         for bad in [
             CredInfo {
                 require_presence: true,
+                imported: false,
                 ..info.clone()
             },
             CredInfo {
@@ -421,6 +497,7 @@ mod tests {
             label: "x".into(),
             username: None,
             require_presence: false,
+            imported: false,
             external: false,
         };
         assert!(

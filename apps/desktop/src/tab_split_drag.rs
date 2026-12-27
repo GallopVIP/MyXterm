@@ -48,11 +48,13 @@ fn side_at(x: f32, y: f32, w: f32, h: f32, two: bool) -> Side {
 
 /// A tab being dragged.
 pub(crate) struct TabDrag {
-    key: u64,
+    pub(super) key: u64,
     /// The pane under the pointer (its tab, its place) and the side the tab would go to.
     over: Option<(u64, usize, Side)>,
     /// The other tab the pointer rests on, and the timer that shows it.
     spring: Option<(u64, Task<()>)>,
+    /// The pointer is outside the window: letting go moves the tab out (tab_drag_out.rs).
+    pub(super) away: bool,
 }
 
 impl Workspace {
@@ -61,6 +63,7 @@ impl Workspace {
             key,
             over: None,
             spring: None,
+            away: false,
         });
         cx.notify();
     }
@@ -83,6 +86,10 @@ impl Workspace {
             return None;
         };
         if si == di || self.strip_of(si) != self.strip_of(di) {
+            return None;
+        }
+        // tmux places the panes of its windows.
+        if s.tmux.is_some() || d.tmux.is_some() {
             return None;
         }
         let n = s.panes.len() + d.panes.len();

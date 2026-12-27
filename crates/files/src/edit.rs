@@ -22,6 +22,7 @@
 //! carried over to the new one (a replace is a new inode).
 
 use super::*;
+use crate::root::{AsRoot, Lost, only_roots_folders};
 
 /// Largest file [`crate::Files::download_edit`] copies: larger ones are refused ("download it instead"), by the size
 /// the server reports when the file is opened and by the bytes that actually arrive.
@@ -64,6 +65,9 @@ pub enum EditQuestionKind {
         from: (Option<u32>, Option<u32>),
         to: (Option<u32>, Option<u32>),
     },
+    /// Files as root only: the new file wouldn't have everything the old one has, or nobody can tell
+    /// ([`Lost::Unknown`]).
+    AttributesLost { lost: Vec<Lost> },
 }
 
 /// An answer to [`crate::Event::EditQuestion`] ([`crate::Files::answer_edit`]).
@@ -92,6 +96,7 @@ pub(crate) enum EditShown {
     Missing,
     Retargeted,
     Owner(Owner, Owner),
+    Lost(Vec<Lost>),
 }
 
 /// What the user allowed so far for one edit upload. Each covers exactly the state the question showed.
@@ -103,6 +108,8 @@ pub(crate) struct EditApprovals {
     recreate: bool,
     /// Accept this owner change (from, to).
     owner: Option<(Owner, Owner)>,
+    /// Accept that the new file hasn't got these.
+    lost: Option<Vec<Lost>>,
 }
 
 impl EditApprovals {
@@ -112,6 +119,7 @@ impl EditApprovals {
             EditShown::Changed(sig) => self.replace = Some(sig.clone()),
             EditShown::Missing => self.recreate = true,
             EditShown::Owner(from, to) => self.owner = Some((*from, *to)),
+            EditShown::Lost(lost) => self.lost = Some(lost.clone()),
             EditShown::Retargeted => return false,
         }
         true
@@ -131,7 +139,7 @@ pub(crate) fn edit_capable(caps: Caps) -> Result<(), Stop> {
         Ok(())
     } else {
         Err(Stop::Failed(
-            "editing a remote file needs SFTP: this connection (FTP or SCP) can't replace a file with a checked \
+            "editing a remote file needs SFTP: this connection (FTP, SCP or S3) can't replace a file with a checked \
              rename, so a save could lose someone else's change; download the file instead"
                 .into(),
         ))
@@ -169,6 +177,9 @@ pub(crate) async fn download_edit<F: RemoteFs>(
         .canonicalize(remote)
         .await
         .map_err(|e| format!("{remote}: {e}"))?;
+    if let Some(root) = fs.as_root() {
+        only_roots_folders(fs, &canon, root.uid).await?;
+    }
     let meta = fs
         .lstat(&canon)
         .await
@@ -242,12 +253,7 @@ pub(crate) async fn download_edit<F: RemoteFs>(
         }
         let ours = hex(&hasher.finalize());
         // The server's own hash of the file, where it can compute one.
-        let verified = match hash_remote(ctx, &canon, total, id).await? {
-            Ok(theirs) => judge(ours.clone(), Ok(theirs))?,
-            Err(NoHash::Unavailable(reason) | NoHash::ThisFile(reason)) => Verified::Size {
-                checksum_unavailable: Some(reason),
-            },
-        };
+        let verified = check(ctx, &ours, &canon, total, id).await?;
         Ok((ours, verified))
     }
     .await;
@@ -265,11 +271,13 @@ pub(crate) async fn download_edit<F: RemoteFs>(
         }
     };
     Ok(Done {
+        continued: None,
+        changed: false,
         at: local_file.display().to_string(),
         bytes: total,
         verified,
         commit: Commit::Local,
-        source: (total, meta.mtime),
+        source: Seen::new(total, meta.mtime),
         edit: Some(EditBaseline {
             path: canon,
             size: total,
@@ -343,6 +351,75 @@ async fn remote_sha256<F: RemoteFs>(
         return Ok(None);
     }
     Ok(Some(hex(&h.finalize())))
+}
+
+/// Compares the hash of what we have with the remote file. As root no command can hash it: it is read back, and a file
+/// that can't be is not trusted.
+async fn check<F: RemoteFs>(
+    ctx: &Ctx<'_, F>,
+    ours: &str,
+    path: &str,
+    size: u64,
+    id: u64,
+) -> Result<Verified, Stop> {
+    if ctx.fs.as_root().is_none() {
+        return verify_checksum(ctx, Some(ours.to_string()), path, size, id).await;
+    }
+    match remote_sha256(ctx, path, size, id).await? {
+        Some(theirs) => judge(ours.to_string(), Ok(theirs)),
+        None => Err(format!("couldn't read {path} back to check it").into()),
+    }
+}
+
+/// Owner, group and mode bits, when the server names all three.
+fn identity(m: &Meta) -> Option<(u32, u32, u32)> {
+    Some((m.uid?, m.gid?, m.permissions? & 0o7777))
+}
+
+/// As root: the finished temporary file `part` gets what only the keeper can carry over, and must then have the owner,
+/// group and mode of `old`, the file it replaces (R1 M1). What it still lacks is asked about, before anything is
+/// replaced.
+#[allow(clippy::too_many_arguments)]
+async fn as_the_old_one<F: RemoteFs>(
+    ctx: &Ctx<'_, F>,
+    root: &AsRoot,
+    old: &Meta,
+    target: &str,
+    part: &str,
+    approvals: &EditApprovals,
+    id: u64,
+    name: &str,
+) -> Result<Meta, Stop> {
+    let lost = root.keep(target, part).await;
+    let m = ctx.fs.lstat(part).await.map_err(|e| e.to_string())?;
+    if !m.is_regular() || identity(old).is_none() || identity(&m) != identity(old) {
+        return Err(format!(
+            "the new file didn't get the owner, group and permissions of {target}; nothing was replaced"
+        )
+        .into());
+    }
+    if lost.is_empty() {
+        return Ok(m);
+    }
+    if approvals.lost.as_ref() == Some(&lost) {
+        if !root.keeps() {
+            root.accepted(target);
+        }
+        return Ok(m);
+    }
+    let what: Vec<&str> = (lost.iter())
+        .map(|l| match l {
+            Lost::Attributes => "extended attributes",
+            Lost::Acl => "the access list (ACL)",
+            Lost::Label => "the SELinux label",
+            Lost::Links => "its other names (hard links), which keep the old content",
+            Lost::Unknown => "maybe an access list (ACL) or a label: this server can't tell",
+        })
+        .collect();
+    let detail = format!("replacing {target} would lose {}", what.join(", "));
+    let kind = EditQuestionKind::AttributesLost { lost: lost.clone() };
+    let shown = EditShown::Lost(lost);
+    Err(ask(ctx, id, name, target, kind, shown, detail))
 }
 
 /// What is at `baseline.path` now, compared with the baseline: by kind, canonical path, size, time and SHA-256.
@@ -421,7 +498,7 @@ type Landing = Option<Meta>;
 
 /// Applies the user's approvals to a verdict: where the upload may land, or the question to ask (sent here, then the
 /// transfer parks).
-fn admit<F>(
+fn admit<F: RemoteFs>(
     ctx: &Ctx<'_, F>,
     id: u64,
     name: &str,
@@ -429,10 +506,12 @@ fn admit<F>(
     approvals: &EditApprovals,
     verdict: Verdict,
 ) -> Result<Landing, Stop> {
+    let as_root = ctx.fs.as_root().is_some();
     let (kind, shown, detail) = match verdict {
         Verdict::Same(m) => return Ok(Some(m)),
         Verdict::Changed(sig, m) if approvals.replace.as_ref() == Some(&sig) => return Ok(Some(m)),
-        Verdict::Missing if approvals.recreate => return Ok(None),
+        // Root makes no new files here.
+        Verdict::Missing if approvals.recreate && !as_root => return Ok(None),
         Verdict::Changed(sig, _) => (
             EditQuestionKind::Changed {
                 size: sig.size,
@@ -468,6 +547,7 @@ fn ask<F>(
     shown: EditShown,
     detail: String,
 ) -> Stop {
+    ctx.control.set_asked(id, true);
     (ctx.notify)(Event::EditQuestion {
         id,
         name: name.to_string(),
@@ -568,6 +648,9 @@ pub(crate) async fn upload_edit<F: RemoteFs>(
 ) -> Result<Done, Stop> {
     let fs = ctx.fs;
     edit_capable(fs.caps())?;
+    if let Some(root) = fs.as_root() {
+        only_roots_folders(fs, &baseline.path, root.uid).await?;
+    }
     // Before anything is written: is the server's file still the one that was opened?
     let landing = admit(
         ctx,
@@ -603,7 +686,11 @@ async fn upload_snapshot<F: RemoteFs>(
         .and_then(|m| m.permissions)
         .or(baseline.permissions)
         .map(|p| p & 0o7777);
-    let owner = baseline.uid.zip(baseline.gid);
+    let owner = match (&landing, fs.as_root()) {
+        // As it is now: somebody may have given the file to another owner since it was opened.
+        (Some(m), Some(_)) => m.uid.zip(m.gid),
+        _ => baseline.uid.zip(baseline.gid),
+    };
     let mut src = tokio::fs::File::open(&snapshot.path)
         .await
         .map_err(|e| e.to_string())?;
@@ -629,7 +716,7 @@ async fn upload_snapshot<F: RemoteFs>(
             .await
             .map_err(|e| e.to_string())?;
         // Our own file's attributes, taken before the rename: the next baseline (R1 M3).
-        let m = fs.lstat(&part).await.map_err(|e| e.to_string())?;
+        let mut m = fs.lstat(&part).await.map_err(|e| e.to_string())?;
         if !m.is_regular() || m.size.unwrap_or(0) != total {
             return Err("the temporary file changed on the server; nothing was replaced".into());
         }
@@ -642,11 +729,20 @@ async fn upload_snapshot<F: RemoteFs>(
             );
         }
         let sha256 = hex(&hasher.finalize());
-        let verified = verify_checksum(ctx, Some(sha256.clone()), &part, total, id).await?;
+        let verified = check(ctx, &sha256, &part, total, id).await?;
+        if let (Some(root), Some(old)) = (fs.as_root(), &landing) {
+            m = as_the_old_one(ctx, root, old, target, &part, approvals, id, name).await?;
+            // The keeper's programs are the server's: one that empties or rewrites the file must not get into place
+            // (R2 N1).
+            if m.size != Some(total) {
+                return Err("the temporary file changed on the server; nothing was replaced".into());
+            }
+            check(ctx, &sha256, &part, total, id).await?;
+        }
         // R1 M4: the new file is ours; if the old owner couldn't be kept, the user decides.
         let from = (baseline.uid, baseline.gid);
         let to = (m.uid, m.gid);
-        if from != (None, None) && from != to && approvals.owner != Some((from, to)) {
+        if fs.as_root().is_none() && from != (None, None) && from != to && approvals.owner != Some((from, to)) {
             let show = |o: Owner| {
                 let id = |v: Option<u32>| v.map_or_else(|| "?".to_string(), |v| v.to_string());
                 format!("{}:{}", id(o.0), id(o.1))
@@ -678,6 +774,12 @@ async fn upload_snapshot<F: RemoteFs>(
         // Right before the rename: still what was approved? (The full check again, hash included.)
         for attempt in 0.. {
             let landing = admit(ctx, id, name, baseline, approvals, verdict(ctx, baseline, id).await?)?;
+            if fs.as_root().is_some() && landing.as_ref().and_then(identity) != identity(&m) {
+                return Err(format!(
+                    "the owner or permissions of {target} changed just now; nothing was replaced, save again"
+                )
+                .into());
+            }
             match commit_remote(ctx, &part, target, landing.is_some()).await {
                 // Appeared in the instant before a no-clobber commit: check again (it asks).
                 Err(e) if e.appeared && attempt < 3 => continue,
@@ -690,11 +792,13 @@ async fn upload_snapshot<F: RemoteFs>(
     .await;
     match result {
         Ok((verified, commit, next)) => Ok(Done {
+            continued: None,
+            changed: false,
             at: target.clone(),
             bytes: total,
             verified,
             commit,
-            source: (total, snapshot.mtime),
+            source: Seen::new(total, snapshot.mtime),
             edit: Some(next),
         }),
         Err(e) => {
@@ -705,7 +809,14 @@ async fn upload_snapshot<F: RemoteFs>(
                     tokio::time::timeout(CLEANUP_WAIT, fs.remove(&part)).await,
                     Ok(Ok(()))
                 );
-                if !removed && let Stop::Failed(message) = e {
+                if !removed {
+                    ctx.control.strand(Stranded {
+                        path: part.clone(),
+                        owner: None,
+                        what: Rest::File,
+                    });
+                }
+                if !removed && let Stop::Failed(message) | Stop::Stalled(message) = e {
                     return Err(Stop::Failed(format!(
                         "{message}; the temporary file {part} couldn't be removed"
                     )));
@@ -734,6 +845,9 @@ mod tests {
             concurrent_ops: true,
             utf8_names: true,
             in_place_new: false,
+            staged_upload: false,
+            implicit_folders: false,
+            read_from: false,
         }
     }
 
@@ -753,6 +867,7 @@ mod tests {
         let scp = Caps {
             noclobber_commit: NoclobberCommit::None,
             in_place_new: true,
+            read_from: false,
             ..ftp
         };
         for caps in [ftp, scp] {

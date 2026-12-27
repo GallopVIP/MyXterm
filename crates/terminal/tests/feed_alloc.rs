@@ -44,6 +44,10 @@ fn the_feeder_allocates_nothing_per_byte_in_steady_state() {
         .repeat(64);
     let cjk = "漢字かな交じり文 テスト\r\n".repeat(64).into_bytes();
     let bare_marks = b"\x1b]133;D;0\x07\x1b]133;B\x07".repeat(16);
+    // Messages for the user and bells (TERM-145): kept in fixed memory until the UI takes them.
+    let messages =
+        b"\x1b]9;Build finished\x07\x1b]777;notify;Deploy;Approve?\x1b\\\x1b]9;4;1;50\x07\x07"
+            .repeat(16);
     // Warm-up: fill the scrollback so rows are recycled, not allocated.
     for _ in 0..40 {
         f.feed(&mut t, &plain);
@@ -56,6 +60,7 @@ fn the_feeder_allocates_nothing_per_byte_in_steady_state() {
         ("ansi", &ansi[..]),
         ("cjk", &cjk[..]),
         ("bare marks", &bare_marks[..]),
+        ("messages", &messages[..]),
     ] {
         let n = allocations(&mut s, || {
             for _ in 0..200 {
@@ -103,4 +108,47 @@ fn links_and_prompts_allocate_per_sequence_not_per_byte() {
         m <= n + n / 2,
         "linked text length must not drive allocations: {n} vs {m}"
     );
+}
+
+#[test]
+fn line_times_allocate_per_chunk_not_per_byte_or_line() {
+    let mut s = myxterm_alloc_count::serial();
+    let mut t = term();
+    let session = Arc::new(myxterm_terminal::LineTimes::default());
+    session.turn_on_for_tests();
+    let mut f = Feeder::new(Arc::new(LinkTable::new())).with_times(session);
+    let plain = b"drwxr-xr-x  5 user staff  160 Nov 27 10:00 projects\r\n";
+    let (small, large) = (plain.repeat(8), plain.repeat(1024));
+    for _ in 0..40 {
+        f.feed(&mut t, &large);
+    }
+    // One list a chunk, shared by its last lines (the engine allocates once per character pushed onto it).
+    for bytes in [&small, &large] {
+        let n = allocations(&mut s, || {
+            for _ in 0..100 {
+                f.feed(&mut t, bytes);
+            }
+        });
+        assert!(n <= 100 * 16, "{n} allocations in 100 chunks");
+    }
+}
+
+/// TERM-145: what the reading thread does for a long command, a message and "tell me when it goes quiet" costs no
+/// allocation either; the text is made when the UI takes it.
+#[test]
+fn alerts_allocate_nothing_until_they_are_taken() {
+    use myxterm_terminal::alerts::{AlertSlot, Source};
+    let mut s = myxterm_alloc_count::serial();
+    let slot = AlertSlot::default();
+    slot.watch_quiet(true);
+    let long = [b'x'; 4096];
+    let n = allocations(&mut s, || {
+        for _ in 0..200 {
+            slot.command_for_tests(std::time::Duration::from_secs(60), Some(1));
+            slot.message_for_tests(Source::Osc9, &long);
+            slot.output_for_tests(false);
+        }
+    });
+    assert_eq!(n, 0);
+    assert!(slot.take().iter().all(Option::is_some));
 }

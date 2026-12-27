@@ -53,7 +53,11 @@ pub(super) fn human(n: u64) -> String {
     }
 }
 
-fn button(id: &'static str, label: &'static str, strong: bool) -> gpui::Stateful<gpui::Div> {
+pub(super) fn button(
+    id: &'static str,
+    label: &'static str,
+    strong: bool,
+) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .h(px(22.0))
@@ -79,7 +83,7 @@ impl TerminalView {
     /// Sessions whose output can't be filtered (local shells on Windows) get none.
     pub(super) fn attach_zmodem(&mut self, cx: &mut Context<Self>) {
         self.zm = None;
-        if !self.session.can_filter_output() {
+        if !self.session.can_filter_output() || self.tmux().is_some() {
             return;
         }
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
@@ -172,8 +176,7 @@ impl TerminalView {
                 true
             }
             Status::Offered { since, .. } if since.elapsed() >= QUIET && key == "escape" => {
-                z.pane.decline(&self.session.raw_writer());
-                cx.notify();
+                self.zm_decline(cx);
                 true
             }
             _ => false,
@@ -187,7 +190,21 @@ impl TerminalView {
         }
     }
 
+    /// A locked pane (SAFE-002) keeps the question open: an answer is input too.
+    fn zm_decline(&mut self, cx: &mut Context<Self>) {
+        if self.locked_out(cx) {
+            return;
+        }
+        if let Some(z) = &self.zm {
+            z.pane.decline(&self.session.raw_writer());
+        }
+        cx.notify();
+    }
+
     fn zm_accept(&mut self, cx: &mut Context<Self>) {
+        if self.locked_out(cx) {
+            return;
+        }
         let prod = self.link.prod();
         let Some(z) = &mut self.zm else { return };
         if prod {
@@ -347,12 +364,7 @@ impl TerminalView {
                         tr!(button, ctx = "zmodem download", "Decline (Esc)"),
                         false,
                     )
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        if let Some(z) = &v.zm {
-                            z.pane.decline(&v.session.raw_writer());
-                        }
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(|v, _, _, cx| v.zm_decline(cx))),
                 );
             }
             Status::Offered {
@@ -445,12 +457,7 @@ impl TerminalView {
                         tr!(button, ctx = "zmodem download", "Decline (Esc)"),
                         false,
                     )
-                    .on_click(cx.listener(|v, _, _, cx| {
-                        if let Some(z) = &v.zm {
-                            z.pane.decline(&v.session.raw_writer());
-                        }
-                        cx.notify();
-                    })),
+                    .on_click(cx.listener(|v, _, _, cx| v.zm_decline(cx))),
                 );
             }
             Status::Running(p) | Status::Stopping(p) => {
@@ -600,27 +607,29 @@ impl TerminalView {
                         o => format!("{}  {}  {o:?}\n", f.name, f.size),
                     })
                     .collect();
-                buttons.push(button("zm-copy", tr!(button, "Copy list"), false).on_click(
-                    cx.listener(move |_, _, _, cx| {
-                        cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
-                    }),
-                ));
+                buttons.push(
+                    button("zm-copy", tr!("Copy list"), false).on_click(cx.listener(
+                        move |_, _, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(report.clone()))
+                        },
+                    )),
+                );
                 if s.direction == Direction::Download && ok > 0 {
                     let dir = z.dir.clone();
                     buttons.push(
-                        button("zm-reveal", tr!(button, "Show folder"), false)
+                        button("zm-reveal", tr!("Show folder"), false)
                             .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&dir))),
                     );
                 }
                 buttons.push(
-                    button("zm-close", tr!(button, ctx = "zmodem", "Close"), false).on_click(
-                        cx.listener(|v, _, _, cx| {
+                    button("zm-close", tr!(ctx = "zmodem", "Close"), false).on_click(cx.listener(
+                        |v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.dismiss();
                             }
                             cx.notify();
-                        }),
-                    ),
+                        },
+                    )),
                 );
             }
         }

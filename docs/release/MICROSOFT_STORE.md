@@ -68,9 +68,24 @@ Everything below is the owner's (an account in your name, a submission under you
 
 > MyXterm is a desktop terminal and remote-access workstation for system and network administrators (open source,
 > Apache-2.0: https://github.com/adramelech/MyXterm). It is a Win32 program: it runs the user's local shells through
-> ConPTY (PowerShell, cmd, WSL), starts the Windows OpenSSH client, opens serial (COM) ports, and runs its own RDP
-> helper process from its package folder. None of this is possible in an app container, so the app needs full trust.
+> ConPTY (PowerShell, cmd, WSL), starts the Windows OpenSSH client, opens serial (COM) ports, and runs its own
+> helper processes (RDP, VNC, and an X server, of which it starts a checked copy in an app container of its own). None of this is possible in an app container, so the app needs full trust.
 > It installs no services, drivers or scheduled tasks and writes nothing to the registry.
+> MyXterm runs with the user's normal rights, and all its features work without administrator rights. One optional menu
+> entry, "Open as administrator", opens the user's own Command Prompt or PowerShell in a separate window
+> (`myxterm-admin-shell.exe`), only after that click and only after Windows' own consent prompt.
+
+**Notes for certification** (paste them into that field too; the testers read it first)
+
+> Optional function that uses a consent prompt: open a local tab (the + button), right-click the tab, choose "Open as
+> administrator". Windows shows its consent prompt for `myxterm-admin-shell.exe` in this package's folder below
+> `C:\Program Files\WindowsApps`; the publisher reads "Unknown" because the program file has no signature of its own,
+> only the package has. "Yes" opens a separate, marked window with the chosen shell; "No" shows a short note and nothing
+> else happens. MyXterm itself never runs elevated, so the package doesn't declare `allowElevation`. If this function is
+> not acceptable, please say so: we have the same package without it ready and will submit that.
+
+If certification refuses it: submit the artifact `store-package-without-admin-window` of the same release run, and take
+the Store's name out of the entry "Open as administrator" in the user page, the site and the changelog.
 
 **unvirtualizedResources** (resubmission after the 2026-12-10 report, policy 10.6.3; answers its four questions)
 
@@ -216,10 +231,15 @@ the certificate nor the signed copy is uploaded):
    `runFullTrust` and `unvirtualizedResources`, files present, no portable marker.
 2. Through the app execution alias: `--version`; `--paths` (installed mode, the package's full name, `store: yes`,
    config `%APPDATA%\MyXterm`, cache `%LOCALAPPDATA%\MyXterm`, exe inside the package folder).
+   When the package has the X server, also `--self-check --x-server`: it starts in its cage and outside the package's identity,
+   lets a program in and leaves no container behind, not even after a killed MyXterm. If this part fails, the job makes and tests
+   the package again without the server, says so loudly, and `store-submit` is skipped (`X_SERVER.md`).
 3. `--self-check --keep --registry-probe` inside the package: exe is the package's own file; it is a valid OpenSSH
    `ProxyCommand` program; the app relaunches itself (`--version`) and through `--proxy-exec`; the RDP helper starts;
    config and cache folders written and read back; a Credential Manager entry stored and read back; `reg.exe` started
-   by the app (as a shell in a tab would be) writes `HKCU\Software\MyXtermSelfCheck`.
+   by the app (as a shell in a tab would be) writes `HKCU\Software\MyXtermSelfCheck`; the administrator shell is offered.
+   Then the administrator window is started from inside the package as MyXterm starts it, and must open with its Command
+   Prompt (ADR-0015 amendment 4). The runner is elevated already: the consent prompt itself is checked by hand.
 4. From outside the package: the test files are in the real `%APPDATA%\MyXterm` and `%LOCALAPPDATA%\MyXterm` and **not**
    in `%LOCALAPPDATA%\Packages\<family>\LocalCache`; the credential and the HKCU key are visible; `myxterm.exe` in the
    package folder starts when run directly by its full path (what a system OpenSSH `ProxyCommand` does), and

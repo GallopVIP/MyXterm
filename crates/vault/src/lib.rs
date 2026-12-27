@@ -20,12 +20,14 @@
 
 #![forbid(unsafe_code)]
 
+pub mod api_tokens;
 #[cfg(unix)]
 pub mod askpass;
 pub mod credentials;
 pub mod external;
 #[cfg(target_os = "macos")]
 mod keychain;
+pub mod otp;
 pub mod remember;
 #[cfg(target_os = "linux")]
 mod secret_service;
@@ -33,8 +35,8 @@ mod secret_service;
 mod wincred;
 
 pub use credentials::{
-    AgentRefusal, AgentUse, Credential, CredentialStore, Destination, IndexEntry, Kind,
-    PendingRelease, Release, Remember, default_label, host_matches,
+    AgentRefusal, AgentUse, Credential, CredentialStore, Destination, ImportItem, IndexEntry, Kind,
+    PendingRelease, Release, Remember, default_label, host_matches, store_import,
 };
 pub use external::{
     BitwardenField, Cancel, CliProvider, CliText, ExecIdentity, ExternalRef, FetchContext,
@@ -139,6 +141,14 @@ pub enum Error {
     NotFound(String),
     /// The credential exists but its secret is missing from the keychain.
     MissingSecret(String),
+    /// The passphrase of a key file: it unlocks a file on this machine and is never sent to a server
+    /// (GHSA-46cm-f6wh-mw2h).
+    KeyPassphrase(String),
+    /// The login names another user (`of`) than the one who signs in.
+    OtherUser {
+        id: String,
+        of: String,
+    },
     /// The credential's `hosts` list does not allow sending its secret to this host.
     HostNotAllowed {
         id: String,
@@ -149,6 +159,9 @@ pub enum Error {
     /// The stored secret was rejected by a server (askpass saw a second prompt); it is not sent automatically again
     /// until it is rotated or the user confirms it ([`CredentialStore::confirm`]).
     Rejected(String),
+    /// Imported from another program and no server has accepted it yet: it is sent only when a person agrees to it
+    /// ([`Destination::confirmed`]).
+    NotAccepted(String),
     /// The destination channel is unencrypted (plain FTP, Telnet, serial) and the credential doesn't carry "may be
     /// sent unencrypted" with an explicit host, or the session is PROD (no unencrypted protocols there).
     Unencrypted {
@@ -163,6 +176,8 @@ pub enum Error {
         id: String,
         host: String,
     },
+    /// The saved session a login was asked for leads elsewhere by now, or names another login (GHSA-46cm-f6wh-mw2h).
+    SessionChanged,
     /// No OS secret store is reachable (e.g. no Secret Service on this Linux session). The UI explains how to get
     /// one; MyXterm never falls back to a file.
     Unavailable(String),
@@ -209,6 +224,11 @@ impl std::fmt::Display for Error {
             Error::MissingSecret(id) => {
                 write!(f, "the secret for credential `{id}` is missing from the keychain")
             }
+            Error::OtherUser { id, of } => write!(f, "credential {id} is for user {of}"),
+            Error::KeyPassphrase(id) => write!(
+                f,
+                "credential `{id}` is the passphrase of a key file; it is never sent to a server"
+            ),
             Error::HostNotAllowed { id, host } => {
                 write!(f, "credential `{id}` may not be sent to `{host}`")
             }
@@ -219,6 +239,10 @@ impl std::fmt::Display for Error {
             Error::Rejected(id) => write!(
                 f,
                 "the stored secret of credential `{id}` was rejected; confirm or rotate it before it is sent again"
+            ),
+            Error::NotAccepted(id) => write!(
+                f,
+                "credential `{id}` was imported and no server has accepted it yet; sign in with it once in a tab"
             ),
             Error::Unencrypted { id, prod: true } => write!(
                 f,
@@ -239,6 +263,7 @@ impl std::fmt::Display for Error {
                 f,
                 "credential `{id}` matches `{host}` only through a wildcard; a jump host gets only a credential that lists it exactly"
             ),
+            Error::SessionChanged => f.write_str("the session changed meanwhile"),
             Error::Unavailable(m) => write!(f, "{m}; {UNAVAILABLE_HINT}"),
             Error::Backend(m) => write!(f, "keychain error: {m}"),
             Error::Unsupported => f.write_str(
@@ -606,10 +631,12 @@ mod tests {
             .expect("remember");
         let _cleanup2 = Cleanup(unenc.clone());
         let plain = Destination {
+            user: None,
             host: "selftest.invalid",
             encrypted: false,
             prod: false,
             exact_scope: false,
+            confirmed: false,
         };
         let reloaded =
             CredentialStore::load(dir.join("credentials.toml"), platform_store()).expect("reload");
@@ -625,6 +652,7 @@ mod tests {
             reloaded.release_to(
                 &unenc,
                 &Destination {
+                    user: None,
                     prod: true,
                     ..plain
                 }

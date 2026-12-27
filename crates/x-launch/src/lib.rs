@@ -1,0 +1,391 @@
+//! Starts MyXterm's X server on Windows in its cage and hands sockets into it: the platform layer below
+//! `myxterm-x-server`. The unsafe Windows calls are in `win.rs`; what can be decided without them is here and in the
+//! modules beside it, with tests on every system.
+//!
+//! **The cage** (prototype and review of 2026-12-25): an app container without any capability (in the Store version Windows
+//! adds the package's own, which opens its program folder for reading), made for this one server, that belongs to no app
+//! package (the Store version starts a checked copy from outside its package, `outside.rs`),
+//! under a token in which the person's own account and the administrators count for refusals only, at low integrity; no
+//! child processes, no executable memory, no libraries from the network or from low-integrity places, an almost empty
+//! environment, a job that ends it with MyXterm. What Windows really gave the process is read back **before its first instruction**; if anything differs the
+//! process ends and no server runs. There is no weaker cage to fall back to.
+//!
+//! It closes the person's files (on drives where Windows keeps permissions with each file) and registry, the network, the clipboard and other programs' processes. **It does not
+//! close the screen**: a server with windows on the desktop can copy it. Nothing here may claim otherwise.
+
+#![cfg_attr(not(windows), forbid(unsafe_code))]
+
+pub mod keymap;
+mod outside;
+pub mod owner;
+mod token;
+#[cfg(windows)]
+mod win;
+
+use myxterm_x_server::{
+    Cookie, Launch, Launched, Launcher, Mark, Mode, Own, Pane, READY_TIME, verify_mode,
+};
+use sha2::{Digest, Sha256};
+use std::fs::{File, OpenOptions};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+/// The folder in MyXterm's data folder with the owner files.
+const OWNERS: &str = "xserver";
+/// The server program, beside MyXterm's own when it is there. A single file in that very folder, because that is what a
+/// portable MyXterm of any version updates.
+pub const PROGRAM: &str = "myxterm-xserver.exe";
+
+/// The line for a missing program file.
+pub const MISSING: &str = "MyXterm's X server isn't installed: its program file isn't beside MyXterm. Remote windows can't open; the terminal goes on.";
+/// The line for a program file of another build.
+const OTHER_BUILD: &str = "The X server program beside MyXterm belongs to another version of MyXterm and wasn't used. Install MyXterm again to get the right one; the terminal goes on.";
+/// The line for a program or data folder on FAT, exFAT and the like: the cage would keep the server from no file there.
+#[cfg(windows)]
+const NO_RIGHTS: &str = "MyXterm's X server doesn't start from this drive: it has no Windows file permissions (FAT or exFAT), so nothing would keep the server away from your files. Remote windows can't open; the terminal goes on.";
+
+/// The SHA-256 of the server program that was packaged with this MyXterm, as the release build knows it. Empty in every other
+/// build, which then starts no server program at all.
+const SUM: &str = match option_env!("MYXTERM_X_SERVER_SHA256") {
+    Some(s) => s,
+    None => "",
+};
+
+/// Asked before every start with the build that would run ([`myxterm_x_server::SERVER_BUILD`]). `Err`: the line for the
+/// tab; the server does not start.
+pub type MayStart = Box<dyn Fn(u32) -> Result<(), String> + Send + Sync>;
+
+/// Starts the server of one connection in the cage.
+pub struct Cage {
+    /// The folder with [`PROGRAM`]: that of the running MyXterm, never a setting.
+    pub folder: PathBuf,
+    /// Where the owner files of the container profiles are kept (`xserver` in MyXterm's data folder).
+    pub owners: PathBuf,
+    /// In the Store version: where the copy goes that is started in place of the package's own file.
+    copies: Option<PathBuf>,
+    /// The container of the last start.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    last: Mutex<Option<owner::Owner>>,
+    pub may_start: MayStart,
+    /// The SHA-256 in small hex letters that [`PROGRAM`] must have.
+    sum: &'static str,
+    /// Takes any file as the program.
+    #[cfg(any(test, feature = "lab"))]
+    pub any_program: bool,
+    /// Lab only: goes to the program in place of the keymap for the person's keyboard.
+    pub keymap: Option<Vec<u8>>,
+    /// Lab only: a window station and desktop that stand in for the visible one. Always `None` in the app.
+    pub desktop: Option<String>,
+    /// Lab only: gets the server's log, already harmless. The app keeps nothing of it.
+    pub log: fn(&str),
+}
+
+impl Cage {
+    /// The server beside the program `exe`, with owner files in `data`.
+    pub fn beside(exe: &Path, data: &Path, may_start: MayStart) -> Cage {
+        Cage {
+            folder: exe.parent().unwrap_or(Path::new("")).into(),
+            owners: data.join(OWNERS),
+            copies: myxterm_package_identity::is_packaged().then(|| data.join(outside::COPIES)),
+            last: Mutex::new(None),
+            may_start,
+            sum: SUM,
+            #[cfg(any(test, feature = "lab"))]
+            any_program: false,
+            keymap: None,
+            desktop: None,
+            log: |_| {},
+        }
+    }
+
+    /// Where the Store version keeps the copy it starts: a folder of this computer, not one that travels with the account.
+    pub fn copies_in(mut self, cache: Option<PathBuf>) -> Cage {
+        if let (Some(at), Some(cache)) = (&mut self.copies, cache) {
+            *at = cache.join(outside::COPIES);
+        }
+        self
+    }
+
+    /// Whether the program file is there. Nothing is started.
+    pub fn installed(&self) -> bool {
+        // A relative folder would be looked for in whatever folder MyXterm was started from.
+        self.folder.is_absolute() && self.folder.join(PROGRAM).is_file()
+    }
+
+    /// The program file in `folder`, when it is the one that was packaged with this MyXterm. Windows lets nobody change or
+    /// replace it while it is open, so what was checked is what starts.
+    fn checked(&self, folder: &Path) -> Result<File, String> {
+        let unread = |e| format!("The X server program beside MyXterm can't be read: {e}");
+        let mut open = OpenOptions::new();
+        open.read(true);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut open, 1); // FILE_SHARE_READ
+        let mut file = open.open(folder.join(PROGRAM)).map_err(unread)?;
+        #[cfg(any(test, feature = "lab"))]
+        if self.any_program {
+            return Ok(file);
+        }
+        let mut sum = Sha256::new();
+        let mut part = vec![0; 256 * 1024];
+        loop {
+            match file.read(&mut part).map_err(unread)? {
+                0 => break,
+                n => sum.update(&part[..n]),
+            }
+        }
+        let is: String = sum.finalize().iter().map(|b| format!("{b:02x}")).collect();
+        (is == self.sum).then_some(file).ok_or(OTHER_BUILD.into())
+    }
+}
+
+impl Launcher for Cage {
+    fn ready(&self) -> Result<(), String> {
+        if !self.installed() {
+            return Err(MISSING.into());
+        }
+        (self.may_start)(myxterm_x_server::SERVER_BUILD)
+    }
+
+    fn launch(&self, l: &Launch) -> Result<Launched, String> {
+        self.ready()?;
+        #[cfg(windows)]
+        if [Some(&self.folder), Some(&self.owners), self.copies.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|p| !win::has_rights(p))
+        {
+            return Err(NO_RIGHTS.into());
+        }
+        // Open until the server runs.
+        let (_program, folder) = match &self.copies {
+            None => (vec![self.checked(&self.folder)?], self.folder.clone()),
+            Some(copies) => self.outside(copies)?,
+        };
+        #[cfg(windows)]
+        return win::launch(self, &folder, l);
+        #[cfg(not(windows))]
+        {
+            let _ = (l, folder);
+            Err("MyXterm's X server is for Windows only.".into())
+        }
+    }
+}
+
+/// What [`sweep`] did.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Swept {
+    pub removed: usize,
+    /// Another MyXterm of this person is using it.
+    pub in_use: usize,
+    /// Not provably ours: left alone.
+    pub strange: usize,
+}
+
+/// Removes the container profiles that a killed MyXterm left behind. Only what is provably ours goes: our folder, our
+/// kind of name, nobody holds the file, same account and computer, and the same mark on the profile itself.
+pub fn sweep(owners: &Path) -> Swept {
+    #[cfg(windows)]
+    return win::sweep(owners);
+    #[cfg(not(windows))]
+    {
+        let _ = owners;
+        Swept::default()
+    }
+}
+
+/// Whether neither the container nor its owner file is there any more.
+fn gone(owners: &Path, o: &owner::Owner) -> bool {
+    #[cfg(windows)]
+    return !owners.join(o.file_name()).exists() && matches!(win::profile_tag(o), Ok(None));
+    #[cfg(not(windows))]
+    return !owners.join(o.file_name()).exists();
+}
+
+/// Starts the server as a session does, lets one made-up remote program in, ends it and sees that the container of this very
+/// server is gone. What a killed MyXterm left is removed first. Opens no window. Blocks. `Err`: the line that the tab would show.
+pub fn starts(cage: Arc<Cage>) -> Result<(), String> {
+    let text = |e: std::io::Error| e.to_string();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(text)?;
+    let fresh = || {
+        let mut c = Cookie::new([0; 16]);
+        getrandom::fill(&mut c[..]).map_err(|e| e.to_string())?;
+        Ok::<_, String>(c)
+    };
+    let (door, inner) = (fresh()?, fresh()?);
+    let owners = cage.owners.clone();
+    sweep(&owners);
+    let started = cage.clone();
+    let why = Arc::new(Mutex::new(None));
+    let said = why.clone();
+    let say = move |t| {
+        said.lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get_or_insert(t);
+    };
+    let pane = Pane {
+        ask: None,
+        say: Box::new(say),
+    };
+    let right = rt.block_on(async {
+        let own = Own::new(
+            Mode::Limited,
+            Mark::new("self-check", false),
+            inner,
+            cage,
+            pane,
+        );
+        let (mut program, near) = tokio::io::duplex(1 << 16);
+        let right = tokio::select! {
+            r = verify_mode(&mut program, &door, Mode::Limited, READY_TIME * 4) => r,
+            _ = own.serve(near, &door, || {}) => false,
+        };
+        own.end();
+        right
+    });
+    if !right {
+        let said = why.lock().unwrap_or_else(PoisonError::into_inner).take();
+        return Err(said.unwrap_or_else(|| "the X server let no program in".into()));
+    }
+    let last = started.last.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(last) = last.as_ref() else {
+        return Err("the X server ran, and nobody knows in which container".into());
+    };
+    // The thread that waits for the end of the process removes the container.
+    for _ in 0..100 {
+        if gone(&owners, last) {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Err(format!(
+        "the X server's container {} is still there 10 seconds after its end",
+        last.name
+    ))
+}
+
+/// Lab only: a stand-in for the visible desktop, which an ssh session doesn't have, with the rights of the real one.
+#[cfg(all(windows, feature = "lab"))]
+pub mod lab {
+    pub use crate::win::lab::{
+        Shown, pipes_here, set_event, stand_in_desktop, wait_event, windows,
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use myxterm_x_server::{Mark, Mode, Sockets};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use zeroize::Zeroizing;
+
+    fn launch() -> Launch {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let s = || TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        Launch {
+            mode: Mode::Limited,
+            cookie: Zeroizing::new([1; 16]),
+            mark: Mark::new("web01", false),
+            sockets: Sockets {
+                control: s(),
+                inner: [s(), s()],
+                outer: [s(), s()],
+            },
+        }
+    }
+
+    #[test]
+    fn a_missing_program_and_the_off_switch_are_plain_lines() {
+        let d = tempfile::tempdir().unwrap();
+        let asked = Arc::new(AtomicU32::new(0));
+        let a = asked.clone();
+        let cage = Cage::beside(
+            &d.path().join("MyXterm.exe"),
+            &d.path().join("data"),
+            Box::new(move |build| {
+                a.store(build, Ordering::SeqCst);
+                Err("switched off".into())
+            }),
+        );
+        assert_eq!(cage.launch(&launch()).err().as_deref(), Some(MISSING));
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+        std::fs::write(d.path().join(PROGRAM), b"not a program").unwrap();
+        assert_eq!(
+            cage.launch(&launch()).err().as_deref(),
+            Some("switched off")
+        );
+        assert_eq!(asked.load(Ordering::SeqCst), myxterm_x_server::SERVER_BUILD);
+        assert!(!d.path().join("data").exists(), "nothing was prepared");
+    }
+
+    /// The off-switch names builds by number, so a server from other sources or patches needs another one. When this fails:
+    /// raise `SERVER_BUILD` and `HANDED_BUILD` for a server that went out, then put the new fingerprint here.
+    #[test]
+    fn a_changed_server_gets_a_new_number() {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/windows/x-server");
+        let mut files: Vec<_> = std::fs::read_dir(from.join("patches"))
+            .unwrap()
+            .map(|f| f.unwrap().path())
+            .filter(|f| f.extension().is_some_and(|e| e == "patch"))
+            .collect();
+        files.sort();
+        files.insert(0, from.join("sources.txt"));
+        let mut sum = Sha256::new();
+        for f in files {
+            let mut text = std::fs::read(f).unwrap();
+            text.retain(|b| *b != b'\r'); // a checkout on Windows
+            sum.update(&text);
+        }
+        let is: String = sum.finalize()[..8]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            (myxterm_x_server::SERVER_BUILD, is.as_str()),
+            (1, "f126b3c4ff81a656")
+        );
+    }
+
+    #[test]
+    fn the_self_check_says_what_a_tab_would_say() {
+        let d = tempfile::tempdir().unwrap();
+        let exe = d.path().join("MyXterm.exe");
+        let cage = || Arc::new(Cage::beside(&exe, d.path(), Box::new(|_| Ok(()))));
+        assert_eq!(starts(cage()).err().as_deref(), Some(MISSING));
+        std::fs::write(d.path().join(PROGRAM), b"abc").unwrap();
+        assert_eq!(starts(cage()).err().as_deref(), Some(OTHER_BUILD));
+    }
+
+    #[test]
+    fn only_the_program_that_was_packaged_with_this_myxterm_starts() {
+        let d = tempfile::tempdir().unwrap();
+        let exe = d.path().join("MyXterm.exe");
+        let mut cage = Cage::beside(&exe, &d.path().join("data"), Box::new(|_| Ok(())));
+        let program = d.path().join(PROGRAM);
+        std::fs::write(&program, b"abc").unwrap();
+        // A build that knows of no server takes none.
+        assert_eq!(cage.launch(&launch()).err().as_deref(), Some(OTHER_BUILD));
+        cage.sum = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(cage.checked(d.path()).is_ok());
+        #[cfg(windows)]
+        {
+            let _held = cage.checked(d.path()).unwrap();
+            assert!(std::fs::write(&program, b"abd").is_err());
+            assert!(std::fs::remove_file(&program).is_err());
+            let other = d.path().join("other");
+            assert!(std::fs::rename(&program, &other).is_err());
+            // What an update does.
+            std::fs::write(&other, b"abd").unwrap();
+            assert!(std::fs::rename(&other, &program).is_err());
+        }
+        std::fs::write(&program, b"abd").unwrap();
+        assert_eq!(cage.launch(&launch()).err().as_deref(), Some(OTHER_BUILD));
+        assert!(!d.path().join("data").exists(), "nothing was prepared");
+    }
+}

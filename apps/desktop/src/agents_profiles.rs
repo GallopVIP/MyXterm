@@ -35,6 +35,7 @@ pub(crate) fn live_profile(
         return Err(tr!("This is not an SSH session.").into());
     }
     crate::connect::asks_each_time(e)?;
+    crate::connect::team_settled(e)?;
     let ssh = crate::connect::from_entry(e)?;
     if !ssh.is_builtin() {
         return Err(tr!("Only sessions on the built-in SSH engine can be used by agents.").into());
@@ -51,8 +52,10 @@ pub(crate) fn live_profile(
         timeout: _,
         // Terminal-only settings: agent connections are exec channels without a PTY.
         term: _,
+        env: _,
         command: _,
         x11: _,
+        x11_own: _,
         // Forwards belong to the human's tab that owns them, never to an agent connection.
         forwards: _,
         // Whether a person is there to answer sign-in questions: how the broker asks, not where or how strongly the
@@ -81,6 +84,7 @@ pub(crate) fn live_profile(
                 user,
                 identity_files,
                 default_identity_files,
+                certificate_files,
             } = h;
             HopPin {
                 host,
@@ -96,6 +100,10 @@ pub(crate) fn live_profile(
                 },
                 credential,
                 identity_files: identity_files
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect(),
+                certificate_files: certificate_files
                     .iter()
                     .map(|p| p.to_string_lossy().into_owned())
                     .collect(),
@@ -204,7 +212,8 @@ impl Secrets for VaultSecrets {
             SecretUse::SshHop(_) => myxterm_vault::credentials::AgentUse::SshHop,
             SecretUse::Proxy => return None,
         };
-        let store = crate::credentials_view::open_store().ok()?;
+        // With this run's marks: a password a server refused isn't sent again.
+        let store = crate::ssh_tab::opened_store().ok()?;
         let release = store.release_for_agent(credential, host, user, use_).ok()?;
         let text = std::str::from_utf8(release.secret.expose()).ok()?;
         Some(myxterm_ssh::Secret::new(text))

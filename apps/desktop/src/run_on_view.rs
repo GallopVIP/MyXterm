@@ -74,6 +74,7 @@ pub struct RunOnView {
     timeout: Entity<TextInput>,
     typed: Entity<TextInput>,
     known_hosts: Vec<PathBuf>,
+    secrets: Arc<run_on::RunSecrets>,
     audit: Option<AuditWriter>,
     audit_error: Option<String>,
     error: Option<String>,
@@ -146,6 +147,7 @@ impl RunOnView {
             timeout: field("60", "60", 4, cx),
             typed,
             known_hosts: Vec::new(),
+            secrets: Arc::default(),
             audit: None,
             audit_error: None,
             error: None,
@@ -177,6 +179,15 @@ impl RunOnView {
         }
         self.selected = ids;
         cx.notify();
+    }
+
+    /// Fills in the command (a snippet's). Only while composing; runs nothing. `false`: not now.
+    pub fn set_command(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
+        let ok = matches!(self.flow.step(), Step::Compose | Step::Done(_));
+        if ok {
+            self.command.update(cx, |f, cx| f.set_text(text, cx));
+        }
+        ok
     }
 
     pub fn is_running(&self) -> bool {
@@ -318,6 +329,7 @@ impl RunOnView {
             return;
         }
         self.known_hosts = kh.unwrap_or_default();
+        self.secrets = Arc::new(run_on::RunSecrets::of(&self.selected, &sessions));
         let plan = RunPlan::build(run_on::new_run_id(), cmd, cands);
         self.flow.options = options;
         // The audit folder must be usable (and owner-only, S2) before a run with PROD hosts can start (B9).
@@ -478,7 +490,7 @@ impl RunOnView {
             targets,
             command,
             settings,
-            Arc::new(run_on::RunSecrets),
+            self.secrets.clone(),
             self.flow.tracker(),
             move |e| {
                 let _ = tx.unbounded_send(e);
@@ -709,7 +721,9 @@ impl RunOnView {
         div()
             .h(px(h))
             .w_full()
-            .child(
+            .child(crate::page_scroll::rows(
+                id,
+                div().size_full(),
                 uniform_list(
                     id,
                     count,
@@ -717,8 +731,9 @@ impl RunOnView {
                         rows(this, range, cx)
                     }),
                 )
-                .size_full(),
-            )
+                .size_full()
+                .pr(px(crate::page_scroll::ROOM)),
+            ))
             .into_any_element()
     }
 
@@ -1704,6 +1719,13 @@ impl Drop for RunOnView {
             };
             let _ = w.end(&reason, &results::summary(p, self.flow.results()));
         }
+    }
+}
+
+#[cfg(test)]
+impl RunOnView {
+    pub fn command_for_test(&self, cx: &App) -> String {
+        self.command.read(cx).text()
     }
 }
 

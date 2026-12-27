@@ -70,10 +70,12 @@ fn secret_service_stores_reads_and_deletes_a_named_credential() {
         reloaded.release_to(
             &id,
             &Destination {
+                user: None,
                 host: "ss-test.invalid",
                 encrypted: false,
                 prod: false,
                 exact_scope: false,
+                confirmed: false,
             }
         ),
         Err(Error::Unencrypted { .. })

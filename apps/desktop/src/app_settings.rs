@@ -49,14 +49,17 @@ pub enum PlusOpens {
     Connect,
     /// One saved session ([`Settings::plus_session`]); the host picker when it is gone.
     Saved,
+    /// The menu with all of these and the recent saved sessions, as a right click does. "+" has no arrow then.
+    Menu,
 }
 
 impl PlusOpens {
-    pub const ALL: [PlusOpens; 4] = [
+    pub const ALL: [PlusOpens; 5] = [
         PlusOpens::Local,
         PlusOpens::NewSession,
         PlusOpens::Connect,
         PlusOpens::Saved,
+        PlusOpens::Menu,
     ];
 }
 
@@ -117,6 +120,34 @@ fn default_option_as_meta() -> OptionAsMeta {
         OptionAsMeta::Off
     } else {
         OptionAsMeta::Both
+    }
+}
+
+/// "Command suggestions" (TERM-147): from the user's own commands on this host and the snippets. Off by default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum CommandSuggestions {
+    #[default]
+    Off,
+    /// The list, when its key is pressed.
+    OnKey,
+    /// The rest of the line in grey while typing too.
+    WhileTyping,
+}
+
+impl CommandSuggestions {
+    pub const ALL: [CommandSuggestions; 3] = [
+        CommandSuggestions::Off,
+        CommandSuggestions::OnKey,
+        CommandSuggestions::WhileTyping,
+    ];
+
+    pub fn mode(self) -> myxterm_suggest::Mode {
+        match self {
+            CommandSuggestions::Off => myxterm_suggest::Mode::Off,
+            CommandSuggestions::OnKey => myxterm_suggest::Mode::Key,
+            CommandSuggestions::WhileTyping => myxterm_suggest::Mode::Typing,
+        }
     }
 }
 
@@ -222,6 +253,31 @@ fn is_default_terminal_font_size(v: &u8) -> bool {
     *v == default_terminal_font_size()
 }
 
+/// A program of the user's, started for a session (`myxterm_sessions::tool`). `command` is as typed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ExternalTool {
+    pub name: String,
+    pub command: String,
+    /// In a terminal tab, for programs that print.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub in_tab: bool,
+}
+
+/// One rule of the user's own highlighting. `colour` is a `myxterm_highlight::Role` by name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HighlightRule {
+    pub text: String,
+    pub colour: String,
+    /// `text` is a regular expression.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pattern: bool,
+    /// Tell the user when it appears in a session he isn't looking at (AUTO-101).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub tell: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]
@@ -272,6 +328,18 @@ pub struct Settings {
     pub history_panel: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_panel_height: Option<u16>,
+    /// What the panel shows: "monitor" (MON-001), "snippets" (AUTO-001), anything else the commands.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub side_panel: String,
+    /// Saved sessions whose host didn't answer as a Linux host does: "session-id host:port". Not asked again by itself.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub monitor_not: Vec<String>,
+    /// Hosts of PROD sessions are monitored as any other; off = never.
+    #[serde(default = "yes")]
+    pub monitor_prod: bool,
+    /// The status bar shows the figures of the host in front, unless its session says no (MON-001).
+    #[serde(default = "yes")]
+    pub monitor_bar: bool,
     /// The Sessions sidebar is on the right of the window (issue #448).
     #[serde(default)]
     pub sidebar_right: bool,
@@ -281,6 +349,12 @@ pub struct Settings {
     /// The Rich profile (ENV_COLOUR_R1 §4.2): also addresses, interface names, URLs and generic success words.
     #[serde(default)]
     pub highlight_rich: bool,
+    /// The user's own highlighting (HL-001).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub highlight_rules: Vec<HighlightRule>,
+    /// The user's external tools (SESS-115).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external_tools: Vec<ExternalTool>,
     /// Session logging (TERM-014), the `[logging]` table.
     #[serde(default)]
     pub logging: LogSettings,
@@ -288,6 +362,12 @@ pub struct Settings {
     /// `sessions.toml` (SESSION_TREE_R1 §1.1). `None` until the user first collapses or expands a folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapsed_folders: Option<Vec<Vec<String>>>,
+    /// Saved searches of the Sessions list (SESS-113), as typed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub saved_searches: Vec<String>,
+    /// The Kubernetes contexts marked as production (CONT-001); one whose name says so needs no mark.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prod_clusters: Vec<String>,
     /// "Lock arrangement" (SESSION_TREE_R1 §2.3): no drag, cut/paste, rename or delete in the Sessions tree.
     #[serde(default)]
     pub lock_arrangement: bool,
@@ -311,9 +391,15 @@ pub struct Settings {
     /// terminals show it. On by default; off keeps the arrow.
     #[serde(default = "yes")]
     pub text_pointer: bool,
+    /// "Do not wrap long lines" (TERM-146) for the panes that have no switch of their own. Off by default.
+    #[serde(default)]
+    pub long_lines: bool,
     /// "Paste with the mouse" (TERM-124). Off by default.
     #[serde(default)]
     pub mouse_paste: MousePaste,
+    /// "Command suggestions" (TERM-147). Off by default and then not written.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub command_suggestions: CommandSuggestions,
     /// "Allow right-click paste in PROD tabs" (issue #467, UI_SPEC §5). Off by default; turning it on asks first.
     /// Only here, never in a session file, an import or a settings sync: each computer asks its own user.
     #[serde(default)]
@@ -346,6 +432,9 @@ pub struct Settings {
     /// "Clipboard in RDP tabs" (docs/design/RDP_CLIPBOARD.md §6). Off: the clipboard channel isn't registered.
     #[serde(default = "yes")]
     pub rdp_clipboard: bool,
+    /// "Windows key in RDP tabs" (issue #462, Windows only): the key goes to the remote desktop. On by default.
+    #[serde(default = "yes")]
+    pub rdp_win_key: bool,
     /// "Sharp RDP picture on scaled displays" (issue #354).
     #[serde(default)]
     pub rdp_sharp: RdpSharp,
@@ -360,6 +449,32 @@ pub struct Settings {
     /// by themselves, a few at a time. Off by default; PROD never connects by itself.
     #[serde(default)]
     pub connect_restored: bool,
+    /// "Own command history per local tab" (discussion #473). Off by default: the files hold what was typed.
+    #[serde(default)]
+    pub tab_history: bool,
+    /// "Drop-down terminal" (TERM-101). Off by default: its key is taken from every other program.
+    #[serde(default)]
+    pub drop_terminal: bool,
+    /// Its key, as `myxterm_keymap::Chord` writes it.
+    #[serde(default = "drop_key", skip_serializing_if = "is_drop_key")]
+    pub drop_terminal_key: String,
+    /// Its share of the screen, in percent: `myxterm_quick_terminal::WIDTHS` and `HEIGHTS`.
+    #[serde(default = "drop_width", skip_serializing_if = "is_drop_width")]
+    pub drop_terminal_width: u8,
+    #[serde(default = "drop_height", skip_serializing_if = "is_drop_height")]
+    pub drop_terminal_height: u8,
+    /// "Bell" (TERM-109). A session can have its own.
+    #[serde(default)]
+    pub bell: myxterm_sessions::terminal::BellMode,
+    /// "Mark the tab when a long command ends" (TERM-145), also for a program's messages.
+    #[serde(default = "yes")]
+    pub alert_mark: bool,
+    /// "Long means", in seconds: one of `pane_alerts::LONG_CHOICES`.
+    #[serde(default = "alert_after")]
+    pub alert_after: u16,
+    /// "Also send a system notification", while MyXterm isn't in front. Off by default.
+    #[serde(default)]
+    pub alert_notify: bool,
     /// "Open all" / "Open selected" (SESS-102) open cold tabs instead of connecting. Off by default.
     #[serde(default)]
     pub open_many_cold: bool,
@@ -378,6 +493,9 @@ pub struct Settings {
     /// fingerprint on every host, not only on PROD ones. Off by default.
     #[serde(default)]
     pub always_type_fingerprint: bool,
+    /// Offline mode (APP-011): MyXterm connects to nothing by itself. Off by default.
+    #[serde(default)]
+    pub offline: bool,
     /// Settings → Terminal → Font (TERM-126): a family installed on this computer; `None` = the bundled JetBrains
     /// Mono. Kept as written even while that family isn't installed (the bundled one is drawn and the row says so),
     /// so a settings file copied between computers works again where the font exists.
@@ -409,6 +527,9 @@ pub struct Settings {
     /// Settings → Files → Keep the server's file date (issue #434). On by default.
     #[serde(default = "yes")]
     pub download_keep_dates: bool,
+    /// Settings → Files → Copy small files as one stream (XFER-106). On by default.
+    #[serde(default = "yes")]
+    pub files_one_stream: bool,
     /// Settings → Terminal → Custom colours (issue #238): `#RRGGBB` words over the scheme, 16 ANSI colours and
     /// optionally foreground, background and cursor (see `myxterm_terminal::ColorOverrides::parse`). Empty: the
     /// scheme's own colours.
@@ -418,6 +539,13 @@ pub struct Settings {
     /// classified environment. Off by default; never in high contrast.
     #[serde(default, skip_serializing_if = "is_default")]
     pub terminal_env_tint: crate::env_tint::TintScope,
+    /// Settings → Terminal → Background image (APP-123): the file's full path; empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub terminal_image: String,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub terminal_image_fit: crate::term_picture::Fit,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub terminal_image_strength: crate::term_picture::Strength,
     /// "VNC viewer program" (issue #362): the full path of the VNC viewer the system client uses; empty: look for one.
     /// Only here, never in a session file or an import (Fable M10).
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -431,6 +559,9 @@ pub struct Settings {
     /// "Tab width" (issue #358). Normal by default.
     #[serde(default, skip_serializing_if = "is_default")]
     pub tab_width: TabWidth,
+    /// "Tab title" (TERM-110). The session's name by default.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub tab_title: myxterm_sessions::terminal::TabTitle,
     /// The one-time note "MyXterm is running as administrator" was shown (issue #360 M6): once per install.
     #[serde(default, skip_serializing_if = "is_default")]
     pub elevated_note_shown: bool,
@@ -449,9 +580,13 @@ pub struct Settings {
     /// Applied at the next start. Read before the first window ([`saved_ui_language`]); not written while empty.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub ui_language: String,
-    /// The one-time note that a draft translation of the system language exists (APP-111, review M13).
+    /// The one-time offer of a draft translation of the system language was answered (APP-111, review M13).
     #[serde(default, skip_serializing_if = "is_default")]
     pub language_note_shown: bool,
+    /// "Restart now" for a setting: how the next start begins (settings_restart.rs). Written at that quit, empty again
+    /// once that start has read it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub after_restart: String,
 }
 
 fn default_ui_scale() -> u16 {
@@ -644,6 +779,34 @@ pub const RECENT_MAX: usize = 16;
 /// The choices of "Recent hosts shown".
 pub const HOME_RECENT: [usize; 4] = [0, 4, 8, RECENT_MAX];
 
+fn is_drop_key(v: &str) -> bool {
+    v == drop_key()
+}
+
+fn is_drop_width(v: &u8) -> bool {
+    *v == drop_width()
+}
+
+fn is_drop_height(v: &u8) -> bool {
+    *v == drop_height()
+}
+
+fn drop_key() -> String {
+    "ctrl-`".into()
+}
+
+fn drop_width() -> u8 {
+    100
+}
+
+fn drop_height() -> u8 {
+    45
+}
+
+fn alert_after() -> u16 {
+    10
+}
+
 fn home_recent() -> usize {
     8
 }
@@ -678,20 +841,30 @@ impl Default for Settings {
             start_workspace: None,
             history_panel: false,
             history_panel_height: None,
+            side_panel: String::new(),
+            monitor_not: Vec::new(),
+            monitor_prod: true,
+            monitor_bar: true,
             sidebar_right: false,
             highlight_output: true,
             highlight_rich: false,
+            highlight_rules: Vec::new(),
+            external_tools: Vec::new(),
             recent: Vec::new(),
             home_recent: home_recent(),
             logging: LogSettings::default(),
             collapsed_folders: None,
+            saved_searches: Vec::new(),
+            prod_clusters: Vec::new(),
             lock_arrangement: false,
             show_ssh_config: true,
             rdp_client: RdpClient::Builtin,
             vnc_client: VncClient::Builtin,
             copy_on_select: false,
             text_pointer: true,
+            long_lines: false,
             mouse_paste: MousePaste::Off,
+            command_suggestions: CommandSuggestions::Off,
             prod_right_paste: false,
             ctrl_page_switches_tabs: true,
             alt_digits_switch_tabs: true,
@@ -700,15 +873,26 @@ impl Default for Settings {
             ctrl_c_copies: false,
             ctrl_v_pastes: false,
             rdp_clipboard: true,
+            rdp_win_key: true,
             rdp_sharp: RdpSharp::Auto,
             restore_last_session: false,
             option_as_meta: default_option_as_meta(),
             connect_restored: false,
+            tab_history: false,
+            drop_terminal: false,
+            drop_terminal_key: drop_key(),
+            drop_terminal_width: drop_width(),
+            drop_terminal_height: drop_height(),
+            bell: Default::default(),
+            alert_mark: true,
+            alert_after: alert_after(),
+            alert_notify: false,
             open_many_cold: false,
             prod_socks_proxy: true,
             auto_reconnect: false,
             ask_quick_user: true,
             always_type_fingerprint: false,
+            offline: false,
             terminal_font: None,
             terminal_font_size: default_terminal_font_size(),
             terminal_scheme: TerminalScheme::Auto,
@@ -717,17 +901,23 @@ impl Default for Settings {
             download_folder: String::new(),
             download_ask: false,
             download_keep_dates: true,
+            files_one_stream: true,
             terminal_colors: Vec::new(),
             terminal_env_tint: crate::env_tint::TintScope::Off,
+            terminal_image: String::new(),
+            terminal_image_fit: Default::default(),
+            terminal_image_strength: Default::default(),
             plus_opens: PlusOpens::Local,
             plus_session: None,
             vnc_viewer: String::new(),
             tab_width: TabWidth::Normal,
+            tab_title: Default::default(),
             elevated_note_shown: false,
             agents_enabled: false,
             ui_scale: default_ui_scale(),
             ui_language: String::new(),
             language_note_shown: false,
+            after_restart: String::new(),
         }
     }
 }
@@ -1071,6 +1261,15 @@ pub fn saved_ui_language() -> String {
         .unwrap_or_default()
 }
 
+/// "Also send a system notification" as saved on disk: Windows wants the app's name before the first window. Off on any
+/// problem.
+pub fn saved_alert_notify() -> bool {
+    path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .is_some_and(|t| lenient(&t).0.alert_notify)
+}
+
 /// Writes `settings.toml` (see the module notes). A read-only portable folder saves nothing (the startup banner says so).
 pub fn save(s: &Settings) -> std::io::Result<()> {
     if myxterm_paths::ensure_writable().is_err() {
@@ -1306,6 +1505,7 @@ mod tests {
         for (text, want) in [
             ("new-session", PlusOpens::NewSession),
             ("connect", PlusOpens::Connect),
+            ("menu", PlusOpens::Menu),
             ("local", PlusOpens::Local),
         ] {
             let s: Settings = toml::from_str(&format!("plus_opens = \"{text}\"")).expect(text);
@@ -1317,6 +1517,32 @@ mod tests {
         let (read, bad) = lenient(&table);
         assert_eq!(read.plus_opens, PlusOpens::Local);
         assert_eq!(bad, vec!["plus_opens".to_string()]);
+    }
+
+    #[test]
+    fn command_suggestions_are_off_by_default_and_round_trip() {
+        let d = Settings::default();
+        assert_eq!(d.command_suggestions, CommandSuggestions::Off);
+        assert!(
+            !toml::to_string(&d)
+                .expect("write")
+                .contains("command_suggestions")
+        );
+        let s: Settings = toml::from_str("command_suggestions = \"while-typing\"").expect("typing");
+        assert_eq!(s.command_suggestions, CommandSuggestions::WhileTyping);
+        assert!(
+            toml::to_string(&s)
+                .expect("write")
+                .contains("\"while-typing\"")
+        );
+        assert_eq!(
+            CommandSuggestions::ALL.map(CommandSuggestions::mode),
+            [
+                myxterm_suggest::Mode::Off,
+                myxterm_suggest::Mode::Key,
+                myxterm_suggest::Mode::Typing
+            ]
+        );
     }
 
     #[test]
@@ -1475,6 +1701,19 @@ mod tests {
         };
         let text = toml::to_string(&off).expect("ser");
         assert!(text.contains("files_auto_open = false"), "{text}");
+        let back: Settings = toml::from_str(&text).expect("de");
+        assert_eq!(back, off);
+    }
+
+    #[test]
+    fn one_stream_is_on_by_default_and_round_trips() {
+        let old: Settings = toml::from_str("theme = \"dark\"").expect("old file");
+        assert!(old.files_one_stream && Settings::default().files_one_stream);
+        let off = Settings {
+            files_one_stream: false,
+            ..Settings::default()
+        };
+        let text = toml::to_string(&off).expect("ser");
         let back: Settings = toml::from_str(&text).expect("de");
         assert_eq!(back, off);
     }

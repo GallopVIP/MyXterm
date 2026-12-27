@@ -12,10 +12,14 @@ impl Workspace {
     /// PROD session over HTTP arms on the first press.
     pub(crate) fn open_web(&mut self, entry: &Entry, window: &mut Window, cx: &mut Context<Self>) {
         match self.web.press(entry) {
-            Press::Armed(text) | Press::Refused(text) => self.push_toast(text, cx),
+            Press::Armed(text) | Press::Refused(text) => self.push_hint(text, cx),
             Press::Open(_) => {
                 let tab = self.web_tab_for(entry, window, cx);
-                tab.update(cx, |t, cx| t.start(window, cx));
+                tab.update(cx, |t, cx| {
+                    // Opening asked already.
+                    t.team_answered();
+                    t.start(window, cx)
+                });
             }
         }
     }
@@ -42,7 +46,7 @@ impl Workspace {
             self.activate(first, window, cx);
         }
         if let Some(note) = web_session::bulk_note(&prod, &bad) {
-            self.push_toast(note, cx);
+            self.push_hint(note, cx);
         }
     }
 
@@ -81,6 +85,10 @@ impl Workspace {
                 if let Some(e) = ws.entry_by_id(id).cloned() {
                     ws.copy_web_user(e, window, cx);
                 }
+            }
+            WebTabEvent::TeamAsks(id) => {
+                let resume = teams_ask::Resume::Web(v.entity_id());
+                ws.team_question(id, resume, window, cx);
             }
             WebTabEvent::Toast(text) => ws.push_toast(text.clone(), cx),
             WebTabEvent::EditSession(id) => {
@@ -139,7 +147,7 @@ impl Workspace {
                 self.push_toast(tr!("Copied the user name of \"{name}\".", name = name), cx);
             }
             // Nothing to copy, or a value that isn't safe to paste (code review C1): the clipboard is left alone.
-            Err(text) => self.push_toast(text, cx),
+            Err(text) => self.push_hint(text, cx),
         }
     }
 }
@@ -208,6 +216,7 @@ mod web_ui_tests {
                 Identity::Telnet {
                     host: "127.0.0.1".into(),
                     port: 23,
+                    via: None,
                 },
                 b"",
                 cx,
@@ -223,6 +232,7 @@ mod web_ui_tests {
                 auto_dock: false,
                 member: Member::IDLE,
                 guard: Guard::None,
+                prod_cluster: false,
             };
             ws.push_tab(MAIN_STRIP, Tab::Terminal(TermTab::single(pane, cx)));
             let i = ws.tabs.len() - 1;

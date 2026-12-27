@@ -21,6 +21,7 @@ use crate::terminal_view::{Identity, Launch};
 use myxterm_l10n::tr;
 use myxterm_sessions::{Entry, Kind};
 use myxterm_terminal::Command;
+use std::time::{Duration, Instant};
 
 /// The reason a pane shows after the user's own Disconnect (not a lost connection).
 pub fn by_user() -> &'static str {
@@ -64,6 +65,64 @@ pub enum Press {
     Ignored,
 }
 
+/// How long the pane must be quiet, and its bar on screen, before a key acts on the bar.
+pub const KEY_QUIET: Duration = Duration::from_secs(1);
+
+/// Keeps the rest of a typed line away from the reconnect bar (Fable FEWER_STEPS_R1, P3 M1). With the link gone in the
+/// middle of `sudo systemctl restart app`, the `r` used to reconnect and what followed went to the new shell; on PROD
+/// the second `r` of the word confirmed the first. A key acts on the bar only after [`KEY_QUIET`] without a key in the
+/// pane and as long with the bar on screen in the focused window. Any other key clears an armed press, so the second
+/// press of PROD needs no pause: nothing was typed since the first one.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct KeyGuard {
+    seen: Option<Instant>,
+    key: Option<Instant>,
+    refused: bool,
+}
+
+impl KeyGuard {
+    /// A key went to the pane, live or not.
+    pub fn typed(&mut self, now: Instant) {
+        self.key = Some(now);
+    }
+
+    /// The bar was drawn in the focused window.
+    pub fn shown(&mut self, now: Instant) {
+        self.seen.get_or_insert(now);
+    }
+
+    /// The bar is gone: the next one starts over.
+    pub fn gone(&mut self) {
+        self.seen = None;
+        self.refused = false;
+    }
+
+    /// Whether a bar key pressed now is meant for the bar. `armed`: the bar waits for the second press.
+    pub fn admits(&mut self, now: Instant, armed: bool) -> bool {
+        let quiet = |t: Instant| now.saturating_duration_since(t) >= KEY_QUIET;
+        let ok = armed || (self.seen.is_some_and(quiet) && self.key.is_none_or(quiet));
+        self.refused = !ok;
+        ok
+    }
+
+    /// The last bar key was taken for typing: the bar says so.
+    pub fn refused(&self) -> bool {
+        self.refused
+    }
+
+    #[cfg(test)]
+    pub fn age_for_test(&mut self) {
+        let back = Instant::now() - KEY_QUIET * 2;
+        self.seen = Some(back);
+        self.key = self.key.map(|_| back);
+    }
+}
+
+/// What the bar says after a key it took for typing.
+pub fn keys_paused_text() -> &'static str {
+    tr!("Keys are ignored while you type. Pause for a second, then press R.")
+}
+
 /// A reconnect for the workspace to open: always the session the pane was bound to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
@@ -105,6 +164,11 @@ impl Link {
     /// The saved session this pane shows (`None` for quick connect and default local tabs) and whether it is PROD.
     /// The session is set once when the pane is created and a reconnect never changes it; whether it is PROD
     /// follows the saved session ([`Link::set_prod`]).
+    /// The saved session the pane is bound to.
+    pub fn session(&self) -> Option<&str> {
+        self.session.as_deref()
+    }
+
     pub fn bind(&mut self, session: Option<String>, prod: bool) {
         self.session = session;
         self.prod = prod;
@@ -141,6 +205,11 @@ impl Link {
 
     pub fn armed(&self) -> Option<Ask> {
         self.armed
+    }
+
+    /// Something else was typed: the next press is a first one again.
+    pub fn disarm(&mut self) {
+        self.armed = None;
     }
 
     /// Reconnects started in this pane.
@@ -273,25 +342,45 @@ impl Link {
     }
 }
 
-/// Whether two identities name the same destination: same kind, user, host (case-insensitive), port and jump.
+/// Whether two identities name the same destination: same kind, user, host (case-insensitive), port, jump and container.
 /// Engine and display details may differ.
 pub fn same_destination(a: &Identity, b: &Identity) -> bool {
-    fn ssh_key(t: &SshTarget) -> (Option<&str>, String, u16, Option<&str>) {
+    // Without a port the system's ssh takes it from ~/.ssh/config, so that isn't always 22.
+    // Without a user the built-in engine signs in as this computer's user.
+    type Key<'a> = (
+        Option<String>,
+        String,
+        Option<u16>,
+        Option<&'a str>,
+        Option<&'a myxterm_containers::Place>,
+    );
+    fn ssh_key(t: &SshTarget) -> Key<'_> {
         (
-            t.user.as_deref(),
+            (t.user.clone()).or_else(|| t.is_builtin().then(crate::connect::local_user).flatten()),
             t.host.to_ascii_lowercase(),
-            t.port.unwrap_or(22),
+            t.port.or(t.is_builtin().then_some(22)),
             t.jump.as_deref(),
+            t.container.as_deref(),
         )
     }
     match (a, b) {
         (Identity::Local { .. }, Identity::Local { .. }) => true,
         (Identity::Ssh(x), Identity::Ssh(y)) => ssh_key(x) == ssh_key(y),
         (Identity::Mosh { label: x, .. }, Identity::Mosh { label: y, .. }) => x == y,
+        (Identity::Pod { place: x }, Identity::Pod { place: y }) => x == y,
         (Identity::Serial { port: x, .. }, Identity::Serial { port: y, .. }) => x == y,
-        (Identity::Telnet { host: hx, port: px }, Identity::Telnet { host: hy, port: py }) => {
-            hx.eq_ignore_ascii_case(hy) && px == py
-        }
+        (
+            Identity::Telnet {
+                host: hx,
+                port: px,
+                via: vx,
+            },
+            Identity::Telnet {
+                host: hy,
+                port: py,
+                via: vy,
+            },
+        ) => hx.eq_ignore_ascii_case(hy) && px == py && crate::telnet_via::same(vx, vy),
         _ => false,
     }
 }
@@ -300,10 +389,17 @@ pub fn same_destination(a: &Identity, b: &Identity) -> bool {
 fn describe(id: &Identity) -> String {
     match id {
         Identity::Local { shell } => format!("local {shell}"),
-        Identity::Ssh(t) => t.label(),
+        Identity::Ssh(t) => t.place(),
         Identity::Mosh { label, .. } => format!("mosh {label}"),
+        Identity::Pod { place } => place.name.clone(),
         Identity::Serial { port, .. } => port.clone(),
-        Identity::Telnet { host, port } => format!("telnet {host}:{port}"),
+        Identity::Telnet { host, port, via } => match via {
+            Some(v) => format!(
+                "telnet {host}:{port} {}",
+                tr!(ctx = "identity strip", "via {jump}", jump = v.name)
+            ),
+            None => format!("telnet {host}:{port}"),
+        },
     }
 }
 
@@ -320,6 +416,7 @@ pub enum Relaunch {
         port: u16,
         /// The TTYPE answer (TERM-126).
         term: String,
+        via: Option<Box<crate::telnet_via::Through>>,
     },
     Serial(Box<Entry>),
     /// Built-in SSH engine: a new connection and a new broker. Only the destination is carried over (the target has
@@ -335,9 +432,12 @@ impl Relaunch {
     pub fn identity(&self) -> Identity {
         match self {
             Relaunch::Pty { identity, .. } => identity.clone(),
-            Relaunch::Telnet { host, port, .. } => Identity::Telnet {
+            Relaunch::Telnet {
+                host, port, via, ..
+            } => Identity::Telnet {
                 host: host.clone(),
                 port: *port,
+                via: via.clone(),
             },
             Relaunch::Serial(e) => Identity::Serial {
                 port: myxterm_serial::preferred_path(e.serial.port.trim()),
@@ -351,13 +451,14 @@ impl Relaunch {
 
 /// Plans the reconnect of a pane showing `current`, bound to saved session `session` (resolved by the caller to
 /// `entry` from the store). `ssh_target` turns a saved entry into its SSH target (the workspace's resolver);
-/// `local_default` is the default local shell. Refuses when the saved session is gone or now points elsewhere.
+/// `local_default` is the default local shell; `sessions` holds the SSH session a Telnet session goes through. Refuses when the saved session is gone or now points elsewhere.
 pub fn plan(
     current: &Identity,
     session: Option<&str>,
     entry: Option<&Entry>,
     ssh_target: impl Fn(&Entry) -> Result<SshTarget, String>,
     local_default: impl Fn() -> Command,
+    sessions: &[Entry],
 ) -> Result<Relaunch, String> {
     if session.is_some() && entry.is_none() {
         return Err(tr!(
@@ -396,6 +497,10 @@ pub fn plan(
                 identity: Identity::Mosh { label, launch: cmd },
             }
         }
+        // By now another pod may have the name; only the list asks for its UID.
+        (Identity::Pod { .. }, _) => {
+            return Err(tr!("open it again from the list of pods").into());
+        }
         (Identity::Mosh { launch, .. }, None) => Relaunch::Pty {
             cmd: launch.clone(),
             identity: current.clone(),
@@ -407,11 +512,13 @@ pub fn plan(
                 .term_type()
                 .unwrap_or(myxterm_sessions::DEFAULT_TERM)
                 .to_string(),
+            via: crate::telnet_via::of(e, sessions)?,
         },
-        (Identity::Telnet { host, port }, None) => Relaunch::Telnet {
+        (Identity::Telnet { host, port, via }, None) => Relaunch::Telnet {
             host: host.clone(),
             port: *port,
             term: myxterm_sessions::DEFAULT_TERM.to_string(),
+            via: via.clone(),
         },
         (Identity::Serial { .. }, Some(e)) if e.kind == Kind::Serial => {
             if e.serial.port.trim().is_empty() {
@@ -474,9 +581,20 @@ pub fn launch(
             (launch, Identity::Ssh(target), None)
         }
         Relaunch::Pty { cmd, identity } => (Launch::Pty(cmd), identity, None),
-        Relaunch::Telnet { host, port, term } => (
-            Launch::Stream(crate::backends::telnet_spec(&host, port, &term, size)),
-            Identity::Telnet { host, port },
+        Relaunch::Telnet {
+            host,
+            port,
+            term,
+            via,
+        } => (
+            Launch::Stream(crate::backends::telnet_spec(
+                &host,
+                port,
+                &term,
+                size,
+                via.clone(),
+            )),
+            Identity::Telnet { host, port, via },
             None,
         ),
         Relaunch::Serial(e) => {
@@ -490,8 +608,15 @@ pub fn launch(
         Relaunch::Engine { target } => {
             // A fresh connection seat; the workspace hands it to the pane's Files connection.
             let link = myxterm_sshterm::EngineLink::default();
-            let (target, spec, requests) =
-                crate::ssh_tab::prepare(&target, entry, sessions, size, link.clone(), unattended)?;
+            let (target, spec, requests) = crate::ssh_tab::prepare(
+                &target,
+                entry,
+                sessions,
+                prod,
+                size,
+                link.clone(),
+                unattended,
+            )?;
             (
                 Launch::Engine {
                     spec,
@@ -848,18 +973,43 @@ mod tests {
         let current = Identity::Ssh(ssh("db1.example", false));
         let e = entry(Kind::Ssh, "db1.example");
         let target = |e: &Entry| crate::connect::from_entry(e);
-        let r = plan(&current, Some("s-1"), Some(&e), target, Command::default).expect("plan");
+        let r = plan(
+            &current,
+            Some("s-1"),
+            Some(&e),
+            target,
+            Command::default,
+            &[],
+        )
+        .expect("plan");
         assert!(
             matches!(&r, Relaunch::Pty { identity: Identity::Ssh(t), .. } if t.host == "db1.example")
         );
-        // Host case and an explicit default port are the same destination.
-        assert!(same_destination(
-            &Identity::Ssh(ssh("DB1.example", false)),
-            &Identity::Ssh(SshTarget {
+        // Host case and an explicit default port are the same destination; the system's ssh may read another port from
+        // ~/.ssh/config when none is given.
+        for builtin in [true, false] {
+            let written = Identity::Ssh(ssh("DB1.example", builtin));
+            let left_out = Identity::Ssh(SshTarget {
                 port: None,
-                ..ssh("db1.example", false)
-            })
-        ));
+                ..ssh("db1.example", builtin)
+            });
+            assert_eq!(same_destination(&written, &left_out), builtin);
+            // Without a user the built-in engine signs in as this computer's; the system's ssh reads one from its config.
+            if let Some(me) = crate::connect::local_user() {
+                let as_user = |user| {
+                    Identity::Ssh(SshTarget {
+                        user,
+                        ..ssh("db1.example", builtin)
+                    })
+                };
+                assert_eq!(
+                    same_destination(&as_user(None), &as_user(Some(me))),
+                    builtin
+                );
+                let other = as_user(Some("not-me".into()));
+                assert!(!same_destination(&as_user(None), &other));
+            }
+        }
     }
 
     #[test]
@@ -873,13 +1023,15 @@ mod tests {
             Some(&moved),
             target,
             Command::default,
+            &[],
         )
         .expect_err("different host");
         assert!(
             err.contains("db2.example") && err.contains("db1.example"),
             "{err}"
         );
-        let err = plan(&current, Some("s-1"), None, target, Command::default).expect_err("deleted");
+        let err =
+            plan(&current, Some("s-1"), None, target, Command::default, &[]).expect_err("deleted");
         assert!(err.contains("no longer exists"), "{err}");
         let telnet = entry(Kind::Telnet, "db1.example");
         assert!(
@@ -888,7 +1040,8 @@ mod tests {
                 Some("s-1"),
                 Some(&telnet),
                 target,
-                Command::default
+                Command::default,
+                &[]
             )
             .is_err()
         );
@@ -914,28 +1067,29 @@ mod tests {
         let current = Identity::Ssh(ssh("10.0.0.5", false));
         let never =
             |_: &Entry| -> Result<SshTarget, String> { unreachable!("no entry to resolve") };
-        let r = plan(&current, None, None, never, Command::default).expect("plan");
+        let r = plan(&current, None, None, never, Command::default, &[]).expect("plan");
         assert!(same_destination(&current, &r.identity()));
         let telnet = Identity::Telnet {
             host: "sw1".into(),
             port: 2323,
+            via: None,
         };
-        let r = plan(&telnet, None, None, never, Command::default).expect("plan");
+        let r = plan(&telnet, None, None, never, Command::default, &[]).expect("plan");
         assert!(
-            matches!(r, Relaunch::Telnet { ref host, port: 2323, ref term } if host == "sw1" && term == "xterm-256color")
+            matches!(r, Relaunch::Telnet { ref host, port: 2323, ref term, via: None } if host == "sw1" && term == "xterm-256color")
         );
         // A saved telnet session reconnects with its own terminal type (TERM-126).
         let mut e = myxterm_sessions::entry("sw1", "sw1", None, Some(2323));
         e.kind = Kind::Telnet;
         e.term = Some("VT100".into());
-        let r = plan(&telnet, Some("s-1"), Some(&e), never, Command::default).expect("plan");
+        let r = plan(&telnet, Some("s-1"), Some(&e), never, Command::default, &[]).expect("plan");
         assert!(matches!(r, Relaunch::Telnet { ref term, .. } if term == "VT100"));
         let serial = Identity::Serial {
             port: "/dev/ttyUSB0".into(),
             settings: "9600 8N1".into(),
             break_len: std::time::Duration::from_millis(250),
         };
-        assert!(plan(&serial, None, None, never, Command::default).is_err());
+        assert!(plan(&serial, None, None, never, Command::default, &[]).is_err());
     }
 
     #[test]
@@ -943,7 +1097,7 @@ mod tests {
         let target = ssh("db1.example", true);
         let current = Identity::Ssh(target.clone());
         let never = |_: &Entry| -> Result<SshTarget, String> { unreachable!() };
-        let r = plan(&current, None, None, never, Command::default).expect("plan");
+        let r = plan(&current, None, None, never, Command::default, &[]).expect("plan");
         // A new engine connection (new broker, sign-in in the pane again), not a PTY command line, and its only
         // input is the destination the pane was opened with: no answer, password or passphrase from the earlier
         // connection exists in the plan to be replayed.
@@ -959,6 +1113,7 @@ mod tests {
             Some(&e),
             crate::connect::from_entry,
             Command::default,
+            &[],
         )
         .expect("plan");
         assert!(matches!(saved, Relaunch::Engine { .. }));
@@ -973,6 +1128,7 @@ mod tests {
             None,
             never,
             Command::default,
+            &[],
         )
         .expect("plan");
         let (_, _, link) = launch(engine, None, &[], false, (80, 24), false).expect("launch");
@@ -984,11 +1140,13 @@ mod tests {
             &Identity::Telnet {
                 host: "sw1".into(),
                 port: 23,
+                via: None,
             },
             None,
             None,
             never,
             Command::default,
+            &[],
         )
         .expect("plan");
         let (_, _, link) = launch(telnet, None, &[], false, (80, 24), false).expect("launch");
