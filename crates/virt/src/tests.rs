@@ -138,6 +138,34 @@ fn nothing_is_sent_to_a_server_whose_certificate_is_not_trusted() {
     assert!(head.contains("host: pve.example.test:8006\r\n"));
 }
 
+/// BUG-284: the list is seconds behind; a guest that was just started or stopped is asked itself. One that says nothing, or
+/// is another one by now, keeps the list's word.
+#[test]
+fn a_guest_that_was_touched_is_asked_itself() {
+    let f = fake(|what| match what {
+        w if w.contains("/165/status/current") => (
+            200,
+            r#"{"data":{"name":"web","status":"QQ"}}"#.replace("QQ", "paused"),
+        ),
+        w if w.contains("/status/current") => (500, String::new()),
+        _ => (200, LIST.into()),
+    });
+    let c = f.client(Some(f.pin));
+    let all = c.inventory().unwrap().guests;
+    let web = all.iter().find(|g| g.name == "web").expect("web");
+    let other = all.iter().find(|g| g.name != "web").expect("another");
+    assert_ne!(web.state, State::Paused);
+    let t = |g: &Guest, name: &str| (g.id.clone(), name.to_owned());
+    let state = |c: &Client, touched: &[(GuestId, String)], id: &GuestId| {
+        let all = c.inventory_after(touched).unwrap().guests;
+        all.iter().find(|g| g.id == *id).unwrap().state.clone()
+    };
+    let both = [t(other, &other.name), t(web, "web")];
+    assert_eq!(state(&c, &both, &web.id), State::Paused);
+    assert_eq!(state(&c, &both, &other.id), other.state);
+    assert_eq!(state(&c, &[t(web, "mail")], &web.id), web.state);
+}
+
 #[test]
 fn refusals_are_told_apart_and_a_redirect_is_not_followed() {
     let of = |status: u16, body: &'static str| {

@@ -8,6 +8,8 @@ Highlights, most visible first (the full list is in `CHANGELOG.md`, section `## 
 - Host monitor in the sidebar and the status bar, containers and tmux sessions of a host (MON-001, CONT-001, SSH-108).
 - Kubernetes pods (shell, logs, restart) through a host or this computer's kubectl, packet capture on a host, network
   scan, a file server for TFTP and HTTP, the devices of a Tailscale network (PROTO-104, TOOL-102, TOOL-101, SRV-001, SESS-110).
+- Proxmox VE: virtual machines and containers in a list, start and stop after a question, a session to one, and the screen of
+  a virtual machine in a tab (VIRT-001).
 - tmux windows as MyXterm tabs with their panes as splits, and team folders: saved sessions shared through an ordinary
   folder, signed, without a server (TERM-113, TEAM-001).
 - FTP, FTPS and S3 in the Commander; transfers that pause, resume and retry; many small files in one stream; compare two
@@ -49,7 +51,7 @@ Highlights, most visible first (the full list is in `CHANGELOG.md`, section `## 
   file server on all three.
   tmux windows as tabs with tmux 3.2a (Windows 11, Linux) and 3.8 (Linux), rc.16 to rc.20. Team folders with two copies of the
   program on one computer, Windows 11 and Linux, rc.17; on Linux with a packet watcher: a session nobody has confirmed
-  contacts nothing.
+  contacts nothing. Proxmox with one Proxmox VE 9.3 server and an API token, rc.20, from macOS.
 - Remote Desktop Gateway and several monitors against a real Windows Server 2022: rc.7. Sign-in through the gateway,
   refusals of the gateway and wrong passwords on Windows 11; sign-in, mouse and typing also on Linux. Two monitors on
   Windows 11: input and dragging on both, back to one window, a monitor unplugged while connected.

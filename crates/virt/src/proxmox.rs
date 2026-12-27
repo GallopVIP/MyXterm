@@ -19,6 +19,8 @@ const ADDRESSES: Duration = Duration::from_secs(20);
 const ONE_ADDRESS: Duration = Duration::from_secs(5);
 /// Connections that ask for addresses.
 const ASKERS: usize = 4;
+/// How long one guest may take to say how it does.
+const ONE_STATE: Duration = Duration::from_secs(5);
 const MAX_ADDRESSES: usize = 8;
 /// How long an act is followed.
 const FOLLOW: Duration = Duration::from_secs(20);
@@ -146,11 +148,30 @@ fn state(word: &str) -> State {
     }
 }
 
-pub(crate) fn inventory(at: &At, token: &Token) -> Result<Inventory, Trouble> {
+pub(crate) fn inventory(
+    at: &At,
+    token: &Token,
+    touched: &[(GuestId, String)],
+) -> Result<Inventory, Trouble> {
     block(async {
-        let a = (Link::new(at, token).get(LIST)).await?;
+        let mut link = Link::new(at, token);
+        let a = link.get(LIST).await?;
         let list: Vec<serde_json::Value> = data(&a)?.ok_or(Trouble::NotUnderstood)?;
-        Ok(read(list))
+        let mut all = read(list);
+        for (id, name) in touched {
+            let Some(g) = all.guests.iter_mut().find(|g| g.id == *id) else {
+                continue;
+            };
+            let now = tokio::time::timeout(ONE_STATE, same(&mut link, id, name)).await;
+            match now {
+                Ok(Ok(state)) if state != State::Unknown => g.state = state,
+                // The list's own word stays.
+                Ok(_) => {}
+                // The connection is in the middle of an answer.
+                Err(_) => break,
+            }
+        }
+        Ok(all)
     })
 }
 
