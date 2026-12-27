@@ -15,6 +15,7 @@ Status (as of 2026-12-27): stable release 1.0.0, 27 December 2026. v1.0.0 is the
 - Servers: Host monitor for Linux, docker and podman containers, tmux sessions, tunnels, one command on many hosts
 - File server: One folder for network devices, over TFTP or HTTP
 - Kubernetes: Shells and logs of pods, through kubectl on an SSH host or on your computer
+- Proxmox: Virtual machines and containers of a server: state, start, shut down, open a session
 - Imports from: MobaXterm, PuTTY, KiTTY, SuperPuTTY, SecureCRT, Xshell, WindTerm, mRemoteNG, Remmina, Tabby, electerm, Remote Desktop Connection Manager, .rdp files, CSV tables, `~/.ssh/config`
 - Systems: macOS (Apple silicon and Intel), Windows 10 and 11 (x64), Linux (x64 and 64-bit ARM)
 - Passwords: only in the macOS Keychain, Windows Credential Manager or the Linux Secret Service
@@ -75,6 +76,8 @@ All of them: https://myxterm.org/faq
 **Can I capture packets on a remote server?** Yes. Network tools, Packet capture starts tcpdump or dumpcap on a Linux, BSD or macOS host over its SSH tab and saves a .pcap file on your computer for Wireshark. Your own SSH connection is left out of it. The program must be on the host already, and the account must be allowed to capture.
 
 **Can a team share sessions?** Yes, through a folder the team already has, without an account or a server. You set it up in Settings, Teams; until then it is off. Passwords, keys and commands are never shared, so everybody signs in with their own. A new session, and one that now leads elsewhere, asks before it connects.
+
+**Can MyXterm manage Proxmox virtual machines?** Yes. With an API token it lists the virtual machines and containers of a Proxmox VE server with their state and address, starts, shuts down or stops one after a question, and opens an SSH, RDP or VNC session to it. Creating machines, snapshots and backups stay in the web page of Proxmox. [Step by step](https://myxterm.org/articles/proxmox-client-mac-windows-linux).
 
 **Where are my passwords and keys stored?** Only in your operating system's keychain: the macOS Keychain, Windows Credential Manager or the Linux Secret Service. MyXterm never writes a password to a file; without a keychain nothing is saved. Private keys stay in their own files. Passwords from 1Password, Bitwarden or KeePassXC can't be used at sign-in yet.
 
@@ -179,6 +182,7 @@ Free for Windows (x64), macOS (Apple silicon and Intel) and Linux (x64 and 64-bi
 - [Devices and open ports in your network: with Nmap, and as a list where a click opens a session](https://myxterm.org/articles/find-devices-open-ports-network): See which devices answer in your own network and which ports are open, with one Nmap command or with a list where a click opens SSH, RDP or a web page.
 - [Tailscale devices as a list to connect to by SSH, without an API key](https://myxterm.org/articles/tailscale-devices-ssh-client): Connect to the devices of your Tailscale network by SSH: the command, the names and addresses, and a list of all devices beside your saved sessions.
 - [A shell in a Kubernetes pod without kubectl on your computer: through a host over SSH](https://myxterm.org/articles/kubernetes-pod-shell-without-kubectl): Open a shell or the log of a Kubernetes pod through a host that already has kubectl, over SSH: the commands, the traps, and the same with a click.
+- [Proxmox client for Mac, Windows and Linux: API token with few rights, certificate, start, stop and connect](https://myxterm.org/articles/proxmox-client-mac-windows-linux): See the virtual machines and containers of a Proxmox server beside your SSH tabs: an API token with few rights, the certificate, start, stop and connect.
 - [RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it](https://myxterm.org/articles/rd-gateway-client-mac-windows-linux): How to connect through a Remote Desktop Gateway from a Mac, Windows or Linux with a free client: what to ask for, the steps, .rdp import and common errors.
 - [One RDP session on two or more monitors, on a Mac or a Windows PC](https://myxterm.org/articles/rdp-multiple-monitors-mac-windows): Use one Remote Desktop session on two or more monitors, on a Mac or a Windows PC: step by step, with scaling, unplugging, limits and Microsoft's own way.
 - [Free RDP client for Mac next to your SSH sessions (Windows App alternative)](https://myxterm.org/articles/free-rdp-client-mac): Free RDP clients for Mac compared: Windows App, FreeRDP, Royal TSX and MyXterm, with Remote Desktop Gateway and several monitors, beside your SSH tabs.

@@ -125,6 +125,8 @@
         <li><strong>Les fenêtres tmux en onglets</strong> ont été essayées avec tmux 3.2a et 3.8 sur des hôtes Linux.</li>
         <li><strong>Capture de paquets&nbsp;:</strong> essayée sous Linux et avec un hôte Linux en SSH. MyXterm n’installe rien et ne change aucun droit&nbsp;: tcpdump ou dumpcap doit être présent et autorisé à capturer.</li>
         <li><strong>Dossiers d’équipe&nbsp;:</strong> testés avec des dossiers ordinaires, pas avec un partage réseau, un serveur git ou un logiciel de cloud. Les copies portables ne les ont pas.</li>
+        <li><strong>Proxmox</strong> a été essayé avec Proxmox VE 9.3 et un seul nœud. Les clusters de plusieurs nœuds ne sont pas testés.</li>
+        <li><strong>Console d’une machine Proxmox&nbsp;:</strong> un test automatique a essayé l’image et la frappe avec une machine en mode texte. Un bureau graphique, la souris, le presse-papiers et les touches spéciales ne sont pas testés.</li>
         <li><strong>Les ports série</strong> n’ont pas été essayés avec un vrai adaptateur.</li>
         <li><strong>Les méthodes de saisie chinoise, japonaise et coréenne</strong> n’ont pas été testées dans les terminaux sous Windows et Linux.</li>
         <li>L’enregistrement de session, un verrouillage de l’application et le presse-papiers VNC ne sont pas encore là. <a href="/fr/features#missing">La liste complète</a>.</li>
@@ -158,6 +160,8 @@
         <li><strong>Fenêtres tmux en onglets,</strong> avec leurs volets en écran divisé (TERM-113).</li>
         <li><strong>Capture de paquets</strong> avec tcpdump ou dumpcap, sur cet ordinateur ou sur un hôte par son onglet SSH, dans un fichier .pcap (TOOL-102).</li>
         <li><strong>Dossiers d’équipe,</strong> désactivés par défaut&nbsp;: des sessions partagées par un dossier que l’équipe a déjà, sans mots de passe, clés ni commandes (TEAM-001).</li>
+        <li><strong>Proxmox VE&nbsp;:</strong> les machines virtuelles et les conteneurs d’un serveur avec leur état et leur adresse&nbsp;; en démarrer, éteindre ou arrêter un, et ouvrir une session vers lui (VIRT-001).</li>
+        <li><strong>Console d’une machine Proxmox&nbsp;:</strong> l’écran d’une machine virtuelle en marche dans un onglet, même quand elle n’a pas de réseau (VIRT-001).</li>
         <li><strong>Pages d’aide</strong> dans le programme, avec une recherche (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Modifications</h3>

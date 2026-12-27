@@ -3765,7 +3765,7 @@ tier = "P2"
 status = "in_progress"
 test_status = "partial"
 source = "ROADMAP.md (2026-12-07)"
-notes = "Not in 1.0.0: no way in from the program, because nobody has tried it by hand with a real token (taken out: palette row, shortcut, help page, now docs/later/PROXMOX.md). 2026-12-26: Proxmox VE: nodes, virtual machines and containers with state and address, start, shut down and stop behind a question, a session to one (crates/virt, API token in the keychain, certificate pinned by fingerprint). The crate was tried against Proxmox VE 9.3; not yet tried by hand in the app. The screen of a virtual machine in a VNC tab through the same API connection. Not done: the console of a container (Proxmox leaves a program behind that keeps its port), Hyper-V, VMware."
+notes = "2026-12-26: Proxmox VE: nodes, virtual machines and containers with state and address, start, shut down and stop behind a question, a session to one (crates/virt, API token in the keychain, certificate pinned by fingerprint). The crate was tried against Proxmox VE 9.3; not yet tried by hand in the app. The screen of a virtual machine in a VNC tab through the same API connection. Not done: the console of a container (Proxmox leaves a program behind that keeps its port), Hyper-V, VMware."
 
 [[feature]]
 id = "DB-001"
