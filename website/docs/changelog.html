@@ -117,12 +117,10 @@
         <li><strong>File server:</strong> tested with the TFTP programs of Linux and macOS, curl and wget, not with a real switch or router. Receiving files has automated tests only. TFTP and HTTP have no sign-in and no encryption.</li>
         <li><strong>Network scan:</strong> IPv4 only, at most 4,096 addresses and 32 ports at a time. Tried on Linux, macOS and Windows.</li>
         <li><strong>Tailscale devices:</strong> the list was tried with Tailscale on macOS.</li>
-        <li><strong>Proxmox</strong> was tried against Proxmox VE 9.3 with one node. Clusters of several nodes are not tested.</li>
         <li><strong>Kubernetes</strong> was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested.</li>
         <li><strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts.</li>
         <li><strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture.</li>
         <li><strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them.</li>
-        <li><strong>Console of a Proxmox machine:</strong> an automated test tried the picture and typing with a machine in text mode. A graphical desktop, the mouse, the clipboard and special keys are not tested.</li>
         <li><strong>Serial ports</strong> were not tried with a real adapter.</li>
         <li><strong>Chinese, Japanese and Korean input methods</strong> have not been tested in terminals on Windows and Linux.</li>
         <li>Session recording, an app lock and the VNC clipboard are not there yet. <a href="/features#missing">The whole list</a>.</li>
@@ -152,12 +150,10 @@
         <li><strong>File server:</strong> one folder for switches, routers and other devices, over TFTP or HTTP, off until you start it (SRV-001).</li>
         <li><strong>Network scan:</strong> the hosts and open TCP ports of an IPv4 network, with names, hardware addresses and a CSV file (TOOL-101).</li>
         <li><strong>Tailscale devices</strong> as a list: connect by SSH, or save one as a session (SESS-110).</li>
-        <li><strong>Proxmox VE:</strong> the virtual machines and containers of a server with state and address; start, shut down or stop one, and open a session to it (VIRT-001).</li>
         <li><strong>Kubernetes pods:</strong> a shell or the log of a container in a tab, restart and delete, through kubectl on an SSH host or on your computer (CONT-001, PROTO-104).</li>
         <li><strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113).</li>
         <li><strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102).</li>
         <li><strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001).</li>
-        <li><strong>Console of a Proxmox machine:</strong> the screen of a running virtual machine in a tab, also when it has no network (VIRT-001).</li>
         <li><strong>Help pages</strong> inside the program, with a search (APP-108).</li>
       </ul>
       <h3 id="v1.0.0-changed">Changed</h3>
