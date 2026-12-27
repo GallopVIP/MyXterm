@@ -111,6 +111,7 @@ INDEX = [
         ("articles/tailscale-devices-ssh-client.html", "Tailscale devices as a list to connect to by SSH, without an API key"),
         ("articles/kubernetes-pod-shell-without-kubectl.html", "A shell in a Kubernetes pod without kubectl on your computer: through a host over SSH"),
         ("articles/proxmox-client-mac-windows-linux.html", "Proxmox client for Mac, Windows and Linux: API token with few rights, certificate, start, stop and connect"),
+        ("articles/tmux-windows-as-tabs.html", "tmux windows as tabs on Windows, macOS and Linux: tmux -CC, what each action does in tmux, closing, reconnecting, limits"),
         ("articles/rd-gateway-client-mac-windows-linux.html", "RD Gateway on Mac, Windows and Linux with a free RDP client: steps, errors, which programs have it"),
         ("articles/rdp-multiple-monitors-mac-windows.html", "One RDP session on two or more monitors, on a Mac or a Windows PC"),
         ("articles/free-rdp-client-mac.html", "Free RDP client for Mac next to your SSH sessions (Windows App alternative)"),
@@ -154,6 +155,7 @@ FULL_PAGES = ["index.html", "features.html", "faq.html", "docs/features.html", "
               "articles/tailscale-devices-ssh-client.html",
               "articles/kubernetes-pod-shell-without-kubectl.html",
               "articles/proxmox-client-mac-windows-linux.html",
+              "articles/tmux-windows-as-tabs.html",
               "articles/rd-gateway-client-mac-windows-linux.html",
               "articles/rdp-multiple-monitors-mac-windows.html",
               "articles/vnc-client-mac-windows-linux.html",
@@ -506,7 +508,7 @@ def facts():
 
 # The questions of faq.html that llms.txt answers itself, by their ids there, in this order.
 QUESTIONS = ["status", "free", "platforms", "mobaxterm", "mac-linux", "rd-gateway", "rdp-monitors",
-             "rdp-others", "tftp-server", "network-scan", "tailscale", "kubernetes", "tmux", "packet-capture", "team", "proxmox", "passwords"]
+             "rdp-others", "tftp-server", "network-scan", "tailscale", "kubernetes", "tmux", "keep-ssh-session", "packet-capture", "team", "proxmox", "passwords"]
 
 
 def release_day():

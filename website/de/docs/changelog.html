@@ -122,7 +122,7 @@
         <li><strong>Netzwerkscan:</strong> nur IPv4, höchstens 4.096 Adressen und 32 Ports auf einmal. Ausprobiert unter Linux, macOS und Windows.</li>
         <li><strong>Tailscale-Geräte:</strong> Die Liste wurde mit Tailscale unter macOS ausprobiert.</li>
         <li><strong>Kubernetes</strong> wurde mit k3s 1.37 unter Linux ausprobiert. Cluster in einer Cloud und ihre Anmeldeprogramme sind nicht getestet.</li>
-        <li><strong>tmux-Fenster als Tabs</strong> wurden mit tmux 3.2a und 3.8 auf Linux-Hosts ausprobiert.</li>
+        <li><strong>tmux-Fenster als Tabs</strong> wurden von Hand unter macOS und Windows 11 mit tmux 3.2a ausprobiert und unter Linux mit 3.2a und 3.8. Eine langsame Leitung wurde nicht ausprobiert.</li>
         <li><strong>Paketmitschnitt:</strong> ausprobiert unter Linux und mit einem Linux-Host über SSH. MyXterm installiert nichts und ändert keine Rechte: tcpdump oder dumpcap muss vorhanden sein und mitschneiden dürfen.</li>
         <li><strong>Team-Ordner:</strong> getestet mit gewöhnlichen Ordnern, nicht mit einer Netzwerkfreigabe, einem git-Server oder einem Cloud-Programm. Portable Kopien haben sie nicht.</li>
         <li><strong>Proxmox</strong> wurde mit Proxmox VE 9.3 und einem Knoten ausprobiert. Cluster aus mehreren Knoten sind nicht getestet.</li>
@@ -157,7 +157,7 @@
         <li><strong>Netzwerkscan:</strong> die Hosts und offenen TCP-Ports eines IPv4-Netzes, mit Namen, Hardwareadressen und einer CSV-Datei (TOOL-101).</li>
         <li><strong>Tailscale-Geräte</strong> als Liste: per SSH verbinden oder eines als Session speichern (SESS-110).</li>
         <li><strong>Kubernetes-Pods:</strong> eine Shell oder das Log eines Containers in einem Tab, neu starten und löschen, über kubectl auf einem SSH-Host oder auf Ihrem Computer (CONT-001, PROTO-104).</li>
-        <li><strong>tmux-Fenster als Tabs,</strong> mit ihren Bereichen als geteilte Ansicht (TERM-113).</li>
+        <li><strong>tmux-Fenster als Tabs,</strong> mit ihren Bereichen als geteilte Ansicht; Änderungen wirken in beide Richtungen, das Schließen eines Tabs beendet nichts, und Neu verbinden bringt alle zurück (TERM-113). <a href="/de/articles/tmux-windows-as-tabs">So funktioniert es</a>.</li>
         <li><strong>Paketmitschnitt</strong> mit tcpdump oder dumpcap, auf diesem Computer oder auf einem Host über dessen SSH-Tab, als .pcap-Datei (TOOL-102).</li>
         <li><strong>Team-Ordner,</strong> standardmäßig aus: Sessions über einen Ordner geteilt, den das Team schon hat, ohne Passwörter, Schlüssel oder Befehle (TEAM-001).</li>
         <li><strong>Proxmox VE:</strong> die virtuellen Maschinen und Container eines Servers mit Zustand und Adresse; eine starten, herunterfahren oder stoppen und eine Session zu ihr öffnen (VIRT-001).</li>

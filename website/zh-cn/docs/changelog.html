@@ -122,7 +122,7 @@
         <li><strong>网络扫描：</strong>只支持 IPv4，一次最多 4,096 个地址和 32 个端口。在 Linux、macOS 和 Windows 上试过。</li>
         <li><strong>Tailscale 设备：</strong>该列表在 macOS 上配合 Tailscale 试过。</li>
         <li><strong>Kubernetes</strong> 在 Linux 上的 k3s 1.37 上试过。云端集群及其登录程序没有测试。</li>
-        <li><strong>tmux 窗口作为标签页</strong>在 Linux 主机上用 tmux 3.2a 和 3.8 试过。</li>
+        <li><strong>tmux 窗口作为标签页</strong>已手动试用：在 macOS 和 Windows 11 上使用 tmux 3.2a，在 Linux 上使用 3.2a 和 3.8。没有在慢速线路上试用。</li>
         <li><strong>抓包：</strong>在 Linux 上以及通过 SSH 在 Linux 主机上试过。MyXterm 不安装任何东西，也不更改权限：必须已有 tcpdump 或 dumpcap，并且有权抓包。</li>
         <li><strong>团队文件夹：</strong>用普通文件夹测试过，没有用网络共享、git 服务器或云盘程序测试。便携版没有此功能。</li>
         <li><strong>Proxmox</strong> 在单节点的 Proxmox VE 9.3 上试过。多节点集群没有测试。</li>
@@ -157,7 +157,7 @@
         <li><strong>网络扫描：</strong>IPv4 网络中的主机和开放的 TCP 端口，带有名称、硬件地址和 CSV 文件（TOOL-101）。</li>
         <li><strong>Tailscale 设备</strong>列表：通过 SSH 连接，或把设备保存为会话（SESS-110）。</li>
         <li><strong>Kubernetes Pod：</strong>在标签页里打开容器的 Shell 或日志，重启和删除，使用 SSH 主机或你的电脑上的 kubectl（CONT-001、PROTO-104）。</li>
-        <li><strong>tmux 窗口作为标签页，</strong>窗格显示为分屏（TERM-113）。</li>
+        <li><strong>tmux 窗口作为标签页，</strong>窗格显示为分屏；更改双向同步，关闭标签页不会结束任何东西，“重新连接”会把它们全部恢复（TERM-113）。<a href="/zh-cn/articles/tmux-windows-as-tabs">工作方式</a>。</li>
         <li><strong>抓包：</strong>使用 tcpdump 或 dumpcap，在这台电脑上或通过 SSH 标签页在主机上进行，保存为 .pcap 文件（TOOL-102）。</li>
         <li><strong>团队文件夹，</strong>默认关闭：通过团队已有的文件夹共享会话，不含密码、密钥或命令（TEAM-001）。</li>
         <li><strong>Proxmox VE：</strong>一台服务器上的虚拟机和容器及其状态和地址；启动、关机或停止其中一台，并打开到它的会话（VIRT-001）。</li>

@@ -311,6 +311,7 @@
   <url><loc>https://myxterm.org/uk/news</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/news</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -347,6 +348,7 @@
   <url><loc>https://myxterm.org/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/ar/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/ar/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/ar/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/ar/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/ar/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -383,6 +385,7 @@
   <url><loc>https://myxterm.org/ar/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/ar/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/de/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/de/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/de/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/de/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/de/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -419,6 +422,7 @@
   <url><loc>https://myxterm.org/de/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/de/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/es/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/es/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/es/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/es/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/es/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -455,6 +459,7 @@
   <url><loc>https://myxterm.org/es/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/es/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/fr/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/fr/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/fr/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/fr/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/fr/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -491,6 +496,7 @@
   <url><loc>https://myxterm.org/fr/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/fr/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/he/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/he/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/he/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/he/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/he/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -527,6 +533,7 @@
   <url><loc>https://myxterm.org/he/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/he/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/pt-br/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/pt-br/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/pt-br/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/pt-br/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/pt-br/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -563,6 +570,7 @@
   <url><loc>https://myxterm.org/pt-br/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/pt-br/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/ru/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/ru/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/ru/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/ru/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/ru/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -599,6 +607,7 @@
   <url><loc>https://myxterm.org/ru/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/ru/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/uk/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/uk/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/uk/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/uk/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/uk/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -635,6 +644,7 @@
   <url><loc>https://myxterm.org/uk/news/rdp-clipboard-and-linux-packages</loc><lastmod>2026-11-29</lastmod></url>
   <url><loc>https://myxterm.org/uk/news/rdp-in-a-tab</loc><lastmod>2026-11-28</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/news/myxterm-1-0-0</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/zh-cn/news/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/news/rd-gateway-and-several-monitors</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/news/myxterm-in-the-microsoft-store</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/news/what-is-coming-in-myxterm-0-1-6</loc><lastmod>2026-12-21</lastmod></url>
@@ -1030,6 +1040,16 @@
   <url><loc>https://myxterm.org/ru/articles/proxmox-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/uk/articles/proxmox-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/zh-cn/articles/proxmox-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/ar/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/de/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/es/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/fr/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/he/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/pt-br/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/ru/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/uk/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
+  <url><loc>https://myxterm.org/zh-cn/articles/tmux-windows-as-tabs</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/articles/rd-gateway-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/ar/articles/rd-gateway-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>
   <url><loc>https://myxterm.org/de/articles/rd-gateway-client-mac-windows-linux</loc><lastmod>2026-12-27</lastmod></url>

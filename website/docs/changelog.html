@@ -118,7 +118,7 @@
         <li><strong>Network scan:</strong> IPv4 only, at most 4,096 addresses and 32 ports at a time. Tried on Linux, macOS and Windows.</li>
         <li><strong>Tailscale devices:</strong> the list was tried with Tailscale on macOS.</li>
         <li><strong>Kubernetes</strong> was tried against k3s 1.37 on Linux. Clusters in a cloud and their sign-in programs are not tested.</li>
-        <li><strong>tmux windows as tabs</strong> were tried against tmux 3.2a and 3.8 on Linux hosts.</li>
+        <li><strong>tmux windows as tabs</strong> were tried by hand from macOS and Windows 11 with tmux 3.2a, and from Linux with 3.2a and 3.8. A slow line was not tried.</li>
         <li><strong>Packet capture:</strong> tried on Linux and with a Linux host over SSH. MyXterm installs nothing and changes no rights: tcpdump or dumpcap must be there and allowed to capture.</li>
         <li><strong>Team folders:</strong> tested with ordinary folders, not with a network share, a git server or a cloud program. Portable copies don't have them.</li>
         <li><strong>Proxmox</strong> was tried against Proxmox VE 9.3 with one node. Clusters of several nodes are not tested.</li>
@@ -153,7 +153,7 @@
         <li><strong>Network scan:</strong> the hosts and open TCP ports of an IPv4 network, with names, hardware addresses and a CSV file (TOOL-101).</li>
         <li><strong>Tailscale devices</strong> as a list: connect by SSH, or save one as a session (SESS-110).</li>
         <li><strong>Kubernetes pods:</strong> a shell or the log of a container in a tab, restart and delete, through kubectl on an SSH host or on your computer (CONT-001, PROTO-104).</li>
-        <li><strong>tmux windows as tabs,</strong> with their panes as a split (TERM-113).</li>
+        <li><strong>tmux windows as tabs,</strong> with their panes as a split; changes go both ways, closing a tab ends nothing, and Reconnect brings all of them back (TERM-113). <a href="/articles/tmux-windows-as-tabs">How it works</a>.</li>
         <li><strong>Packet capture</strong> with tcpdump or dumpcap, on this computer or on a host over its SSH tab, as a .pcap file (TOOL-102).</li>
         <li><strong>Team folders,</strong> off by default: sessions shared through a folder the team already has, without passwords, keys or commands (TEAM-001).</li>
         <li><strong>Proxmox VE:</strong> the virtual machines and containers of a server with state and address; start, shut down or stop one, and open a session to it (VIRT-001).</li>
