@@ -6,6 +6,10 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Changed
+
+- Network scan: where the table of the local network's devices (ARP) can't be read, devices that don't answer the first connection attempt are now asked with ping. Before, the scan left them out.
+
 ### Security
 
 - Linux: the D-Bus library behind the keychain access is updated to zbus 6.9.0 (RUSTSEC-2026-0724: a local program could cut a program off from D-Bus). GPUI still brings zbus 5.x, for which there is no fix yet (issue #500).
