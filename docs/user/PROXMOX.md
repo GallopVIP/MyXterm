@@ -46,8 +46,9 @@ Every question names the machine, its number and its node. If the server's envir
 The console goes through the server's API, over the same trusted certificate, so no other port has to be open. It signs in by
 itself with a password that Proxmox makes for this one time. The tab isn't a saved session: it isn't opened again when MyXterm
 starts. On a PROD machine it asks before it connects and starts as view only. MyXterm draws it with the same engine as a VNC
-session. So far only tried on a machine in text mode, by an automatic test: its picture, and typing. The mouse, a graphical
-desktop, the clipboard and the special keys were not tried. If the screen says nothing for 20 seconds, the tab ends and says so:
+session. Tried by hand on a machine in text mode: its picture, typing and Ctrl+Alt+Del. The mouse, a graphical desktop and the
+clipboard were not tried. **Switch your keyboard to a Latin layout before you type into it**: the letters of a Russian one, for
+example, don't arrive. If the screen says nothing for 20 seconds, the tab ends and says so:
 try **Reconnect**, and if it stays so, look at the machine's console in Proxmox itself.
 
 Addresses come from the machines themselves: a virtual machine needs the **QEMU guest agent**, running and switched on in its
@@ -57,7 +58,7 @@ its own; check the host key question as always.
 MyXterm asks when you press Connect, when you press Refresh and around a change. It never asks by a timer.
 
 The part that talks to Proxmox was tried against Proxmox VE 9.3 from macOS: the list, the address of a machine with an agent,
-start, shut down and stop, a virtual machine's screen and keyboard, a wrong token and a wrong certificate. The window itself has automated tests and has not been tried by
-hand. Clusters of several nodes, and MyXterm on Windows and Linux, have not been tried.
+start, shut down and stop, a virtual machine's screen and keyboard, a wrong token and a wrong certificate. The window was tried by hand on macOS with the
+same server. Clusters of several nodes have not been tried, and on Windows and Linux it has automated tests only.
 
 Not in this version: a container's console, snapshots, creating or changing machines, Hyper-V and VMware.

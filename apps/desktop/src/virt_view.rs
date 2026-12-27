@@ -86,6 +86,7 @@ struct Form {
 
 const CANCEL: usize = 5;
 const SAVE: usize = 6;
+const TOUCHED: usize = 8;
 
 pub(super) struct Virt {
     page: Page,
@@ -95,6 +96,8 @@ pub(super) struct Virt {
     server: Option<Server>,
     inventory: Inventory,
     addresses: HashMap<GuestId, Vec<virt::Address>>,
+    /// The guests started or stopped here, by server, with their names: the list says late how they do (BUG-284).
+    touched: Vec<(String, (GuestId, String))>,
     stopped: Option<Stopped>,
     form: Option<Form>,
     asking: bool,
@@ -423,6 +426,24 @@ impl Virt {
         Some(saved).filter(prod).unwrap_or(env)
     }
 
+    fn touch(&mut self, s: &Server, g: &Guest) {
+        self.touched
+            .retain(|(id, (g2, _))| (id, g2) != (&s.id, &g.id));
+        self.touched
+            .push((s.id.clone(), (g.id.clone(), g.name.clone())));
+        // Each one is a request with every refresh.
+        if self.touched.len() > TOUCHED {
+            self.touched.remove(0);
+        }
+    }
+
+    fn touched(&self, s: &Server) -> Vec<(GuestId, String)> {
+        (self.touched.iter())
+            .filter(|(id, _)| *id == s.id)
+            .map(|(_, g)| g.clone())
+            .collect()
+    }
+
     fn load(&mut self) {
         let Some(file) = &self.file else {
             self.trouble =
@@ -497,7 +518,8 @@ impl Source for Virt {
             return v.changed(cx);
         };
         v.s.asking = true;
-        let asked = v.s.work(&server, |c| c.inventory());
+        let touched = v.s.touched(&server);
+        let asked = v.s.work(&server, move |c| c.inventory_after(&touched));
         v.ask(
             asked,
             move |v, r, cx| {
@@ -867,6 +889,7 @@ impl Source for Virt {
                     Act::Stop => tr!("Stopping {what}\u{2026}", what = what),
                 };
                 let (id, name) = (guest.id.clone(), guest.name.clone());
+                v.s.touch(&server, &guest);
                 let asked = v.s.work(&server, move |c| c.act(&id, &name, act));
                 let server = server.name;
                 let work = async move {
@@ -1141,7 +1164,8 @@ fn ask_power(v: &mut View, i: usize, act: Act, window: &mut Window, cx: &mut Con
         ),
     };
     let (id, name, was) = (guest.id.clone(), guest.name.clone(), guest.state.clone());
-    let asked = v.s.work(&server, |c| c.inventory());
+    let touched = v.s.touched(&server);
+    let asked = v.s.work(&server, move |c| c.inventory_after(&touched));
     let look = async move {
         let list = asked.await.map_err(No::words)?;
         match list.guests.iter().find(|g| g.id == id && g.name == name) {
@@ -1475,6 +1499,7 @@ impl Workspace {
             server: None,
             inventory: Inventory::default(),
             addresses: HashMap::new(),
+            touched: Vec::new(),
             stopped: None,
             form: None,
             asking: false,

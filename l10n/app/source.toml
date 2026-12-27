@@ -22422,6 +22422,12 @@ kind = "plain"
 src = "servers without TLS are refused; off, MyXterm asks once per host and port before a connection without encryption"
 files = ["apps/desktop/src/session_editor.rs"]
 
+[msg.b9361ac3caaffc1f]
+kind = "plain"
+ctx = "palette search words"
+src = "pve hypervisor vm lxc start stop"
+files = ["apps/desktop/src/palette.rs"]
+
 [msg.b93e1ff9d9cfabc6]
 kind = "plain"
 ctx = "setting search words"
@@ -24063,6 +24069,11 @@ kind = "button"
 ctx = "sync"
 src = "Add"
 files = ["apps/desktop/src/sync_page.rs"]
+
+[msg.c62f5683e304c8cd]
+kind = "plain"
+src = "Proxmox virtual machines…"
+files = ["apps/desktop/src/palette.rs"]
 
 [msg.c634e13cded197dd]
 kind = "plain"
