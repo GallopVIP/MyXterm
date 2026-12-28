@@ -148,7 +148,8 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    /// MAS-001: only what lies in the app itself, and ping.
+    /// MAS-001: only what lies in the app itself, and ping. Not on Windows: a path of a Mac isn't absolute there.
+    #[cfg(unix)]
     #[test]
     fn the_app_store_edition_starts_only_its_own_programs() {
         use std::ffi::OsStr;
